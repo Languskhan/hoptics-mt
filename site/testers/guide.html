@@ -20,7 +20,7 @@
 <a href="./">Back to the testers' page</a></p>
 <div class="warnbox"><b>Experimental.</b> This guide describes what the firmware is built to do. It has not been confirmed on a real board yet, so if something here doesn't match what you see, that is exactly what to report.</div>
 
-<nav class="infobox toc" aria-label="On this page"><a href="#which">Which board</a><a href="#start">First start</a><a href="#button">The button</a><a href="#screens">The screens</a><a href="#noscreen">No screen</a><a href="#web">The web page</a><a href="#update">Updates</a><a href="#usb">USB commands</a><a href="#limits">What it can't do yet</a><a href="#help">If something's wrong</a></nav>
+<nav class="infobox toc" aria-label="On this page"><a href="#which">Which board</a><a href="#start">First start</a><a href="#button">The button</a><a href="#screens">The screens</a><a href="#noscreen">No screen</a><a href="#web">The web page</a><a href="#update">Updates</a><a href="#battery">Battery and power</a><a href="#usb">USB commands</a><a href="#limits">What it can't do yet</a><a href="#help">If something's wrong</a></nav>
 
 <h2 id="which">Which board do I have?</h2>
 <p class="sub">The V4 and the V4-R8 look alike but need different firmware. Go by what you bought: the listing or the box says <b>WiFi LoRa 32 V4</b> or <b>V4-R8</b>.
@@ -105,6 +105,19 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <h3>Over USB</h3>
 <p class="sub">Press Install on the testers' page again and answer <b>no</b> when it asks about erasing.</p>
 
+<h2 id="battery">Battery and power</h2>
+<p class="sub">On a battery the node looks after the cell by itself.</p>
+<table class="keys">
+<tr><th>What happens</th><th>When</th></tr>
+<tr><td>“LOW BATTERY: charge it” on the Home page, and two LED flashes every 30 seconds on a board with no screen</td><td>The cell has been under about 3.65 V for a couple of minutes</td></tr>
+<tr><td>The node shows “Battery empty”, flashes the LED three times and powers down</td><td>Under 3.4 V for a couple of minutes</td></tr>
+</table>
+<p class="sub"><b>After it powers down, charge it and press the reset button</b> (the other small button, next to the one you have been using). Plugging in a cable alone does not wake it.
+A board on USB with no battery is never powered down this way, so you can leave one plugged in all day.</p>
+<p class="sub">To make a battery last: the processor eases off whenever the screen is dark, so leaving the screen to rest is worth more than it looks,
+and turning the web page off (hold the button) turns Wi-Fi off with it. Wi-Fi is much the hungriest thing on the board, so leave it off except when you need the page.
+If a board is running on a battery and the figure on the Home page looks wrong, check there really is a cell plugged in: with none, that reading means nothing.</p>
+
 <h2 id="usb">USB commands</h2>
 <p class="sub">The testers' page sends these for you. To do it by hand, open a serial terminal on the board's port at 115200 and type a line, then Enter. The board answers with lines starting <span class="mono">hx:</span>.</p>
 <table class="keys">
@@ -125,6 +138,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <li>Messages don't show on the small screen.</li>
 <li>Bluetooth can't be switched off from the board, and Wi-Fi details can't be typed on it.</li>
 <li>No memory card features: these boards have no card slot.</li>
+<li>No battery figure worth trusting without a cell plugged in, and no charge-level graph on the board itself (the web page has one).</li>
 <li>Only the Bluetooth companion has the Hoptics web page. The repeater and observer roles are plain MeshCore for now.</li>
 </ul>
 <p class="sub"><b>Starting over:</b> install again from the testers' page and answer <b>yes</b> to erasing. <b>Going back to stock:</b> flash from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</p>
@@ -137,6 +151,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <tr><td>App can't pair</td><td>Check the PIN on the Home page; with no screen it is 123456 unless you changed it</td></tr>
 <tr><td>Hears nobody</td><td>Radio settings in the app must match your mesh; the Radio page shows what is in use</td></tr>
 <tr><td>Web page stuck on STARTING</td><td>The line under the Wi-Fi name says why: network not found, or couldn't join (often the password). Send the Wi-Fi details again</td></tr>
+<tr><td>Board went dark on its own</td><td>Likely a flat battery: charge it, then press reset. The reason is in the saved log</td></tr>
 <tr><td>Clock is hours off</td><td>It is showing UTC: press Set the clock's time zone on the testers' page</td></tr>
 <tr><td>LED blinks fast and you sent no update</td><td>Hold the button to turn it down, then three clicks for a new PIN</td></tr>
 <tr><td>Browser can't open the address</td><td>Phone or computer must be on the same Wi-Fi, and the address must start with https://</td></tr>
