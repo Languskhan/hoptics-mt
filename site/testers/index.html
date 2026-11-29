@@ -23,6 +23,8 @@
 .warnbox b{color:#fb923c}
 .infobox{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 20px;color:var(--soft);font-size:15px}
 h2{font-size:26px;margin:56px 0 6px}
+.role{display:block;margin-top:12px;font-size:14px;color:var(--soft)}
+.role select{display:block;width:100%;margin-top:4px;min-height:40px;padding:0 10px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
 .wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 .wf label{font-size:14px}
 .wf input{display:block;width:100%;margin-top:4px;min-height:40px;padding:0 10px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
@@ -46,7 +48,7 @@ To go back, flash any firmware from <a href="https://flasher.meshcore.io" style=
 <div class="tb" id="builds"><p class="sub">Loading the list…</p></div>
 
 <h2 id="wifi">Wi-Fi over USB</h2>
-<p class="sub">For Hoptics-MC Lite on a bare Heltec V4 or V4-R8, which has no keyboard: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
+<p class="sub">For the Bluetooth companion (Hoptics-MC Lite) only, which has no keyboard on these boards: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
 Install first, leave the board plugged in, then fill this in.</p>
 <div class="infobox">
 <div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
@@ -71,19 +73,26 @@ A photo of the screen helps. "It all worked" is worth sending too.</p>
 <script>
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
-// the list of builds: builds.json beside this page (add a build there, with its manifest and file)
-const safeName=s=>typeof s==="string"&&/^[A-Za-z0-9._-]+$/.test(s); // files beside this page only
+// the builds: builds.json beside this page says what each role is and gives each image's SHA-256. The images themselves
+// come from hoptics-mc's heltec-test branch, by board and role (both checked against the lists here)
+const RAW="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-test/",BOARDS=["v4","v4r8"],ROLES=["companion-ble","companion-usb","repeater","observer","kiss"];
 fetch("builds.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
   const box=$("builds");box.textContent="";
-  for(const b of d.builds||[]){
-    if(!safeName(b.manifest)||!safeName(b.file))continue;
-    const c=el("article","card"),h=el("h3",null,b.board);h.append(el("span","tag mono","EXPERIMENTAL"));
-    c.append(h,el("p","ver mono",b.version+" · "+b.date),el("p","desc",b.name),el("p","desc",b.status));
-    if(b.try&&b.try.length){c.append(el("p","desc","Things to try:"));const ul=el("ul");for(const t of b.try)ul.append(el("li",null,t));c.append(ul);}
-    const acts=el("div","acts"),ins=document.createElement("esp-web-install-button");ins.setAttribute("manifest",b.manifest);
-    const btn=el("button","btn","Install "+b.version);btn.slot="activate";ins.append(btn);acts.append(ins);c.append(acts);
-    const dl=el("p","dl"),a=el("a",null,"Download the file");a.href=b.file;a.download="";dl.append(a,document.createTextNode(" (goes on at address 0x0) · SHA-256 "+b.sha256));c.append(dl);
-    box.append(c);
+  for(const bid of BOARDS){
+    const b=(d.boards||{})[bid];if(!b)continue;
+    const c=el("article","card"),h=el("h3",null,b.title);h.append(el("span","tag mono","EXPERIMENTAL"));
+    const lab=el("label","role","Role "),sel=document.createElement("select");
+    for(const r of ROLES)if(d.roles[r]&&b.sha256[r]){const o=el("option",null,d.roles[r].name);o.value=r;sel.append(o);}
+    lab.append(sel);
+    const note=el("p","desc"),st=el("p","desc"),tryh=el("p","desc","Things to try:"),ul=el("ul");
+    const acts=el("div","acts"),ins=document.createElement("esp-web-install-button"),btn=el("button","btn","Install");btn.slot="activate";ins.append(btn);acts.append(ins);
+    const dl=el("p","dl"),a=el("a",null,"Download the file"),sha=document.createTextNode("");dl.append(a,sha);
+    c.append(h,el("p","ver mono","build "+String(d.commit).slice(0,7)+" · "+d.date),lab,note,st,tryh,ul,acts,dl);
+    const set=()=>{const r=sel.value,R=d.roles[r];if(!ROLES.includes(r)||!R)return;
+      note.textContent=R.note;st.textContent=R.status;ul.textContent="";for(const t of R.try||[])ul.append(el("li",null,t));
+      ins.setAttribute("manifest",bid+"-"+r+".json");a.href=RAW+bid+"/"+r+".factory.bin";
+      sha.textContent=" (goes on at address 0x0) · SHA-256 "+b.sha256[r];};
+    sel.onchange=set;set();box.append(c);
   }
   if(!box.children.length)box.append(el("p","sub","Nothing to test right now."));
 }).catch(()=>{$("builds").textContent="The list didn't load. Reload the page.";});
@@ -123,7 +132,7 @@ $("wfstat").onclick=()=>hx(["hx status"]);
 
 // the log: everything the board prints, kept in this page until Stop, then saved as a text file. Lines that could
 // carry an address, a PIN, a password or a key are left out
-const logout=$("logout"),SECRET=/^hx:|\b(pin|pass|password|pwd|secret|token|ssid)\b|key|\b\d{1,3}(\.\d{1,3}){3}\b/i,MAX=4*1024*1024;
+const logout=$("logout"),SECRET=/^hx:|\b(pin|pass|password|pwd|secret|token|ssid|code|user|username|jwt|auth)\b|key|\b\d{1,3}(\.\d{1,3}){3}\b/i,MAX=4*1024*1024;
 let log=null;
 $("logstart").onclick=async()=>{
   const port=await openPort(t=>logout.textContent=t);if(!port)return;
