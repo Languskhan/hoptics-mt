@@ -18,11 +18,11 @@ fetch("builds.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
     lab.append(sel);
     const note=el("p","desc"),st=el("p","desc"),tryh=el("p","desc","Things to try:"),ul=el("ul");
     const acts=el("div","acts"),ins=document.createElement("esp-web-install-button"),btn=el("button","btn","Install");btn.slot="activate";ins.append(btn);acts.append(ins);
-    const dl=el("p","dl"),a=el("a",null,"Download the file"),sha=document.createTextNode("");dl.append(a,sha);
+    const dl=el("p","dl"),a=el("a",null,"Download the file"),sha=document.createTextNode(""),up=el("a",null,"update file");dl.append(a,sha,document.createTextNode(" · For a board already on this firmware: "),up);
     c.append(h,el("p","ver mono","build "+String(d.commit).slice(0,7)+" · "+d.date),lab,note,st,tryh,ul,acts,dl);
     const set=()=>{const r=sel.value,R=d.roles[r];if(!ROLES.includes(r)||!R)return;
       note.textContent=R.note;st.textContent=R.status;ul.textContent="";for(const t of R.try||[])ul.append(el("li",null,t));
-      ins.setAttribute("manifest",bid+"-"+r+".json");a.href=RAW+bid+"/"+r+".factory.bin";
+      ins.setAttribute("manifest",bid+"-"+r+".json");a.href=RAW+bid+"/"+r+".factory.bin";up.href=RAW+bid+"/"+r+".update.bin";
       sha.textContent=" (goes on at address 0x0) · SHA-256 "+b.sha256[r];};
     sel.onchange=set;set();box.append(c);
   }
