@@ -1,6 +1,6 @@
 {
-  "name": "Hoptics-MC Lite test1 (Heltec V4 (the board alone))",
-  "version": "lite-test1",
+  "name": "MeshCore repeater, test build (Heltec V4)",
+  "version": "test",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -8,7 +8,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "hoptics-mc-lite-heltec-v4-test1.factory.bin",
+          "path": "https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-test/v4/repeater.factory.bin",
           "offset": 0
         }
       ]

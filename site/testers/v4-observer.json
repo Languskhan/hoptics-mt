@@ -1,0 +1,17 @@
+{
+  "name": "MeshCore observer + repeater (MQTT), test build (Heltec V4)",
+  "version": "test",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-test/v4/observer.factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

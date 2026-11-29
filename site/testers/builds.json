@@ -1,15 +1,11 @@
 {
-  "builds": [
-    {
-      "id": "v4-lite",
-      "board": "Heltec V4 (the board alone)",
-      "name": "Hoptics-MC Lite: Bluetooth companion with the web page",
-      "version": "lite-test1",
-      "date": "2026-11-29",
-      "status": "Builds, never run on a board. You may be the first.",
-      "manifest": "v4-lite.json",
-      "file": "hoptics-mc-lite-heltec-v4-test1.factory.bin",
-      "sha256": "3270e5e026f410014e927395d4b242ba715d5bf3bd9c03284193fea94da096af",
+  "commit": "e9a18e7b88afbdb52fd34f5e43e63de3aecc998f",
+  "date": "2026-11-29",
+  "roles": {
+    "companion-ble": {
+      "name": "Companion, Bluetooth (with the Hoptics web page)",
+      "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+      "status": "New code. Builds, never run on a board. You may be the first.",
       "try": [
         "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
         "Messages send and arrive as on stock MeshCore",
@@ -20,25 +16,65 @@
         "Three clicks make a new PIN and sign the browser out"
       ]
     },
-    {
-      "id": "v4r8-lite",
-      "board": "Heltec V4-R8 (the board alone)",
-      "name": "Hoptics-MC Lite: Bluetooth companion with the web page",
-      "version": "lite-test1",
-      "date": "2026-11-29",
-      "status": "Builds, never run on a board. You may be the first.",
-      "manifest": "v4r8-lite.json",
-      "file": "hoptics-mc-lite-heltec-v4-r8-test1.factory.bin",
-      "sha256": "7e421a9b473553ab80c35a675c15e37ed7285230f42b96d19d028ebd40764e6d",
+    "companion-usb": {
+      "name": "Companion, USB",
+      "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+      "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
       "try": [
-        "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
-        "Messages send and arrive as on stock MeshCore",
-        "With the 0.96\" screen: click changes page (Home, Web page, Radio, Advert); the screen rests after a minute and a press wakes it",
-        "Wi-Fi over USB (the box below) saves the network and turns the web page on",
-        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
-        "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
-        "Three clicks make a new PIN and sign the browser out"
+        "It starts and the MeshCore web app connects over USB",
+        "Messages send and arrive",
+        "The small screen (if fitted) shows MeshCore's usual pages"
+      ]
+    },
+    "repeater": {
+      "name": "Repeater",
+      "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the board up.",
+      "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+      "try": [
+        "It starts and shows up to other nodes after an advert",
+        "The MeshCore app can log in to it and read its status",
+        "It repeats a message between two other nodes"
+      ]
+    },
+    "observer": {
+      "name": "Observer + repeater (MQTT)",
+      "note": "A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-\u2026 from a phone and follow the setup page.",
+      "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+      "try": [
+        "The MeshCore-Setup-\u2026 Wi-Fi appears and its setup page opens",
+        "After setup it joins your Wi-Fi and connects to an MQTT server",
+        "Packets it hears show up on your region's analyzer"
+      ]
+    },
+    "kiss": {
+      "name": "KISS modem",
+      "note": "A plain radio modem for other software. No mesh logic of its own.",
+      "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+      "try": [
+        "It starts and answers KISS software over USB"
       ]
     }
-  ]
+  },
+  "boards": {
+    "v4": {
+      "title": "Heltec V4 (the board alone)",
+      "sha256": {
+        "companion-ble": "8c7baced23df0664c606a3576aefb925b384192a1d6e401db24b1a225c7cfad1",
+        "companion-usb": "1a29e84594b380ccdb76bbcb8a86d238c76bad5e7acf2436cc1356499e5629c5",
+        "repeater": "7d2e3914bca24ab28ecb0591eaeb0438e3f1640d3d3d600a7c0aab79133f629e",
+        "observer": "7a058e9da80a31d8ff4ac04ee8ec78d5c9f165cd621c4769da673f5c91b7cef8",
+        "kiss": "afcd1b6a55d4daa2b9ee19f0addf3b61aa44dfccab6b43a088bda7e07abe69e8"
+      }
+    },
+    "v4r8": {
+      "title": "Heltec V4-R8 (the board alone)",
+      "sha256": {
+        "companion-ble": "de034f03d8decdda31fcd21ebd4910d8e094abf87240183f118c60ee2cb31635",
+        "companion-usb": "508ce9c6b3f763229aa7256a2a6d0659db5d166d1cf6aa73f3ce8ccd01a61e0d",
+        "repeater": "622d767510eca263374456f6028305b22a0520ac86a07a98b0f39e38eb1da19e",
+        "observer": "14c089ea50e06fa88ed303fbd666676cdd95a73dfa46fea3cd362067a3617323",
+        "kiss": "ac35a20cbcc3ab456647d305fbd0b9705552f284bf57d8c8ca5bab00b1e71bc2"
+      }
+    }
+  }
 }
