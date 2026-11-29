@@ -53,14 +53,17 @@ async function hx(cmds){
     else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");}
   }finally{try{await rd.cancel();}catch(e){}await closed;try{w.releaseLock();await port.close();}catch(e){}}
 }
+// this computer's time zone as minutes east of UTC, for the board's clock (the board checks the range itself)
+const tzNow=()=>String(-new Date().getTimezoneOffset());
 const bytes=s=>new TextEncoder().encode(s).length,ctl=s=>/[\x00-\x1f\x7f]/.test(s);
 $("wfsave").onclick=async()=>{
   const s=$("wfssid").value,pe=$("wfpass"),p=pe.value;
   if(!s||bytes(s)>32||ctl(s)){out.textContent="Enter the Wi-Fi name (up to 32 characters).";return;}
   if(ctl(p)||(p&&(bytes(p)<8||bytes(p)>63))){out.textContent="A Wi-Fi password is 8 to 63 characters (leave it empty for an open network).";return;}
-  await hx(["hx ssid "+s,"hx pass"+(p?" "+p:"")]);pe.value="";
+  await hx(["hx tz "+tzNow(),"hx ssid "+s,"hx pass"+(p?" "+p:"")]);pe.value="";
 };
 $("wfstat").onclick=()=>hx(["hx status"]);
+$("wftz").onclick=()=>hx(["hx tz "+tzNow()]);
 
 // the log: everything the board prints, kept in this page until Stop, then saved as a text file. Lines that could
 // carry an address, a PIN, a password or a key are left out
