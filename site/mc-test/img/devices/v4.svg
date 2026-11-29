@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Heltec V4 Expansion Kit: a portrait touch screen in a case with an antenna">
+<rect x="80" y="2" width="7" height="24" rx="3" fill="#3b4b5e"/>
+<rect x="28" y="16" width="64" height="98" rx="10" fill="#1b2531" stroke="#3b4b5e" stroke-width="2"/>
+<rect x="35" y="24" width="50" height="76" rx="4" fill="#0a0f14" stroke="#22d3ee" stroke-width="1.5"/>
+<rect x="40" y="30" width="40" height="8" rx="2" fill="#22d3ee" opacity=".35"/>
+<rect x="40" y="42" width="30" height="6" rx="2" fill="#2b394a"/><rect x="40" y="52" width="36" height="6" rx="2" fill="#2b394a"/><rect x="40" y="62" width="26" height="6" rx="2" fill="#2b394a"/>
+<g fill="#2b394a"><rect x="40" y="80" width="6" height="5" rx="1"/><rect x="48" y="80" width="6" height="5" rx="1"/><rect x="56" y="80" width="6" height="5" rx="1"/><rect x="64" y="80" width="6" height="5" rx="1"/><rect x="72" y="80" width="6" height="5" rx="1"/><rect x="44" y="88" width="32" height="5" rx="1"/></g>
+<circle cx="60" cy="107" r="2.5" fill="#34d399"/>
+</svg>
