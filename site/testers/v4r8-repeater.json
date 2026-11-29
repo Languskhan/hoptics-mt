@@ -8,7 +8,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "https://raw.githubusercontent.com/Languskhan/hoptics-mc/25c4ece1e173760dfec31ecd7a79c21db7295e22/v4r8/repeater.factory.bin",
+          "path": "https://raw.githubusercontent.com/Languskhan/hoptics-mc/f3c78d73c09b15992fd6b43e8b4eb134529b1780/v4r8/repeater.factory.bin",
           "offset": 0
         }
       ]
