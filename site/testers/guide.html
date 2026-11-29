@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics-MC Lite: how to use it on a bare Heltec V4</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><nav aria-label="Main"><a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a></nav></div></header>
+<main class="wrap guide" style="padding-top:40px;padding-bottom:60px">
+<p class="eyebrow mono">TESTERS · GUIDE</p>
+<h1 style="font-size:36px">Using Hoptics-MC Lite</h1>
+<p class="sub">For the <b>Bluetooth companion</b> build on a bare Heltec V4 or V4-R8, with the small screen or without one. The other roles (USB companion, repeater, observer, KISS) are MeshCore's own firmware and work as MeshCore documents them.
+<a href="./">Back to the testers' page</a></p>
+<div class="warnbox"><b>Experimental.</b> This guide describes what the firmware is built to do. It has not been confirmed on a real board yet, so if something here doesn't match what you see, that is exactly what to report.</div>
+
+<nav class="infobox toc" aria-label="On this page"><a href="#start">First start</a><a href="#button">The button</a><a href="#screens">The screens</a><a href="#noscreen">No screen</a><a href="#web">The web page</a><a href="#update">Updates</a><a href="#help">If something's wrong</a></nav>
+
+<h2 id="start">First start</h2>
+<ol>
+<li><b>Install</b> from the <a href="./">testers' page</a>: pick your board, choose “Companion, Bluetooth”, press Install. This erases the radio.</li>
+<li><b>Pair the MeshCore app</b> over Bluetooth. With a screen, use the PIN on the Home page (a new one each start, until you set your own in the app). With no screen the PIN is <b>123456</b>.</li>
+<li><b>Set your radio settings in the app</b> (your region's frequency and preset). The board has no radio menu of its own, and it won't hear your mesh until this matches.</li>
+<li><b>No screen? Change the Bluetooth PIN</b> in the app's settings. Until you do, anyone nearby can pair with 123456.</li>
+</ol>
+<p class="sub">From here it behaves like any MeshCore companion: messages, contacts and channels all live in the app. The web page is extra and stays off until you turn it on.</p>
+
+<h2 id="button">The button</h2>
+<p class="sub">There is one button (marked PRG or USER; it is not the reset button). On a board with a screen:</p>
+<table class="keys">
+<tr><th>Press</th><th>What it does</th></tr>
+<tr><td>Click</td><td>Next page</td></tr>
+<tr><td>Two clicks</td><td>Previous page. While an update is waiting: install it</td></tr>
+<tr><td>Hold 1 second</td><td>The page's action: Web page on or off, or send an advert. While an update is waiting: turn it down</td></tr>
+<tr><td>Three clicks</td><td>On the Web page: make a new sign-in PIN</td></tr>
+</table>
+<p class="sub">The screen rests after a minute to protect it. The first press only wakes it; press again to act.</p>
+
+<h2 id="screens">The screens</h2>
+<div class="scrs"><figure class="scr"><div class="oled mono" aria-hidden="true"><span>MyNode            87%</span><span>&nbsp;</span><span class="big"> 14:05</span><span>&nbsp;</span><span>Bluetooth PIN 482913</span><span>&nbsp;</span><span>Click: next page</span></div><figcaption><b>Home</b>Name, battery, the time (once the app has set it), and the Bluetooth PIN. The PIN line changes to “App connected” while the app is linked.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE          OFF</span><span>&nbsp;</span><span>Wi-Fi: HomeNet</span><span>Bluetooth stays on.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: turn on</span></div><figcaption><b>Web page, off</b>Hold the button for a second to turn Wi-Fi and the page on.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE           ON</span><span>https://10.0.0.57</span><span>&nbsp;</span><span class="big">PIN 482913</span><span>Browsers signed in: 1</span><span>Hold: off</span><span>3 clicks: new PIN</span></div><figcaption><b>Web page, on</b>The address to open and the 6-digit PIN that signs a browser in.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>RADIO</span><span>&nbsp;</span><span>910.525 MHz</span><span>BW 62.5  SF7  CR5</span><span>Power 22 dBm</span><span>Noise -112 dBm</span><span>&nbsp;</span><span>Heard 148  Sent 12</span></div><figcaption><b>Radio</b>The radio settings in use, the noise floor, and how many packets it has heard and sent.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>ADVERT</span><span>&nbsp;</span><span>Tells the whole mesh</span><span>this node is here.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: send</span></div><figcaption><b>Advert</b>Hold to announce this node to the mesh.</figcaption></figure></div>
+<p class="sub">The clock uses the time zone set in the app. Until the board has the time (from the app, GPS or Wi-Fi) the clock is left blank.</p>
+
+<h2 id="noscreen">A board with no screen</h2>
+<p class="sub">The button always acts on the web page, and the LED answers:</p>
+<table class="keys">
+<tr><th>You do</th><th>LED</th><th>Meaning</th></tr>
+<tr><td>Hold 1 second</td><td>Two flashes</td><td>Web page turned on</td></tr>
+<tr><td>Hold 1 second</td><td>One long flash</td><td>Web page turned off</td></tr>
+<tr><td>Three clicks</td><td>Three quick flashes</td><td>New sign-in PIN made</td></tr>
+<tr><td></td><td>Slow blinking</td><td>Web page is on and the board is joining Wi-Fi</td></tr>
+<tr><td></td><td>Fast blinking</td><td>An update is waiting for you</td></tr>
+</table>
+<p class="sub">The same LED also flickers each time the radio transmits. To read the address and PINs without a screen, plug the board into a computer and press <b>Show address and PINs</b> on the <a href="./#wifi">testers' page</a>.</p>
+
+<h2 id="web">Getting to the web page</h2>
+<ol>
+<li><b>Give it your Wi-Fi.</b> Plug the board into a computer, open the <a href="./#wifi">Wi-Fi box on the testers' page</a>, type the network name and password, and press Save. This goes down the USB cable only. It also turns the web page on.</li>
+<li><b>Find the address.</b> It is on the Web page screen, or press Show address and PINs. It looks like <span class="mono">https://10.0.0.57</span>. The name <span class="mono">https://hoptics-xxxx.local</span> (shown by Show address and PINs) works too on most phones and computers.</li>
+<li><b>Open it</b> in a browser on the same Wi-Fi. The browser will warn about the certificate the first time: the board makes its own, so no outside authority vouches for it. Continue past the warning. If you want to be sure it is your board, compare the certificate's fingerprint in the browser with the one Show address and PINs prints.</li>
+<li><b>Sign in</b> with the 6-digit PIN from the screen (or from Show address and PINs). This is not the Bluetooth PIN.</li>
+</ol>
+<p class="sub">On the page: Overview, Live traffic, Map, Messages (channels), Line of sight, Nodes and Device. Direct messages stay in the app and never go to the page.</p>
+<div class="scrs"><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE       LOCKED</span><span>&nbsp;</span><span>Too many wrong PINs</span><span>Unlocks in 14:32</span><span>&nbsp;</span><span>&nbsp;</span><span>3 clicks: new PIN</span><span>Hold: turn off</span></div><figcaption><b>Sign-in locked</b>Three clicks make a new PIN and clear the lock.</figcaption></figure></div>
+<p class="sub"><b>Locked out?</b> Five wrong PINs lock that browser out for a minute, longer each time. Three clicks on the button make a new PIN, which clears every lock and signs every browser out.
+<b>Turning it off</b> (hold the button) turns Wi-Fi off too; Bluetooth is not affected.</p>
+
+<h2 id="update">Updating the firmware</h2>
+<p class="sub">Two ways. Both keep your identity, contacts and channels.</p>
+<h3>From the web page</h3>
+<ol>
+<li>Download the <b>update file</b> for your board from the <a href="./">testers' page</a> (the link under Install; it ends in <span class="mono">.update.bin</span>).</li>
+<li>On the web page open <b>Device</b>, find <b>Firmware update</b>, choose the file and send it.</li>
+<li>Go to the board within two minutes. The screen asks “Install?” and the LED blinks fast. <b>Click twice to install</b>, or hold to turn it down. (The web page says “tap Install on the node's screen”; on these boards that means two clicks.)</li>
+<li>The board restarts into the update. If the new build doesn't start properly, it goes back to the old one by itself.</li>
+</ol>
+<figure class="scr"><div class="oled mono" aria-hidden="true"><span>FIRMWARE UPDATE</span><span>From the web page</span><span>1180 KB</span><span>&nbsp;</span><span class="big"> Install?</span><span>2 clicks: install</span><span>Hold: no</span></div><figcaption><b>Update waiting</b>Shown when an update has been sent from the web page.</figcaption></figure>
+<p class="sub">If the LED blinks fast and you did not send an update, hold the button to turn it down, then make a new PIN with three clicks.</p>
+<h3>Over USB</h3>
+<p class="sub">Press Install on the testers' page again and answer <b>no</b> when it asks about erasing.</p>
+
+<h2 id="help">If something's wrong</h2>
+<table class="keys">
+<tr><th>What you see</th><th>Try</th></tr>
+<tr><td>Chrome doesn't list the board</td><td>Hold the button while plugging the cable in, and check it is a data cable</td></tr>
+<tr><td>Screen stays dark</td><td>Press the button (it rests after a minute). Still dark: save a log while replugging the board</td></tr>
+<tr><td>App can't pair</td><td>Check the PIN on the Home page; with no screen it is 123456 unless you changed it</td></tr>
+<tr><td>Hears nobody</td><td>Radio settings in the app must match your mesh; the Radio page shows what is in use</td></tr>
+<tr><td>Web page stuck on STARTING</td><td>The line under the Wi-Fi name says why: network not found, or couldn't join (often the password). Send the Wi-Fi details again</td></tr>
+<tr><td>Browser can't open the address</td><td>Phone or computer must be on the same Wi-Fi, and the address must start with https://</td></tr>
+</table>
+<p class="sub">For anything else, <a href="./#log">save a log</a> and send it with what you saw and what you expected.</p>
+</main>
+</body>
+</html>
