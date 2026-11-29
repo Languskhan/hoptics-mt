@@ -1,5 +1,5 @@
 {
-  "commit": "233d3395adf81c2ce2c3d8bdf4d10bb404ca6264",
+  "commit": "c5d83fd97ae788a67de58f92e4a87cc4b4b78673",
   "date": "2026-11-29",
   "roles": {
     "companion-ble": {
@@ -15,7 +15,8 @@
         "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
         "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
         "Three clicks make a new PIN and sign the browser out",
-        "From the web page, send a firmware update: the LED blinks fast (and the screen asks); two clicks install it, a hold turns it down"
+        "From the web page, send a firmware update: the LED blinks fast (and the screen asks); two clicks install it, a hold turns it down",
+        "On a battery: it warns when the cell gets low and powers down near empty (charge it, then press reset)"
       ]
     },
     "companion-usb": {
@@ -61,23 +62,23 @@
     "v4": {
       "title": "Heltec V4 (the board alone)",
       "sha256": {
-        "companion-ble": "c25f003973b88e4b722f0b8df54c8265efe92e937f2c20c82e6d5d7c772788bd",
-        "companion-usb": "a638b276f41742130eb17a9f06d9c8c4321363bb57cd10f28b263543ed92a2e8",
-        "repeater": "f7e83271177ebf0aba3388e00e519882e6fb8467cb91581bb4403f02eadfdfc7",
-        "observer": "cbe2410a962b7e56ee76b6b9dc6e85954059a75278b6313f8649144235598f28",
-        "kiss": "5e52894c5e583bcaab843bafbc30dabea366e51b98f68195f12341b05b52a4aa"
+        "companion-ble": "11cc13db8ef541034156d66694fe1364925e1bf017a27a6d21918974ddf2bf6c",
+        "companion-usb": "b8a7193746cfa2da66d65e6072a2a1f00ac41b62e827423d97a7752e9e137a6b",
+        "repeater": "b2d2ba42ccdf54a33c1e30cb38367d414178a712186fabb1cf25782968f322a9",
+        "observer": "50f6360b3958cb544071a5456d123f59ccccf70f5e497101b7b47f44ca868fd4",
+        "kiss": "aa0b82e964c459e0f8b2d3c17fdc01dd6066141d05f10c43648a7f6b79832feb"
       }
     },
     "v4r8": {
       "title": "Heltec V4-R8 (the board alone)",
       "sha256": {
-        "companion-ble": "cd82c2bd608aae2bf0c15a81d0bef8058c76dba3e1198ce7a90b389b3f66e936",
-        "companion-usb": "54922344945ea4de877f8336370f604f3722385ff35569a403534e1097ee49db",
-        "repeater": "af430be82c5cbf207f4ef4e17f53cc2a07f838ed8219fac0ac5d9c6b25e28cce",
-        "observer": "733729798b19e372926ed785110dee4cea85f55c76b011502e15162d772a8545",
-        "kiss": "17ca1aee96d77752c0c0d3c73ea2b23d65dc647b8e402c705e28c495afb4fc7c"
+        "companion-ble": "8ee2c5c57efd7e06714f3170042bd6aa6c4451735a3edc9adbe7ced7fde99474",
+        "companion-usb": "359b741d6a52f1bd5561d81d9f6c94de51e1cf19a04072b2dbb12f260557f0fa",
+        "repeater": "698e663854a6677889351dcbc8596e9e6efc68d2c05d8154e8560a842b8ee4c2",
+        "observer": "12530a69d7195239d8c36ff00617526129e60033d04870d7fde98bd7949e17d2",
+        "kiss": "668f267e189953530a4f0f9eb802a4a95b016c959785a86dcf9ba631745941a6"
       }
     }
   },
-  "images": "f3c78d73c09b15992fd6b43e8b4eb134529b1780"
+  "images": "8c570c1790b784d5af615c84a3e64cb8365915c8"
 }
