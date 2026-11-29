@@ -1,0 +1,17 @@
+{
+  "name": "Hoptics-MC Lite test1 (Heltec V4 (the board alone))",
+  "version": "lite-test1",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "hoptics-mc-lite-heltec-v4-test1.factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

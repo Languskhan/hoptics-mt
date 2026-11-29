@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hoptics testers: experimental firmware</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+.tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:24px}
+.card h3{margin:0}
+.ver{font-size:13px;color:var(--muted);margin:4px 0 0}
+.card .desc{margin-top:12px}
+.card ul{margin:8px 0 0;padding-left:20px;color:var(--soft);font-size:15px}
+.card li{margin:4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts .btn{min-height:40px;padding:0 16px;font-size:15px}
+.dl{margin-top:12px;font-size:13px;color:var(--muted);word-break:break-all}
+.tag{display:inline-block;font-size:11px;letter-spacing:1px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--amber);margin-left:6px;vertical-align:middle}
+.warnbox{margin-top:24px;border:1px solid #7c3a12;background:#1f150b;color:#fed7aa;border-radius:14px;padding:16px 20px}
+.warnbox b{color:#fb923c}
+.infobox{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 20px;color:var(--soft);font-size:15px}
+h2{font-size:26px;margin:56px 0 6px}
+.wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.wf label{font-size:14px}
+.wf input{display:block;width:100%;margin-top:4px;min-height:40px;padding:0 10px;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
+pre.out{white-space:pre-wrap;margin:12px 0 0;font-size:14px;color:var(--text)}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><nav aria-label="Main"><a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a></nav></div></header>
+<main class="wrap" style="padding-top:40px;padding-bottom:60px">
+<p class="eyebrow mono">TESTERS · EXPERIMENTAL</p>
+<h1 style="font-size:36px">Experimental firmware</h1>
+<p class="sub">Builds that are not ready for everyone yet. If you were asked to try one, this is where to install it, set it up and save a log when something looks wrong.
+Everyone else: the <a href="../mc-test/">Hoptics-MC beta</a> is the one to use.</p>
+
+<div class="warnbox"><b>Read first.</b> These builds may not start, may behave oddly, and may never have run on a real board. Use a radio you can spare.
+Installing <b>erases the radio</b>: its MeshCore identity (keys), contacts and channels are wiped, so export the private key in the MeshCore app first if you want it back.
+To go back, flash any firmware from <a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>.</div>
+
+<h2>Install</h2>
+<p class="sub">Chrome or Edge on a computer, with a USB data cable. Hold BOOT while plugging in if the browser doesn't see the board.</p>
+<div class="tb" id="builds"><p class="sub">Loading the list…</p></div>
+
+<h2 id="wifi">Wi-Fi over USB</h2>
+<p class="sub">For Hoptics-MC Lite on a bare Heltec V4 or V4-R8, which has no keyboard: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
+Install first, leave the board plugged in, then fill this in.</p>
+<div class="infobox">
+<div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
+<label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label></div>
+<div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button></div>
+<pre id="wfout" class="out mono" aria-live="polite"></pre>
+</div>
+
+<h2 id="log">Save a log</h2>
+<p class="sub">When something is wrong, a log says far more than a description. Plug the board in, press Start, make the problem happen (or unplug and replug the board to catch it starting up),
+then press Stop and send the file along with what you saw and what you expected.</p>
+<div class="infobox">
+<div class="acts"><button class="btn" id="logstart">Start recording</button><button class="btn ghost" id="logstop" disabled>Stop and save the file</button></div>
+<pre id="logout" class="out mono" aria-live="polite"></pre>
+<p style="margin:12px 0 0;font-size:14px">The file is saved on your computer only; nothing is uploaded. Lines with addresses and PINs are left out. Have a look through it before sending.</p>
+</div>
+
+<h2>Reporting</h2>
+<p class="sub">Send the log file to whoever asked you to test, and say: which board (V4 or V4-R8, with the small screen or without), which build, what you did, what happened, and what you expected.
+A photo of the screen helps. "It all worked" is worth sending too.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+// the list of builds: builds.json beside this page (add a build there, with its manifest and file)
+const safeName=s=>typeof s==="string"&&/^[A-Za-z0-9._-]+$/.test(s); // files beside this page only
+fetch("builds.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  const box=$("builds");box.textContent="";
+  for(const b of d.builds||[]){
+    if(!safeName(b.manifest)||!safeName(b.file))continue;
+    const c=el("article","card"),h=el("h3",null,b.board);h.append(el("span","tag mono","EXPERIMENTAL"));
+    c.append(h,el("p","ver mono",b.version+" · "+b.date),el("p","desc",b.name),el("p","desc",b.status));
+    if(b.try&&b.try.length){c.append(el("p","desc","Things to try:"));const ul=el("ul");for(const t of b.try)ul.append(el("li",null,t));c.append(ul);}
+    const acts=el("div","acts"),ins=document.createElement("esp-web-install-button");ins.setAttribute("manifest",b.manifest);
+    const btn=el("button","btn","Install "+b.version);btn.slot="activate";ins.append(btn);acts.append(ins);c.append(acts);
+    const dl=el("p","dl"),a=el("a",null,"Download the file");a.href=b.file;a.download="";dl.append(a,document.createTextNode(" (goes on at address 0x0) · SHA-256 "+b.sha256));c.append(dl);
+    box.append(c);
+  }
+  if(!box.children.length)box.append(el("p","sub","Nothing to test right now."));
+}).catch(()=>{$("builds").textContent="The list didn't load. Reload the page.";});
+
+// one USB serial port at a time
+async function openPort(say){
+  if(!("serial" in navigator)){say("This needs Chrome or Edge on a computer.");return null;}
+  try{const p=await navigator.serial.requestPort();await p.open({baudRate:115200});return p;}
+  catch(e){say("No board chosen, or its port is in use (close other serial tools and the installer window).");return null;}
+}
+// Wi-Fi over USB (Hoptics-MC Lite's "hx" commands). Only lines the board starts with "hx:" are shown, as text
+const out=$("wfout");
+async function hx(cmds){
+  const port=await openPort(t=>out.textContent=t);if(!port)return;
+  const dec=new TextDecoderStream(),closed=port.readable.pipeTo(dec.writable).catch(()=>{}),rd=dec.readable.getReader(),w=port.writable.getWriter(),enc=new TextEncoder();
+  let buf="";const got=[];
+  (async()=>{try{for(;;){const{value,done}=await rd.read();if(done)break;buf+=value;let i;
+    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l.startsWith("hx:"))got.push(l.slice(3).trim());}
+    if(buf.length>4096)buf="";}}catch(e){}})();
+  const send=async(c,ms)=>{const n=got.length;await w.write(enc.encode(c+"\r"));for(let t=0;t<ms&&got.length===n;t+=100)await sleep(100);return got.length>n;};
+  try{
+    out.textContent="Talking to the board…";
+    let there=false;
+    for(let i=0;i<10&&!there;i++)there=await send("hx help",1500); // it may still be starting
+    if(!there)out.textContent="The board didn't answer. Is it running Hoptics-MC Lite from this page?";
+    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");}
+  }finally{try{await rd.cancel();}catch(e){}await closed;try{w.releaseLock();await port.close();}catch(e){}}
+}
+const bytes=s=>new TextEncoder().encode(s).length,ctl=s=>/[\x00-\x1f\x7f]/.test(s);
+$("wfsave").onclick=async()=>{
+  const s=$("wfssid").value,pe=$("wfpass"),p=pe.value;
+  if(!s||bytes(s)>32||ctl(s)){out.textContent="Enter the Wi-Fi name (up to 32 characters).";return;}
+  if(ctl(p)||(p&&(bytes(p)<8||bytes(p)>63))){out.textContent="A Wi-Fi password is 8 to 63 characters (leave it empty for an open network).";return;}
+  await hx(["hx ssid "+s,"hx pass"+(p?" "+p:"")]);pe.value="";
+};
+$("wfstat").onclick=()=>hx(["hx status"]);
+
+// the log: everything the board prints, kept in this page until Stop, then saved as a text file. Lines that could
+// carry an address, a PIN, a password or a key are left out
+const logout=$("logout"),SECRET=/^hx:|\b(pin|pass|password|pwd|secret|token|ssid)\b|key|\b\d{1,3}(\.\d{1,3}){3}\b/i,MAX=4*1024*1024;
+let log=null;
+$("logstart").onclick=async()=>{
+  const port=await openPort(t=>logout.textContent=t);if(!port)return;
+  const dec=new TextDecoderStream(),closed=port.readable.pipeTo(dec.writable).catch(()=>{}),rd=dec.readable.getReader();
+  log={port,rd,closed,lines:[],size:0,left:0,buf:"",t0:Date.now()};
+  $("logstart").disabled=true;$("logstop").disabled=false;logout.textContent="Recording… 0 lines";
+  const L=log;
+  const add=l=>{if(SECRET.test(l)){L.left++;return;}if(L.size>MAX)return;const s=((Date.now()-L.t0)/1000).toFixed(1)+"s  "+l;L.lines.push(s);L.size+=s.length+1;};
+  try{for(;;){const{value,done}=await rd.read();if(done)break;L.buf+=value;let i;
+    while((i=L.buf.indexOf("\n"))>=0){add(L.buf.slice(0,i).replace(/[\x00-\x08\x0b-\x1f\x7f]/g,""));L.buf=L.buf.slice(i+1);}
+    if(L.buf.length>2048){add(L.buf.replace(/[\x00-\x1f\x7f]/g,""));L.buf="";}
+    if(log===L)logout.textContent="Recording… "+L.lines.length+" lines";}}
+  catch(e){if(log===L)logout.textContent="The board went away ("+L.lines.length+" lines so far). Press Stop to save what there is.";}
+};
+$("logstop").onclick=async()=>{
+  const L=log;if(!L)return;log=null;
+  try{await L.rd.cancel();}catch(e){}await L.closed;try{await L.port.close();}catch(e){}
+  const head=["Hoptics tester log, "+new Date().toISOString(),"Browser: "+navigator.userAgent,"Lines left out (addresses, PINs, passwords): "+L.left,""];
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([head.concat(L.lines).join("\n")+"\n"],{type:"text/plain"}));
+  a.download="hoptics-log-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  $("logstart").disabled=false;$("logstop").disabled=true;
+  logout.textContent="Saved "+L.lines.length+" lines"+(L.left?" ("+L.left+" left out)":"")+". Look through the file, then send it.";
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "builds": [
+    {
+      "id": "v4-lite",
+      "board": "Heltec V4 (the board alone)",
+      "name": "Hoptics-MC Lite: Bluetooth companion with the web page",
+      "version": "lite-test1",
+      "date": "2026-11-29",
+      "status": "Builds, never run on a board. You may be the first.",
+      "manifest": "v4-lite.json",
+      "file": "hoptics-mc-lite-heltec-v4-test1.factory.bin",
+      "sha256": "3270e5e026f410014e927395d4b242ba715d5bf3bd9c03284193fea94da096af",
+      "try": [
+        "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
+        "Messages send and arrive as on stock MeshCore",
+        "With the 0.96\" screen: click changes page (Home, Web page, Radio, Advert); the screen rests after a minute and a press wakes it",
+        "Wi-Fi over USB (the box below) saves the network and turns the web page on",
+        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
+        "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
+        "Three clicks make a new PIN and sign the browser out"
+      ]
+    },
+    {
+      "id": "v4r8-lite",
+      "board": "Heltec V4-R8 (the board alone)",
+      "name": "Hoptics-MC Lite: Bluetooth companion with the web page",
+      "version": "lite-test1",
+      "date": "2026-11-29",
+      "status": "Builds, never run on a board. You may be the first.",
+      "manifest": "v4r8-lite.json",
+      "file": "hoptics-mc-lite-heltec-v4-r8-test1.factory.bin",
+      "sha256": "7e421a9b473553ab80c35a675c15e37ed7285230f42b96d19d028ebd40764e6d",
+      "try": [
+        "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
+        "Messages send and arrive as on stock MeshCore",
+        "With the 0.96\" screen: click changes page (Home, Web page, Radio, Advert); the screen rests after a minute and a press wakes it",
+        "Wi-Fi over USB (the box below) saves the network and turns the web page on",
+        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
+        "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
+        "Three clicks make a new PIN and sign the browser out"
+      ]
+    }
+  ]
+}
