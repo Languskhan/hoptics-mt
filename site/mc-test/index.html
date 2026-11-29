@@ -29,6 +29,11 @@ h2{font-size:26px;margin:56px 0 6px}
 .gal figcaption{font-size:14px;color:var(--soft);margin-top:8px}
 .gal figcaption b{color:var(--text);display:block;font-weight:600}
 .gal.web{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.role{display:block;margin-top:12px;font-size:14px;color:var(--soft)}
+.role select,.wf input{display:block;width:100%;margin-top:4px;min-height:40px;padding:0 10px;font:inherit;color:var(--text);background:var(--bg,#0b0e11);border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
+.wf{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.wf label{font-size:14px}
+#wfout{white-space:pre-wrap;margin:12px 0 0;font-size:14px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -91,6 +96,38 @@ or, if the radio already runs Hoptics-MC, send the <b>.update.bin</b> from the r
 <p class="dl">Download: <a href="v4r8/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-beta.factory.bin" download>beta (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-test2.factory.bin">test (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-test2.update.bin">test (update)</a></p>
 </article>
 <article class="card">
+<div class="dev"><img src="img/devices/v4.svg" alt=""><div><h3>Heltec V4 <span class="tag mono">NEW · UNTESTED</span></h3><p class="ver mono">0.96" screen or none · 2 MB PSRAM</p></div></div>
+<p class="desc">The board on its own, not the touch kit. Pick what it should be, then install. Hold BOOT while plugging in if Chrome doesn't see it.</p>
+<label class="role">Role <select data-board="v4" aria-label="Role for the Heltec V4">
+<option value="companion-ble">Companion, Bluetooth (with the Hoptics web page)</option>
+<option value="companion-usb">Companion, USB</option>
+<option value="repeater">Repeater</option>
+<option value="observer">Observer + repeater (MQTT)</option>
+<option value="kiss">KISS modem</option>
+</select></label>
+<p class="desc rolenote"></p>
+<div class="acts">
+<esp-web-install-button manifest="bare/v4-companion-ble.json"><button slot="activate" class="btn">Install</button></esp-web-install-button>
+</div>
+<p class="dl">Download: <a class="full" href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-builds/v4/companion-ble.factory.bin">full</a><a class="upd" href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-builds/v4/companion-ble.update.bin">update</a></p>
+</article>
+<article class="card">
+<div class="dev"><img src="img/devices/v4r8.svg" alt=""><div><h3>Heltec V4-R8 <span class="tag mono">NEW · UNTESTED</span></h3><p class="ver mono">0.96" screen or none · 8 MB PSRAM</p></div></div>
+<p class="desc">The board on its own, not the touch kit. Pick what it should be, then install. Hold BOOT while plugging in if Chrome doesn't see it.</p>
+<label class="role">Role <select data-board="v4r8" aria-label="Role for the Heltec V4-R8">
+<option value="companion-ble">Companion, Bluetooth (with the Hoptics web page)</option>
+<option value="companion-usb">Companion, USB</option>
+<option value="repeater">Repeater</option>
+<option value="observer">Observer + repeater (MQTT)</option>
+<option value="kiss">KISS modem</option>
+</select></label>
+<p class="desc rolenote"></p>
+<div class="acts">
+<esp-web-install-button manifest="bare/v4r8-companion-ble.json"><button slot="activate" class="btn">Install</button></esp-web-install-button>
+</div>
+<p class="dl">Download: <a class="full" href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-builds/v4r8/companion-ble.factory.bin">full</a><a class="upd" href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-builds/v4r8/companion-ble.update.bin">update</a></p>
+</article>
+<article class="card">
 <div class="dev"><img src="img/devices/m7.svg" alt=""><div><h3>Elecrow ThinkNode M7 <span class="tag mono">HOPTICS M7</span></h3><p class="ver mono">observer + repeater · 0.5.4</p></div></div>
 <p class="desc">No screen: it's run from a web dashboard. After installing, join the Wi-Fi network <b>MeshCore-Setup-…</b> from a phone and follow the setup page (name, radio, Wi-Fi or Ethernet, MQTT servers, admin password). Then open <b>http://&lt;node IP&gt;/hoptics</b> on your home network. Updates and role changes are done from the dashboard after that.</p>
 <div class="acts">
@@ -102,6 +139,16 @@ or, if the radio already runs Hoptics-MC, send the <b>.update.bin</b> from the r
 <p class="sub" style="margin-top:20px">"Full" files go on at address 0x0 with the <a href="https://espressif.github.io/esptool-js/">ESP web tool</a> (erase first: it starts the radio fresh).
 "Update" files are for a radio already on Hoptics-MC: send it from the radio's web page and everything on it is kept. After a first install, open <b>More → Radio</b>: pick your country's band, then
 your mesh's preset (Sacramento / Foothills is listed as SMF). Set your time zone under <b>More → System</b>, and pair the MeshCore app with the PIN under <b>More → Connect</b>.</p>
+
+<h2 id="wifi">Wi-Fi for a bare Heltec V4</h2>
+<p class="sub">The Bluetooth companion on a bare V4 or V4-R8 has no keyboard, so its Wi-Fi name and password go in over the USB cable (nothing is sent over the air).
+Install first, leave the board plugged in, then fill this in. Chrome or Edge on a computer. The observer role doesn't use this: it has its own setup hotspot.</p>
+<div class="infobox">
+<div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
+<label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label></div>
+<div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button></div>
+<pre id="wfout" class="mono" aria-live="polite"></pre>
+</div>
 
 <h2>On the radio</h2>
 <p class="sub">The same screens on every board, in landscape on the T-Deck and M9 and portrait on the Heltec kits. These are real screens, drawn by the firmware.</p>
@@ -133,5 +180,53 @@ your mesh's preset (Sacramento / Foothills is listed as SMF). Set your time zone
 <p class="sub" style="margin-top:16px">Also on the web page: <b>line of sight</b> between two points with the terrain profile, <b>Files</b> on the microSD card, map tiles for offline use,
 and <b>backups</b> of channels, contacts and settings.</p>
 </main>
+<script>
+// the bare Heltec boards: the role picked sets which image the Install button and the download links use
+const NOTES={
+"companion-ble":"For the MeshCore app over Bluetooth. Pairing PIN: on the screen, or 123456 on a board with no screen (change it in the app). The Hoptics web page is off until you turn it on: set Wi-Fi below, or hold the button on the Web page screen.",
+"companion-usb":"MeshCore's own USB companion, for the MeshCore web app or a computer.",
+"repeater":"MeshCore's own repeater. Set its name, radio settings and admin password before putting it up (the admin password starts as \"password\").",
+"observer":"A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-… from a phone and follow the setup page.",
+"kiss":"A plain radio modem for other software. No mesh logic of its own."};
+const RAW="https://raw.githubusercontent.com/Languskhan/hoptics-mc/heltec-builds/";
+for(const sel of document.querySelectorAll("select[data-board]")){
+  const card=sel.closest("article"),b=sel.dataset.board;
+  const set=()=>{const r=sel.value;if(!NOTES[r])return;
+    card.querySelector("esp-web-install-button").setAttribute("manifest","bare/"+b+"-"+r+".json");
+    card.querySelector(".rolenote").textContent=NOTES[r];
+    card.querySelector("a.full").href=RAW+b+"/"+r+".factory.bin";
+    card.querySelector("a.upd").href=RAW+b+"/"+r+".update.bin";};
+  sel.onchange=set;set();
+}
+// Wi-Fi over USB (Hoptics-MC Lite's "hx" commands). Only lines the board starts with "hx:" are shown, as text
+const out=document.getElementById("wfout"),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function hx(cmds){
+  if(!("serial" in navigator)){out.textContent="This needs Chrome or Edge on a computer.";return;}
+  let port;
+  try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});}
+  catch(e){out.textContent="No board chosen, or its port is in use (close other serial tools and this page's installer window).";return;}
+  const dec=new TextDecoderStream(),closed=port.readable.pipeTo(dec.writable).catch(()=>{}),rd=dec.readable.getReader(),w=port.writable.getWriter(),enc=new TextEncoder();
+  let buf="";const got=[];
+  (async()=>{try{for(;;){const{value,done}=await rd.read();if(done)break;buf+=value;let i;
+    while((i=buf.indexOf("\n"))>=0){const l=buf.slice(0,i).trim();buf=buf.slice(i+1);if(l.startsWith("hx:"))got.push(l.slice(3).trim());}
+    if(buf.length>4096)buf="";}}catch(e){}})();
+  const send=async(c,ms)=>{const n=got.length;await w.write(enc.encode(c+"\r"));for(let t=0;t<ms&&got.length===n;t+=100)await sleep(100);return got.length>n;};
+  try{
+    out.textContent="Talking to the board…";
+    let there=false;
+    for(let i=0;i<10&&!there;i++)there=await send("hx help",1500); // it may still be starting
+    if(!there)out.textContent="The board didn't answer. Is it running the Bluetooth companion from this page?";
+    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");}
+  }finally{try{await rd.cancel();}catch(e){}await closed;try{w.releaseLock();await port.close();}catch(e){}}
+}
+const bytes=s=>new TextEncoder().encode(s).length,ctl=s=>/[\x00-\x1f\x7f]/.test(s);
+document.getElementById("wfsave").onclick=async()=>{
+  const s=document.getElementById("wfssid").value,pe=document.getElementById("wfpass"),p=pe.value;
+  if(!s||bytes(s)>32||ctl(s)){out.textContent="Enter the Wi-Fi name (up to 32 characters).";return;}
+  if(ctl(p)||(p&&(bytes(p)<8||bytes(p)>63))){out.textContent="A Wi-Fi password is 8 to 63 characters (leave it empty for an open network).";return;}
+  await hx(["hx ssid "+s,"hx pass"+(p?" "+p:"")]);pe.value="";
+};
+document.getElementById("wfstat").onclick=()=>hx(["hx status"]);
+</script>
 </body>
 </html>
