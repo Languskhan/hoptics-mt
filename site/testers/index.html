@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Hoptics testers: experimental firmware</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
-<script type="module" src="../vendor/esp-web-tools-10.5.2/install-button.js"></script>
 <link rel="stylesheet" href="page.css">
 </head>
 <body>
@@ -18,7 +17,7 @@
 <p class="eyebrow mono">TESTERS · EXPERIMENTAL</p>
 <h1 style="font-size:36px">Experimental firmware</h1>
 <p class="sub">Builds that are not ready for everyone yet. If you were asked to try one, this is where to install it, set it up and save a log when something looks wrong.
-Everyone else: the <a href="../mc-test/">Hoptics-MC beta</a> is the one to use.</p>
+Everyone else: the <a href="../download/#beta">beta</a> is the one to use.</p>
 <p class="sub"><b><a href="guide.html">How to use it: the button, the screens, the web page and updates</a></b></p>
 
 <div class="warnbox"><b>Read first.</b> These builds may not start, may behave oddly, and may never have run on a real board. Use a radio you can spare.
@@ -26,8 +25,9 @@ Installing <b>erases the radio</b>: its MeshCore identity (keys), contacts and c
 To go back, flash any firmware from <a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>.</div>
 
 <h2>Install</h2>
-<p class="sub">Chrome or Edge on a computer, with a USB data cable. Hold BOOT while plugging in if the browser doesn't see the board.</p>
-<div class="tb" id="builds"><p class="sub">Loading the list…</p></div>
+<p class="sub">The builds to test are on the <a href="../download/#testing">Download page, Testing tab</a>: pick the board and role there and press Install. The page checks each file's SHA-256 before it writes anything.
+Chrome or Edge on a computer, with a USB data cable. Hold BOOT while plugging in if the browser doesn't see the board.</p>
+<div class="acts"><a class="btn" href="../download/#testing">Open the testing builds</a></div>
 
 <h2 id="wifi">Wi-Fi over USB</h2>
 <p class="sub">For the Bluetooth companion (Hoptics-MC Lite) only, which has no keyboard on these boards: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.

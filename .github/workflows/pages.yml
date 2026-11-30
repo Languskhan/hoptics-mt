@@ -8,6 +8,10 @@ on:
     workflows: ["Build Hoptics MT firmware"]
     types: [completed]
   workflow_dispatch:
+  # The Download page lists the newest Hoptics-MC, M7 and test builds (tools/make_channels.py): looking every few hours
+  # picks up new ones without anyone touching the site
+  schedule:
+    - cron: "17 */3 * * *"
   # Edits to the website itself (updates, node list, pages) republish it with the latest release's firmware.
   push:
     branches: [main]
@@ -27,6 +31,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'push' ||
+      github.event_name == 'schedule' ||
       (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
@@ -52,6 +57,13 @@ jobs:
           mkdir -p site/screenshots
           cp docs/screenshots/preview.png site/screenshots/ 2>/dev/null || true
           python -c "import json; json.load(open('site/nodes.json')); json.load(open('site/updates.json'))"
+
+      - name: The Download page's list (every build pinned to its commit, with its SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/make_channels.py site
+          python -c "import json; d=json.load(open('site/channels.json')); assert [c['id'] for c in d['channels']] == ['stable', 'beta', 'testing']"
           touch site/.nojekyll
           find site -type f | sort
 

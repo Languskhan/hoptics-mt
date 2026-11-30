@@ -31,7 +31,7 @@ A battery is optional. Without one the battery figure on the Home page means not
 
 <h2 id="start">First start</h2>
 <ol>
-<li><b>Install</b> from the <a href="./">testers' page</a>: pick your board, choose “Companion, Bluetooth”, press Install. This erases the radio.</li>
+<li><b>Install</b> from the <a href="../download/#testing">Download page, Testing tab</a>: pick your board, choose “Companion, Bluetooth”, press Install. This erases the radio.</li>
 <li><b>Pair the MeshCore app</b> over Bluetooth. With a screen, use the PIN on the Home page (a new one each start, until you set your own in the app). With no screen the PIN is <b>123456</b>.</li>
 <li><b>Set your radio settings in the app</b> (your region's frequency and preset). The board has no radio menu of its own, and it won't hear your mesh until this matches.</li>
 <li><b>No screen? Change the Bluetooth PIN</b> in the app's settings. Until you do, anyone nearby can pair with 123456.</li>
@@ -50,7 +50,8 @@ A battery is optional. Without one the battery figure on the Home page means not
 <p class="sub">The screen rests after a minute to protect it. The first press only wakes it; press again to act.</p>
 
 <h2 id="screens">The screens</h2>
-<div class="scrs"><figure class="scr"><div class="oled mono" aria-hidden="true"><span>MyNode            87%</span><span>&nbsp;</span><span class="big"> 14:05</span><span>&nbsp;</span><span>Bluetooth PIN 482913</span><span>&nbsp;</span><span>Click: next page</span></div><figcaption><b>Home</b>Name, battery, the time (once the app has set it), and the Bluetooth PIN. The PIN line changes to “App connected” while the app is linked.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE          OFF</span><span>&nbsp;</span><span>Wi-Fi: HomeNet</span><span>Bluetooth stays on.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: turn on</span></div><figcaption><b>Web page, off</b>Hold the button for a second to turn Wi-Fi and the page on.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE           ON</span><span>https://10.0.0.57</span><span>&nbsp;</span><span class="big">PIN 482913</span><span>Browsers signed in: 1</span><span>Hold: off</span><span>3 clicks: new PIN</span></div><figcaption><b>Web page, on</b>The address to open and the 6-digit PIN that signs a browser in.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>RADIO</span><span>&nbsp;</span><span>910.525 MHz</span><span>BW 62.5  SF7  CR5</span><span>Power 22 dBm</span><span>Noise -112 dBm</span><span>&nbsp;</span><span>Heard 148  Sent 12</span></div><figcaption><b>Radio</b>The radio settings in use, the noise floor, and how many packets it has heard and sent.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>ADVERT</span><span>&nbsp;</span><span>Tells the whole mesh</span><span>this node is here.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: send</span></div><figcaption><b>Advert</b>Hold to announce this node to the mesh.</figcaption></figure></div>
+<div class="scrs"><figure class="scr"><div class="oled mono" aria-hidden="true"><span>MyNode            87%</span><span>&nbsp;</span><span class="big"> 14:05</span><span>&nbsp;</span><span>Bluetooth PIN 482913</span><span>&nbsp;</span><span>Click: next page</span></div><figcaption><b>Home</b>Name, battery, the time (once the app has set it), and the Bluetooth PIN. The PIN line changes to “App connected” while the app is linked.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE          OFF</span><span>&nbsp;</span><span>Wi-Fi: HomeNet</span><span>Bluetooth stays on.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: turn on</span></div><figcaption><b>Web page, off</b>Hold the button for a second to turn Wi-Fi and the page on.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE           ON</span><span>https://10.0.0.57</span><span>&nbsp;</span><span class="big">PIN 482913</span><span>Browsers signed in: 1</span><span>Hold: off</span><span>3 clicks: new PIN</span></div><figcaption><b>Web page, on</b>The address to open and the 6-digit PIN that signs a browser in.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>RADIO</span><span>&nbsp;</span><span>910.525 MHz</span><span>BW 62.5  SF7  CR5</span><span>Power 22 dBm</span><span>Noise -112 dBm</span><span>&nbsp;</span><span>Heard 148  Sent 12</span></div><figcaption><b>Radio</b>The radio settings in use, the noise floor, and how many packets it has heard and sent.</figcaption></figure><figure class="scr"><div class="oled mono" aria-hidden="true"><span>SITE CHECK</span><span>Experimental</span><span>Cavity filter, tuned</span><span>to 910.525 MHz</span><span>Confidence: high</span><span>&nbsp;</span><span>Details: web page</span><span>Hold: run again</span></div><figcaption><b>Site check</b> (experimental) Do I need a filter, and which? Hold: it listens for about 2 seconds, sends nothing, and shows the verdict. The full report is on the web page.</figcaption></figure>
+<figure class="scr"><div class="oled mono" aria-hidden="true"><span>ADVERT</span><span>&nbsp;</span><span>Tells the whole mesh</span><span>this node is here.</span><span>&nbsp;</span><span>&nbsp;</span><span>&nbsp;</span><span>Hold: send</span></div><figcaption><b>Advert</b>Hold to announce this node to the mesh.</figcaption></figure></div>
 <p class="sub">The clock is blank until the board has the time (from the app, GPS or Wi-Fi). It shows UTC until you set a time zone: saving Wi-Fi on the testers' page sets it,
 or press <b>Set the clock's time zone</b> there. It does not follow daylight saving by itself; press the button again when the clocks change.
 Messages are not shown on the small screen: read them in the app or on the web page.</p>
@@ -85,6 +86,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <tr><td>Line of sight</td><td>Terrain profile and link margin between two points</td></tr>
 <tr><td>Nodes</td><td>Everyone heard, sortable, with distance and keys</td></tr>
 <tr><td>Device</td><td>The board's health over 24 hours, backup and restore, firmware update, and the device log</td></tr>
+<tr><td>Site check</td><td>Experimental: do I need a filter? The full report behind the small screen's Site check page, with the 860-960 MHz scan as a chart and what each part means</td></tr>
 </table>
 <p class="sub"><b>Backups</b> (Device) save your settings, channels and contacts to a file. Private channels' keys are left out unless you tick the box for them; only do that on a network you trust.</p>
 <div class="scrs"><figure class="scr"><div class="oled mono" aria-hidden="true"><span>WEB PAGE       LOCKED</span><span>&nbsp;</span><span>Too many wrong PINs</span><span>Unlocks in 14:32</span><span>&nbsp;</span><span>&nbsp;</span><span>3 clicks: new PIN</span><span>Hold: turn off</span></div><figcaption><b>Sign-in locked</b>Three clicks make a new PIN and clear the lock.</figcaption></figure></div>
@@ -95,7 +97,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <p class="sub">Two ways. Both keep your identity, contacts and channels. Only a file for your exact board is accepted: a touch-kit file, or the other board's, is refused.</p>
 <h3>From the web page</h3>
 <ol>
-<li>Download the <b>update file</b> for your board from the <a href="./">testers' page</a> (the link under Install; it ends in <span class="mono">.update.bin</span>).</li>
+<li>Download the <b>update file</b> for your board from the <a href="../download/#testing">Download page</a> (the link under Install; it ends in <span class="mono">.update.bin</span>).</li>
 <li>On the web page open <b>Device</b>, find <b>Firmware update</b>, choose the file and send it.</li>
 <li>Go to the board within two minutes. The screen asks “Install?” and the LED blinks fast. <b>Click twice to install</b>, or hold to turn it down. If nobody answers, the update is thrown away.</li>
 <li>The board restarts into the update. If the new build doesn't start properly, it goes back to the old one by itself.</li>
@@ -103,7 +105,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <figure class="scr"><div class="oled mono" aria-hidden="true"><span>FIRMWARE UPDATE</span><span>From the web page</span><span>1180 KB</span><span>&nbsp;</span><span class="big"> Install?</span><span>2 clicks: install</span><span>Hold: no</span></div><figcaption><b>Update waiting</b>Shown when an update has been sent from the web page.</figcaption></figure>
 <p class="sub">If the LED blinks fast and you did not send an update, hold the button to turn it down, then make a new PIN with three clicks.</p>
 <h3>Over USB</h3>
-<p class="sub">Press Install on the testers' page again and answer <b>no</b> when it asks about erasing.</p>
+<p class="sub">Press Install on the Download page again and answer <b>no</b> when it asks about erasing.</p>
 
 <h2 id="battery">Battery and power</h2>
 <p class="sub">On a battery the node looks after the cell by itself.</p>
@@ -141,7 +143,7 @@ If a board is running on a battery and the figure on the Home page looks wrong, 
 <li>No battery figure worth trusting without a cell plugged in, and no charge-level graph on the board itself (the web page has one).</li>
 <li>Only the Bluetooth companion has the Hoptics web page. The repeater and observer roles are plain MeshCore for now.</li>
 </ul>
-<p class="sub"><b>Starting over:</b> install again from the testers' page and answer <b>yes</b> to erasing. <b>Going back to stock:</b> flash from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</p>
+<p class="sub"><b>Starting over:</b> install again from the Download page and answer <b>yes</b> to erasing. <b>Going back to stock:</b> flash from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</p>
 
 <h2 id="help">If something's wrong</h2>
 <table class="keys">

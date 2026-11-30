@@ -8,3 +8,4 @@ harness/stress
 cities*.zip
 __pycache__/
 *.pyc
+site/channels.json

@@ -6,7 +6,6 @@
 <title>Hoptics-MC: Hoptics on MeshCore</title>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
-<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
 .tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:24px}
 .dev{display:flex;gap:14px;align-items:center}
@@ -34,7 +33,7 @@ h2{font-size:26px;margin:56px 0 6px}
 <body>
 <header class="site"><div class="wrap"><nav aria-label="Main"><a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a></nav></div></header>
 <main class="wrap" style="padding-top:40px;padding-bottom:60px">
-<p class="eyebrow mono">PUBLIC BETA 0.2.7 · TEST BUILD 0.2.7-test2</p>
+<p class="eyebrow mono">PUBLIC BETA</p>
 <h1 style="font-size:36px">Hoptics-MC</h1>
 <p class="sub">The Hoptics touch screens on <b>MeshCore</b>, companion role, for four boards, plus the Hoptics firmware for the ThinkNode M7. Works with the MeshCore apps.
 Live traffic, a map, chat with emoji, replies and message details, message sounds, stats, repeater management, themes and a lock screen, plus a web page on your Wi-Fi
@@ -46,59 +45,12 @@ identity, export its private key in the MeshCore app first. To go back, flash an
 <a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>. Already on Hoptics-MC? Choose Install
 and say <b>no</b> to erasing: that updates it and keeps everything.</div>
 
-<div class="infobox"><b style="color:var(--text)">Beta or test build?</b> The <b>beta</b> is the one most people should use. The <b>test build</b> has the newest fixes before they reach the beta:
-the web page over <b>HTTPS</b> (PIN, sign-in and backups encrypted on Wi-Fi), a wrong-PIN lockout, backups without private keys by default, T-Deck touch with the trackball,
-arrows and symbols in messages instead of empty boxes, and a smoother Live tab. If you try it, tell us how it goes.</div>
 
 <h2>Install</h2>
-<p class="sub">Chrome or Edge on a computer, with a USB data cable. On a phone, download the file instead (below each board) and use it later from a computer,
-or, if the radio already runs Hoptics-MC, send the <b>.update.bin</b> from the radio's own web page (Device → Firmware update) and tap Install on the radio.</p>
-<div class="tb">
-<article class="card">
-<div class="dev"><img src="img/devices/tdeck.svg" alt=""><div><h3>LilyGO T-Deck Plus</h3><p class="ver mono">companion · touch, keyboard, trackball</p></div></div>
-<p class="desc">Hold the trackball down while plugging in if Chrome doesn't see it.</p>
-<div class="acts">
-<esp-web-install-button manifest="tdeck/manifest.json"><button slot="activate" class="btn">Install beta 0.2.7</button></esp-web-install-button>
-<esp-web-install-button manifest="tdeck/test/manifest.json"><button slot="activate" class="btn ghost">Install test build</button></esp-web-install-button>
-</div>
-<p class="dl">Download: <a href="tdeck/hoptics-mc-lilygo-t-deck-plus-companion-0.2.7-beta.factory.bin" download>beta (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion-0.2.7-test2.factory.bin">test (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion-0.2.7-test2.update.bin">test (update)</a></p>
-</article>
-<article class="card">
-<div class="dev"><img src="img/devices/m9.svg" alt=""><div><h3>Elecrow ThinkNode M9</h3><p class="ver mono">companion · keys</p></div></div>
-<p class="desc">Arrows move, OK opens, Back goes back. Message bubble: Chats. House: Home. Second bubble: the Public channel. Map: Nodes, with distances. GPS pin: send an advert (hold it to send one across the whole mesh).</p>
-<div class="acts">
-<esp-web-install-button manifest="m9/manifest.json"><button slot="activate" class="btn">Install beta 0.2.7</button></esp-web-install-button>
-<esp-web-install-button manifest="m9/test/manifest.json"><button slot="activate" class="btn ghost">Install test build</button></esp-web-install-button>
-</div>
-<p class="dl">Download: <a href="m9/hoptics-mc-elecrow-thinknode-m9-companion-0.2.7-beta.factory.bin" download>beta (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion-0.2.7-test2.factory.bin">test (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion-0.2.7-test2.update.bin">test (update)</a></p>
-</article>
-<article class="card">
-<div class="dev"><img src="img/devices/v4.svg" alt=""><div><h3>Heltec V4 Expansion Kit</h3><p class="ver mono">companion · 2.8" touch, portrait</p></div></div>
-<p class="desc">Type with the on-screen keyboard. Hold BOOT while plugging in if Chrome doesn't see it.</p>
-<div class="acts">
-<esp-web-install-button manifest="v4/manifest.json"><button slot="activate" class="btn">Install beta 0.2.7</button></esp-web-install-button>
-<esp-web-install-button manifest="v4/test/manifest.json"><button slot="activate" class="btn ghost">Install test build</button></esp-web-install-button>
-</div>
-<p class="dl">Download: <a href="v4/hoptics-mc-heltec-v4-expansion-kit-companion-0.2.7-beta.factory.bin" download>beta (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion-0.2.7-test2.factory.bin">test (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion-0.2.7-test2.update.bin">test (update)</a></p>
-</article>
-<article class="card">
-<div class="dev"><img src="img/devices/v4r8.svg" alt=""><div><h3>Heltec V4-R8 Expansion Kit V2</h3><p class="ver mono">companion · touch, portrait, microSD</p></div></div>
-<p class="desc">Type with the on-screen keyboard. Hold BOOT while plugging in if Chrome doesn't see it.</p>
-<div class="acts">
-<esp-web-install-button manifest="v4r8/manifest.json"><button slot="activate" class="btn">Install beta 0.2.7</button></esp-web-install-button>
-<esp-web-install-button manifest="v4r8/test/manifest.json"><button slot="activate" class="btn ghost">Install test build</button></esp-web-install-button>
-</div>
-<p class="dl">Download: <a href="v4r8/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-beta.factory.bin" download>beta (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-test2.factory.bin">test (full)</a><a href="https://raw.githubusercontent.com/Languskhan/hoptics-mc/builds-test-beta2/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-0.2.7-test2.update.bin">test (update)</a></p>
-</article>
-<article class="card">
-<div class="dev"><img src="img/devices/m7.svg" alt=""><div><h3>Elecrow ThinkNode M7 <span class="tag mono">HOPTICS M7</span></h3><p class="ver mono">observer + repeater · 0.5.4</p></div></div>
-<p class="desc">No screen: it's run from a web dashboard. After installing, join the Wi-Fi network <b>MeshCore-Setup-…</b> from a phone and follow the setup page (name, radio, Wi-Fi or Ethernet, MQTT servers, admin password). Then open <b>http://&lt;node IP&gt;/hoptics</b> on your home network. Updates and role changes are done from the dashboard after that.</p>
-<div class="acts">
-<esp-web-install-button manifest="m7/manifest.json"><button slot="activate" class="btn">Install on M7</button></esp-web-install-button>
-</div>
-<p class="dl">Download: <a href="m7/hoptics-m7-observer-repeater-0.5.4.factory.bin" download>0.5.4 (full)</a></p>
-</article>
-</div>
+<div class="infobox"><b style="color:var(--text)">Get it from the Download page.</b> Every Hoptics-MC build is on the <a href="../download/#beta">Download page</a>, in three channels:
+<b>Beta</b> (the one most people should use: the T-Deck Plus, ThinkNode M9, the Heltec V4 and V4-R8 kits, the bare V4 and V4-R8 boards, and the ThinkNode M7),
+<b>Testing</b> (the newest builds, for testers) and <b>Stable</b>. Each build installs from the page, which checks the file's SHA-256 before it writes anything.
+<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="../download/#beta">Install the beta</a><a class="btn ghost" href="../download/#testing">Testing builds</a></div></div>
 <p class="sub" style="margin-top:20px">"Full" files go on at address 0x0 with the <a href="https://espressif.github.io/esptool-js/">ESP web tool</a> (erase first: it starts the radio fresh).
 "Update" files are for a radio already on Hoptics-MC: send it from the radio's web page and everything on it is kept. After a first install, open <b>More → Radio</b>: pick your country's band, then
 your mesh's preset (Sacramento / Foothills is listed as SMF). Set your time zone under <b>More → System</b>, and pair the MeshCore app with the PIN under <b>More → Connect</b>.</p>
