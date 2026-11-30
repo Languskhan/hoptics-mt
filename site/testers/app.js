@@ -1,34 +1,7 @@
-// Hoptics testers' page: the builds, Wi-Fi over USB and the log recorder. MIT licence.
+// Hoptics testers' page: Wi-Fi over USB and the log recorder (the builds are on the Download page's Testing tab). MIT licence.
 "use strict";
 const $=id=>document.getElementById(id),sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
-// the builds: builds.json beside this page says what each role is and gives each image's SHA-256. The images themselves
-// come from hoptics-mc, by board and role (both checked against the lists here), at one exact commit (builds.json's
-// "images", the same one the manifests name): a later build can't take the place of the ones listed here
-const REPO="https://raw.githubusercontent.com/Languskhan/hoptics-mc/",BOARDS=["v4","v4r8"],ROLES=["companion-ble","companion-usb","repeater","observer","kiss"];
-fetch("builds.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{
-  const box=$("builds");box.textContent="";
-  if(!/^[0-9a-f]{40}$/.test(d.images))throw new Error("images");
-  const RAW=REPO+d.images+"/";
-  for(const bid of BOARDS){
-    const b=(d.boards||{})[bid];if(!b)continue;
-    const c=el("article","card"),h=el("h3",null,b.title);h.append(el("span","tag mono","EXPERIMENTAL"));
-    const lab=el("label","role","Role "),sel=document.createElement("select");
-    for(const r of ROLES)if(d.roles[r]&&b.sha256[r]){const o=el("option",null,d.roles[r].name);o.value=r;sel.append(o);}
-    lab.append(sel);
-    const note=el("p","desc"),st=el("p","desc"),tryh=el("p","desc","Things to try:"),ul=el("ul");
-    const acts=el("div","acts"),ins=document.createElement("esp-web-install-button"),btn=el("button","btn","Install");btn.slot="activate";ins.append(btn);acts.append(ins);
-    const dl=el("p","dl"),a=el("a",null,"Download the file"),sha=document.createTextNode(""),up=el("a",null,"update file");dl.append(a,sha,document.createTextNode(" · For a board already on this firmware: "),up);
-    c.append(h,el("p","ver mono","build "+String(d.commit).slice(0,7)+" · "+d.date),lab,note,st,tryh,ul,acts,dl);
-    const set=()=>{const r=sel.value,R=d.roles[r];if(!ROLES.includes(r)||!R)return;
-      note.textContent=R.note;st.textContent=R.status;ul.textContent="";for(const t of R.try||[])ul.append(el("li",null,t));
-      ins.setAttribute("manifest",bid+"-"+r+".json");a.href=RAW+bid+"/"+r+".factory.bin";up.href=RAW+bid+"/"+r+".update.bin";
-      sha.textContent=" (goes on at address 0x0) · SHA-256 "+b.sha256[r];};
-    sel.onchange=set;set();box.append(c);
-  }
-  if(!box.children.length)box.append(el("p","sub","Nothing to test right now."));
-}).catch(()=>{$("builds").textContent="The list didn't load. Reload the page.";});
-
 // one USB serial port at a time
 async function openPort(say){
   if(!("serial" in navigator)){say("This needs Chrome or Edge on a computer.");return null;}

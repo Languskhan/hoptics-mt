@@ -1,0 +1,555 @@
+{
+ "_help": "What each tab of the Download page offers. tools/make_channels.py reads this when the site is published and pins every file to the exact commit it found, with its SHA-256 (site/channels.json). To move a firmware to another tab, move its entry. 'mt' entries are Hoptics MT from this repository's latest release (nodes.json decides which boards); the others are branches of Languskhan/hoptics-mc. A role's 're:' names are patterns, with the version in (?P<ver>...).",
+ "repo": "Languskhan/hoptics-mc",
+ "channels": [
+  {
+   "id": "stable",
+   "title": "Stable",
+   "blurb": "Settled firmware that has been running on real nodes. The safe choice.",
+   "empty": "Nothing has been declared stable yet for this filter. Hoptics MT and Hoptics-MC move here once they are.",
+   "groups": [
+    {
+     "id": "m7-stable",
+     "project": "Hoptics M7",
+     "platform": "meshcore",
+     "name": "Elecrow ThinkNode M7",
+     "img": "../mc-test/img/devices/m7.svg",
+     "note": "PoE observer and repeater with the Hoptics web dashboard (no screen: everything is on its web page). After the first install, the dashboard can update it from this channel itself.",
+     "source": {
+      "branch": "m7-builds",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "Hoptics_M7_repeater_observer",
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "dir": "Hoptics_M7_repeater_observer",
+       "factory": "Hoptics_M7_repeater_observer.factory.bin",
+       "update": "Hoptics_M7_repeater_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "Hoptics_M7_room_observer",
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "dir": "Hoptics_M7_room_observer",
+       "factory": "Hoptics_M7_room_observer.factory.bin",
+       "update": "Hoptics_M7_room_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_ethernet",
+       "name": "Companion, Ethernet",
+       "note": "Your own radio for the MeshCore app, over the network (port 5000).",
+       "dir": "ThinkNode_M7_companion_radio_ethernet",
+       "factory": "ThinkNode_M7_companion_radio_ethernet.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_ethernet.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_ble",
+       "name": "Companion, Bluetooth",
+       "note": "Your own radio for the MeshCore app, over Bluetooth.",
+       "dir": "ThinkNode_M7_companion_radio_ble",
+       "factory": "ThinkNode_M7_companion_radio_ble.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_ble.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_usb",
+       "name": "Companion, USB",
+       "note": "Your own radio for the MeshCore app or a computer, over USB.",
+       "dir": "ThinkNode_M7_companion_radio_usb",
+       "factory": "ThinkNode_M7_companion_radio_usb.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_usb.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_kiss_modem",
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software (no mesh logic).",
+       "dir": "ThinkNode_M7_kiss_modem",
+       "factory": "ThinkNode_M7_kiss_modem.factory.bin",
+       "update": "ThinkNode_M7_kiss_modem.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "beta",
+   "title": "Beta",
+   "blurb": "The newest features, tested on real hardware. Most people should use these. Please report anything odd.",
+   "groups": [
+    {
+     "id": "mt",
+     "project": "Hoptics MT",
+     "platform": "meshtastic",
+     "mt": true
+    },
+    {
+     "id": "mc-lilygo-t-deck-plus",
+     "project": "Hoptics-MC",
+     "platform": "meshcore",
+     "name": "LilyGO T-Deck Plus",
+     "img": "../mc-test/img/devices/tdeck.svg",
+     "note": "Keyboard handheld with trackball, touch screen and GPS. Hold the trackball down while plugging in if Chrome doesn't see it.",
+     "source": {
+      "branch": "builds",
+      "dir": "hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion"
+     },
+     "roles": [
+      {
+       "key": "companion",
+       "name": "Companion (touch screen, Bluetooth and the web page)",
+       "factory": "re:hoptics-mc-lilygo-t-deck-plus-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
+       "update": "re:hoptics-mc-lilygo-t-deck-plus-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "sums": "SHA256SUMS.txt"
+      }
+     ]
+    },
+    {
+     "id": "mc-elecrow-thinknode-m9",
+     "project": "Hoptics-MC",
+     "platform": "meshcore",
+     "name": "Elecrow ThinkNode M9",
+     "img": "../mc-test/img/devices/m9.svg",
+     "note": "Keyboard handheld with a 2.4\" screen and GPS.",
+     "source": {
+      "branch": "builds",
+      "dir": "hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion"
+     },
+     "roles": [
+      {
+       "key": "companion",
+       "name": "Companion (touch screen, Bluetooth and the web page)",
+       "factory": "re:hoptics-mc-elecrow-thinknode-m9-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
+       "update": "re:hoptics-mc-elecrow-thinknode-m9-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "sums": "SHA256SUMS.txt"
+      }
+     ]
+    },
+    {
+     "id": "mc-heltec-v4-expansion-kit",
+     "project": "Hoptics-MC",
+     "platform": "meshcore",
+     "name": "Heltec V4 Expansion Kit",
+     "img": "../mc-test/img/devices/v4.svg",
+     "note": "WiFi LoRa 32 V4 in the 2.8\" touch case. If the board says V4-R8, pick the V4-R8 kit.",
+     "source": {
+      "branch": "builds",
+      "dir": "hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion"
+     },
+     "roles": [
+      {
+       "key": "companion",
+       "name": "Companion (touch screen, Bluetooth and the web page)",
+       "factory": "re:hoptics-mc-heltec-v4-expansion-kit-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
+       "update": "re:hoptics-mc-heltec-v4-expansion-kit-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "sums": "SHA256SUMS.txt"
+      }
+     ]
+    },
+    {
+     "id": "mc-heltec-v4-r8-expansion-kit-v2",
+     "project": "Hoptics-MC",
+     "platform": "meshcore",
+     "name": "Heltec V4-R8 Expansion Kit V2",
+     "img": "../mc-test/img/devices/v4r8.svg",
+     "note": "The newer touch kit with an SD slot and 8 MB PSRAM.",
+     "source": {
+      "branch": "builds",
+      "dir": "hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion"
+     },
+     "roles": [
+      {
+       "key": "companion",
+       "name": "Companion (touch screen, Bluetooth and the web page)",
+       "factory": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
+       "update": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "sums": "SHA256SUMS.txt"
+      }
+     ]
+    },
+    {
+     "id": "lite-v4",
+     "project": "Hoptics-MC Lite",
+     "platform": "meshcore",
+     "name": "Heltec V4 (the board alone)",
+     "img": "../mc-test/img/devices/v4.svg",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action.",
+     "source": {
+      "branch": "heltec-builds",
+      "dir": "v4"
+     },
+     "roles": [
+      {
+       "name": "Companion, Bluetooth (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "key": "companion-ble",
+       "factory": "companion-ble.factory.bin",
+       "update": "companion-ble.update.bin",
+       "sums": "SHA256SUMS-companion-ble.txt"
+      },
+      {
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "key": "companion-usb",
+       "factory": "companion-usb.factory.bin",
+       "update": "companion-usb.update.bin",
+       "sums": "SHA256SUMS-companion-usb.txt"
+      },
+      {
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the board up.",
+       "key": "repeater",
+       "factory": "repeater.factory.bin",
+       "update": "repeater.update.bin",
+       "sums": "SHA256SUMS-repeater.txt"
+      },
+      {
+       "name": "Observer + repeater (MQTT)",
+       "note": "A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-… from a phone and follow the setup page.",
+       "key": "observer",
+       "factory": "observer.factory.bin",
+       "update": "observer.update.bin",
+       "sums": "SHA256SUMS-observer.txt"
+      },
+      {
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "key": "kiss",
+       "factory": "kiss.factory.bin",
+       "update": "kiss.update.bin",
+       "sums": "SHA256SUMS-kiss.txt"
+      }
+     ]
+    },
+    {
+     "id": "lite-v4r8",
+     "project": "Hoptics-MC Lite",
+     "platform": "meshcore",
+     "name": "Heltec V4-R8 (the board alone)",
+     "img": "../mc-test/img/devices/v4r8.svg",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action.",
+     "source": {
+      "branch": "heltec-builds",
+      "dir": "v4r8"
+     },
+     "roles": [
+      {
+       "name": "Companion, Bluetooth (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "key": "companion-ble",
+       "factory": "companion-ble.factory.bin",
+       "update": "companion-ble.update.bin",
+       "sums": "SHA256SUMS-companion-ble.txt"
+      },
+      {
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "key": "companion-usb",
+       "factory": "companion-usb.factory.bin",
+       "update": "companion-usb.update.bin",
+       "sums": "SHA256SUMS-companion-usb.txt"
+      },
+      {
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the board up.",
+       "key": "repeater",
+       "factory": "repeater.factory.bin",
+       "update": "repeater.update.bin",
+       "sums": "SHA256SUMS-repeater.txt"
+      },
+      {
+       "name": "Observer + repeater (MQTT)",
+       "note": "A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-… from a phone and follow the setup page.",
+       "key": "observer",
+       "factory": "observer.factory.bin",
+       "update": "observer.update.bin",
+       "sums": "SHA256SUMS-observer.txt"
+      },
+      {
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "key": "kiss",
+       "factory": "kiss.factory.bin",
+       "update": "kiss.update.bin",
+       "sums": "SHA256SUMS-kiss.txt"
+      }
+     ]
+    },
+    {
+     "id": "m7-beta",
+     "project": "Hoptics M7",
+     "platform": "meshcore",
+     "name": "Elecrow ThinkNode M7",
+     "img": "../mc-test/img/devices/m7.svg",
+     "note": "PoE observer and repeater with the Hoptics web dashboard (no screen: everything is on its web page). After the first install, the dashboard can update it from this channel itself.",
+     "source": {
+      "branch": "m7-beta",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "Hoptics_M7_repeater_observer",
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "dir": "Hoptics_M7_repeater_observer",
+       "factory": "Hoptics_M7_repeater_observer.factory.bin",
+       "update": "Hoptics_M7_repeater_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "Hoptics_M7_room_observer",
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "dir": "Hoptics_M7_room_observer",
+       "factory": "Hoptics_M7_room_observer.factory.bin",
+       "update": "Hoptics_M7_room_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_ethernet",
+       "name": "Companion, Ethernet",
+       "note": "Your own radio for the MeshCore app, over the network (port 5000).",
+       "dir": "ThinkNode_M7_companion_radio_ethernet",
+       "factory": "ThinkNode_M7_companion_radio_ethernet.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_ethernet.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_ble",
+       "name": "Companion, Bluetooth",
+       "note": "Your own radio for the MeshCore app, over Bluetooth.",
+       "dir": "ThinkNode_M7_companion_radio_ble",
+       "factory": "ThinkNode_M7_companion_radio_ble.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_ble.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_companion_radio_usb",
+       "name": "Companion, USB",
+       "note": "Your own radio for the MeshCore app or a computer, over USB.",
+       "dir": "ThinkNode_M7_companion_radio_usb",
+       "factory": "ThinkNode_M7_companion_radio_usb.factory.bin",
+       "update": "ThinkNode_M7_companion_radio_usb.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "ThinkNode_M7_kiss_modem",
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software (no mesh logic).",
+       "dir": "ThinkNode_M7_kiss_modem",
+       "factory": "ThinkNode_M7_kiss_modem.factory.bin",
+       "update": "ThinkNode_M7_kiss_modem.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "testing",
+   "title": "Testing",
+   "blurb": "Experimental builds, often never run on a board yet. For testers who can spare a radio and send a log when something goes wrong.",
+   "empty": "Nothing to test right now.",
+   "groups": [
+    {
+     "id": "test-lite-v4",
+     "project": "Hoptics-MC Lite",
+     "platform": "meshcore",
+     "name": "Heltec V4 (the board alone)",
+     "img": "../mc-test/img/devices/v4.svg",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
+     "source": {
+      "branch": "heltec-test",
+      "dir": "v4"
+     },
+     "roles": [
+      {
+       "name": "Companion, Bluetooth (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
+        "Messages send and arrive as on stock MeshCore",
+        "With the 0.96\" screen: click changes page (Home, Web page, Radio, Site check, Advert); the screen rests after a minute and a press wakes it",
+        "Wi-Fi over USB (on the testers' page) saves the network and turns the web page on",
+        "After saving Wi-Fi from this page, the Home clock shows your local time",
+        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
+        "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
+        "Three clicks make a new PIN and sign the browser out",
+        "From the web page, send a firmware update: the LED blinks fast (and the screen asks); two clicks install it, a hold turns it down",
+        "On a battery: it warns when the cell gets low and powers down near empty (charge it, then press reset)",
+        "Site check (experimental): on its page, hold the button; about 2 seconds later it shows a verdict, and the web page's Site check tab has the full report"
+       ],
+       "key": "companion-ble",
+       "factory": "companion-ble.factory.bin",
+       "update": "companion-ble.update.bin",
+       "sums": "SHA256SUMS-companion-ble.txt"
+      },
+      {
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and the MeshCore web app connects over USB",
+        "Messages send and arrive",
+        "The small screen (if fitted) shows MeshCore's usual pages"
+       ],
+       "key": "companion-usb",
+       "factory": "companion-usb.factory.bin",
+       "update": "companion-usb.update.bin",
+       "sums": "SHA256SUMS-companion-usb.txt"
+      },
+      {
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the board up.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and shows up to other nodes after an advert",
+        "The MeshCore app can log in to it and read its status",
+        "It repeats a message between two other nodes"
+       ],
+       "key": "repeater",
+       "factory": "repeater.factory.bin",
+       "update": "repeater.update.bin",
+       "sums": "SHA256SUMS-repeater.txt"
+      },
+      {
+       "name": "Observer + repeater (MQTT)",
+       "note": "A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-… from a phone and follow the setup page.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup it joins your Wi-Fi and connects to an MQTT server",
+        "Packets it hears show up on your region's analyzer"
+       ],
+       "key": "observer",
+       "factory": "observer.factory.bin",
+       "update": "observer.update.bin",
+       "sums": "SHA256SUMS-observer.txt"
+      },
+      {
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and answers KISS software over USB"
+       ],
+       "key": "kiss",
+       "factory": "kiss.factory.bin",
+       "update": "kiss.update.bin",
+       "sums": "SHA256SUMS-kiss.txt"
+      }
+     ]
+    },
+    {
+     "id": "test-lite-v4r8",
+     "project": "Hoptics-MC Lite",
+     "platform": "meshcore",
+     "name": "Heltec V4-R8 (the board alone)",
+     "img": "../mc-test/img/devices/v4r8.svg",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
+     "source": {
+      "branch": "heltec-test",
+      "dir": "v4r8"
+     },
+     "roles": [
+      {
+       "name": "Companion, Bluetooth (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "It starts, and the MeshCore app pairs over Bluetooth (PIN on the screen, or 123456 with no screen)",
+        "Messages send and arrive as on stock MeshCore",
+        "With the 0.96\" screen: click changes page (Home, Web page, Radio, Site check, Advert); the screen rests after a minute and a press wakes it",
+        "Wi-Fi over USB (on the testers' page) saves the network and turns the web page on",
+        "After saving Wi-Fi from this page, the Home clock shows your local time",
+        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
+        "Holding the button a second turns the web page off and on (no screen: one long LED flash for off, two for on)",
+        "Three clicks make a new PIN and sign the browser out",
+        "From the web page, send a firmware update: the LED blinks fast (and the screen asks); two clicks install it, a hold turns it down",
+        "On a battery: it warns when the cell gets low and powers down near empty (charge it, then press reset)",
+        "Site check (experimental): on its page, hold the button; about 2 seconds later it shows a verdict, and the web page's Site check tab has the full report"
+       ],
+       "key": "companion-ble",
+       "factory": "companion-ble.factory.bin",
+       "update": "companion-ble.update.bin",
+       "sums": "SHA256SUMS-companion-ble.txt"
+      },
+      {
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and the MeshCore web app connects over USB",
+        "Messages send and arrive",
+        "The small screen (if fitted) shows MeshCore's usual pages"
+       ],
+       "key": "companion-usb",
+       "factory": "companion-usb.factory.bin",
+       "update": "companion-usb.update.bin",
+       "sums": "SHA256SUMS-companion-usb.txt"
+      },
+      {
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the board up.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and shows up to other nodes after an advert",
+        "The MeshCore app can log in to it and read its status",
+        "It repeats a message between two other nodes"
+       ],
+       "key": "repeater",
+       "factory": "repeater.factory.bin",
+       "update": "repeater.update.bin",
+       "sums": "SHA256SUMS-repeater.txt"
+      },
+      {
+       "name": "Observer + repeater (MQTT)",
+       "note": "A repeater that also uploads what it hears to MQTT (agessaman's observer firmware). After installing, join the Wi-Fi network MeshCore-Setup-… from a phone and follow the setup page.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup it joins your Wi-Fi and connects to an MQTT server",
+        "Packets it hears show up on your region's analyzer"
+       ],
+       "key": "observer",
+       "factory": "observer.factory.bin",
+       "update": "observer.update.bin",
+       "sums": "SHA256SUMS-observer.txt"
+      },
+      {
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
+       "try": [
+        "It starts and answers KISS software over USB"
+       ],
+       "key": "kiss",
+       "factory": "kiss.factory.bin",
+       "update": "kiss.update.bin",
+       "sums": "SHA256SUMS-kiss.txt"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
