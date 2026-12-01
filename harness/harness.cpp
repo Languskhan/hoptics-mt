@@ -1038,8 +1038,10 @@ int main(int argc, char **argv)
         expect(focused() == ui.homeLast[0], "DOWN: first last-heard row");
         kshot("60b_keys_home_last_heard");
 
-        key(LV_KEY_RIGHT); // next tab
-        expect(ui.activeTab == HopticsUI::T_LIVE, "RIGHT: Live tab");
+        key(LV_KEY_RIGHT); // next tab (Hoptics-MC's order: Home, Map, Live, Nodes, Chats, Stats)
+        expect(ui.activeTab == HopticsUI::T_MAP, "RIGHT: Map tab");
+        key(LV_KEY_RIGHT);
+        expect(ui.activeTab == HopticsUI::T_LIVE, "RIGHT again: Live tab");
         key(LV_KEY_DOWN, 4); // past the three filter chips to the second row
         expect(focused() == ui.liveRows[1].row, "DOWN x4: second live row");
         kshot("61_keys_live_row");
@@ -1122,7 +1124,7 @@ int main(int argc, char **argv)
         expect(focused() == ui.nodeRows[0].row, "trackball down x4: first node row");
         kshot("69_keys_trackball_nodes");
         ball(LV_KEY_DOWN); // trackball left
-        expect(ui.activeTab == HopticsUI::T_CHAT, "trackball left: previous tab");
+        expect(ui.activeTab == HopticsUI::T_LIVE, "trackball left: previous tab");
         ball(LV_KEY_UP); // trackball right
         expect(ui.activeTab == HopticsUI::T_NODES, "trackball right: next tab");
         turn(4);

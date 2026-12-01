@@ -928,7 +928,7 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..1f17660
+index 0000000..7dfbebc
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,722 @@
@@ -1273,7 +1273,7 @@ index 0000000..1f17660
 +
 +  private:
 +    // ---------- screens ----------
-+    enum Tab { T_HOME, T_LIVE, T_MAP, T_CHAT, T_NODES, T_STATS, T_COUNT };
++    enum Tab { T_HOME, T_MAP, T_LIVE, T_NODES, T_CHAT, T_STATS, T_COUNT }; // Hoptics-MC's order (+ Stats)
 +    enum LiveFilter { LF_ALL, LF_RF, LF_MQTT };
 +    enum SortMode { S_RECENT, S_SIGNAL, S_HOPS, S_NAME };
 +
@@ -3870,10 +3870,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..17bf660
+index 0000000..20dbfba
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8208 @@
+@@ -0,0 +1,8215 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -3928,6 +3928,8 @@ index 0000000..17bf660
 +// Palette - mutable so a theme switch can swap it before the screen is rebuilt.
 +lv_color_t C_BG, C_BAR, C_CARD, C_CARD2, C_LINE, C_TEXT, C_MUTED, C_DIM, C_CYAN, C_GREEN, C_AMBER, C_RED, C_VIOLET, C_PINK,
 +    C_BLUE, C_ME, C_ON_ME, C_ME_META, C_ON_ACCENT;
++// Hoptics MT's own accent (Hoptics-MC uses cyan there): the selected tab and the MT mark, so you can tell them apart
++lv_color_t C_ACCENT;
 +bool T_BORDERS = false; // light theme: outline cards so they separate from the background
 +int T_IDX = 0;
 +
@@ -3963,19 +3965,23 @@ index 0000000..17bf660
 +        set(0xF2F4F7, 0xFFFFFF, 0xFFFFFF, 0xE3E8EE, 0xB8C2CE, 0x05090F, 0x2E3A48, 0x5A6675, 0x0369A1, 0x047857, 0xB45309,
 +            0xB91C1C, 0x6D28D9, 0xBE185D, 0x1D4ED8, 0x0369A1, 0xFFFFFF, 0xD6EBFA, 0xFFFFFF);
 +        T_BORDERS = true;
++        C_ACCENT = lv_color_hex(0x15803D);
 +        break;
 +    case 2: // Night Red - red on black only, keeps night vision
 +        set(0x000000, 0x070000, 0x110202, 0x1C0303, 0x380808, 0xE23B3B, 0xA82A2A, 0x6E1B1B, 0xFF3B30, 0xD93025, 0xFF6A3D,
 +            0xFF2020, 0xB8322A, 0xFF5A4A, 0xC8322A, 0x450909, 0xFF5050, 0xB03030, 0x000000);
++        C_ACCENT = C_CYAN; // red only
 +        break;
 +    case 3: // Amber - phosphor terminal
 +        set(0x050400, 0x0A0800, 0x120E02, 0x1C1604, 0x3A2C08, 0xFFC24A, 0xC08A20, 0x7A5A14, 0xFFB000, 0xE8DC6A, 0xFFD166,
 +            0xFF6B35, 0xE0A030, 0xFF8C42, 0xFFC857, 0x5A3E00, 0xFFE0A0, 0xD0A040, 0x000000);
++        C_ACCENT = C_CYAN; // amber only
 +        break;
 +    default: // Midnight
 +        T_IDX = 0;
 +        set(0x0A0F14, 0x0E151C, 0x131B24, 0x1B2531, 0x243141, 0xE6EDF3, 0x8695A5, 0x55636F, 0x22D3EE, 0x34D399, 0xFBBF24,
 +            0xF87171, 0xA78BFA, 0xF472B6, 0x60A5FA, 0x0E7490, 0xE6EDF3, 0xA5E9F5, 0x0A0F14);
++        C_ACCENT = lv_color_hex(0x67EA94); // Meshtastic green
 +        break;
 +    }
 +}
@@ -5455,8 +5461,9 @@ index 0000000..17bf660
 +    lv_obj_t *logo = plain(bar);
 +    lv_obj_set_size(logo, 8, 8);
 +    lv_obj_set_style_radius(logo, LV_RADIUS_CIRCLE, 0);
-+    lv_obj_set_style_bg_color(logo, C_CYAN, 0);
++    lv_obj_set_style_bg_color(logo, C_ACCENT, 0);
 +    lv_obj_set_style_bg_opa(logo, LV_OPA_COVER, 0);
++    label(bar, &F12, C_ACCENT, "MT"); // Hoptics MT (Hoptics-MC says MC here)
 +
 +    statusName = label(bar, &F12, C_TEXT, "----");
 +    lv_obj_set_flex_grow(statusName, 1);
@@ -5490,7 +5497,7 @@ index 0000000..17bf660
 +    char buf[48];
 +    const Node *me = findNode(myNode);
 +    if (me && me->longName[0])
-+        snprintf(buf, sizeof(buf), "%s", me->shortName);
++        snprintf(buf, sizeof(buf), "%s", me->longName);
 +    else
 +        snprintf(buf, sizeof(buf), HOPTICS_NAME);
 +    hxSetText(statusName, buf);
@@ -5557,9 +5564,9 @@ index 0000000..17bf660
 +// ------------------------------------------------------------- nav bar
 +void HopticsUI::buildNavBar(lv_obj_t *parent)
 +{
-+    static const char *icons[T_COUNT] = {LV_SYMBOL_HOME, LV_SYMBOL_LOOP, LV_SYMBOL_GPS, LV_SYMBOL_ENVELOPE, LV_SYMBOL_LIST,
++    static const char *icons[T_COUNT] = {LV_SYMBOL_HOME, LV_SYMBOL_GPS, LV_SYMBOL_LOOP, LV_SYMBOL_LIST, LV_SYMBOL_ENVELOPE,
 +                                         LV_SYMBOL_BARS};
-+    static const char *names[T_COUNT] = {"Home", "Live", "Map", "Chat", "Nodes", "Stats"};
++    static const char *names[T_COUNT] = {"Home", "Map", "Live", "Nodes", "Chats", "Stats"};
 +    lv_obj_t *bar = plain(parent);
 +    navBar = bar;
 +    if (LAND) {
@@ -5588,12 +5595,12 @@ index 0000000..17bf660
 +        lv_obj_set_flex_grow(b, 1);
 +        lv_obj_set_style_border_side(b, LAND ? LV_BORDER_SIDE_LEFT : LV_BORDER_SIDE_TOP, LV_STATE_CHECKED);
 +        lv_obj_set_style_border_width(b, LAND ? 3 : 2, LV_STATE_CHECKED);
-+        lv_obj_set_style_border_color(b, C_CYAN, LV_STATE_CHECKED);
-+        lv_obj_set_style_bg_color(b, C_CYAN, LV_STATE_PRESSED);
++        lv_obj_set_style_border_color(b, C_ACCENT, LV_STATE_CHECKED);
++        lv_obj_set_style_bg_color(b, C_ACCENT, LV_STATE_PRESSED);
 +        lv_obj_set_style_bg_opa(b, LV_OPA_10, LV_STATE_PRESSED);
 +        lv_obj_t *ic = label(b, &F16, C_DIM, icons[i]);
 +        lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, LAND ? 4 : 6);
-+        lv_obj_set_style_text_color(ic, C_CYAN, LV_STATE_CHECKED);
++        lv_obj_set_style_text_color(ic, C_ACCENT, LV_STATE_CHECKED);
 +        lv_obj_t *nm = label(b, FSMALL, C_DIM, names[i]);
 +        lv_obj_align(nm, LV_ALIGN_BOTTOM_MID, 0, LAND ? -3 : -4);
 +        lv_obj_set_style_text_color(nm, C_TEXT, LV_STATE_CHECKED);
@@ -12013,7 +12020,7 @@ index 0000000..17bf660
 +        return;
 +    }
 +    if (onMain) {
-+        static const char keys[T_COUNT] = {'h', 'l', 'm', 'c', 'n', 's'};
++        static const char keys[T_COUNT] = {'h', 'm', 'l', 'n', 'c', 's'};
 +        for (int i = 0; i < T_COUNT; i++)
 +            if ((k | 0x20) == (uint32_t)keys[i]) {
 +                selectTab((Tab)i);
