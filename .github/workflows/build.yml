@@ -191,3 +191,28 @@ jobs:
           fi
 
 # The one-click web installer is published by pages.yml after a release build finishes.
+
+  # pull requests from this repo: the firmware also goes to the "mt-test" branch (replaced each time), so testers
+  # and the test kit can fetch it with git (Actions artifacts need a GitHub sign-in)
+  publish-test:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          pattern: hoptics-mt-*
+      - name: Push to the mt-test branch
+        env:
+          SRC: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd out
+          rm -rf *-symbols
+          git init -q -b mt-test
+          git config user.name "hoptics-mt build"
+          git config user.email "actions@users.noreply.github.com"
+          echo "$SRC" > SOURCE_COMMIT
+          git add -A
+          git commit -qm "Firmware built from $SRC"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mt-test
