@@ -1077,7 +1077,12 @@ int main(int argc, char **argv)
         expect(focused() == ui.statusGear, "NEXT: reaches the settings gear");
         kshot("65_keys_gear");
         key(LV_KEY_ENTER);
-        expect(focused() == ui.setThemeDd, "Settings start on the theme");
+        expect(focused() == ui.setIdx[HopticsUI::SI_RADIO], "Settings start on the category list (Radio)");
+        kshot("65a_keys_settings_list");
+        key(LV_KEY_DOWN, 3);
+        expect(focused() == ui.setIdx[HopticsUI::SI_DISPLAY], "DOWN x3: Display");
+        key(LV_KEY_ENTER);
+        expect(focused() == ui.setThemeDd, "ENTER on Display: its first setting, the theme");
         kshot("65b_keys_settings");
         key(LV_KEY_ENTER);
         expect(lv_dropdown_is_open(ui.setThemeDd), "ENTER: list open");

@@ -928,10 +928,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..7dfbebc
+index 0000000..73865a6
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,722 @@
+@@ -0,0 +1,726 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1386,6 +1386,10 @@ index 0000000..7dfbebc
 +    void attachKeyInputs(void);
 +    bool hasKeypad(void) const;
 +    void stop(lv_obj_t *o); // a focus stop: keys can reach it
++    // Settings opens on Hoptics-MC's category list: each row jumps to its card further down the page
++    enum SetIdx { SI_RADIO, SI_CONNECT, SI_MQTT, SI_DISPLAY, SI_SENSORS, SI_STORAGE, SI_DEVICE, SI_ALL, SI_COUNT };
++    lv_obj_t *setIdx[SI_COUNT] = {};
++    lv_obj_t *settingsIndexRow(lv_obj_t *parent, const char *icon, const char *title, const char *sub);
 +    void wireStop(lv_obj_t *o);
 +    void keyScope(lv_obj_t *prefer = nullptr); // the focus group = controls of whatever is on top
 +    void keyFocus(lv_obj_t *o, bool ring);
@@ -3870,10 +3874,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..20dbfba
+index 0000000..45a6a3b
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8215 @@
+@@ -0,0 +1,8282 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -7760,6 +7764,57 @@ index 0000000..20dbfba
 +}
 +
 +// ================================================================= SETTINGS
++// One row of the category list at the top of Settings, in Hoptics-MC's style: icon, name, what's in it, chevron.
++// Its target card is set once the cards exist (user data); a tap scrolls the page to it.
++lv_obj_t *HopticsUI::settingsIndexRow(lv_obj_t *parent, const char *icon, const char *title, const char *sub)
++{
++    lv_obj_t *b = lv_button_create(parent);
++    lv_obj_remove_style_all(b);
++    lv_obj_set_size(b, LV_PCT(100), LV_SIZE_CONTENT);
++    lv_obj_set_style_bg_color(b, C_CARD, 0);
++    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
++    lv_obj_set_style_bg_color(b, C_CARD2, LV_STATE_PRESSED);
++    lv_obj_set_style_radius(b, 10, 0);
++    lv_obj_set_style_pad_hor(b, 8, 0);
++    lv_obj_set_style_pad_ver(b, 6, 0);
++    if (T_BORDERS) {
++        lv_obj_set_style_border_width(b, 1, 0);
++        lv_obj_set_style_border_color(b, C_LINE, 0);
++    }
++    lv_obj_t *ic = label(b, &F14, C_ACCENT, icon);
++    lv_obj_align(ic, LV_ALIGN_LEFT_MID, 0, 0);
++    lv_obj_t *t = label(b, &F16, C_TEXT, title);
++    lv_obj_set_pos(t, 22, 0);
++    lv_obj_t *s = label(b, FSMALL, C_MUTED, sub);
++    lv_obj_set_pos(s, 22, 20);
++    lv_obj_set_width(s, LV_PCT(85));
++    oneLine(s);
++    lv_obj_t *ch = label(b, &F12, C_DIM, LV_SYMBOL_RIGHT);
++    lv_obj_align(ch, LV_ALIGN_RIGHT_MID, 0, 0);
++    for (lv_obj_t *o : {ic, t, s, ch})
++        lv_obj_add_flag(o, LV_OBJ_FLAG_EVENT_BUBBLE);
++    stop(b);
++    lv_obj_add_event_cb(
++        b,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            lv_obj_t *row = (lv_obj_t *)lv_event_get_current_target(e);
++            lv_obj_t *target = (lv_obj_t *)lv_obj_get_user_data(row);
++            if (!target)
++                return;
++            if (ui->keysOn) { // with keys, carry on into that card's first control
++                std::vector<lv_obj_t *> stops, last;
++                collectStops(target, stops, last);
++                if (!stops.empty())
++                    ui->keyFocus(stops[0], false);
++            }
++            lv_obj_t *page = lv_obj_get_parent(target); // the scrolling Settings body
++            lv_obj_scroll_to_y(page, lv_obj_get_y(target) > PAD ? lv_obj_get_y(target) - PAD : 0, LV_ANIM_ON);
++        },
++        LV_EVENT_CLICKED, this);
++    return b;
++}
++
 +void HopticsUI::buildSettingsOverlay(void)
 +{
 +    setOv = overlayPanel("Settings", nullptr, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->closeSettings(); });
@@ -7770,6 +7825,16 @@ index 0000000..20dbfba
 +    lv_obj_set_scroll_dir(body, LV_DIR_VER);
 +    lv_obj_set_style_pad_all(body, PAD, 0);
 +    column(body, PAD);
++
++    // the categories, as Hoptics-MC lists them (targets set at the end, once the cards exist)
++    setIdx[SI_RADIO] = settingsIndexRow(body, LV_SYMBOL_CHARGE, "Radio", "Region, preset, frequency, power, role");
++    setIdx[SI_CONNECT] = settingsIndexRow(body, LV_SYMBOL_WIFI, "Connect", "Wi-Fi, web page, Bluetooth, phone app");
++    setIdx[SI_MQTT] = settingsIndexRow(body, LV_SYMBOL_UPLOAD, "MQTT", "Server, reach check, uplink and downlink");
++    setIdx[SI_DISPLAY] = settingsIndexRow(body, LV_SYMBOL_IMAGE, "Display", "Theme, brightness, screen off, sounds");
++    setIdx[SI_SENSORS] = settingsIndexRow(body, LV_SYMBOL_EYE_OPEN, "Sensors", "Units, sharing, temperature correction");
++    setIdx[SI_STORAGE] = settingsIndexRow(body, LV_SYMBOL_SD_CARD, "Storage", "SD card, map tiles, files over Wi-Fi");
++    setIdx[SI_DEVICE] = settingsIndexRow(body, LV_SYMBOL_SETTINGS, "System", "Names, GPS, restart, report a problem");
++    setIdx[SI_ALL] = settingsIndexRow(body, LV_SYMBOL_LIST, "All Meshtastic settings", "Every setting, as in the apps");
 +
 +    // display
 +    lv_obj_t *cd = card(body, "DISPLAY");
@@ -8794,6 +8859,12 @@ index 0000000..20dbfba
 +        lv_obj_set_width(su, LV_PCT(100));
 +    }
 +
++    // each category row jumps to its card; "Connect" lands on Wi-Fi, with the web page and phone app below it
++    lv_obj_t *targets[SI_COUNT] = {cr, cwf, cmq, cd, cs, setSdCard, cdv, allCard};
++    for (int i = 0; i < SI_COUNT; i++)
++        lv_obj_set_user_data(setIdx[i], targets[i]);
++    (void)cp;
++
 +    lv_obj_t *about = label(body, FSMALL, C_DIM, HOPTICS_NAME " v" HOPTICS_VERSION "  -  GPL-3.0\nBuilt on Meshtastic device-ui");
 +    lv_obj_set_width(about, LV_PCT(100));
 +    lv_obj_set_style_text_align(about, LV_TEXT_ALIGN_CENTER, 0);
@@ -8966,7 +9037,7 @@ index 0000000..20dbfba
 +    lv_obj_remove_flag(setOv, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_move_to_index(setOv, -1);
 +    lv_obj_move_to_index(toast, -1);
-+    keyScope(setThemeDd); // the first setting, at the top
++    keyScope(setIdx[SI_RADIO]); // the category list at the top, as on Hoptics-MC
 +}
 +
 +void HopticsUI::closeSettings(void)
