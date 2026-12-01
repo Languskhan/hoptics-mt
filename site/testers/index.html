@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics testers: experimental firmware</title>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header class="site"><div class="wrap"><nav aria-label="Main"><a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a></nav></div></header>
+<main class="wrap" style="padding-top:40px;padding-bottom:60px">
+<p class="eyebrow mono">TESTERS · EXPERIMENTAL</p>
+<h1 style="font-size:36px">Experimental firmware</h1>
+<p class="sub">Builds that are not ready for everyone yet. If you were asked to try one, this is where to install it, set it up and save a log when something looks wrong.
+Everyone else: the <a href="../download/#beta">beta</a> is the one to use.</p>
+<p class="sub"><b><a href="guide.html">How to use it: the button, the screens, the web page and updates</a></b></p>
+
+<div class="warnbox"><b>Read first.</b> These builds may not start, may behave oddly, and may never have run on a real board. Use a radio you can spare.
+Installing <b>erases the radio</b>: its MeshCore identity (keys), contacts and channels are wiped, so export the private key in the MeshCore app first if you want it back.
+To go back, flash any firmware from <a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>.</div>
+
+<h2>Install</h2>
+<p class="sub">The builds to test are on the <a href="../download/#testing">Download page, Testing tab</a>: pick the board and role there and press Install. The page checks each file's SHA-256 before it writes anything.
+Chrome or Edge on a computer, with a USB data cable. Hold BOOT while plugging in if the browser doesn't see the board.</p>
+<div class="acts"><a class="btn" href="../download/#testing">Open the testing builds</a></div>
+
+<h2 id="wifi">Wi-Fi over USB</h2>
+<p class="sub">For the Bluetooth companion (Hoptics-MC Lite) only, which has no keyboard on these boards: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
+Install first, leave the board plugged in, then fill this in. Saving also sets the board's clock to this computer's time zone.</p>
+<div class="infobox">
+<div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
+<label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label></div>
+<div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button><button class="btn ghost" id="wftz">Set the clock's time zone</button></div>
+<pre id="wfout" class="out mono" aria-live="polite"></pre>
+</div>
+
+<h2 id="log">Save a log</h2>
+<p class="sub">When something is wrong, a log says far more than a description. Plug the board in, press Start, make the problem happen (or unplug and replug the board to catch it starting up),
+then press Stop and send the file along with what you saw and what you expected.</p>
+<div class="infobox">
+<div class="acts"><button class="btn" id="logstart">Start recording</button><button class="btn ghost" id="logstop" disabled>Stop and save the file</button></div>
+<pre id="logout" class="out mono" aria-live="polite"></pre>
+<p style="margin:12px 0 0;font-size:14px">The file is saved on your computer only; nothing is uploaded. Lines with addresses and PINs are left out. Have a look through it before sending.</p>
+</div>
+
+<h2>Reporting</h2>
+<p class="sub">Send the log file to whoever asked you to test, and say: which board (V4 or V4-R8, with the small screen or without), which build, what you did, what happened, and what you expected.
+A photo of the screen helps. "It all worked" is worth sending too.</p>
+<p class="sub">The easiest place to send it is the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>: one post per problem in <b>bug-reports</b>. Testers get their own channels for builds and logs; ask there for the Tester role.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

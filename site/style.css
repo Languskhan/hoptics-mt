@@ -165,3 +165,12 @@ footer.site{border-top:1px solid var(--card2);margin-top:72px}
 section[id]{scroll-margin-top:84px}
 @media (max-width:600px){section[id]{scroll-margin-top:150px}}
 .newtag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;letter-spacing:1px;vertical-align:3px;background:#0f2a22;color:var(--mint);border:1px solid #1f6b52}
+
+/* "Join the Discord" band (home, Download, MeshCore pages) */
+.discord-band{margin:56px 0 8px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:radial-gradient(ellipse at 0% 0%,rgba(34,211,238,.14),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(167,139,250,.14),transparent 60%),var(--card)}
+.dc-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px;padding:32px clamp(20px,4vw,40px)}
+.dc-copy{flex:1 1 420px;min-width:0}
+.dc-copy h2{margin:4px 0 8px;font-size:clamp(22px,3vw,28px)}
+.dc-copy p:last-child{margin:0;color:var(--soft);max-width:62ch}
+.discord-band .btn{flex:0 0 auto}

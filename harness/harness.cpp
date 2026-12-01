@@ -557,6 +557,229 @@ int main(int argc, char **argv)
         pump(20);
         shot("43b_settings_gps");
     }
+    { // Radio settings (Meshtastic 2.8 region rules): presets per region, a region change keeps a legal preset,
+      // ham bands only in licensed mode, licensed mode asks twice
+        int sentRegion = -1, sentPreset = -1, sentLic = -1, presetSet = -1;
+        uint32_t sentSlot = 99;
+        ui.cbs.setRegion = [&](int r, int p, uint32_t s) { sentRegion = r; sentPreset = p; sentSlot = s; };
+        ui.cbs.setPreset = [&](int p) { presetSet = p; };
+        ui.cbs.setLicensed = [&](bool on) { sentLic = on; };
+        int rfails = 0;
+        auto rexpect = [&](bool ok, const char *what) {
+            printf("%s radio: %s\n", ok ? "ok  " : "FAIL", what);
+            rfails += !ok;
+        };
+        auto toastHas = [&](const char *t) { return !lv_obj_has_flag(ui.toast, LV_OBJ_FLAG_HIDDEN) && strstr(lv_label_get_text(ui.toastLabel), t); };
+        auto pickRegion = [&](int code) {
+            for (uint32_t i = 0; i < lv_dropdown_get_option_count(ui.setRegionDd); i++) {
+                lv_dropdown_set_selected(ui.setRegionDd, i);
+                char b[64];
+                lv_dropdown_get_selected_str(ui.setRegionDd, b, sizeof(b));
+                const char *want = code == 29 ? "EU_866" : code == 3 ? "EU_868" : code == 35 ? "ITU2_70CM" : code == 1 ? "US -" : "Unset";
+                if (strstr(b, want) == b || (code == 0 && !strcmp(b, "Unset")))
+                    break;
+            }
+            lv_obj_send_event(ui.setRegionDd, LV_EVENT_VALUE_CHANGED, nullptr);
+            pump(20);
+        };
+        auto opts = [&]() { return std::string(lv_dropdown_get_options(ui.setPresetDd)); };
+        ui.setLicensed(false);
+        ui.setRadio(0, "UNSET", 0, "LongFast", true, 3, 0, 0);
+        ui.openSettings();
+        pump(20);
+        rexpect(opts() == "Pick a region first" && lv_obj_has_state(ui.setPresetDd, LV_STATE_DISABLED), "no region: preset waits for one");
+        lv_obj_scroll_to_view_recursive(ui.setPresetDd, LV_ANIM_OFF);
+        pump(20);
+        shot("09c_settings_radio_unset");
+        pickRegion(1); // US picked for the first time on the device: Long Turbo, as Meshtastic 2.8 does
+        rexpect(sentRegion == 1 && sentPreset == 9, "first US pick: Long Turbo");
+        ui.setRadio(1, "US", 16, "MediumTurbo", true, 3, 27, 920.25f);
+        pump(20);
+        rexpect(!lv_obj_has_state(ui.setPresetDd, LV_STATE_DISABLED) && opts().find("Medium Turbo") != std::string::npos &&
+                    opts().find("Lite") == std::string::npos && opts().find("Tiny") == std::string::npos,
+                "US: the 10 presets the firmware allows");
+        size_t n = 1;
+        for (char c : opts())
+            n += c == '\n';
+        rexpect(n == 10, "US: exactly 10 presets");
+        pickRegion(29); // EU_866 does not allow Medium Turbo: the region change carries its default, Lite Fast
+        rexpect(sentRegion == 29 && sentPreset == 10 && toastHas("Region set"), "region change picks a legal preset");
+        ui.setRadio(1, "US", 4, "MediumFast", true, 3, 27, 913.125f);
+        sentRegion = sentPreset = -1;
+        pickRegion(3); // EU_868 allows Medium Fast: kept
+        rexpect(sentRegion == 3 && sentPreset == 4, "region change keeps an allowed preset");
+        ui.setRadio(1, "US", 4, "MediumFast", true, 3, 27, 913.125f);
+        sentRegion = -1;
+        pickRegion(35); // a ham band, not licensed: refused, dropdown back on US
+        char b[64];
+        lv_dropdown_get_selected_str(ui.setRegionDd, b, sizeof(b));
+        rexpect(sentRegion == -1 && toastHas("Licensed ham mode") && strstr(b, "US") == b, "ham band needs licensed mode");
+        rexpect(!lv_obj_has_state(ui.setPresetDd, LV_STATE_DISABLED), "preset dropdown enabled once a region is set");
+        pump(300);
+        shot("09d_settings_radio_ham_refused");
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_state(ui.setHamSw, LV_STATE_CHECKED); // first flip: asks
+        lv_obj_send_event(ui.setHamSw, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(20);
+        rexpect(sentLic == -1 && !lv_obj_has_state(ui.setHamSw, LV_STATE_CHECKED) && toastHas("Flip again"), "licensed: first flip asks");
+        lv_obj_scroll_to_view_recursive(ui.setHamSw, LV_ANIM_OFF);
+        pump(20);
+        shot("09e_settings_licensed_ask");
+        lv_obj_add_state(ui.setHamSw, LV_STATE_CHECKED); // second flip within 5 s: on
+        lv_obj_send_event(ui.setHamSw, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(20);
+        rexpect(sentLic == 1 && ui.licensed, "licensed: second flip turns it on");
+        pickRegion(35);
+        rexpect(sentRegion == 35 && sentPreset == 13, "licensed: ham band allowed, Narrow Slow");
+        ui.setRadio(35, "ITU2_70CM", 13, "NarrowSlow", true, 3, 27, 420.03f);
+        pump(20);
+        rexpect(opts() == "Narrow Fast\nNarrow Slow", "ham 70 cm: the narrow presets");
+        lv_obj_remove_state(ui.setHamSw, LV_STATE_CHECKED); // off: no question
+        lv_obj_send_event(ui.setHamSw, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(20);
+        rexpect(sentLic == 0 && !ui.licensed, "licensed: off at once");
+        { // Tap to wake: shown on touch screens, saved through the callback
+            int sentTap = -1;
+            ui.cbs.setTapWake = [&](bool on) { sentTap = on; };
+            ui.setTapWake(true, true);
+            ui.openSettings();
+            pump(20);
+            rexpect(!lv_obj_has_flag(ui.setTapWakeRow, LV_OBJ_FLAG_HIDDEN) && lv_obj_has_state(ui.setTapWakeSw, LV_STATE_CHECKED),
+                    "tap to wake: shown and on");
+            lv_obj_remove_state(ui.setTapWakeSw, LV_STATE_CHECKED);
+            lv_obj_send_event(ui.setTapWakeSw, LV_EVENT_VALUE_CHANGED, nullptr);
+            pump(20);
+            rexpect(sentTap == 0 && !ui.tapWake, "tap to wake: off is saved");
+            lv_obj_add_state(ui.setTapWakeSw, LV_STATE_CHECKED);
+            lv_obj_send_event(ui.setTapWakeSw, LV_EVENT_VALUE_CHANGED, nullptr);
+            pump(20);
+            rexpect(sentTap == 1, "tap to wake: back on");
+            lv_obj_scroll_to_view_recursive(ui.setTapWakeSw, LV_ANIM_OFF);
+            pump(20);
+            shot("09i_settings_tap_wake");
+            ui.setTapWake(true, false);
+            ui.openSettings();
+            pump(20);
+            rexpect(lv_obj_has_flag(ui.setTapWakeRow, LV_OBJ_FLAG_HIDDEN), "tap to wake: hidden without a touch screen");
+            ui.setTapWake(true, true);
+            ui.cbs.setTapWake = nullptr;
+            ui.openSettings();
+            pump(20);
+        }
+        { // Storage: the SD card and Files over Wi-Fi (the code shows with the address)
+            int filesOn = -1;
+            ui.cbs.sdInfo = [](uint64_t &t, uint64_t &u) { t = 31914983424ull; u = 2147483648ull; return true; };
+            ui.cbs.setFiles = [&](bool on) { filesOn = on; ui.setFilesCode(on ? 48213 : 0); };
+            ui.setNetwork(true, true, 0x0500000a, false, -60); // 10.0.0.5
+            ui.openSettings();
+            pump(20);
+            rexpect(!lv_obj_has_flag(ui.setSdCard, LV_OBJ_FLAG_HIDDEN) && strstr(lv_label_get_text(ui.setSdInfo), "31.9 GB"),
+                    "storage: card size shown");
+            lv_obj_add_state(ui.setFilesSw, LV_STATE_CHECKED);
+            lv_obj_send_event(ui.setFilesSw, LV_EVENT_VALUE_CHANGED, nullptr);
+            pump(20);
+            rexpect(filesOn == 1 && strstr(lv_label_get_text(ui.setFilesInfo), "http://10.0.0.5/hoptics/files") &&
+                        strstr(lv_label_get_text(ui.setFilesInfo), "048213"),
+                    "files over Wi-Fi: address and code");
+            lv_obj_scroll_to_view_recursive(ui.setFilesInfo, LV_ANIM_OFF);
+            pump(300);
+            shot("09j_settings_storage_files");
+            ui.setFilesCode(0); // timed out on the radio
+            pump(20);
+            rexpect(!lv_obj_has_state(ui.setFilesSw, LV_STATE_CHECKED) && strstr(lv_label_get_text(ui.setFilesInfo), "Off"),
+                    "files over Wi-Fi: off again");
+            ui.cbs.sdInfo = nullptr;
+            ui.openSettings();
+            pump(20);
+            rexpect(lv_obj_has_flag(ui.setSdCard, LV_OBJ_FLAG_HIDDEN), "storage: hidden without a card slot");
+            ui.cbs.setFiles = nullptr;
+            ui.setNetwork(false, false, 0, false, 0);
+        }
+        { // Country picker: a legal region for the country, on the band these boards have
+            auto pickIn = [&](lv_obj_t *dd, const char *name) {
+                for (uint32_t i = 0; i < lv_dropdown_get_option_count(dd); i++) {
+                    lv_dropdown_set_selected(dd, i);
+                    char b[64];
+                    lv_dropdown_get_selected_str(dd, b, sizeof(b));
+                    if (!strcmp(b, name))
+                        break;
+                }
+                lv_obj_send_event(dd, LV_EVENT_VALUE_CHANGED, nullptr);
+                pump(20);
+            };
+            ui.setRadio(1, "US", 4, "MediumFast", true, 3, 27, 913.125f);
+            sentRegion = sentPreset = -1;
+            pickIn(ui.setCountryDd, "Germany");
+            rexpect(sentRegion == 3 && sentPreset == 4 && sentSlot == 0 && toastHas("Germany: EU_868 (EU_433 on 433 radios)"),
+                    "country Germany: EU_868, keeps Medium Fast, mentions EU_433");
+            ui.setRadio(3, "EU_868", 4, "MediumFast", true, 3, 27, 869.525f);
+            pump(20);
+            rexpect(lv_dropdown_get_selected(ui.setCountryDd) != 0, "country stays shown while its region is set");
+            lv_obj_scroll_to_view_recursive(ui.setCountryDd, LV_ANIM_OFF);
+            pump(300);
+            shot("09g_settings_country");
+            pickIn(ui.setCountryDd, "Malaysia");
+            rexpect(sentRegion == 17, "country Malaysia: MY_919, not the 433 band");
+            pickIn(ui.setCountryDd, "China");
+            rexpect(sentRegion == 4 && toastHas("470 MHz"), "country China: CN, warns about the 470 MHz radio");
+            ui.setRadio(1, "US", 0, "LongFast", true, 3, 27, 906.875f);
+            pump(20);
+            rexpect(lv_dropdown_get_selected(ui.setCountryDd) == 0, "country cleared when the region is not its own");
+            sentRegion = -1;
+            pickIn(ui.setCountryDd, "United States");
+            rexpect(sentRegion == -1 && toastHas("United States: US"), "country already on its region: nothing sent");
+            // Local mesh: region, preset and slot in one go
+            pickIn(ui.setMeshDd, "USA - Tri-Cities WA");
+            rexpect(sentRegion == 1 && sentPreset == 4 && sentSlot == 45 && toastHas("Set: US, Medium Fast, slot 45"), "local mesh: Sagebrush, Medium Fast, slot 45");
+            pickIn(ui.setMeshDd, "NZ - Wellington");
+            rexpect(sentRegion == 6 && sentPreset == 6 && sentSlot == 16, "local mesh: Wellington, ANZ Short Fast, slot 16");
+            lv_obj_scroll_to_view_recursive(ui.setMeshDd, LV_ANIM_OFF);
+            pump(300);
+            shot("09h_settings_local_mesh");
+            ui.setRadio(6, "ANZ", 6, "ShortFast", true, 3, 30, 918.875f);
+            pump(20);
+            rexpect(lv_dropdown_get_selected(ui.setMeshDd) == 0, "local mesh dropdown back to its prompt");
+            pickIn(ui.setRegionDd, "EU_433 - Europe 433");
+            rexpect(sentRegion == 2 && toastHas("433/470"), "433 region by hand: warns about the radio");
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        }
+        int sentTx = -1, sentSig = -1;
+        ui.cbs.setTransmit = [&](bool on) { sentTx = on; };
+        ui.cbs.setSigPolicy = [&](int p) { sentSig = p; };
+        ui.setTransmit(true);
+        ui.setSigPolicy(0);
+        ui.openSettings();
+        pump(20);
+        rexpect(lv_obj_has_state(ui.setTxSw, LV_STATE_CHECKED) && !lv_obj_has_flag(ui.setSigRow, LV_OBJ_FLAG_HIDDEN),
+                "transmit on, signed-packets row shown");
+        lv_obj_remove_state(ui.setTxSw, LV_STATE_CHECKED);
+        lv_obj_send_event(ui.setTxSw, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(20);
+        rexpect(sentTx == 0 && !ui.txEnabled && toastHas("Receive only"), "receive-only mode");
+        lv_dropdown_set_selected(ui.setSigDd, 2);
+        lv_obj_send_event(ui.setSigDd, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(20);
+        rexpect(sentSig == 2 && toastHas("Strict"), "signed packets: strict");
+        lv_obj_scroll_to_view_recursive(ui.setSigDd, LV_ANIM_OFF);
+        pump(300);
+        shot("09f_settings_transmit_signing");
+        ui.closeSettings();
+        ui.selectTab(HopticsUI::T_HOME);
+        pump(50);
+        rexpect(strstr(lv_label_get_text(ui.homeRadio), "Transmit off") != nullptr, "Home says Transmit off");
+        ui.setTransmit(true);
+        ui.setSigPolicy(0);
+        ui.cbs.setTransmit = nullptr;
+        ui.cbs.setSigPolicy = nullptr;
+        ui.cbs.setRegion = nullptr;
+        ui.cbs.setPreset = nullptr;
+        ui.cbs.setLicensed = nullptr;
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        ui.setRadio(1, "US", 0, "LongFast", true, 3, 27, 906.875f);
+        printf("radio settings: %d failed checks\n", rfails);
+        if (rfails)
+            return 1;
+    }
     lv_obj_scroll_to_view_recursive(ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
     pump(20);
     shot("44_settings_wifi");
@@ -577,6 +800,85 @@ int main(int argc, char **argv)
     lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setDownSw))), 0, -230, LV_ANIM_OFF);
     pump(20);
     shot("56c_settings_mqtt_setup");
+    { // All Meshtastic settings: a generated schema, values in, only the changed ones out
+        std::vector<std::string> secs = {"Device", "LoRa"};
+        std::vector<HopticsUI::AllSetting> fl = {
+            {0, "Role", HopticsUI::AK_ENUM, "Client\nClient mute\nRouter", 0},
+            {0, "Time zone (POSIX)", HopticsUI::AK_STR, "", 64},
+            {1, "Hop limit", HopticsUI::AK_NUM, "", 0},
+            {1, "TX enabled", HopticsUI::AK_BOOL, "", 0},
+            {1, "Frequency offset", HopticsUI::AK_FLOAT, "", 0},
+            {1, "Wi-Fi password", HopticsUI::AK_SECRET, "", 64},
+            {1, "IPv4 config IP", HopticsUI::AK_IP, "", 0},
+        };
+        std::vector<std::string> vals = {"2", "PST8PDT", "3", "1", "0", "", "192.168.1.20"};
+        int reqs = 0, savedSec = -1;
+        std::vector<std::pair<int, std::string>> got;
+        ui.setAllSchema(secs, fl);
+        ui.cbs.allGet = [&](int i) { return vals[i]; };
+        ui.cbs.allLoaded = [&](int) { return true; };
+        ui.cbs.allRequest = [&](int) { reqs++; };
+        ui.cbs.allSave = [&](int s, const std::vector<std::pair<int, std::string>> &c) {
+            savedSec = s;
+            got = c;
+            return 0;
+        };
+        ui.openSettings();
+        pump(20);
+        ui.openAllSettings();
+        pump(50);
+        bool ok = ui.allCur == 0 && ui.allRowW.size() == 2 && reqs == 1;
+        shot("57_all_settings_device");
+        lv_dropdown_set_selected(ui.allSecDd, 1);
+        lv_obj_send_event(ui.allSecDd, LV_EVENT_VALUE_CHANGED, nullptr);
+        pump(50);
+        ok = ok && ui.allCur == 1 && ui.allRowW.size() == 5 && reqs == 2 &&
+             !strcmp(lv_textarea_get_text(ui.allRowW[4]), "192.168.1.20");
+        shot("57b_all_settings_lora");
+        lv_textarea_set_text(ui.allRowW[0], "5");   // hop limit
+        lv_obj_remove_state(ui.allRowW[1], LV_STATE_CHECKED); // TX off
+        lv_obj_send_event(ui.allSaveBtn, LV_EVENT_CLICKED, nullptr);
+        pump(20);
+        ok = ok && savedSec == 1 && got.size() == 2 && got[0].first == 2 && got[0].second == "5" && got[1].first == 3 &&
+             got[1].second == "0";
+        vals[2] = "5";
+        vals[3] = "0";
+        ui.allSectionArrived(1); // the radio's answer after the save: nothing new, no redraw
+        ok = ok && ui.allRowW.size() == 5;
+        printf("%s all settings: sections, values in, only the changes out\n", ok ? "ok  " : "FAIL");
+        ui.closeAllSettings();
+        ui.closeSettings();
+        if (!ok)
+            return 1;
+    }
+    { // MQTT: BayMesh-style gateway (uplink on, downlink off) and the other module settings reach the callback
+        int up = -1, down = -1, fl = -1;
+        ui.cbs.setMqtt = [&](bool, const char *, const char *, const char *, const char *, bool, bool d, bool u, uint8_t f) {
+            down = d;
+            up = u;
+            fl = f;
+        };
+        ui.setMqttConfig(true, "mqtt.bayme.sh", "meshdev", true, "msh/US/bayarea", HopticsUI::MQTT_ENC);
+        ui.setDownlink(false);
+        ui.setUplink(false);
+        ui.openSettings();
+        pump(20);
+        bool ok = lv_obj_has_state(ui.setMqttFlag[0], LV_STATE_CHECKED) && !lv_obj_has_state(ui.setMqttFlag[3], LV_STATE_CHECKED);
+        lv_obj_add_state(ui.setUpSw, LV_STATE_CHECKED);
+        lv_obj_add_state(ui.setMqttFlag[3], LV_STATE_CHECKED); // map report
+        ui.cbs.setMqtt(true, "mqtt.bayme.sh", "meshdev", nullptr, "msh/US/bayarea", true,
+                       lv_obj_has_state(ui.setDownSw, LV_STATE_CHECKED), lv_obj_has_state(ui.setUpSw, LV_STATE_CHECKED),
+                       ui.mqttFlagsFromSwitches());
+        ok = ok && up == 1 && down == 0 && fl == (HopticsUI::MQTT_ENC | HopticsUI::MQTT_MAP);
+        printf("%s mqtt: gateway uplink, no downlink, encryption + map report\n", ok ? "ok  " : "FAIL");
+        lv_obj_scroll_to_view_recursive(ui.setMqttFlag[4], LV_ANIM_OFF);
+        pump(20);
+        shot("56d_settings_mqtt_more");
+        ui.cbs.setMqtt = nullptr;
+        ui.setUplink(false);
+        if (!ok)
+            return 1;
+    }
     ui.setDownlink(true);
     ui.closeSettings();
     ui.openChat(1);
@@ -967,6 +1269,41 @@ int main(int argc, char **argv)
         ui.setTheme(0);
         ui.keyCommand(HopticsUI::KEY_HOME);
 
+        { // ThinkNode M9 arrows: all four move the focus by screen position
+            ui.arrowNav = true;
+            ui.selectTab(HopticsUI::T_MAP);
+            pump(50);
+            lv_obj_t *bar = lv_obj_get_parent(ui.mapRange);
+            lv_obj_t *fit = lv_obj_get_child(bar, 0), *minus = lv_obj_get_child(bar, 1), *plus = lv_obj_get_child(bar, 2);
+            ui.keyScope(ui.mapArea);
+            pump(20);
+            expect(focused() == ui.mapArea, "arrows: on the map");
+            key(LV_KEY_UP);
+            expect(focused() == fit || focused() == minus || focused() == plus, "arrows: UP from the map reaches the zoom bar");
+            ui.keyScope(fit);
+            pump(20);
+            key(LV_KEY_RIGHT);
+            expect(focused() == minus, "arrows: RIGHT from Fit: minus");
+            key(LV_KEY_RIGHT);
+            expect(focused() == plus, "arrows: RIGHT again: plus");
+            const int z = ui.mapZ;
+            key(LV_KEY_ENTER);
+            expect(ui.mapZ == z + 1, "arrows: ENTER on plus zooms in");
+            key(LV_KEY_LEFT);
+            key(LV_KEY_LEFT);
+            expect(focused() == fit && ui.activeTab == HopticsUI::T_MAP, "arrows: LEFT back to Fit, still on the map");
+            kshot("78_keys_m9_map_zoom_bar");
+            key(LV_KEY_DOWN);
+            expect(focused() == ui.mapArea, "arrows: DOWN onto the map");
+            key(LV_KEY_DOWN);
+            expect(lv_obj_get_parent(focused()) == ui.navBar, "arrows: DOWN again: the tab bar");
+            lv_obj_t *t0 = focused();
+            key(lv_obj_get_width(ui.navBar) > lv_obj_get_height(ui.navBar) ? LV_KEY_RIGHT : LV_KEY_DOWN); // along the bar
+            expect(lv_obj_get_parent(focused()) == ui.navBar && focused() != t0, "arrows: along the tabs");
+            kshot("78b_keys_m9_tabs");
+            ui.arrowNav = false;
+            ui.keyCommand(HopticsUI::KEY_HOME);
+        }
         // keyboard plus touch screen (T-Deck Plus): a tap hides the ring, the next key brings it back
         lv_indev_t *touch = lv_indev_create();
         lv_indev_set_type(touch, LV_INDEV_TYPE_POINTER);

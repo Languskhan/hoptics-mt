@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Download Hoptics: stable, beta and testing firmware</title>
+<meta name="description" content="Every Hoptics firmware in one place: stable, beta and testing builds for Meshtastic and MeshCore nodes, installed from your browser.">
+<meta name="theme-color" content="#0a0f14">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" src="../vendor/esp-web-tools-10.5.2/install-button.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="./" aria-current="page">Download</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+</div>
+</nav>
+</div>
+</header>
+
+<main id="main" class="wrap dlpage">
+<p class="eyebrow mono">DOWNLOAD</p>
+<h1>Hoptics firmware</h1>
+<p class="lead">Every Hoptics build in one place, for Meshtastic and MeshCore nodes. Pick a channel, find your node, and install it from this page.</p>
+
+<div class="tabs chans" role="tablist" aria-label="Release channel" id="tabs"></div>
+<div id="chan" role="tabpanel" aria-live="polite">
+<p class="sub">Loading the list…</p>
+</div>
+
+<section class="how">
+<h2>Installing</h2>
+<div class="howgrid">
+<div class="card"><h3>From this page</h3><p>Use <b>Chrome or Edge</b> on a computer and a USB cable that carries data. Press Install: the page downloads the file, checks it against its published SHA-256, then asks which USB port to use.</p></div>
+<div class="card"><h3>New install or update</h3><p>A first install should <b>erase</b> the radio: it starts clean, as a new node. When updating the same firmware, say <b>no</b> to erasing to keep your settings, contacts and messages.</p></div>
+<div class="card"><h3>By hand or by Wi-Fi</h3><p>Every build has a <b>full</b> file (flash at address 0x0) and an <b>update</b> file. A node already on Hoptics can take the update file from its own web page or its built-in updater.</p></div>
+<div class="card"><h3>Going back</h3><p>Any time: flash stock firmware from <a href="https://flasher.meshtastic.org">flasher.meshtastic.org</a> or <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>. Export your keys first if you want to keep your identity.</p></div>
+</div>
+</section>
+<section class="discord-band" aria-labelledby="dc-h">
+<div class="dc-in">
+<div class="dc-copy">
+<p class="eyebrow mono">COMMUNITY</p>
+<h2 id="dc-h">Running Hoptics? Come say hi.</h2>
+<p>The Hoptics Discord is the place to ask for help, report a bug, show off your setup and hear about new firmware first. Pick your boards when you join and you'll get a ping when there's an update for them. New builds are announced there as they land.</p>
+</div>
+<a class="btn big" href="https://discord.gg/sPsYFkdVFq">Join the Discord</a>
+</div>
+</section>
+<p class="gen mono" id="gen"></p>
+</main>
+
+<footer class="site">
+<div class="wrap foot">
+<p>A personal project by Bluffs. Not affiliated with Meshtastic or MeshCore. <a href="https://github.com/Languskhan/hoptics-mt/issues/new?template=bug.yml">Report a problem</a> · <a href="https://discord.gg/sPsYFkdVFq">Discord</a> · <a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></p>
+</div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

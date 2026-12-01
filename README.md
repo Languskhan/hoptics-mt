@@ -192,6 +192,10 @@ Short version (details and sources in [docs/SECURITY.md](docs/SECURITY.md)):
 - The `/hoptics` page and `/json/hoptics` are read-only and send strict browser security headers. All
   names and messages are rendered as plain text; a hostile node name or message can't inject script
   (tested).
+- The dashboard and Files over Wi-Fi answer only when the browser asks for the radio by its own address (an IP,
+  a `.local` name or a one-word name), so a website can't point its own name at your radio (DNS rebinding) to
+  read the dashboard from your browser. The Files code must be exactly the six digits on the screen.
+- The dashboard is plain HTTP: anyone on the same Wi-Fi can read it, and the Files code while you use it.
 - **Direct messages are never exported** to the web page or bridge. Channel chat is only shared if you
   switch on Settings → Web page → "Show channel chat on web".
 - Bluetooth pairing uses a **new random 6-digit PIN** each time you enable it, shown in Settings.
@@ -242,6 +246,18 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 - **Adapter**: compiles against the real device-ui sources (Linux build).
 
 ## Status
+
+v0.3.3: **SD card**: map tiles are kept on the card, and ready-made map packs show (Meshtastic's /maps/<style>, /map, or MeshCore's /tiles). **Files over Wi-Fi** (Settings > Storage): browse, upload (files or whole folders), download and delete on the card from a browser, with a code shown on the radio; off by itself after 15 minutes unused or a restart. **Tap to wake** on the Heltec V4 kits.
+
+v0.3.2: on the **ThinkNode M9** the arrow keys move the focus freely by screen position, all four ways
+(the map's zoom buttons, the tab bar, the Settings gear).
+
+v0.3.1: **every Meshtastic 2.8 preset and region**, each region with exactly the presets it allows, including
+the ham 70 cm and 1.25 m bands (licensed mode). A **country picker** sets a legal region, and **local mesh**
+presets set region, preset and slot for community meshes in one tap. **Full MQTT set-up** (uplink, downlink,
+encryption, TLS, JSON, map report, proxy, OK to MQTT) and **all Meshtastic settings** on one page. Steadier
+touch on the Heltec V4 kits and T-Deck, and **tap to wake** on the V4 kits. Receive-only mode, signed-packet
+policy and the 24-byte long-name limit.
 
 v0.3.0: the **LilyGO T-Deck Plus** and the **Elecrow ThinkNode M9** (beta): a 320x240 landscape layout, full
 keyboard and trackball control, a GPS switch in Settings, and the M9's location key (a new Location card).

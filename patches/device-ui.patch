@@ -1,5 +1,33 @@
+diff --git a/include/graphics/common/MeshtasticView.h b/include/graphics/common/MeshtasticView.h
+index 15806b2..597a359 100644
+--- a/include/graphics/common/MeshtasticView.h
++++ b/include/graphics/common/MeshtasticView.h
+@@ -120,6 +120,9 @@ class MeshtasticView : public DeviceGUI
+     virtual void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) {}
+     virtual void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) {}
+     virtual void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) {}
++    // every Config / ModuleConfig as it arrives, whatever its kind (Hoptics: Settings > All Meshtastic settings)
++    virtual void rawConfig(const meshtastic_Config &cfg) {}
++    virtual void rawModuleConfig(const meshtastic_ModuleConfig &cfg) {}
+     virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
+     virtual void updateRingtone(const char rtttl[231]) {}
+ 
+diff --git a/include/graphics/driver/DisplayDriver.h b/include/graphics/driver/DisplayDriver.h
+index 479bd4b..b3cb4ba 100644
+--- a/include/graphics/driver/DisplayDriver.h
++++ b/include/graphics/driver/DisplayDriver.h
+@@ -17,6 +17,9 @@
+ typedef lv_display_t LVGLDisplay;
+ typedef lv_indev_t LVGLTouch;
+ 
++// Hoptics: a tap on the dark screen wakes it (Settings > Display). Read by the LGFX driver's sleep loop.
++inline std::atomic<bool> hopticsTapWake{true};
++
+ class DisplayDriver
+ {
+   public:
 diff --git a/include/graphics/driver/LGFXDriver.h b/include/graphics/driver/LGFXDriver.h
-index 98d4bc7..a0abc0c 100644
+index 98d4bc7..52dbdd7 100644
 --- a/include/graphics/driver/LGFXDriver.h
 +++ b/include/graphics/driver/LGFXDriver.h
 @@ -8,6 +8,9 @@
@@ -12,7 +40,102 @@ index 98d4bc7..a0abc0c 100644
  
  // A board whose panel shares its SPI host with the radio or the SD card cannot let a DMA
  // transfer run outside the bus lock, so it opts into the serialized flush below.
-@@ -519,13 +522,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
+@@ -163,6 +166,21 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
+                         pin_int = BUTTON_PIN;
+ #endif
+                     }
++#if defined(HOPTICS_UI) && defined(CUSTOM_TOUCH_DRIVER)
++                    bool tapWoke = false;
++                    if (!hopticsTapWake)
++                        pin_int = -1; // tap to wake turned off: buttons and keys only
++                    else if (pin_int < 0) { // no touch interrupt line (Heltec V4 kits): ask the controller, 20 times a second
++                        static uint32_t lastPoll = 0;
++                        uint16_t tx, ty;
++                        if (millis() - lastPoll >= 50) {
++                            lastPoll = millis();
++                            tapWoke = lgfx->getTouchXY(&tx, &ty);
++                            if (tapWoke)
++                                forcedWakeup = true;
++                        }
++                    }
++#endif
+                     if (forcedWakeup
+ #ifndef DISPLAY_POWER_BUTTON_ONLY
+                         || (pin_int >= 0 && DisplayDriver::view->sleep(pin_int)) ||
+@@ -200,6 +218,10 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
+                             lv_indev_enable(InputDriver::instance()->getButton(), false);
+                         }
+                         lv_display_trigger_activity(NULL);
++#if defined(HOPTICS_UI) && defined(CUSTOM_TOUCH_DRIVER)
++                        if (tapWoke && DisplayDriver::touch)
++                            lv_indev_wait_release(DisplayDriver::touch); // the waking tap presses nothing
++#endif
+                     } else {
+                         // we woke up due to e.g. serial traffic (or sleep() simply not implemented)
+                         // continue with processing loop and enter sleep() again next round
+@@ -466,6 +488,53 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+         touched = lgfx->getTouch(&touchX, &touchY);
+     }
+ #endif
++#if defined(HOPTICS_UI) && defined(CUSTOM_TOUCH_DRIVER)
++    // Hoptics: steady the cheap I2C touch controllers (Heltec V4 CHSC6X, T-Deck GT911). A finger is noisy: it
++    // drops out for a read now and then (LVGL saw a release and a new press: extra taps) and its position wobbles
++    // or spikes (LVGL saw a drag: the screen jumped and scrolled under a tap).
++    constexpr int16_t kJitter = 4;  // px: smaller moves are noise, the point holds still
++    constexpr int16_t kSpike = 40;  // px in one read: believed only if the next read agrees
++    constexpr uint8_t kMisses = 2;  // empty reads in a row before the finger counts as lifted
++    static bool down = false;
++    static uint8_t misses = 0;
++    static lv_point_t last = {0, 0}, pending = {0, 0};
++    static bool havePending = false;
++    if (!touched) {
++        if (down && ++misses < kMisses) {
++            data->state = LV_INDEV_STATE_PR; // a dropped read: the finger is still there
++            data->point = last;
++            return;
++        }
++        down = false;
++        havePending = false;
++        data->state = LV_INDEV_STATE_REL;
++        data->point = last;
++        return;
++    }
++    misses = 0;
++    const lv_point_t p = {(int32_t)touchX, (int32_t)touchY};
++    if (!down) { // a new press lands where it is
++        down = true;
++        last = p;
++        havePending = false;
++    } else {
++        const int32_t dx = LV_ABS(p.x - last.x), dy = LV_ABS(p.y - last.y);
++        if (dx > kSpike || dy > kSpike) {
++            if (havePending && LV_ABS(p.x - pending.x) <= kSpike / 3 && LV_ABS(p.y - pending.y) <= kSpike / 3) {
++                last = p; // two reads agree: a real fast move
++                havePending = false;
++            } else {
++                pending = p; // one wild read: hold still until the next one says the same
++                havePending = true;
++            }
++        } else if (dx > kJitter || dy > kJitter) {
++            last = p;
++            havePending = false;
++        }
++    }
++    data->state = LV_INDEV_STATE_PR;
++    data->point = last;
++#else
+     if (!touched) {
+         data->state = LV_INDEV_STATE_REL;
+     } else {
+@@ -475,6 +544,7 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+ 
+         ILOG_DEBUG("Touch(%hd/%hd)", touchX, touchY);
+     }
++#endif
+ }
+ #endif
+ 
+@@ -519,13 +589,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
  
  #elif defined(BOARD_HAS_PSRAM)
      assert(ESP.getFreePsram());
@@ -48,10 +171,10 @@ index 98d4bc7..a0abc0c 100644
  #else
 diff --git a/include/graphics/view/TFT/HopticsBoard.h b/include/graphics/view/TFT/HopticsBoard.h
 new file mode 100644
-index 0000000..1eff63a
+index 0000000..37d6213
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsBoard.h
-@@ -0,0 +1,49 @@
+@@ -0,0 +1,57 @@
 +#pragma once
 +/**
 + * Hoptics MT - board facts the UI cannot find out at run time. GPL-3.0, same as device-ui.
@@ -97,6 +220,14 @@ index 0000000..1eff63a
 +constexpr bool kGps = true;
 +#else
 +constexpr bool kGps = false;
++#endif
++
++// The board's arrow keys move the focus by screen position, all four ways (ThinkNode M9: no touch screen).
++// Elsewhere UP / DOWN go through the controls in order and LEFT / RIGHT change tabs.
++#if defined(ELECROW_ThinkNode_M9)
++constexpr bool kArrowKeys = true;
++#else
++constexpr bool kArrowKeys = false;
 +#endif
 +
 +} // namespace board
@@ -580,10 +711,10 @@ index 0000000..3ee18db
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsTiles.h b/include/graphics/view/TFT/HopticsTiles.h
 new file mode 100644
-index 0000000..3e6006c
+index 0000000..579a414
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsTiles.h
-@@ -0,0 +1,199 @@
+@@ -0,0 +1,205 @@
 +#pragma once
 +/**
 + * Hoptics MT street map - OpenStreetMap raster tiles drawn into one RGB565 view buffer.
@@ -613,6 +744,9 @@ index 0000000..3e6006c
 +#endif
 +#ifndef HOPTICS_MAP_CACHE_KB
 +#define HOPTICS_MAP_CACHE_KB 1536 // flash used for saved tiles at most
++#endif
++#ifndef HOPTICS_MAP_SD_CACHE_MB
++#define HOPTICS_MAP_SD_CACHE_MB 1024 // on an SD card: saved tiles at most (the card keeps the rest for other files)
 +#endif
 +#ifndef HOPTICS_MAP_FS_RESERVE_KB
 +#define HOPTICS_MAP_FS_RESERVE_KB 1024 // the node's own files always keep at least this much free space
@@ -670,6 +804,8 @@ index 0000000..3e6006c
 +    bool storageFull = false; // the last tile could not be saved (still shown)
 +    uint32_t savedTiles = 0;
 +    uint32_t savedKB = 0;
++    bool onSd = false;   // saved tiles go to the SD card (else the node's flash)
++    char pack[24] = "";  // a map pack on the card in use (its folder name), or empty
 +};
 +
 +class TileMap
@@ -741,6 +877,7 @@ index 0000000..3e6006c
 +    // flash cache
 +    void loadIndex(void);
 +    bool readSaved(uint8_t z, uint32_t x, uint32_t y, Blob &png, uint32_t &fetched, uint32_t &maxAge, char *etag);
++    bool readPack(uint8_t z, uint32_t x, uint32_t y, Blob &png); // a ready-made map pack on the SD card
 +    void save(uint8_t z, uint32_t x, uint32_t y, const Blob &png, uint32_t maxAge, const char *etag);
 +    void touchSaved(uint8_t z, uint32_t x, uint32_t y, uint32_t maxAge, const char *etag);
 +    void forget(uint8_t z, uint32_t x, uint32_t y);
@@ -785,10 +922,10 @@ index 0000000..3e6006c
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..2532968
+index 0000000..6a22216
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,659 @@
+@@ -0,0 +1,720 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -846,7 +983,7 @@ index 0000000..2532968
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.0"
++#define HOPTICS_VERSION "0.3.3"
 +#endif
 +
 +class HopticsUI
@@ -949,7 +1086,24 @@ index 0000000..2532968
 +        bool viaMqtt = false;
 +    };
 +
++    // Settings > All Meshtastic settings: one entry per Config / ModuleConfig field (tools/make_all_settings.py)
++    enum { MQTT_ENC = 1, MQTT_TLS = 2, MQTT_JSON = 4, MQTT_MAP = 8, MQTT_PROXY = 16 }; // setMqtt flags
++    enum AllKind : uint8_t { AK_BOOL, AK_NUM, AK_FLOAT, AK_STR, AK_SECRET, AK_ENUM, AK_IP };
++    struct AllSetting {
++        uint8_t section;
++        std::string label;
++        uint8_t kind;     // AllKind
++        std::string opts; // AK_ENUM: the choices, one per line
++        uint8_t maxLen;   // AK_STR / AK_SECRET
++    };
++
 +    struct Callbacks {
++        // All Meshtastic settings: values as text (bool "1"/"0", enum: the index of its choice)
++        std::function<std::string(int field)> allGet;
++        std::function<bool(int section)> allLoaded;
++        std::function<void(int section)> allRequest; // read it again from the radio
++        // the changed fields only; 0 = sent, -1 = not loaded yet, n > 0 = field n-1 has a bad value
++        std::function<int(int section, const std::vector<std::pair<int, std::string>> &changes)> allSave;
 +        // returns a request id used for delivery status, 0 if not sent
 +        std::function<uint32_t(uint32_t convKey, const char *text)> sendText;
 +        std::function<void(uint32_t node)> traceRoute;
@@ -957,9 +1111,13 @@ index 0000000..2532968
 +        std::function<void(uint8_t brightness)> setBrightness;
 +        std::function<void(uint16_t seconds)> setScreenTimeout;
 +        std::function<void(bool on)> setBanner;
++        std::function<void(bool on)> setTapWake; // tap the dark screen to wake it
 +        std::function<void(const char *shortName, const char *longName)> saveUser;
 +        std::function<void(int role)> setRole;
-+        std::function<void(int region)> setRegion;
++        std::function<void(int region, int preset, uint32_t slot)> setRegion; // a preset the region allows; slot 0 = default
++        std::function<void(bool on)> setLicensed;               // User.is_licensed (ham operator mode)
++        std::function<void(bool on)> setTransmit;               // LoRaConfig.tx_enabled (off: receive only)
++        std::function<void(int policy)> setSigPolicy;           // SecurityConfig.packet_signature_policy 0..2
 +        std::function<void(int preset)> setPreset;
 +        std::function<void(bool on)> setBluetooth;
 +        // Wi-Fi from the screen; psk == nullptr keeps the saved password. The radio restarts to apply it.
@@ -976,6 +1134,9 @@ index 0000000..2532968
 +        std::function<void(uint32_t convKey)> conversationRead;
 +        std::function<void(int theme)> setTheme;
 +        std::function<void(bool on)> setWebChat;
++        // Settings > Storage: the SD card's size (false: no card), and Files over Wi-Fi on / off
++        std::function<bool(uint64_t &totalBytes, uint64_t &usedBytes)> sdInfo;
++        std::function<void(bool on)> setFiles;
 +        // environment sensors: share = send readings to the mesh every intervalSecs (the radio restarts)
 +        std::function<void(bool share, uint32_t intervalSecs)> setEnvSharing;
 +        // GPS receiver on / off (Config.PositionConfig.gps_mode; the radio restarts)
@@ -988,8 +1149,8 @@ index 0000000..2532968
 +        // MQTT module + "OK to MQTT" (LoRa config) + downlink on the primary channel. pass nullptr keeps the saved one.
 +        // Only the parts that changed are sent; the radio restarts to apply them.
 +        std::function<void(bool enabled, const char *server, const char *user, const char *pass, const char *root,
-+                           bool okToMqtt, bool downlink)>
-+            setMqtt;
++                           bool okToMqtt, bool downlink, bool uplink, uint8_t flags)>
++            setMqtt; // flags: MQTT_ENC | MQTT_TLS | MQTT_JSON | MQTT_MAP | MQTT_PROXY
 +    };
 +
 +    enum Theme { TH_MIDNIGHT = 0, TH_DAYLIGHT, TH_NIGHT_RED, TH_AMBER, TH_COUNT };
@@ -1029,14 +1190,22 @@ index 0000000..2532968
 +    void setBluetoothEnabled(bool on, uint32_t fixedPin = 0);
 +    void setWifiConfig(const char *ssid, bool hasPassword);
 +    // MQTT settings as the radio has them (server "" = the public Meshtastic server)
-+    void setMqttConfig(bool enabled, const char *server, const char *user, bool hasPassword, const char *root);
++    void setMqttConfig(bool enabled, const char *server, const char *user, bool hasPassword, const char *root,
++                       uint8_t flags = 1);
 +    void setOkToMqtt(bool on);
 +    void setDownlink(bool on); // primary channel downlink
++    uint8_t mqttFlagsFromSwitches(void) const;
++    void setUplink(bool on);   // primary channel uplink (a gateway: what this radio hears goes to the server)
 +    // reach check (HopticsReach.h): one of our messages, opened from its chat bubble
 +    void openReach(uint32_t requestId);
 +    void closeReach(void);
 +    void setLnaMode(int mode); // FEM_LNA_Mode: 0 off, 1 on, 2 not present, 3 auto
-+    void setGpsMode(int mode); // PositionConfig.GpsMode: 0 disabled, 1 enabled, 2 not present
++    void setGpsMode(int mode);
++    void setLicensed(bool on); // our node's User.is_licensed
++    void setTransmit(bool on); // LoRaConfig.tx_enabled
++    void setSigPolicy(int p);  // SecurityConfig.packet_signature_policy
++    bool applyRegion(int region, int wantPreset, uint32_t slot); // false: refused (no callback, ham band unlicensed)
++    void refreshRadioSettings(void); // region / preset dropdowns from region, preset // PositionConfig.GpsMode: 0 disabled, 1 enabled, 2 not present
 +    // message sounds offered in Settings (picked from device-ui's Meshtastic tone library)
 +    static constexpr int kToneCount = 8;
 +    static const char *toneName(int i);        // shown on screen
@@ -1049,9 +1218,11 @@ index 0000000..2532968
 +    void setTheme(int theme); // rebuilds the main screen if it exists
 +    int theme(void) const { return themeIdx; }
 +    void setWebChat(bool on) { webChat = on; }
++    void setFilesCode(uint32_t code); // Files over Wi-Fi: its code, 0 = off (also when it timed out)
 +    // read-only JSON snapshot for the web page / loggers (no DM content ever)
 +    void buildSnapshotJson(std::string &out) const;
 +    void setUiConfig(uint8_t brightness, uint16_t timeout, bool banner);
++    void setTapWake(bool on, bool available) { tapWake = on; tapWakeAvail = available; }
 +    void setDeviceInfo(const char *fwVersion, int hwModel, bool canShutdown, bool hasBluetooth);
 +    void setTime(uint32_t epoch);
 +    void setConnected(bool connected);
@@ -1072,6 +1243,11 @@ index 0000000..2532968
 +    bool mapTilesOn(void) const { return mapTiles; }
 +
 +    // problem reports: a QR code that opens a pre-filled GitHub bug report (see HopticsReport.h)
++    void setAllSchema(std::vector<std::string> sections, std::vector<AllSetting> fields);
++    void openAllSettings(void);
++    void closeAllSettings(void);
++    void allSectionArrived(int section); // the radio sent this section: show it if it is on screen
++    void allShowSection(int section);
 +    void openReport(bool forCrash);
 +    void closeReport(void);
 +    void showCrashReportIfAny(void); // after a crash restart: shows the report once
@@ -1211,6 +1387,10 @@ index 0000000..2532968
 +    void onKey(lv_event_t *e);
 +    void goBack(void);
 +    void stepTab(int dir);
++    bool spatialMove(uint32_t key); // arrow keys: focus the nearest control that way; false: none
++  public:
++    bool arrowNav = false; // arrow keys move by screen position (set from the board; the harness sets it)
++  private:
 +    void updateKeyContext(void);
 +    void mapZoom(int dir); // +1 in, -1 out, 0 fit
 +    void setMapPan(bool on);
@@ -1292,6 +1472,14 @@ index 0000000..2532968
 +    lv_obj_t *phoneScreen = nullptr, *phoneMsg = nullptr, *phonePin = nullptr, *phoneBtn = nullptr;
 +    lv_obj_t *setToneDd = nullptr;
 +    int toneIdx = 1;
++    std::vector<std::string> allSections;
++    std::vector<AllSetting> allFields;
++    lv_obj_t *allCard = nullptr, *allOv = nullptr, *allSecDd = nullptr, *allList = nullptr, *allSaveBtn = nullptr;
++    int allCur = -1;                // section on screen
++    std::vector<int> allRowField;   // field index of each editor on screen
++    std::vector<lv_obj_t *> allRowW; // its widget
++    std::vector<std::string> allRowWas; // its value when shown
++    void buildAllSettingsOverlay(void);
 +    lv_obj_t *repOv = nullptr, *repTitle = nullptr, *repBanner = nullptr, *repBannerText = nullptr, *repQr = nullptr,
 +             *repText = nullptr, *repClearBtn = nullptr, *repScroll = nullptr;
 +    bool repCrash = false, crashShown = false;
@@ -1300,8 +1488,9 @@ index 0000000..2532968
 +    bool wifiHasPsk = false;
 +    // MQTT / reach check
 +    lv_obj_t *setMqttSw = nullptr, *setMqttServer = nullptr, *setMqttUser = nullptr, *setMqttPass = nullptr,
-+             *setMqttRoot = nullptr, *setOkMqttSw = nullptr, *setDownSw = nullptr, *setMqttCheck[4] = {};
-+    bool mqttEnabled = false, mqttHasPass = false, okToMqtt = false, downlinkOn = false;
++             *setMqttRoot = nullptr, *setOkMqttSw = nullptr, *setDownSw = nullptr, *setUpSw = nullptr, *setMqttFlag[5] = {}, *setMqttCheck[4] = {};
++    bool mqttEnabled = false, mqttHasPass = false, okToMqtt = false, downlinkOn = false, uplinkOn = false;
++    uint8_t mqttFlags = 1; // MQTT_* bits as the radio has them (encryption on by default)
 +    char mqttServer[65] = {0}, mqttUser[65] = {0}, mqttRoot[33] = {0};
 +    lv_obj_t *reachOv = nullptr, *reachOvTitle = nullptr, *reachText = nullptr, *reachSum = nullptr, *reachSub = nullptr,
 +             *reachBars = nullptr, *reachGw = nullptr, *reachHelp = nullptr;
@@ -1310,6 +1499,11 @@ index 0000000..2532968
 +    uint32_t chatReachId = 0;
 +    int lnaMode = 2; // not present until the radio says otherwise
 +    lv_obj_t *setGpsRow = nullptr, *setGpsSw = nullptr;
++    lv_obj_t *setHamSw = nullptr, *setTxSw = nullptr, *setSigDd = nullptr, *setSigRow = nullptr;
++    bool txEnabled = true; // LoRaConfig.tx_enabled
++    int sigPolicy = -1;     // SecurityConfig.packet_signature_policy; -1: not reported (no row)
++    bool licensed = false;     // our User.is_licensed
++    uint32_t hamArmedUntil = 0; // licensed mode asks twice: the first flip arms it for 5 s
 +    int gpsMode = -1; // not reported yet: no GPS switch
 +    // Location card (M9 location key, or the Home location card)
 +    lv_obj_t *locOv = nullptr, *locState = nullptr, *locInfo = nullptr, *locMapBtn = nullptr, *locSendBtn = nullptr,
@@ -1404,7 +1598,11 @@ index 0000000..2532968
 +    lv_obj_t *setOv = nullptr, *setBright = nullptr, *setTimeout = nullptr, *setBanner = nullptr, *setShort = nullptr,
 +             *setLong = nullptr, *setRoleDd = nullptr, *setRegionDd = nullptr, *setPresetDd = nullptr, *setBt = nullptr,
 +             *setInfo = nullptr, *setShutdownBtn = nullptr, *setThemeDd = nullptr, *setBtPin = nullptr, *setWebChatSw = nullptr,
-+             *setMapSw = nullptr, *setMapInfo = nullptr;
++             *setMapSw = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
++             *setFilesSw = nullptr, *setFilesInfo = nullptr;
++    uint32_t filesCode = 0;
++    bool tapWake = true, tapWakeAvail = false; // tap-to-wake: on, and the board has a touch screen
++    uint32_t countryIdx = 0; // Settings country dropdown: 0 none, else COUNTRIES index + 1
 +    bool settingsLoading = false;
 +
 +    // environment card on Home, its detail page, the node page card and the Settings card
@@ -1450,10 +1648,10 @@ index 0000000..2532968
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..5cd2cb5
+index 0000000..d17f286
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,119 @@
 +#pragma once
 +/**
 + * HopticsView - adapts the device-ui MeshtasticView/ViewController plumbing (node DB, packets,
@@ -1494,6 +1692,9 @@ index 0000000..5cd2cb5
 +    void updateChannelConfig(const meshtastic_Channel &ch) override;
 +    void updateDeviceConfig(const meshtastic_Config_DeviceConfig &cfg) override;
 +    void updateLoRaConfig(const meshtastic_Config_LoRaConfig &cfg) override;
++    void updateSecurityConfig(const meshtastic_Config_SecurityConfig &cfg) override;
++    void rawConfig(const meshtastic_Config &cfg) override;
++    void rawModuleConfig(const meshtastic_ModuleConfig &cfg) override;
 +    void updatePositionConfig(const meshtastic_Config_PositionConfig &cfg) override;
 +    void updateBluetoothConfig(const meshtastic_Config_BluetoothConfig &cfg, uint32_t id = 0) override;
 +    void updateNetworkConfig(const meshtastic_Config_NetworkConfig &cfg) override;
@@ -1523,6 +1724,7 @@ index 0000000..5cd2cb5
 +  private:
 +    void wireCallbacks(void);
 +    void armRebootFallback(void);
++    void repushRadioSoon(void);
 +    void storeUI(void);
 +    uint32_t convKeyFor(uint32_t from, uint32_t to, uint8_t ch) const;
 +    uint8_t nodeChannel(uint32_t num) const;
@@ -1533,6 +1735,15 @@ index 0000000..5cd2cb5
 +    HopticsUI ui;
 +    meshtastic_DeviceUIConfig uiCfg{};
 +    meshtastic_Config_LoRaConfig lora{};
++    meshtastic_Config_SecurityConfig security{};
++    // Settings > All Meshtastic settings: the last of every kind the radio sent, indexed by its variant tag
++    meshtastic_Config allCfg[12]{};
++    meshtastic_ModuleConfig allMod[20]{};
++    uint32_t haveCfg = 0, haveMod = 0; // bit per tag
++    void wireAllSettings(HopticsUI::Callbacks &cb);
++    uint8_t *allSection(int s, bool *loaded);
++    void allApplyLocal(int s); // after a save: the screen's own copies follow
++    bool haveSecurity = false;
 +    meshtastic_Config_DeviceConfig device{};
 +    meshtastic_Config_BluetoothConfig bluetooth{};
 +    meshtastic_Config_NetworkConfig network{};
@@ -2347,10 +2558,10 @@ index 0000000..4e86df6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsTiles.cpp b/source/graphics/TFT/HopticsTiles.cpp
 new file mode 100644
-index 0000000..6b086bc
+index 0000000..0b0be17
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsTiles.cpp
-@@ -0,0 +1,1141 @@
+@@ -0,0 +1,1272 @@
 +/**
 + * Hoptics MT street map engine - see HopticsTiles.h. GPL-3.0.
 + */
@@ -2374,6 +2585,11 @@ index 0000000..6b086bc
 +#include "graphics/view/TFT/HopticsMapRoots.h"
 +#include <HTTPClient.h>
 +#include <LittleFS.h>
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++#include "util/ISpiLock.h"
++#include <SD.h>
++#define HX_SD 1
++#endif
 +#include <WiFi.h>
 +#include <WiFiClientSecure.h>
 +#else
@@ -2410,7 +2626,7 @@ index 0000000..6b086bc
 +static_assert(sizeof(SavedHeader) == 64, "saved tile header must stay 64 bytes");
 +
 +#if defined(ARDUINO_ARCH_ESP32)
-+const char *kRoot = "/hmap";
++const char *kRoot = "/hmap"; // on an SD card: /hoptics/tiles
 +uint32_t nowMs(void)
 +{
 +    return millis();
@@ -2813,6 +3029,16 @@ index 0000000..6b086bc
 +        if (t.inWorld) {
 +            uint32_t fetched = 0, maxAge = 0;
 +            png.reset();
++            if (readPack(cur.z, t.x, t.y, png)) { // a map pack on the card: never stale, never downloaded
++                if (drawPng(png.data, png.len, t, cur, g)) {
++                    t.shown = true;
++                    dirty = true;
++                    continue;
++                }
++                if (gen.load() != g)
++                    return;
++                png.reset(); // not a 256 px PNG (some packs hold JPEGs): saved copy or download instead
++            }
 +            if (readSaved(cur.z, t.x, t.y, png, fetched, maxAge, t.etag)) {
 +                if (drawPng(png.data, png.len, t, cur, g)) {
 +                    t.shown = true;
@@ -3014,35 +3240,129 @@ index 0000000..6b086bc
 +    stat.savedKB = savedBytes / 1024;
 +}
 +
-+// ------------------------------------------------------------------ flash cache
++// ------------------------------------------------------------------ saved tiles: SD card, else flash
 +#if defined(ARDUINO_ARCH_ESP32)
 +namespace
 +{
-+size_t fsFree(void)
++::fs::FS *tfs = &LittleFS; // where saved tiles live
++bool tilesOnSd = false;
++uint64_t sdFreeAtStart = 0;  // the card's free space when it was picked (FAT's free count is slow to ask)
++uint32_t savedAtStart = 0;   // savedBytes then
++char packDir[48] = "";       // a map pack on the card: /maps/<style> or /map, tiles as z/x/y.png
++// the SD card can share its SPI bus with the screen and the radio: hold the bus for each file operation
++struct Bus {
++#ifdef HX_SD
++    ISpiLock *l;
++    Bus() : l(tilesOnSd || packDir[0] ? ISpiLock::installed() : nullptr)
++    {
++        if (l)
++            l->lock();
++    }
++    ~Bus()
++    {
++        if (l)
++            l->unlock();
++    }
++#else
++    Bus() {}
++#endif
++};
++size_t fsFree(uint32_t savedBytes)
 +{
++    if (tilesOnSd) {
++        const uint64_t used = savedBytes > savedAtStart ? savedBytes - savedAtStart : 0;
++        const uint64_t f = sdFreeAtStart > used ? sdFreeAtStart - used : 0;
++        return f > SIZE_MAX ? SIZE_MAX : (size_t)f;
++    }
 +    size_t total = LittleFS.totalBytes(), used = LittleFS.usedBytes();
 +    return total > used ? total - used : 0;
 +}
++// picks the SD card when one is in, and finds a map pack on it: /maps/<style>, /map (Meshtastic) or /tiles (MeshCore)
++void pickStorage(void)
++{
++#ifdef HX_SD
++    {
++        ISpiLock::Guard bus;
++        if (SD.cardType() == CARD_NONE || SD.totalBytes() == 0)
++            return;
++        sdFreeAtStart = SD.totalBytes() - SD.usedBytes();
++        tilesOnSd = true;
++        tfs = &SD;
++        kRoot = "/hoptics/tiles";
++        if (SD.exists("/maps")) {
++            File m = SD.open("/maps");
++            for (File d = m.openNextFile(); d && !packDir[0]; d = m.openNextFile())
++                if (d.isDirectory() && d.name()[0] != '.')
++                    snprintf(packDir, sizeof(packDir), "/maps/%s", d.name());
++        }
++        if (!packDir[0] && SD.exists("/map"))
++            strcpy(packDir, "/map");
++        if (!packDir[0] && SD.exists("/tiles")) // MeshCore's layout (its T-Deck UI, Ripple, WADAMESH): same z/x/y.png
++            strcpy(packDir, "/tiles");
++    }
++    ILOG_INFO("Hoptics map: SD card, %u MB free, map pack %s", (unsigned)(sdFreeAtStart >> 20), packDir[0] ? packDir : "none");
++#endif
++}
 +} // namespace
++
++bool TileMap::readPack(uint8_t z, uint32_t x, uint32_t y, Blob &out)
++{
++    if (!packDir[0])
++        return false;
++    char path[80];
++    snprintf(path, sizeof(path), "%s/%u/%u/%u.png", packDir, (unsigned)z, (unsigned)x, (unsigned)y);
++    Bus bus;
++    File f = tfs->open(path, "r");
++    if (!f)
++        return false;
++    const size_t n = f.size();
++    const bool ok = n > 8 && n <= kMaxTileBytes && out.reserve(n) && f.read(out.data, n) == n;
++    f.close();
++    if (ok)
++        out.len = n;
++    return ok;
++}
 +
 +void TileMap::loadIndex(void)
 +{
 +    if (indexLoaded)
 +        return;
 +    indexLoaded = true;
-+    if (!LittleFS.exists(kRoot))
-+        return;
-+    File root = LittleFS.open(kRoot);
-+    if (!root || !root.isDirectory())
-+        return;
-+    for (File d = root.openNextFile(); d; d = root.openNextFile()) {
++    pickStorage();
++    {
++        std::lock_guard<std::mutex> lk(statLock);
++        stat.onSd = tilesOnSd;
++        const char *slash = strrchr(packDir, '/');
++        snprintf(stat.pack, sizeof(stat.pack), "%s", packDir[0] && slash ? slash + 1 : "");
++    }
++    File root;
++    {
++        Bus bus;
++        if (!tfs->exists(kRoot))
++            return;
++        root = tfs->open(kRoot);
++        if (!root || !root.isDirectory())
++            return;
++    }
++    for (;;) {
++        File d;
++        {
++            Bus bus; // one entry at a time, so a big card never holds the bus for long
++            d = root.openNextFile();
++        }
++        if (!d)
++            break;
 +        if (!d.isDirectory())
 +            continue;
 +        int z = atoi(d.name());
 +        if (z < 0 || z > 31)
 +            continue;
 +        dirMade |= 1u << z;
-+        for (File f = d.openNextFile(); f; f = d.openNextFile()) {
++        for (;;) {
++            Bus bus;
++            File f = d.openNextFile();
++            if (!f)
++                break;
 +            unsigned x, y;
 +            if (f.isDirectory() || sscanf(f.name(), "%u_%u.hmt", &x, &y) != 2)
 +                continue;
@@ -3051,7 +3371,9 @@ index 0000000..6b086bc
 +            savedBytes += bytes;
 +        }
 +    }
-+    ILOG_INFO("Hoptics map: %u saved tiles, %u KB", (unsigned)saved.size(), (unsigned)(savedBytes / 1024));
++    savedAtStart = savedBytes;
++    ILOG_INFO("Hoptics map: %u saved tiles, %u KB (%s)", (unsigned)saved.size(), (unsigned)(savedBytes / 1024),
++              tilesOnSd ? "SD card" : "flash");
 +}
 +
 +bool TileMap::readSaved(uint8_t z, uint32_t x, uint32_t y, Blob &out, uint32_t &fetched, uint32_t &maxAge, char *etag)
@@ -3061,7 +3383,8 @@ index 0000000..6b086bc
 +        return false;
 +    char path[48];
 +    tilePath(path, sizeof(path), z, x, y);
-+    File f = LittleFS.open(path, "r");
++    Bus bus;
++    File f = tfs->open(path, "r");
 +    if (!f)
 +        return false;
 +    SavedHeader h;
@@ -3088,11 +3411,14 @@ index 0000000..6b086bc
 +        stat.storageFull = true;
 +        return;
 +    }
++    Bus bus;
 +    if (!(dirMade & (1u << z))) {
-+        char dir[24];
++        char dir[32];
 +        snprintf(dir, sizeof(dir), "%s/%u", kRoot, (unsigned)z);
-+        LittleFS.mkdir(kRoot);
-+        LittleFS.mkdir(dir);
++        if (tilesOnSd)
++            tfs->mkdir("/hoptics");
++        tfs->mkdir(kRoot);
++        tfs->mkdir(dir);
 +        dirMade |= 1u << z;
 +    }
 +    SavedHeader h{};
@@ -3104,12 +3430,12 @@ index 0000000..6b086bc
 +        strcpy(h.etag, etag);
 +    char path[48];
 +    tilePath(path, sizeof(path), z, x, y);
-+    File f = LittleFS.open(path, "w");
++    File f = tfs->open(path, "w");
 +    bool ok = f && f.write((const uint8_t *)&h, sizeof(h)) == sizeof(h) && f.write(png.data, png.len) == png.len;
 +    if (f)
 +        f.close();
 +    if (!ok) {
-+        LittleFS.remove(path);
++        tfs->remove(path);
 +        std::lock_guard<std::mutex> lk(statLock);
 +        stat.storageFull = true;
 +        return;
@@ -3124,7 +3450,8 @@ index 0000000..6b086bc
 +{
 +    char path[48];
 +    tilePath(path, sizeof(path), z, x, y);
-+    File f = LittleFS.open(path, "r+");
++    Bus bus;
++    File f = tfs->open(path, "r+");
 +    if (!f)
 +        return;
 +    SavedHeader h;
@@ -3147,7 +3474,10 @@ index 0000000..6b086bc
 +        return;
 +    char path[48];
 +    tilePath(path, sizeof(path), z, x, y);
-+    LittleFS.remove(path);
++    {
++        Bus bus;
++        tfs->remove(path);
++    }
 +    savedBytes -= it->bytes;
 +    saved.erase(it);
 +}
@@ -3157,15 +3487,17 @@ index 0000000..6b086bc
 +    for (const Saved &s : saved) {
 +        char path[48];
 +        tilePath(path, sizeof(path), s.z, s.x, s.y);
-+        LittleFS.remove(path);
++        Bus bus;
++        tfs->remove(path);
 +    }
++    Bus bus;
 +    for (int z = 0; z < 32; z++)
 +        if (dirMade & (1u << z)) {
-+            char dir[24];
++            char dir[32];
 +            snprintf(dir, sizeof(dir), "%s/%u", kRoot, (unsigned)z);
-+            LittleFS.rmdir(dir);
++            tfs->rmdir(dir);
 +        }
-+    LittleFS.rmdir(kRoot);
++    tfs->rmdir(kRoot);
 +    ILOG_INFO("Hoptics map: cleared %u saved tiles", (unsigned)saved.size());
 +    saved.clear();
 +    savedBytes = 0;
@@ -3214,6 +3546,11 @@ index 0000000..6b086bc
 +    }
 +    closedir(root);
 +    ILOG_INFO("Hoptics map: %u saved tiles, %u KB", (unsigned)saved.size(), (unsigned)(savedBytes / 1024));
++}
++
++bool TileMap::readPack(uint8_t, uint32_t, uint32_t, Blob &)
++{
++    return false; // the PC harness has no SD card (its tile source stands in for the internet)
 +}
 +
 +bool TileMap::readSaved(uint8_t z, uint32_t x, uint32_t y, Blob &out, uint32_t &fetched, uint32_t &maxAge, char *etag)
@@ -3335,7 +3672,12 @@ index 0000000..6b086bc
 +// keep the flash budget: drop the saved tiles farthest from what is on screen until `bytes` fits
 +bool TileMap::makeRoom(uint32_t bytes)
 +{
++#if defined(ARDUINO_ARCH_ESP32)
++    const uint32_t cap = tilesOnSd ? HOPTICS_MAP_SD_CACHE_MB * 1024u * 1024u : HOPTICS_MAP_CACHE_KB * 1024u;
++    const uint32_t reserve = tilesOnSd ? 64u * 1024 * 1024 : HOPTICS_MAP_FS_RESERVE_KB * 1024u; // the card keeps 64 MB free
++#else
 +    const uint32_t cap = HOPTICS_MAP_CACHE_KB * 1024u, reserve = HOPTICS_MAP_FS_RESERVE_KB * 1024u;
++#endif
 +    if (bytes > cap)
 +        return false;
 +    // centre of the current view as a fraction of the world
@@ -3343,7 +3685,7 @@ index 0000000..6b086bc
 +    const double cx = (cur.ox + cur.w / 2) / wz, cy = (cur.oy + cur.h / 2) / wz;
 +    for (;;) {
 +#if defined(ARDUINO_ARCH_ESP32)
-+        const size_t free = fsFree();
++        const size_t free = fsFree(savedBytes);
 +#else
 +        const size_t free = fsFreeHost(savedBytes);
 +#endif
@@ -3494,10 +3836,10 @@ index 0000000..6b086bc
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..d484a9f
+index 0000000..b481a97
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,7446 @@
+@@ -0,0 +1,8176 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -3922,6 +4264,93 @@ index 0000000..d484a9f
 +        return pick({0, 1, 3, 4, 5, 6, 7, 8, 9, 16});
 +    }
 +}
++// the presets the firmware accepts for exactly this region (validateConfigLora): the EU trio each own a part of the
++// list shown, so a region change keeps the preset only if it is in here
++static std::vector<int> presetsExact(int region)
++{
++    switch (region) {
++    case 3:
++        return {0, 1, 3, 4, 5, 6, 7};
++    case 29:
++        return {10, 11};
++    case 32:
++    case 34: case 35: case 36: case 37:
++        return {12, 13};
++    case 0:
++        return {0};
++    default:
++        return {0, 1, 3, 4, 5, 6, 7, 8, 9, 16};
++    }
++}
++// the region's default preset (RadioInterface.cpp RDEF)
++static int defaultPresetFor(int region)
++{
++    switch (region) {
++    case 29:
++        return 10; // Lite Fast
++    case 32:
++    case 34: case 35: case 36: case 37:
++        return 13; // Narrow Slow
++    default:
++        return 0; // Long Fast
++    }
++}
++static bool isHamRegion(int region)
++{
++    return region >= 34 && region <= 37;
++}
++// bands these 868/915 MHz boards cannot use well: 433 MHz and China's 470 MHz
++static bool lowBand(int region)
++{
++    return region == 2 || region == 4 || region == 14 || region == 16 || region == 19 || region == 22 || region == 23;
++}
++// the region's code ("EU_868") from its REGIONS name
++static std::string regionCode(int region)
++{
++    for (const Opt &o : REGIONS)
++        if (o.value == region) {
++            const char *d = strstr(o.name, " - ");
++            return d ? std::string(o.name, d - o.name) : std::string(o.name);
++        }
++    return "?";
++}
++// the regions each country may use, from meshtastic.org/docs/configuration/region-by-country (Nov 2026).
++// Ham bands go by ITU region and licence, not by country, so they are not here.
++struct Country {
++    const char *name;
++    uint8_t r[2];
++};
++const Country COUNTRIES[] = {
++    {"Albania", {3, 2}},        {"Argentina", {6, 0}},    {"Australia", {6, 22}},     {"Austria", {3, 2}},
++    {"Belgium", {3, 2}},        {"Bosnia-Herzegovina", {3, 2}}, {"Brazil", {6, 26}},  {"Bulgaria", {3, 2}},
++    {"Canada", {1, 0}},         {"Chile", {6, 0}},        {"China", {4, 0}},          {"Colombia", {6, 0}},
++    {"Croatia", {3, 2}},        {"Cyprus", {3, 2}},       {"Czech Republic", {3, 2}}, {"Denmark", {3, 2}},
++    {"Ecuador", {6, 0}},        {"Estonia", {3, 2}},      {"Finland", {3, 2}},        {"France", {3, 2}},
++    {"Germany", {3, 2}},        {"Greece", {3, 2}},       {"Hungary", {3, 2}},        {"India", {10, 0}},
++    {"Indonesia", {18, 0}},     {"Ireland", {3, 2}},      {"Italy", {3, 2}},          {"Japan", {5, 0}},
++    {"Kazakhstan", {24, 23}},   {"Korea", {7, 0}},        {"Latvia", {3, 2}},         {"Lithuania", {3, 2}},
++    {"Luxembourg", {3, 2}},     {"Malaysia", {17, 16}},   {"Malta", {3, 2}},          {"Montenegro", {3, 2}},
++    {"Nepal", {25, 0}},         {"Netherlands", {3, 2}},  {"New Zealand", {6, 11}},   {"North Macedonia", {3, 2}},
++    {"Norway", {3, 2}},         {"Philippines", {21, 20}}, {"Poland", {3, 2}},        {"Portugal", {3, 2}},
++    {"Romania", {3, 2}},        {"Russia", {9, 0}},       {"Serbia", {3, 2}},         {"Singapore", {18, 0}},
++    {"Slovakia", {3, 2}},       {"Slovenia", {3, 2}},     {"South Africa", {3, 2}},   {"Spain", {3, 2}},
++    {"Sweden", {3, 2}},         {"Switzerland", {3, 2}},  {"Taiwan", {8, 0}},         {"Thailand", {12, 0}},
++    {"Turkiye", {3, 2}},        {"Ukraine", {3, 14}},     {"United Kingdom", {3, 2}}, {"United States", {1, 0}},
++    {"Vatican City", {3, 2}}};
++// community meshes that publish their settings (region, preset, frequency slot; 0 = the preset's default slot).
++// Sources: bayme.sh recommended settings; meshenvy.org; mspmesh.org; Sagebrush Mesh MediumFast guide (slot 45);
++// Florida Mesh regional settings (Jan 2026); BerlinMesh wiki / potatomesh.net; Wellington mesh (slot 16).
++struct LocalMesh {
++    const char *name;
++    uint8_t region, preset, slot;
++};
++const LocalMesh LOCAL_MESHES[] = {{"USA - SF Bay (BayMesh)", 1, 4, 0},
++                                  {"USA - Reno/Carson (MeshEnvy)", 1, 4, 0},
++                                  {"USA - Twin Cities (MSP Mesh)", 1, 4, 0},
++                                  {"USA - Tri-Cities WA", 1, 4, 45},
++                                  {"USA - SE Florida coast", 1, 4, 0},
++                                  {"Germany - Berlin (BerlinMesh)", 3, 4, 0},
++                                  {"NZ - Wellington", 6, 6, 16}};
 +std::string optString(const std::vector<Opt> &opts)
 +{
 +    std::string s;
@@ -3948,6 +4377,13 @@ index 0000000..d484a9f
 +        s += opts[i].name;
 +    }
 +    return s;
++}
++template <size_t N> const char *optName(const Opt (&opts)[N], int value)
++{
++    for (const Opt &o : opts)
++        if (o.value == value)
++            return o.name;
++    return "?";
 +}
 +template <size_t N> int optIndex(const Opt (&opts)[N], int value)
 +{
@@ -4153,6 +4589,7 @@ index 0000000..d484a9f
 +
 +HopticsUI::HopticsUI(void)
 +{
++    arrowNav = hoptics::board::kArrowKeys;
 +    envHist = allocEnvHistory(3 * HOPTICS_ENV_HISTORY);
 +    for (uint32_t i = 0; i < kMaxChannels; i++) {
 +        channelNames[i][0] = 0;
@@ -5346,7 +5783,7 @@ index 0000000..d484a9f
 +    lv_label_set_text_fmt(homeRateSub, "%u total", (unsigned)pktTotal);
 +    refreshHomeEnv();
 +
-+    snprintf(buf, sizeof(buf), "%s  -  %s", regionName, presetName);
++    snprintf(buf, sizeof(buf), "%s  -  %s%s", regionName, presetName, txEnabled ? "" : "  -  Transmit off");
 +    char buf2[160];
 +    if (freqMHz > 0)
 +        snprintf(buf2, sizeof(buf2), "%s\n%.3f MHz  -  %u hops  -  %d dBm", buf, freqMHz, hopLimit, txPower);
@@ -7383,6 +7820,26 @@ index 0000000..d484a9f
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +
++    setTapWakeRow = plain(cd); // touch screens only (shown by loadSettingsValues)
++    lv_obj_set_size(setTapWakeRow, LV_PCT(100), 30);
++    row(setTapWakeRow, 6);
++    lv_obj_t *twl = label(setTapWakeRow, &F14, C_TEXT, "Tap screen to wake");
++    lv_obj_set_flex_grow(twl, 1);
++    setTapWakeSw = lv_switch_create(setTapWakeRow);
++    stop(setTapWakeSw);
++    lv_obj_set_style_bg_color(setTapWakeSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setTapWakeSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            ui->tapWake = lv_obj_has_state(ui->setTapWakeSw, LV_STATE_CHECKED);
++            if (ui->cbs.setTapWake)
++                ui->cbs.setTapWake(ui->tapWake);
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++
 +    // message sound: picking one plays it once on the buzzer
 +    r = settingsRow(cd, "Message sound (plays a sample)");
 +    setToneDd = lv_dropdown_create(r);
@@ -7530,7 +7987,7 @@ index 0000000..d484a9f
 +    r = settingsRow(ci, "Long name");
 +    setLong = lv_textarea_create(r);
 +    lv_textarea_set_one_line(setLong, true);
-+    lv_textarea_set_max_length(setLong, 39);
++    lv_textarea_set_max_length(setLong, 24); // Meshtastic 2.8: 24 bytes (saving trims longer UTF-8)
 +    ctlWidth(setLong);
 +    styleTextarea(setLong);
 +    stop(setLong);
@@ -7571,7 +8028,18 @@ index 0000000..d484a9f
 +        LV_EVENT_CLICKED, this);
 +
 +    // radio
-+    lv_obj_t *cr = card(body, "RADIO  -  changes reboot the node");
++    lv_obj_t *cr = card(body, "RADIO");
++    r = settingsRow(cr, "Country (sets a legal region)");
++    setCountryDd = lv_dropdown_create(r);
++    ctlWidth(setCountryDd);
++    {
++        std::string co = "Choose country";
++        for (const Country &c : COUNTRIES)
++            (co += "\n") += c.name;
++        lv_dropdown_set_options(setCountryDd, co.c_str());
++    }
++    styleDropdown(setCountryDd);
++    stop(setCountryDd);
 +    r = settingsRow(cr, "Region");
 +    setRegionDd = lv_dropdown_create(r);
 +    ctlWidth(setRegionDd);
@@ -7581,12 +8049,65 @@ index 0000000..d484a9f
 +    r = settingsRow(cr, "Modem preset");
 +    setPresetDd = lv_dropdown_create(r);
 +    ctlWidth(setPresetDd);
-+    presetVals.clear();
-+    for (const Opt &o : presetsFor(region))
-+        presetVals.push_back(o.value);
-+    lv_dropdown_set_options(setPresetDd, optString(presetsFor(region)).c_str());
++    presetVals.clear(); // refreshRadioSettings fills it in
 +    styleDropdown(setPresetDd);
 +    stop(setPresetDd);
++    r = settingsRow(cr, "Local mesh (community settings)");
++    setMeshDd = lv_dropdown_create(r);
++    ctlWidth(setMeshDd);
++    {
++        std::string mo = "Choose a mesh";
++        for (const LocalMesh &m : LOCAL_MESHES)
++            (mo += "\n") += m.name;
++        lv_dropdown_set_options(setMeshDd, mo.c_str());
++    }
++    styleDropdown(setMeshDd);
++    stop(setMeshDd);
++    lv_obj_add_event_cb(
++        setCountryDd,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            const uint32_t sel = lv_dropdown_get_selected(ui->setCountryDd);
++            if (sel == 0 || sel > sizeof(COUNTRIES) / sizeof(COUNTRIES[0]))
++                return;
++            const Country &c = COUNTRIES[sel - 1];
++            ui->countryIdx = sel;
++            int pick = c.r[0]; // the band these boards have, when the country has one
++            if (lowBand(pick) && c.r[1] && !lowBand(c.r[1]))
++                pick = c.r[1];
++            const int other = c.r[0] == pick ? c.r[1] : c.r[0];
++            if (pick != ui->region && !ui->applyRegion(pick, -1, 0))
++                return;
++            char t[128];
++            int n = snprintf(t, sizeof(t), LV_SYMBOL_OK " %s: %s", c.name, regionCode(pick).c_str());
++            if (lowBand(pick))
++                snprintf(t + n, sizeof(t) - n, " - needs a %s MHz radio", pick == 4 ? "470" : "433");
++            else if (other)
++                snprintf(t + n, sizeof(t) - n, lowBand(other) ? " (%s on 433 radios)" : " (or %s)", regionCode(other).c_str());
++            ui->showToast(t, 6000);
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++    lv_obj_add_event_cb(
++        setMeshDd,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            const uint32_t sel = lv_dropdown_get_selected(ui->setMeshDd);
++            if (sel == 0 || sel > sizeof(LOCAL_MESHES) / sizeof(LOCAL_MESHES[0]))
++                return;
++            const LocalMesh &m = LOCAL_MESHES[sel - 1];
++            if (!ui->applyRegion(m.region, m.preset, m.slot))
++                return;
++            char t[128];
++            int n = snprintf(t, sizeof(t), LV_SYMBOL_OK " Set: %s, %s", regionCode(m.region).c_str(), optName(PRESETS, m.preset));
++            if (m.slot)
++                snprintf(t + n, sizeof(t) - n, ", slot %u", (unsigned)m.slot);
++            ui->showToast(t, 6000);
++        },
++        LV_EVENT_VALUE_CHANGED, this);
 +    r = settingsRow(cr, "Device role");
 +    setRoleDd = lv_dropdown_create(r);
 +    ctlWidth(setRoleDd);
@@ -7624,10 +8145,11 @@ index 0000000..d484a9f
 +            if (ui->settingsLoading)
 +                return;
 +            int v = REGIONS[lv_dropdown_get_selected(ui->setRegionDd)].value;
-+            if (v != ui->region && ui->cbs.setRegion) {
-+                ui->cbs.setRegion(v);
-+                ui->showToast(LV_SYMBOL_REFRESH " Region set - rebooting");
-+            }
++            if (v == ui->region)
++                return;
++            if (ui->applyRegion(v, -1, 0))
++                ui->showToast(lowBand(v) ? LV_SYMBOL_OK " Region set - this band needs a 433/470 MHz radio" : LV_SYMBOL_OK " Region set",
++                              lowBand(v) ? 6000 : 2500);
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_add_event_cb(
@@ -7642,7 +8164,7 @@ index 0000000..d484a9f
 +            int v = ui->presetVals[sel];
 +            if (v != ui->preset && ui->cbs.setPreset) {
 +                ui->cbs.setPreset(v);
-+                ui->showToast(LV_SYMBOL_REFRESH " Preset set - rebooting");
++                ui->showToast(LV_SYMBOL_OK " Preset set");
 +            }
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
@@ -7683,6 +8205,101 @@ index 0000000..d484a9f
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_add_flag(setGpsRow, LV_OBJ_FLAG_HIDDEN);
++
++    // licensed ham operator: unlocks the ham bands; the firmware then sends without encryption, as ham rules require
++    lv_obj_t *hr = plain(cr);
++    lv_obj_set_size(hr, LV_PCT(100), 30);
++    row(hr, 6);
++    lv_obj_t *hl = label(hr, &F14, C_TEXT, "Licensed ham mode");
++    lv_obj_set_flex_grow(hl, 1);
++    oneLine(hl);
++    setHamSw = lv_switch_create(hr);
++    stop(setHamSw);
++    lv_obj_set_style_bg_color(setHamSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setHamSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            const bool on = lv_obj_has_state(ui->setHamSw, LV_STATE_CHECKED);
++            if (on && (int32_t)(lv_tick_get() - ui->hamArmedUntil) > 0) { // first flip: say what it does, ask again
++                lv_obj_remove_state(ui->setHamSw, LV_STATE_CHECKED);
++                ui->hamArmedUntil = lv_tick_get() + 5000;
++                ui->showToast(LV_SYMBOL_WARNING " Ham mode: no encryption. Flip again", 5000);
++                return;
++            }
++            ui->hamArmedUntil = 0;
++            if (ui->cbs.setLicensed)
++                ui->cbs.setLicensed(on);
++            ui->licensed = on;
++            ui->showToast(on ? LV_SYMBOL_OK " Licensed ham mode on" : LV_SYMBOL_OK " Licensed ham mode off");
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++
++    // transmit: off = receive only (Meshtastic 2.8's receive-only mode; Home says "Transmit off")
++    lv_obj_t *tr = plain(cr);
++    lv_obj_set_size(tr, LV_PCT(100), 30);
++    row(tr, 6);
++    lv_obj_t *tl = label(tr, &F14, C_TEXT, "Transmit");
++    lv_obj_set_flex_grow(tl, 1);
++    oneLine(tl);
++    setTxSw = lv_switch_create(tr);
++    stop(setTxSw);
++    lv_obj_set_style_bg_color(setTxSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setTxSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            const bool on = lv_obj_has_state(ui->setTxSw, LV_STATE_CHECKED);
++            if (ui->cbs.setTransmit)
++                ui->cbs.setTransmit(on);
++            ui->txEnabled = on;
++            ui->dirtyHome = true;
++            ui->showToast(on ? LV_SYMBOL_OK " Transmit on" : LV_SYMBOL_WARNING " Receive only: this radio sends nothing");
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++
++    // signed packets (Meshtastic 2.8 packet signature policy): which unsigned packets are still accepted
++    setSigRow = settingsRow(cr, "Signed packets");
++    setSigDd = lv_dropdown_create(setSigRow);
++    ctlWidth(setSigDd);
++    lv_dropdown_set_options(setSigDd, "Compatible\nBalanced\nStrict");
++    styleDropdown(setSigDd);
++    stop(setSigDd);
++    lv_obj_add_event_cb(
++        setSigDd,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            static const char *WHAT[3] = {LV_SYMBOL_OK " Compatible: older nodes still heard",
++                                          LV_SYMBOL_OK " Balanced: signers must keep signing",
++                                          LV_SYMBOL_WARNING " Strict: only signed packets"};
++            const int p = (int)lv_dropdown_get_selected(ui->setSigDd);
++            if (p == ui->sigPolicy || p > 2)
++                return;
++            if (ui->cbs.setSigPolicy)
++                ui->cbs.setSigPolicy(p);
++            ui->sigPolicy = p;
++            ui->showToast(WHAT[p], 6000);
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++    lv_obj_add_flag(setSigRow, LV_OBJ_FLAG_HIDDEN);
++
++    // every Meshtastic setting, by section (generated from the firmware's own protobufs)
++    {
++        lv_obj_t *ca = allCard = card(body, "ALL MESHTASTIC SETTINGS");
++        lv_obj_t *al = label(ca, FSMALL, C_DIM, "Every setting the radio has, section by section, as in the Meshtastic apps.");
++        lv_obj_set_width(al, LV_PCT(100));
++        lv_label_set_long_mode(al, LV_LABEL_LONG_MODE_WRAP);
++        lv_obj_t *ab = flatButton(ca, LV_SYMBOL_LIST " Open all settings", C_CYAN, LV_PCT(100), 34);
++        stop(ab);
++        lv_obj_add_event_cb(
++            ab, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->openAllSettings(); }, LV_EVENT_CLICKED, this);
++    }
 +
 +    // wi-fi
 +    lv_obj_t *cwf = card(body, "WI-FI");
@@ -7831,6 +8448,13 @@ index 0000000..d484a9f
 +    }
 +    switchRow(cmq, "Others may upload my messages", &setOkMqttSw);
 +    switchRow(cmq, "Receive MQTT on the primary channel", &setDownSw);
++    switchRow(cmq, "Upload what I hear (gateway)", &setUpSw);
++    // the rest of Meshtastic's MQTT settings
++    switchRow(cmq, "Encrypt what goes to the server", &setMqttFlag[0]);
++    switchRow(cmq, "TLS (secure connection)", &setMqttFlag[1]);
++    switchRow(cmq, "JSON copies (for home automation)", &setMqttFlag[2]);
++    switchRow(cmq, "Map report (approximate location)", &setMqttFlag[3]);
++    switchRow(cmq, "Through the phone app (proxy)", &setMqttFlag[4]);
 +    lv_obj_t *msave = flatButton(cmq, LV_SYMBOL_SAVE " Save & restart", C_CYAN, LV_PCT(100), 34);
 +    stop(msave);
 +    lv_obj_add_event_cb(
@@ -7857,7 +8481,8 @@ index 0000000..d484a9f
 +                ui->cbs.setMqtt(lv_obj_has_state(ui->setMqttSw, LV_STATE_CHECKED), lv_textarea_get_text(ui->setMqttServer),
 +                                lv_textarea_get_text(ui->setMqttUser), pass[0] ? pass : nullptr,
 +                                lv_textarea_get_text(ui->setMqttRoot), lv_obj_has_state(ui->setOkMqttSw, LV_STATE_CHECKED),
-+                                lv_obj_has_state(ui->setDownSw, LV_STATE_CHECKED));
++                                lv_obj_has_state(ui->setDownSw, LV_STATE_CHECKED),
++                                lv_obj_has_state(ui->setUpSw, LV_STATE_CHECKED), ui->mqttFlagsFromSwitches());
 +            setButtonText(b, "Restarting...");
 +            ui->showToast(LV_SYMBOL_REFRESH " MQTT saved - restarting", 6000);
 +        },
@@ -7873,8 +8498,10 @@ index 0000000..d484a9f
 +                          "4. Turn on 'Receive MQTT on the primary channel'. That is how the copies of your messages "
 +                          "come back to this radio.\n"
 +                          "5. Save. The list above turns green when it's working.\n"
-+                          "This radio does not need to upload (uplink) itself. Traffic from MQTT shows on screen but "
-+                          "is never sent out over LoRa. Leave the password blank to keep the saved one.");
++                          "A home base that should feed the server (a gateway) turns on 'Upload what I hear'; many "
++                          "regional groups also ask gateways to turn receiving off. Portable radios: leave uploading off. "
++                          "Traffic from MQTT shows on screen but is never sent out over LoRa. Leave the password blank "
++                          "to keep the saved one.");
 +    lv_obj_set_width(mqh, LV_PCT(100));
 +    lv_label_set_long_mode(mqh, LV_LABEL_LONG_MODE_WRAP);
 +    stop(mqh); // keys scroll down to the setup steps
@@ -7940,6 +8567,33 @@ index 0000000..d484a9f
 +                         "ODbL - openstreetmap.org/copyright");
 +    lv_obj_set_width(mh, LV_PCT(100));
 +    lv_label_set_long_mode(mh, LV_LABEL_LONG_MODE_WRAP);
++
++    // storage: the SD card, and Files over Wi-Fi (boards with a card slot; loadSettingsValues shows it)
++    setSdCard = card(body, "STORAGE  -  SD CARD");
++    setSdInfo = label(setSdCard, &F14, C_TEXT, "");
++    lv_obj_set_width(setSdInfo, LV_PCT(100));
++    lv_label_set_long_mode(setSdInfo, LV_LABEL_LONG_MODE_WRAP);
++    lv_obj_t *fr = plain(setSdCard);
++    lv_obj_set_size(fr, LV_PCT(100), 30);
++    row(fr, 6);
++    lv_obj_t *fl = label(fr, &F14, C_TEXT, "Files over Wi-Fi");
++    lv_obj_set_flex_grow(fl, 1);
++    setFilesSw = lv_switch_create(fr);
++    stop(setFilesSw);
++    lv_obj_set_style_bg_color(setFilesSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setFilesSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            if (ui->cbs.setFiles)
++                ui->cbs.setFiles(lv_obj_has_state(ui->setFilesSw, LV_STATE_CHECKED));
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++    setFilesInfo = label(setSdCard, &F12, C_MUTED, "");
++    lv_obj_set_width(setFilesInfo, LV_PCT(100));
++    lv_label_set_long_mode(setFilesInfo, LV_LABEL_LONG_MODE_WRAP);
 +
 +    // phone app
 +    lv_obj_t *cp = card(body, "PHONE APP");
@@ -8111,6 +8765,30 @@ index 0000000..d484a9f
 +        lv_obj_add_state(setBanner, LV_STATE_CHECKED);
 +    else
 +        lv_obj_remove_state(setBanner, LV_STATE_CHECKED);
++    {
++        uint64_t total = 0, used = 0;
++        if (!cbs.sdInfo) // a board without a card slot
++            lv_obj_add_flag(setSdCard, LV_OBJ_FLAG_HIDDEN);
++        else {
++            lv_obj_remove_flag(setSdCard, LV_OBJ_FLAG_HIDDEN);
++            char b[96];
++            if (cbs.sdInfo(total, used))
++                snprintf(b, sizeof(b), "SD card: %.1f GB, %.1f GB free. Map tiles are kept on it.", total / 1e9,
++                         (total > used ? total - used : 0) / 1e9);
++            else
++                snprintf(b, sizeof(b), "No SD card. Put one in (FAT32 or exFAT) for big offline maps, then restart.");
++            hxSetText(setSdInfo, b);
++        }
++        setFilesCode(filesCode); // the switch and its note
++    }
++    if (tapWakeAvail)
++        lv_obj_remove_flag(setTapWakeRow, LV_OBJ_FLAG_HIDDEN);
++    else
++        lv_obj_add_flag(setTapWakeRow, LV_OBJ_FLAG_HIDDEN);
++    if (tapWake)
++        lv_obj_add_state(setTapWakeSw, LV_STATE_CHECKED);
++    else
++        lv_obj_remove_state(setTapWakeSw, LV_STATE_CHECKED);
 +    if (bluetoothOn)
 +        lv_obj_add_state(setBt, LV_STATE_CHECKED);
 +    else
@@ -8179,6 +8857,9 @@ index 0000000..d484a9f
 +        lv_obj_add_state(setDownSw, LV_STATE_CHECKED);
 +    else
 +        lv_obj_remove_state(setDownSw, LV_STATE_CHECKED);
++    lv_obj_set_state(setUpSw, LV_STATE_CHECKED, uplinkOn);
++    for (int i = 0; i < 5; i++)
++        lv_obj_set_state(setMqttFlag[i], LV_STATE_CHECKED, (mqttFlags >> i) & 1);
 +    lv_textarea_set_text(setMqttServer, mqttServer);
 +    lv_textarea_set_text(setMqttUser, mqttUser);
 +    lv_textarea_set_text(setMqttRoot, mqttRoot);
@@ -8191,16 +8872,18 @@ index 0000000..d484a9f
 +        lv_obj_remove_flag(setLnaRow, LV_OBJ_FLAG_HIDDEN);
 +        lv_dropdown_set_selected(setLnaDd, lnaMode == 3 ? 0 : (lnaMode == 1 ? 1 : 2));
 +    }
-+    lv_dropdown_set_selected(setRegionDd, optIndex(REGIONS, region));
-+    const std::vector<Opt> po = presetsFor(region);
-+    std::vector<int> vals;
-+    for (const Opt &o : po)
-+        vals.push_back(o.value);
-+    if (vals != presetVals) { // the region changed: its own presets
-+        presetVals = vals;
-+        lv_dropdown_set_options(setPresetDd, optString(po).c_str());
-+    }
-+    lv_dropdown_set_selected(setPresetDd, optIndex(po, preset));
++    refreshRadioSettings();
++    lv_obj_set_flag(allCard, LV_OBJ_FLAG_HIDDEN, allFields.empty());
++    lv_obj_set_state(setTxSw, LV_STATE_CHECKED, txEnabled);
++    if (sigPolicy >= 0 && sigPolicy <= 2) {
++        lv_obj_remove_flag(setSigRow, LV_OBJ_FLAG_HIDDEN);
++        lv_dropdown_set_selected(setSigDd, sigPolicy);
++    } else
++        lv_obj_add_flag(setSigRow, LV_OBJ_FLAG_HIDDEN);
++    if (licensed)
++        lv_obj_add_state(setHamSw, LV_STATE_CHECKED);
++    else
++        lv_obj_remove_state(setHamSw, LV_STATE_CHECKED);
 +    lv_dropdown_set_selected(setRoleDd, optIndex(ROLES, role));
 +    const Node *me = findNode(myNode);
 +    lv_textarea_set_text(setShort, me ? me->shortName : "");
@@ -8619,6 +9302,7 @@ index 0000000..d484a9f
 +    snprintf(regionName, sizeof(regionName), "%s", regName ? regName : "--");
 +    snprintf(presetName, sizeof(presetName), "%s", usePre ? (preName ? preName : "--") : "Custom");
 +    regionKnown = true;
++    refreshRadioSettings();
 +    envDirty = 0xff; // units follow the region until picked in Settings
 +    if (mainScreen && lv_screen_active() == mainScreen)
 +        maybeShowWizard();
@@ -8637,9 +9321,20 @@ index 0000000..d484a9f
 +    wifiHasPsk = hasPassword;
 +}
 +
-+void HopticsUI::setMqttConfig(bool enabled, const char *server, const char *user, bool hasPassword, const char *root)
++uint8_t HopticsUI::mqttFlagsFromSwitches(void) const
++{
++    uint8_t f = 0;
++    for (int i = 0; i < 5; i++)
++        if (setMqttFlag[i] && lv_obj_has_state(setMqttFlag[i], LV_STATE_CHECKED))
++            f |= 1 << i;
++    return f;
++}
++
++void HopticsUI::setMqttConfig(bool enabled, const char *server, const char *user, bool hasPassword, const char *root,
++                              uint8_t flags)
 +{
 +    mqttEnabled = enabled;
++    mqttFlags = flags;
 +    snprintf(mqttServer, sizeof(mqttServer), "%s", server ? server : "");
 +    snprintf(mqttUser, sizeof(mqttUser), "%s", user ? user : "");
 +    snprintf(mqttRoot, sizeof(mqttRoot), "%s", root ? root : "");
@@ -8651,6 +9346,11 @@ index 0000000..d484a9f
 +{
 +    okToMqtt = on;
 +    refreshMqttChecklist();
++}
++
++void HopticsUI::setUplink(bool on)
++{
++    uplinkOn = on;
 +}
 +
 +void HopticsUI::setDownlink(bool on)
@@ -8691,11 +9391,101 @@ index 0000000..d484a9f
 +    gpsMode = mode;
 +}
 +
++void HopticsUI::setLicensed(bool on)
++{
++    licensed = on;
++}
++void HopticsUI::setTransmit(bool on)
++{
++    if (on != txEnabled)
++        dirtyHome = true;
++    txEnabled = on;
++}
++void HopticsUI::setSigPolicy(int p)
++{
++    sigPolicy = p;
++}
++
++// the region and preset dropdowns. No region yet: the radio may only use Long Fast, so the preset waits for one.
++// region change with a preset the firmware accepts there (validateConfigLora drops the change otherwise).
++// wantPreset < 0: keep the current preset if legal, else the region's default. slot 0: the preset's default slot.
++bool HopticsUI::applyRegion(int v, int wantPreset, uint32_t slot)
++{
++    if (!cbs.setRegion)
++        return false;
++    if (isHamRegion(v) && !licensed) { // the firmware refuses a ham band outside licensed mode
++        refreshRadioSettings();
++        showToast(LV_SYMBOL_WARNING " Ham bands: turn on Licensed ham mode first", 6000);
++        return false;
++    }
++    const std::vector<int> ok = presetsExact(v);
++    auto legal = [&](int p) { return std::find(ok.begin(), ok.end(), p) != ok.end(); };
++    int p = wantPreset >= 0 && legal(wantPreset) ? wantPreset : legal(preset) ? preset : defaultPresetFor(v);
++    if (wantPreset < 0 && region == 0 && v == 1)
++        p = 9; // US picked for the first time: Long Turbo, the 2.8 default on the device screen
++    cbs.setRegion(v, p, slot);
++    return true;
++}
++
++void HopticsUI::refreshRadioSettings(void)
++{
++    if (!setRegionDd)
++        return;
++    const bool was = settingsLoading;
++    settingsLoading = true; // setting the dropdowns must not send anything
++    lv_dropdown_set_selected(setRegionDd, optIndex(REGIONS, region));
++    if (countryIdx) { // the chosen country stays shown while the region is one of its own
++        const Country &c = COUNTRIES[countryIdx - 1];
++        if (region != c.r[0] && region != c.r[1])
++            countryIdx = 0;
++    }
++    lv_dropdown_set_selected(setCountryDd, countryIdx);
++    lv_dropdown_set_selected(setMeshDd, 0); // an action, not a setting
++    std::vector<Opt> po = presetsFor(region);
++    std::vector<int> vals;
++    for (const Opt &o : po)
++        vals.push_back(o.value);
++    if (vals != presetVals) { // the region changed: its own presets
++        presetVals = vals;
++        lv_dropdown_set_options(setPresetDd, region == 0 ? "Pick a region first" : optString(po).c_str());
++    }
++    lv_dropdown_set_selected(setPresetDd, optIndex(po, preset));
++    if (region == 0)
++        lv_obj_add_state(setPresetDd, LV_STATE_DISABLED);
++    else
++        lv_obj_remove_state(setPresetDd, LV_STATE_DISABLED);
++    settingsLoading = was;
++}
++
 +void HopticsUI::setBluetoothEnabled(bool on, uint32_t fixedPin)
 +{
 +    bluetoothOn = on;
 +    btPin = fixedPin;
 +    refreshStatusBar();
++}
++
++void HopticsUI::setFilesCode(uint32_t code)
++{
++    filesCode = code;
++    if (!setFilesSw)
++        return;
++    const bool was = settingsLoading;
++    settingsLoading = true;
++    if (code)
++        lv_obj_add_state(setFilesSw, LV_STATE_CHECKED);
++    else
++        lv_obj_remove_state(setFilesSw, LV_STATE_CHECKED);
++    settingsLoading = was;
++    char b[160];
++    if (!code)
++        snprintf(b, sizeof(b), "Off. Turn on to manage the card from a browser on your Wi-Fi (maps, logs, backups).");
++    else if (wifiOn && wifiUp && ipAddr)
++        snprintf(b, sizeof(b), "Open http://%u.%u.%u.%u/hoptics/files  -  code %06u. Turns off after 15 min unused.",
++                 (unsigned)(ipAddr & 0xff), (unsigned)((ipAddr >> 8) & 0xff), (unsigned)((ipAddr >> 16) & 0xff),
++                 (unsigned)(ipAddr >> 24), (unsigned)code);
++    else
++        snprintf(b, sizeof(b), "Code %06u  -  waiting for Wi-Fi (Settings > Wi-Fi).", (unsigned)code);
++    hxSetText(setFilesInfo, b);
 +}
 +
 +void HopticsUI::setNetwork(bool on, bool up, uint32_t ip, bool mqtt, int32_t rssi)
@@ -9350,8 +10140,12 @@ index 0000000..d484a9f
 +        refreshMapNote();
 +    if (setOv && setMapInfo && !lv_obj_has_flag(setOv, LV_OBJ_FLAG_HIDDEN)) {
 +        hoptics::MapStatus s = tm.status();
-+        char b[48];
-+        snprintf(b, sizeof(b), "Saved: %u tiles, %u KB", (unsigned)s.savedTiles, (unsigned)s.savedKB);
++        char b[96];
++        int n = s.savedKB >= 10240 ? snprintf(b, sizeof(b), "Saved: %u tiles, %u MB", (unsigned)s.savedTiles, (unsigned)(s.savedKB / 1024))
++                                   : snprintf(b, sizeof(b), "Saved: %u tiles, %u KB", (unsigned)s.savedTiles, (unsigned)s.savedKB);
++        n += snprintf(b + n, sizeof(b) - n, s.onSd ? ", SD card" : "");
++        if (s.pack[0])
++            snprintf(b + n, sizeof(b) - n, " - pack: %s", s.pack);
 +        if (strcmp(lv_label_get_text(setMapInfo), b) != 0)
 +            hxSetText(setMapInfo, b);
 +    }
@@ -9920,7 +10714,7 @@ index 0000000..d484a9f
 +    label(wizPages[1], &F12, C_MUTED, "Long name");
 +    wizLong = lv_textarea_create(wizPages[1]);
 +    lv_textarea_set_one_line(wizLong, true);
-+    lv_textarea_set_max_length(wizLong, 39);
++    lv_textarea_set_max_length(wizLong, 24);
 +    lv_obj_set_width(wizLong, LV_PCT(100));
 +    styleTextarea(wizLong);
 +    stop(wizLong);
@@ -10060,9 +10854,10 @@ index 0000000..d484a9f
 +        keyScope();
 +        if (cbs.setTheme)
 +            cbs.setTheme(wizTheme);
-+        if (reg != 0 && cbs.setRegion) {
-+            cbs.setRegion(reg);
-+            showToast(LV_SYMBOL_REFRESH " Saved. The radio restarts with your region...", 8000);
++        if (reg != 0 && !isHamRegion(reg) && applyRegion(reg, -1, 0)) {
++            showToast(LV_SYMBOL_OK " Saved. Your region is set.", 6000);
++        } else if (isHamRegion(reg)) {
++            showToast(LV_SYMBOL_WARNING " Saved. Ham bands: Settings > Radio > Licensed ham mode", 8000);
 +        }
 +        if (wizTheme != themeIdx) {
 +            pendingTheme = wizTheme;
@@ -10191,6 +10986,225 @@ index 0000000..d484a9f
 +    snprintf(b, sizeof(b), "%u nodes, wifi %s, mqtt %s", (unsigned)nodes.size(), wifiOn ? (wifiUp ? "up" : "on") : "off",
 +             mqttUp ? "up" : "off");
 +    return b;
++}
++
++// ---- Settings > All Meshtastic settings -------------------------------------------------------------------------
++
++void HopticsUI::setAllSchema(std::vector<std::string> sections, std::vector<AllSetting> fields)
++{
++    allSections = std::move(sections);
++    allFields = std::move(fields);
++}
++
++void HopticsUI::buildAllSettingsOverlay(void)
++{
++    allOv = overlayPanel("All settings", nullptr, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->closeAllSettings(); });
++    lv_obj_t *top = plain(allOv);
++    lv_obj_set_size(top, LV_PCT(100), LV_SIZE_CONTENT);
++    lv_obj_set_style_pad_all(top, PAD, 0);
++    column(top, 4);
++    allSecDd = lv_dropdown_create(top);
++    lv_obj_set_width(allSecDd, LV_PCT(100));
++    std::string opts;
++    for (size_t i = 0; i < allSections.size(); i++)
++        opts += (i ? "\n" : "") + allSections[i];
++    lv_dropdown_set_options(allSecDd, opts.c_str());
++    styleDropdown(allSecDd);
++    stop(allSecDd);
++    lv_obj_add_event_cb(
++        allSecDd,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            ui->allShowSection((int)lv_dropdown_get_selected(ui->allSecDd));
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++
++    allList = plain(allOv);
++    lv_obj_set_width(allList, LV_PCT(100));
++    lv_obj_set_flex_grow(allList, 1);
++    lv_obj_add_flag(allList, LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_set_scroll_dir(allList, LV_DIR_VER);
++    lv_obj_set_style_pad_hor(allList, PAD, 0);
++    lv_obj_set_style_pad_bottom(allList, PAD, 0);
++    column(allList, 4);
++
++    lv_obj_t *bot = plain(allOv);
++    lv_obj_set_size(bot, LV_PCT(100), LV_SIZE_CONTENT);
++    lv_obj_set_style_pad_all(bot, PAD, 0);
++    allSaveBtn = flatButton(bot, LV_SYMBOL_SAVE " Save this section", C_CYAN, LV_PCT(100), 34);
++    stop(allSaveBtn);
++    lv_obj_add_event_cb(
++        allSaveBtn,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            ui->hideKeyboard();
++            if (ui->allCur < 0 || !ui->cbs.allSave)
++                return;
++            std::vector<std::pair<int, std::string>> changes;
++            for (size_t r = 0; r < ui->allRowW.size(); r++) {
++                const AllSetting &f = ui->allFields[ui->allRowField[r]];
++                lv_obj_t *w = ui->allRowW[r];
++                std::string v;
++                if (f.kind == AK_BOOL)
++                    v = lv_obj_has_state(w, LV_STATE_CHECKED) ? "1" : "0";
++                else if (f.kind == AK_ENUM)
++                    v = std::to_string(lv_dropdown_get_selected(w));
++                else
++                    v = lv_textarea_get_text(w);
++                if (v != ui->allRowWas[r])
++                    changes.push_back({ui->allRowField[r], v});
++            }
++            if (changes.empty()) {
++                ui->showToast(LV_SYMBOL_OK " Nothing changed");
++                return;
++            }
++            const int rc = ui->cbs.allSave(ui->allCur, changes);
++            if (rc == 0) {
++                for (size_t r = 0; r < ui->allRowW.size(); r++)
++                    for (auto &c : changes)
++                        if (c.first == ui->allRowField[r] && ui->allFields[c.first].kind != AK_SECRET)
++                            ui->allRowWas[r] = c.second;
++                std::string t = std::string(LV_SYMBOL_OK " Saved: ") + ui->allSections[ui->allCur];
++                ui->showToast(t.c_str());
++            } else if (rc < 0)
++                ui->showToast(LV_SYMBOL_WARNING " Not read from the radio yet - try again in a moment");
++            else {
++                std::string t = std::string(LV_SYMBOL_WARNING " Not saved - check: ") + ui->allFields[rc - 1].label;
++                ui->showToast(t.c_str(), 5000);
++            }
++        },
++        LV_EVENT_CLICKED, this);
++}
++
++void HopticsUI::allShowSection(int sec)
++{
++    if (!allOv || sec < 0 || sec >= (int)allSections.size())
++        return;
++    hideKeyboard();
++    allCur = sec;
++    lv_obj_clean(allList);
++    allRowField.clear();
++    allRowW.clear();
++    allRowWas.clear();
++    const bool loaded = cbs.allLoaded && cbs.allLoaded(sec);
++    if (!loaded) {
++        lv_obj_t *l = label(allList, &F14, C_MUTED, "Reading from the radio...");
++        lv_obj_set_width(l, LV_PCT(100));
++        lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
++    }
++    if (cbs.allRequest)
++        cbs.allRequest(sec); // fresh values (the answer redraws this section if nothing was typed yet)
++    if (!loaded) {
++        keyScope(allSecDd);
++        return;
++    }
++    for (size_t i = 0; i < allFields.size(); i++) {
++        const AllSetting &f = allFields[i];
++        if (f.section != sec)
++            continue;
++        const std::string v = cbs.allGet ? cbs.allGet((int)i) : "";
++        lv_obj_t *w = nullptr;
++        if (f.kind == AK_BOOL) {
++            lv_obj_t *rr = plain(allList);
++            lv_obj_set_size(rr, LV_PCT(100), LV_SIZE_CONTENT);
++            lv_obj_set_style_min_height(rr, 30, 0);
++            row(rr, 6);
++            lv_obj_set_flex_align(rr, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
++            lv_obj_t *l = label(rr, &F14, C_TEXT, f.label.c_str());
++            lv_obj_set_flex_grow(l, 1);
++            lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
++            w = lv_switch_create(rr);
++            lv_obj_set_style_bg_color(w, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++            lv_obj_set_state(w, LV_STATE_CHECKED, v == "1");
++        } else {
++            lv_obj_t *r = settingsRow(allList, f.label.c_str());
++            if (f.kind == AK_ENUM) {
++                w = lv_dropdown_create(r);
++                lv_dropdown_set_options(w, f.opts.c_str());
++                const int k = atoi(v.c_str());
++                if (k >= 0)
++                    lv_dropdown_set_selected(w, k);
++                ctlWidth(w);
++                styleDropdown(w);
++            } else {
++                w = lv_textarea_create(r);
++                lv_textarea_set_one_line(w, true);
++                if (f.kind == AK_STR || f.kind == AK_SECRET)
++                    lv_textarea_set_max_length(w, f.maxLen);
++                else if (f.kind == AK_IP)
++                    lv_textarea_set_accepted_chars(w, "0123456789.");
++                else
++                    lv_textarea_set_accepted_chars(w, f.kind == AK_FLOAT ? "0123456789-." : "0123456789-");
++                if (f.kind == AK_SECRET) {
++                    lv_textarea_set_password_mode(w, true);
++                    lv_textarea_set_placeholder_text(w, "saved - blank keeps it");
++                }
++                lv_textarea_set_text(w, v.c_str());
++                ctlWidth(w);
++                styleTextarea(w);
++                lv_obj_add_event_cb(
++                    w,
++                    [](lv_event_t *e) {
++                        ((HopticsUI *)lv_event_get_user_data(e))->showKeyboard((lv_obj_t *)lv_event_get_current_target(e));
++                    },
++                    LV_EVENT_CLICKED, this);
++                lv_obj_add_event_cb(
++                    w, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->hideKeyboard(); }, LV_EVENT_READY, this);
++            }
++        }
++        stop(w);
++        allRowField.push_back((int)i);
++        allRowW.push_back(w);
++        allRowWas.push_back(v);
++    }
++    lv_obj_scroll_to_y(allList, 0, LV_ANIM_OFF);
++    keyScope(allSecDd);
++}
++
++void HopticsUI::allSectionArrived(int sec)
++{
++    if (!allOv || lv_obj_has_flag(allOv, LV_OBJ_FLAG_HIDDEN) || sec != allCur)
++        return;
++    bool same = !allRowW.empty();
++    for (size_t r = 0; r < allRowW.size(); r++) {
++        const AllSetting &f = allFields[allRowField[r]];
++        lv_obj_t *w = allRowW[r];
++        const std::string v = f.kind == AK_BOOL   ? (lv_obj_has_state(w, LV_STATE_CHECKED) ? "1" : "0")
++                              : f.kind == AK_ENUM ? std::to_string(lv_dropdown_get_selected(w))
++                                                  : std::string(lv_textarea_get_text(w));
++        if (v != allRowWas[r])
++            return; // something was typed or switched here: leave it alone
++        same = same && cbs.allGet && cbs.allGet(allRowField[r]) == allRowWas[r];
++    }
++    if (same)
++        return; // the answer to our own request, with nothing new in it
++    auto req = cbs.allRequest; // redraw with the radio's values, without asking it again
++    cbs.allRequest = nullptr;
++    allShowSection(sec);
++    cbs.allRequest = req;
++}
++
++void HopticsUI::openAllSettings(void)
++{
++    if (allFields.empty())
++        return;
++    if (!allOv)
++        buildAllSettingsOverlay();
++    lv_obj_remove_flag(allOv, LV_OBJ_FLAG_HIDDEN);
++    lv_obj_move_to_index(allOv, -1);
++    lv_obj_move_to_index(toast, -1);
++    const int sec = allCur >= 0 ? allCur : 0;
++    lv_dropdown_set_selected(allSecDd, sec);
++    allShowSection(sec);
++}
++
++void HopticsUI::closeAllSettings(void)
++{
++    if (!allOv)
++        return;
++    hideKeyboard();
++    lv_obj_add_flag(allOv, LV_OBJ_FLAG_HIDDEN);
++    keyScope();
 +}
 +
 +void HopticsUI::openReport(bool forCrash)
@@ -10560,7 +11574,7 @@ index 0000000..d484a9f
 +        lv_obj_t *c = lv_obj_get_child(mainScreen, i);
 +        if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN))
 +            continue;
-+        if (c == chatOv || c == nodeOv || c == reachOv || c == envOv || c == setOv || c == repOv || c == wizOv || c == locOv)
++        if (c == chatOv || c == nodeOv || c == reachOv || c == envOv || c == setOv || c == repOv || c == wizOv || c == locOv || c == allOv)
 +            return c;
 +    }
 +    return nullptr;
@@ -10701,6 +11715,8 @@ index 0000000..d484a9f
 +        closeReach();
 +    else if (ov == envOv)
 +        closeEnv();
++    else if (ov == allOv)
++        closeAllSettings();
 +    else if (ov == setOv)
 +        closeSettings();
 +    else if (ov == repOv)
@@ -10712,6 +11728,54 @@ index 0000000..d484a9f
 +            wizardStep(wizStep - 1); // the wizard is only left with Skip or Finish
 +    } else if (activeTab != T_HOME)
 +        selectTab(T_HOME);
++}
++
++// Arrow-key focus: the nearest shown control in that direction, by the centres of the controls on screen
++// (rows and columns line up, so off-axis distance counts double). The group holds only what is on top.
++bool HopticsUI::spatialMove(uint32_t key)
++{
++    lv_obj_t *cur = keyGroup ? lv_group_get_focused(keyGroup) : nullptr;
++    if (!cur)
++        return false;
++    lv_area_t a;
++    lv_obj_get_coords(cur, &a);
++    const int32_t cx = (a.x1 + a.x2) / 2, cy = (a.y1 + a.y2) / 2;
++    lv_obj_t *best = nullptr;
++    int64_t bestScore = INT64_MAX;
++    for (lv_obj_t *o : scopeStops) {
++        if (o == cur || !shown(o) || lv_obj_has_state(o, LV_STATE_DISABLED))
++            continue;
++        lv_area_t b;
++        lv_obj_get_coords(o, &b);
++        const int32_t dx = (b.x1 + b.x2) / 2 - cx, dy = (b.y1 + b.y2) / 2 - cy;
++        int32_t along, off;
++        switch (key) {
++        case LV_KEY_UP:
++            along = -dy, off = dx;
++            break;
++        case LV_KEY_DOWN:
++            along = dy, off = dx;
++            break;
++        case LV_KEY_LEFT:
++            along = -dx, off = dy;
++            break;
++        default:
++            along = dx, off = dy;
++            break;
++        }
++        if (along < 4) // not that way
++            continue;
++        // in line with this control (their spans overlap across the move) beats anything off to the side
++        const bool inLine = key == LV_KEY_UP || key == LV_KEY_DOWN ? b.x1 <= a.x2 && b.x2 >= a.x1 : b.y1 <= a.y2 && b.y2 >= a.y1;
++        const int64_t score = (inLine ? 0 : (int64_t)1 << 32) + along + 2 * (int64_t)std::abs(off);
++        if (score < bestScore)
++            bestScore = score, best = o;
++    }
++    if (!best)
++        return false;
++    keyFocus(best, true);
++    updateKeyContext();
++    return true;
 +}
 +
 +void HopticsUI::stepTab(int dir)
@@ -10831,6 +11895,10 @@ index 0000000..d484a9f
 +    case LV_KEY_DOWN: // keypad only (an encoder's were turned into LEFT / RIGHT above)
 +        if (isScroll && (k == LV_KEY_UP ? lv_obj_get_scroll_top(obj) > 0 : lv_obj_get_scroll_bottom(obj) > 0))
 +            return; // LVGL scrolls it; at the end the keys move on
++        if (!enc && arrowNav && spatialMove(k)) { // arrow keys (ThinkNode M9): up / down on the screen, not in list order
++            done();
++            return;
++        }
 +        if (k == LV_KEY_UP)
 +            lv_group_focus_prev(keyGroup);
 +        else
@@ -10851,7 +11919,11 @@ index 0000000..d484a9f
 +        }
 +        if (isSlider)
 +            return; // LVGL changes the value (keypad LEFT / RIGHT, trackball UP / DOWN)
-+        if (onMain)
++        if (!enc && arrowNav && spatialMove(k)) { // arrow keys: the control beside this one
++            done();
++            return;
++        }
++        if (onMain) // nothing that way: the next / previous tab (main screen) or back (a screen on top)
 +            stepTab(k == LV_KEY_LEFT ? -1 : 1);
 +        else if (topOverlay() == wizOv) {
 +            if (k == LV_KEY_LEFT && wizStep > 0)
@@ -10946,16 +12018,17 @@ index 0000000..d484a9f
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..7df4922
+index 0000000..6a671a6
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,837 @@
+@@ -0,0 +1,1219 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
 +#include "graphics/view/TFT/HopticsView.h"
 +#include "graphics/view/TFT/HopticsInput.h"
 +#include "graphics/view/TFT/HopticsReport.h"
++#include "graphics/view/TFT/HopticsAllSettings.h" // generated: tools/make_all_settings.py
 +#include "graphics/common/LoRaPresets.h"
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
@@ -10974,7 +12047,24 @@ index 0000000..7df4922
 +#include <utility>
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_random.h"
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++#include "util/ISpiLock.h"
++#include <SD.h>
++#define HX_SD 1
 +#endif
++#endif
++
++// Files over Wi-Fi (the web server's /hoptics/fs/*, firmware side): on only while turned on here, with a code
++// shown on the screen; off by itself after 15 minutes without a request. Read from the web server's task.
++static volatile uint32_t filesCode = 0, filesLastUse = 0;
++extern "C" uint32_t hoptics_files_code(void)
++{
++    return filesCode;
++}
++extern "C" void hoptics_files_used(void)
++{
++    filesLastUse = (uint32_t)time(nullptr);
++}
 +
 +extern const char *firmware_version;
 +
@@ -11050,6 +12140,10 @@ index 0000000..7df4922
 +
 +    if (now != lastTick) {
 +        lastTick = now;
++        if (filesCode && (uint32_t)now - filesLastUse > 15 * 60) { // Files over Wi-Fi unused for 15 min: off
++            filesCode = 0;
++            ui.setFilesCode(0);
++        }
 +        ui.tick((uint32_t)now);
 +        hoptics::Report::get().tick();
 +    }
@@ -11119,6 +12213,9 @@ index 0000000..7df4922
 +    ui.setUiConfig(uiCfg.screen_brightness, uiCfg.screen_timeout, uiCfg.banner_enabled);
 +    // node_highlight.chat_switch is otherwise unused by Hoptics: we keep the "share chat on web" opt-in there
 +    ui.setWebChat(uiCfg.has_node_highlight && uiCfg.node_highlight.chat_switch);
++    // node_highlight.position_switch is otherwise unused too: it keeps "tap to wake" turned OFF (so new = on)
++    hopticsTapWake = !(uiCfg.has_node_highlight && uiCfg.node_highlight.position_switch);
++    ui.setTapWake(hopticsTapWake, displaydriver->hasTouch());
 +    ui.setTheme((int)uiCfg.theme < HopticsUI::TH_COUNT ? (int)uiCfg.theme : 0);
 +    ui.setBootStatus("Loading node database...");
 +    state = eSetupUIConfig;
@@ -11158,9 +12255,260 @@ index 0000000..7df4922
 +}
 +
 +// ---------------------------------------------------------------- user actions -> radio
++// ---- Settings > All Meshtastic settings: every Config / ModuleConfig field, from the generated table ----------
++
++void HopticsView::rawConfig(const meshtastic_Config &cfg)
++{
++    const pb_size_t t = cfg.which_payload_variant;
++    if (t >= sizeof(allCfg) / sizeof(allCfg[0]))
++        return;
++    allCfg[t] = cfg;
++    haveCfg |= 1u << t;
++    for (int s = 0; s < hxall::NUM_SECTIONS; s++)
++        if (!hxall::SECTIONS[s].module && hxall::SECTIONS[s].tag == t)
++            ui.allSectionArrived(s);
++}
++
++void HopticsView::rawModuleConfig(const meshtastic_ModuleConfig &cfg)
++{
++    const pb_size_t t = cfg.which_payload_variant;
++    if (t >= sizeof(allMod) / sizeof(allMod[0]))
++        return;
++    allMod[t] = cfg;
++    haveMod |= 1u << t;
++    for (int s = 0; s < hxall::NUM_SECTIONS; s++)
++        if (hxall::SECTIONS[s].module && hxall::SECTIONS[s].tag == t)
++            ui.allSectionArrived(s);
++}
++
++uint8_t *HopticsView::allSection(int s, bool *loaded)
++{
++    const hxall::Section &sec = hxall::SECTIONS[s];
++    if (sec.module) {
++        *loaded = haveMod & (1u << sec.tag);
++        return (uint8_t *)&allMod[sec.tag].payload_variant; // every union member starts here
++    }
++    *loaded = haveCfg & (1u << sec.tag);
++    return (uint8_t *)&allCfg[sec.tag].payload_variant;
++}
++
++static int64_t readNum(const uint8_t *p, uint8_t size, bool isSigned)
++{
++    switch (size) {
++    case 1:
++        return isSigned ? (int64_t) * (const int8_t *)p : (int64_t) * (const uint8_t *)p;
++    case 2:
++        return isSigned ? (int64_t) * (const int16_t *)p : (int64_t) * (const uint16_t *)p;
++    case 4:
++        return isSigned ? (int64_t) * (const int32_t *)p : (int64_t) * (const uint32_t *)p;
++    default:
++        return isSigned ? *(const int64_t *)p : (int64_t) * (const uint64_t *)p;
++    }
++}
++
++static bool writeNum(uint8_t *p, uint8_t size, bool isSigned, int64_t v)
++{
++    if (size >= 8) { // 64-bit fields: whatever strtoll could read
++        if (!isSigned && v < 0)
++            return false;
++        *(int64_t *)p = v;
++        return true;
++    }
++    const int64_t lo = isSigned ? -(int64_t(1) << (size * 8 - 1)) : 0;
++    const int64_t hi = isSigned ? (int64_t(1) << (size * 8 - 1)) - 1 : (int64_t(1) << (size * 8)) - 1;
++    if (v < lo || v > hi)
++        return false;
++    switch (size) {
++    case 1:
++        *(uint8_t *)p = (uint8_t)v;
++        break;
++    case 2:
++        *(uint16_t *)p = (uint16_t)v;
++        break;
++    default:
++        *(uint32_t *)p = (uint32_t)v;
++    }
++    return true;
++}
++
++void HopticsView::allApplyLocal(int s)
++{
++    const hxall::Section &sec = hxall::SECTIONS[s];
++    if (sec.module) {
++        const meshtastic_ModuleConfig &m = allMod[sec.tag];
++        if (sec.tag == meshtastic_ModuleConfig_mqtt_tag)
++            updateMQTTModule(m.payload_variant.mqtt);
++        else if (sec.tag == meshtastic_ModuleConfig_telemetry_tag)
++            updateTelemetryModule(m.payload_variant.telemetry);
++        return;
++    }
++    const meshtastic_Config &c = allCfg[sec.tag];
++    switch (sec.tag) {
++    case meshtastic_Config_device_tag:
++        updateDeviceConfig(c.payload_variant.device);
++        break;
++    case meshtastic_Config_position_tag:
++        updatePositionConfig(c.payload_variant.position);
++        break;
++    case meshtastic_Config_network_tag:
++        updateNetworkConfig(c.payload_variant.network);
++        break;
++    case meshtastic_Config_lora_tag:
++        updateLoRaConfig(c.payload_variant.lora);
++        break;
++    case meshtastic_Config_security_tag:
++        updateSecurityConfig(c.payload_variant.security);
++        break;
++    default:
++        break; // Bluetooth is left out on purpose: its update can switch the screen to phone mode
++    }
++}
++
++void HopticsView::wireAllSettings(HopticsUI::Callbacks &cb)
++{
++    std::vector<std::string> names;
++    std::vector<HopticsUI::AllSetting> fields;
++    for (int s = 0; s < hxall::NUM_SECTIONS; s++)
++        names.push_back(hxall::SECTIONS[s].name);
++    for (int i = 0; i < hxall::NUM_FIELDS; i++) {
++        const hxall::Field &f = hxall::FIELDS[i];
++        fields.push_back({f.section, f.label, f.kind, f.opts ? f.opts : "", f.kind == hxall::STR || f.kind == hxall::SECRET ? (uint8_t)(f.size - 1) : (uint8_t)0});
++    }
++    ui.setAllSchema(std::move(names), std::move(fields));
++    cb.allLoaded = [this](int s) {
++        bool loaded = false;
++        allSection(s, &loaded);
++        return loaded;
++    };
++    cb.allRequest = [this](int s) { // read it fresh from the radio: the answer comes back through rawConfig
++        const hxall::Section &sec = hxall::SECTIONS[s];
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        if (sec.module) {
++            a.which_payload_variant = meshtastic_AdminMessage_get_module_config_request_tag;
++            a.get_module_config_request = (meshtastic_AdminMessage_ModuleConfigType)(sec.tag - 1);
++        } else {
++            a.which_payload_variant = meshtastic_AdminMessage_get_config_request_tag;
++            a.get_config_request = (meshtastic_AdminMessage_ConfigType)(sec.tag - 1);
++        }
++        controller->sendAdminMessage(a, ownNode);
++    };
++    cb.allGet = [this](int i) -> std::string {
++        const hxall::Field &f = hxall::FIELDS[i];
++        bool loaded = false;
++        const uint8_t *p = allSection(f.section, &loaded) + f.offset;
++        if (!loaded)
++            return "";
++        char b[48];
++        switch (f.kind) {
++        case hxall::BOOL:
++            return *(const bool *)p ? "1" : "0";
++        case hxall::FLOAT:
++            snprintf(b, sizeof(b), "%g", (double)*(const float *)p);
++            return b;
++        case hxall::STR:
++            return std::string((const char *)p, strnlen((const char *)p, f.size));
++        case hxall::SECRET:
++            return ""; // never shown; blank keeps it
++        case hxall::IP: {
++            const uint32_t v = *(const uint32_t *)p; // first octet in the low byte, as IPAddress(uint32_t) reads it
++            snprintf(b, sizeof(b), "%u.%u.%u.%u", (unsigned)(v & 0xff), (unsigned)((v >> 8) & 0xff), (unsigned)((v >> 16) & 0xff),
++                     (unsigned)(v >> 24));
++            return b;
++        }
++        case hxall::ENUM: {
++            const int64_t v = readNum(p, f.size, true);
++            for (int k = 0; k < f.nvals; k++)
++                if (f.vals[k] == v)
++                    return std::to_string(k);
++            return "-1";
++        }
++        default:
++            snprintf(b, sizeof(b), "%lld", (long long)readNum(p, f.size, f.isSigned));
++            return b;
++        }
++    };
++    cb.allSave = [this](int s, const std::vector<std::pair<int, std::string>> &changes) -> int {
++        bool loaded = false;
++        allSection(s, &loaded);
++        if (!loaded)
++            return -1;
++        const hxall::Section &sec = hxall::SECTIONS[s];
++        meshtastic_Config c = allCfg[sec.tag]; // edit a copy: nothing changes unless every value is good
++        meshtastic_ModuleConfig m = allMod[sec.tag];
++        uint8_t *base = sec.module ? (uint8_t *)&m.payload_variant : (uint8_t *)&c.payload_variant;
++        for (const auto &ch : changes) {
++            const hxall::Field &f = hxall::FIELDS[ch.first];
++            uint8_t *p = base + f.offset;
++            const char *t = ch.second.c_str();
++            char *end = nullptr;
++            bool ok = true;
++            switch (f.kind) {
++            case hxall::BOOL:
++                *(bool *)p = ch.second == "1";
++                break;
++            case hxall::FLOAT: {
++                const float v = strtof(t, &end);
++                ok = end != t && *end == 0;
++                if (ok)
++                    *(float *)p = v;
++                break;
++            }
++            case hxall::STR:
++            case hxall::SECRET:
++                if (f.kind == hxall::SECRET && !t[0])
++                    break; // blank: keep the saved one
++                if (ch.second.size() >= f.size)
++                    ok = false;
++                else {
++                    memset(p, 0, f.size);
++                    memcpy(p, t, ch.second.size());
++                }
++                break;
++            case hxall::IP: {
++                unsigned a, b2, c2, d;
++                char x;
++                if (!t[0]) {
++                    *(uint32_t *)p = 0;
++                } else if (sscanf(t, "%u.%u.%u.%u%c", &a, &b2, &c2, &d, &x) == 4 && a < 256 && b2 < 256 && c2 < 256 && d < 256) {
++                    *(uint32_t *)p = a | (b2 << 8) | (c2 << 16) | ((uint32_t)d << 24);
++                } else
++                    ok = false;
++                break;
++            }
++            case hxall::ENUM: {
++                const long k = strtol(t, &end, 10);
++                ok = end != t && k >= 0 && k < f.nvals && writeNum(p, f.size, true, f.vals[k]);
++                break;
++            }
++            default: {
++                const long long v = strtoll(t, &end, 10);
++                ok = end != t && *end == 0 && writeNum(p, f.size, f.isSigned, v);
++                break;
++            }
++            }
++            if (!ok)
++                return ch.first + 1; // which one is wrong (1-based)
++        }
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        if (sec.module) {
++            a.which_payload_variant = meshtastic_AdminMessage_set_module_config_tag;
++            a.set_module_config = m;
++            allMod[sec.tag] = m;
++        } else {
++            a.which_payload_variant = meshtastic_AdminMessage_set_config_tag;
++            a.set_config = c;
++            allCfg[sec.tag] = c;
++        }
++        controller->sendAdminMessage(a, ownNode);
++        allApplyLocal(s);
++        return 0;
++    };
++}
++
 +void HopticsView::wireCallbacks(void)
 +{
 +    HopticsUI::Callbacks cb;
++    wireAllSettings(cb);
 +    cb.sendText = [this](uint32_t key, const char *text) -> uint32_t {
 +        uint32_t to = UINT32_MAX;
 +        uint8_t ch = 0;
@@ -11207,6 +12555,28 @@ index 0000000..7df4922
 +        uiCfg.theme = (meshtastic_Theme)t;
 +        storeUI();
 +    };
++    cb.setTapWake = [this](bool on) {
++        hopticsTapWake = on;
++        uiCfg.has_node_highlight = true;
++        uiCfg.node_highlight.position_switch = !on;
++        storeUI();
++    };
++#ifdef HX_SD
++    cb.sdInfo = [](uint64_t &total, uint64_t &used) {
++        ISpiLock::Guard bus;
++        if (SD.cardType() == CARD_NONE)
++            return false;
++        total = SD.totalBytes();
++        used = SD.usedBytes();
++        return total > 0;
++    };
++    cb.setFiles = [this](bool on) {
++        filesCode = on ? 100000 + esp_random() % 900000 : 0;
++        filesLastUse = (uint32_t)time(nullptr);
++        ILOG_INFO("Hoptics: files over Wi-Fi %s", on ? "on" : "off");
++        ui.setFilesCode(filesCode);
++    };
++#endif
 +    cb.setWebChat = [this](bool on) {
 +        uiCfg.has_node_highlight = true;
 +        uiCfg.node_highlight.chat_switch = on;
@@ -11216,8 +12586,13 @@ index 0000000..7df4922
 +        meshtastic_User u = myUser;
 +        strncpy(u.short_name, s, sizeof(u.short_name) - 1);
 +        u.short_name[sizeof(u.short_name) - 1] = 0;
-+        strncpy(u.long_name, l, sizeof(u.long_name) - 1);
-+        u.long_name[sizeof(u.long_name) - 1] = 0;
++        // Meshtastic 2.8: a long name is at most 24 bytes of UTF-8; cut at a character boundary
++        size_t n = strnlen(l, 24);
++        if (l[n] != 0)
++            while (n > 0 && ((uint8_t)l[n] & 0xC0) == 0x80)
++                n--;
++        memcpy(u.long_name, l, n);
++        u.long_name[n] = 0;
 +        controller->sendConfig(u, ownNode);
 +    };
 +    cb.setRole = [this](int r) {
@@ -11227,14 +12602,21 @@ index 0000000..7df4922
 +        d.role = (meshtastic_Config_DeviceConfig_Role)r;
 +        controller->sendConfig(std::move(d), ownNode);
 +    };
-+    cb.setRegion = [this](int r) {
++    // LoRa changes apply live in Meshtastic 2.8 (no restart, and the radio sends no new config back), so the
++    // screen keeps its own copy current, as the stock MUI does
++    cb.setRegion = [this](int r, int p, uint32_t slot) {
 +        if (!haveLora)
 +            return;
 +        meshtastic_Config_LoRaConfig l = lora;
 +        l.region = (meshtastic_Config_LoRaConfig_RegionCode)r;
 +        l.use_preset = true;
++        l.modem_preset = (meshtastic_Config_LoRaConfig_ModemPreset)p; // one the region allows, or the change is refused
++        l.channel_num = slot; // 0: the preset's default slot
 +        l.tx_enabled = true;
++        lora = l;
 +        controller->sendConfig(std::move(l), ownNode);
++        pushRadioInfo();
++        repushRadioSoon();
 +    };
 +    cb.setPreset = [this](int p) {
 +        if (!haveLora)
@@ -11243,7 +12625,32 @@ index 0000000..7df4922
 +        l.use_preset = true;
 +        l.modem_preset = (meshtastic_Config_LoRaConfig_ModemPreset)p;
 +        l.channel_num = 0; // back to the preset's default slot
++        lora = l;
 +        controller->sendConfig(std::move(l), ownNode);
++        pushRadioInfo();
++        repushRadioSoon();
++    };
++    cb.setTransmit = [this](bool on) {
++        if (!haveLora)
++            return;
++        meshtastic_Config_LoRaConfig l = lora;
++        l.tx_enabled = on;
++        lora = l;
++        controller->sendConfig(std::move(l), ownNode);
++    };
++    cb.setSigPolicy = [this](int p) {
++        if (!haveSecurity)
++            return;
++        meshtastic_Config_SecurityConfig sc = security; // keys and admin keys as the radio has them
++        sc.packet_signature_policy = (meshtastic_Config_SecurityConfig_PacketSignaturePolicy)p;
++        security = sc;
++        controller->sendConfig(std::move(sc), ownNode);
++    };
++    cb.setLicensed = [this](bool on) {
++        meshtastic_User u = myUser;
++        u.is_licensed = on;
++        myUser = u;
++        controller->sendConfig(u, ownNode);
 +    };
 +    cb.setBluetooth = [this](bool on) {
 +        if (on && haveNetwork && network.wifi_enabled) {
@@ -11301,11 +12708,13 @@ index 0000000..7df4922
 +        armRebootFallback();
 +    };
 +    cb.setMqtt = [this](bool enabled, const char *server, const char *user, const char *pass, const char *root, bool okToMqtt,
-+                        bool downlink) {
++                        bool downlink, bool uplink, uint8_t flags) {
 +        // only what changed: each of these restarts the radio, and the restart is delayed long enough for all three
-+        if (haveChannel0 && channel0.has_settings && channel0.settings.downlink_enabled != downlink) {
++        if (haveChannel0 && channel0.has_settings &&
++            (channel0.settings.downlink_enabled != downlink || channel0.settings.uplink_enabled != uplink)) {
 +            meshtastic_Channel c = channel0;
 +            c.settings.downlink_enabled = downlink;
++            c.settings.uplink_enabled = uplink;
 +            channel0 = c;
 +            controller->sendConfig(c, ownNode);
 +        }
@@ -11328,7 +12737,21 @@ index 0000000..7df4922
 +            snprintf(m.password, sizeof(m.password), "%s", pass ? pass : "sekrit");
 +        }
 +        snprintf(m.root, sizeof(m.root), "%s", root && root[0] ? root : "msh/US");
++        m.encryption_enabled = flags & HopticsUI::MQTT_ENC;
++        m.tls_enabled = flags & HopticsUI::MQTT_TLS;
++        m.json_enabled = flags & HopticsUI::MQTT_JSON;
++        m.proxy_to_client_enabled = flags & HopticsUI::MQTT_PROXY;
++        m.map_reporting_enabled = flags & HopticsUI::MQTT_MAP;
++        if (m.map_reporting_enabled) { // the map needs a location to show: an approximate one unless set otherwise
++            m.has_map_report_settings = true;
++            m.map_report_settings.should_report_location = true;
++            if (!m.map_report_settings.position_precision)
++                m.map_report_settings.position_precision = 14; // about 1.5 km
++        }
 +        const bool changed = !haveMqtt || m.enabled != mqtt.enabled || strcmp(m.address, mqtt.address) ||
++                             m.encryption_enabled != mqtt.encryption_enabled || m.tls_enabled != mqtt.tls_enabled ||
++                             m.json_enabled != mqtt.json_enabled || m.proxy_to_client_enabled != mqtt.proxy_to_client_enabled ||
++                             m.map_reporting_enabled != mqtt.map_reporting_enabled ||
 +                             strcmp(m.username, mqtt.username) || strcmp(m.root, mqtt.root) || pass ||
 +                             (blankServer && strcmp(mqtt.password, "large4cats"));
 +        if (changed) {
@@ -11407,16 +12830,16 @@ index 0000000..7df4922
 +    };
 +    cb.reboot = [this]() { controller->requestReboot(5, ownNode); };
 +    cb.shutdown = [this]() { controller->requestShutdown(5, ownNode); };
-+    // Keyboards that go through device-ui's input policy (ThinkNode M9) have UP / DOWN turned into
-+    // "next / previous control" unless the focused control wants them: an open list, the chat being
-+    // scrolled, the map being panned.
++    // Keyboards that go through device-ui's input policy (ThinkNode M9) would have UP / DOWN turned into
++    // "next / previous control"; Hoptics keeps all four arrows and moves the focus by screen position.
 +    cb.setKeyContext = [](int c) {
 +        using input_policy::FocusSemantic;
 +        auto &ctx = input_policy::InputContextState::instance();
 +        ctx.setFocusSemantic(c == HopticsUI::KC_LIST_OPEN ? FocusSemantic::Dropdown
 +                             : c == HopticsUI::KC_SCROLL  ? FocusSemantic::Scrollable
 +                             : c == HopticsUI::KC_MAP     ? FocusSemantic::Map
-+                                                          : FocusSemantic::Unknown);
++                                                          : FocusSemantic::ButtonMatrix); // arrows stay arrows:
++                                                                                          // Hoptics moves by screen position
 +        ctx.setEditMode(c == HopticsUI::KC_LIST_OPEN);
 +    };
 +    ui.setCallbacks(cb);
@@ -11458,8 +12881,10 @@ index 0000000..7df4922
 +    nodes[nodeNum] = nullptr; // lets the base class know this node exists
 +    nodeChannels[nodeNum] = channel;
 +    nodeHasKey[nodeNum] = cfg.public_key.size == 32;
-+    if (nodeNum == ownNode)
++    if (nodeNum == ownNode) {
 +        myUser = cfg;
++        ui.setLicensed(cfg.is_licensed);
++    }
 +    ui.upsertNode(nodeNum, channel, lastHeard, cfg.short_name, cfg.long_name, (uint8_t)cfg.role, cfg.public_key.size == 32,
 +                  false, (uint16_t)cfg.hw_model);
 +    nodeCount = nodes.size();
@@ -11542,6 +12967,7 @@ index 0000000..7df4922
 +        channel0 = ch;
 +        haveChannel0 = true;
 +        ui.setDownlink(ch.has_settings && ch.settings.downlink_enabled);
++        ui.setUplink(ch.has_settings && ch.settings.uplink_enabled);
 +    }
 +    ui.setChannel((uint8_t)ch.index, ch.has_settings ? ch.settings.name : "", ch.role != meshtastic_Channel_Role_DISABLED);
 +    if (ch.index == 0)
@@ -11562,21 +12988,38 @@ index 0000000..7df4922
 +    ui.setGpsMode((int)cfg.gps_mode); // Settings shows the GPS switch from now on
 +}
 +
++void HopticsView::updateSecurityConfig(const meshtastic_Config_SecurityConfig &cfg)
++{
++    security = cfg;
++    haveSecurity = true;
++    ui.setSigPolicy((int)cfg.packet_signature_policy);
++}
++
 +void HopticsView::updateLoRaConfig(const meshtastic_Config_LoRaConfig &cfg)
 +{
 +    lora = cfg;
 +    haveLora = true;
++    ui.setTransmit(cfg.tx_enabled);
 +    ui.setLnaMode((int)cfg.fem_lna_mode);
 +    ui.setOkToMqtt(cfg.config_ok_to_mqtt);
 +    pushRadioInfo();
++}
++
++// the frequency the radio is tuned to (firmware: RadioInterface::getFreq). Meshtastic 2.8 regions space and pad
++// their slots (Lite, Narrow, the ham bands), which LoRaPresets' formula doesn't know. 0 here: not known (no radio).
++extern "C" __attribute__((weak)) float hoptics_radio_freq(void)
++{
++    return 0;
 +}
 +
 +void HopticsView::pushRadioInfo(void)
 +{
 +    if (!haveLora)
 +        return;
-+    float freq = 0;
-+    if (lora.override_frequency > 0)
++    float freq = lora.region != meshtastic_Config_LoRaConfig_RegionCode_UNSET ? hoptics_radio_freq() : 0;
++    if (freq > 0)
++        ; // what the radio is really on
++    else if (lora.override_frequency > 0)
 +        freq = lora.override_frequency;
 +    else if (lora.use_preset && lora.region != meshtastic_Config_LoRaConfig_RegionCode_UNSET) {
 +        // same slot logic as the stock MUI: explicit channel_num, else the preset/channel-name default
@@ -11605,6 +13048,14 @@ index 0000000..7df4922
 +    }
 +}
 +
++// a LoRa change is applied by the firmware a moment after we send it: show the new frequency once it has retuned
++void HopticsView::repushRadioSoon(void)
++{
++    lv_timer_t *t = lv_timer_create([](lv_timer_t *t) { ((HopticsView *)lv_timer_get_user_data(t))->pushRadioInfo(); }, 2000,
++                                    this);
++    lv_timer_set_repeat_count(t, 1);
++}
++
 +void HopticsView::armRebootFallback(void)
 +{
 +    // the firmware reboots by itself after a Bluetooth change; if that ever does not happen, ask once more
@@ -11625,8 +13076,11 @@ index 0000000..7df4922
 +    haveMqtt = true;
 +    // the firmware's own default server shows as blank: "blank = public Meshtastic server"
 +    const bool isDefault = strcmp(cfg.address, "mqtt.meshtastic.org") == 0;
++    const uint8_t flags = (cfg.encryption_enabled ? HopticsUI::MQTT_ENC : 0) | (cfg.tls_enabled ? HopticsUI::MQTT_TLS : 0) |
++                          (cfg.json_enabled ? HopticsUI::MQTT_JSON : 0) | (cfg.map_reporting_enabled ? HopticsUI::MQTT_MAP : 0) |
++                          (cfg.proxy_to_client_enabled ? HopticsUI::MQTT_PROXY : 0);
 +    ui.setMqttConfig(cfg.enabled, isDefault ? "" : cfg.address, isDefault && strcmp(cfg.username, "meshdev") == 0 ? "" : cfg.username,
-+                     cfg.password[0] != 0, cfg.root);
++                     cfg.password[0] != 0, cfg.root, flags);
 +}
 +
 +void HopticsView::updateTelemetryModule(const meshtastic_ModuleConfig_TelemetryConfig &cfg)
@@ -11787,6 +13241,42 @@ index 0000000..7df4922
 +{
 +    return HopticsView::copySnapshot(out);
 +}
+diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
+index 98541c7..e9c7aca 100644
+--- a/source/graphics/common/ViewController.cpp
++++ b/source/graphics/common/ViewController.cpp
+@@ -770,6 +770,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
+             }
+             case meshtastic_FromRadio_config_tag: {
+                 const meshtastic_Config &config = from.config;
++                view->rawConfig(config); // Hoptics: every setting, for Settings > All Meshtastic settings
+                 ILOG_DEBUG("handleFromRadio config subtype=%u", config.which_payload_variant);
+                 delay(5);
+                 switch (config.which_payload_variant) {
+@@ -830,6 +831,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
+             }
+             case meshtastic_FromRadio_moduleConfig_tag: {
+                 const meshtastic_ModuleConfig &module = from.moduleConfig;
++                view->rawModuleConfig(module); // Hoptics: every module setting
+                 ILOG_DEBUG("handleFromRadio module subtype=%u", module.which_payload_variant);
+                 delay(5);
+                 switch (module.which_payload_variant) {
+@@ -1140,6 +1142,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+             }
+             case meshtastic_AdminMessage_get_config_response_tag: {
+                 meshtastic_Config &config = admin.get_config_response;
++                view->rawConfig(config);
+                 switch (config.which_payload_variant) {
+                 case meshtastic_Config_device_tag: {
+                     const meshtastic_Config_DeviceConfig &cfg = config.payload_variant.device;
+@@ -1184,6 +1187,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+             }
+             case meshtastic_AdminMessage_get_module_config_response_tag: {
+                 meshtastic_ModuleConfig &config = admin.get_module_config_response;
++                view->rawModuleConfig(config);
+                 switch (config.which_payload_variant) {
+                 case meshtastic_ModuleConfig_mqtt_tag: {
+                     const meshtastic_ModuleConfig_MQTTConfig &cfg = config.payload_variant.mqtt;
 diff --git a/source/graphics/common/ViewFactory.cpp b/source/graphics/common/ViewFactory.cpp
 index 6a2389a..9aec5ff 100644
 --- a/source/graphics/common/ViewFactory.cpp
