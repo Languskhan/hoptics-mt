@@ -30,7 +30,7 @@ permissions:
 
 env:
   # The tested upstream pin. Weekly "upstream" runs pass newer stable/beta tags instead.
-  FIRMWARE_REF: ${{ inputs.firmware_ref || 'e42ae674501cb3c90ef52e91ea74a436c69fc6b8' }} # meshtastic/firmware 2.8.3 (2026-11-23)
+  FIRMWARE_REF: ${{ inputs.firmware_ref || '65961e2cd524f1746e855357c1991a9d3f639892' }} # meshtastic/firmware v2.8.3.65961e2, the release (2026-11-29)
   CHANNEL: ${{ inputs.channel || 'tested' }}
 
 jobs:
@@ -91,6 +91,9 @@ jobs:
           git -C device-ui apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/device-ui.patch"
           git -C fw apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/firmware.patch"
           python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h
+          python tools/embed_web.py web/files.html fw/src/mesh/http/HopticsFilesPage.h HOPTICS_FILES_PAGE
+          # Settings > All Meshtastic settings: every Config / ModuleConfig field of this firmware's protobufs
+          python tools/make_all_settings.py fw/src/mesh/generated/meshtastic device-ui/include/graphics/view/TFT/HopticsAllSettings.h
           # boot-screen art: three original designs from tools/make_boot_bg.py, shown in rotation (one per boot)
           pip install --quiet pillow
           # (landscape 320x240 boards get their own versions: the UI only shows art that matches the panel size)

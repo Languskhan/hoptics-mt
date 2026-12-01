@@ -8,6 +8,10 @@ on:
     workflows: ["Build Hoptics MT firmware"]
     types: [completed]
   workflow_dispatch:
+  # The Download page lists the newest Hoptics-MC, M7 and test builds (tools/make_channels.py): looking every few hours
+  # picks up new ones without anyone touching the site
+  schedule:
+    - cron: "17 */3 * * *"
   # Edits to the website itself (updates, node list, pages) republish it with the latest release's firmware.
   push:
     branches: [main]
@@ -27,6 +31,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'push' ||
+      github.event_name == 'schedule' ||
       (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     steps:
@@ -52,8 +57,25 @@ jobs:
           mkdir -p site/screenshots
           cp docs/screenshots/preview.png site/screenshots/ 2>/dev/null || true
           python -c "import json; json.load(open('site/nodes.json')); json.load(open('site/updates.json'))"
+
+      - name: The Download page's list (every build pinned to its commit, with its SHA-256)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/make_channels.py site
+          python -c "import json; d=json.load(open('site/channels.json')); assert [c['id'] for c in d['channels']] == ['stable', 'beta', 'testing']"
           touch site/.nojekyll
           find site -type f | sort
+
+      # The Discord announcement (the notify job) compares this list with the last one it announced
+      - name: Keep this run's Download list for the Discord announcement
+        run: mkdir -p notify && cp site/channels.json notify/new.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: discord-notify
+          path: notify/new.json
+          retention-days: 1
 
       - uses: actions/configure-pages@v5
 
@@ -72,3 +94,42 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Posts new builds to #firmware-updates on the Hoptics Discord once the site is live, pinging the
+  # roles people picked. Needs the DISCORD_UPDATES_WEBHOOK secret (without it, nothing is posted).
+  # The last announced list is kept in the Actions cache; a failed post doesn't update it, so the
+  # next run tries again.
+  notify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/notify_discord.py
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: discord-notify
+          path: notify
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: discord-state-${{ github.run_id }}
+          restore-keys: discord-state-
+
+      - name: Announce new builds on Discord
+        env:
+          DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}
+        run: python3 tools/notify_discord.py state/last.json notify/new.json
+
+      - name: Remember what was announced
+        run: mkdir -p state && cp notify/new.json state/last.json
+
+      - uses: actions/cache/save@v4
+        with:
+          path: state
+          key: discord-state-${{ github.run_id }}

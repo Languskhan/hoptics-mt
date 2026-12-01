@@ -1,8 +1,8 @@
 diff --git a/src/Power.cpp b/src/Power.cpp
-index 17961ad..845ba97 100644
+index b71e579..b56c0dc 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
-@@ -371,6 +371,78 @@ static void battery_adcDisable()
+@@ -375,6 +375,78 @@ static void battery_adcDisable()
   * A simple battery level sensor that assumes the battery voltage is attached
   * via a voltage-divider to an analog input
   */
@@ -81,7 +81,7 @@ index 17961ad..845ba97 100644
  class AnalogBatteryLevel : public HasBatteryLevel
  {
    public:
-@@ -605,6 +677,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
+@@ -616,6 +688,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
          // sends no SOF and reads as unplugged. Boards that must spot dumb chargers need a real
          // EXT_PWR_DETECT pin.
          return HWCDC::isPlugged();
@@ -92,10 +92,10 @@ index 17961ad..845ba97 100644
          return getBattVoltage() > chargingVolt;
      }
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
-index 55ac032..8a2e87c 100644
+index 3ba24b2..99b8171 100644
 --- a/src/PowerFSM.cpp
 +++ b/src/PowerFSM.cpp
-@@ -164,7 +164,15 @@ static void lsIdle()
+@@ -165,7 +165,15 @@ static void lsIdle()
          // while a host is there, like the preflight veto below; a node on a battery or a charger
          // still sleeps. A build can opt out with MESHTASTIC_LIGHT_SLEEP_IGNORE_USB_CONSOLE.
          // If some other service would stall sleep, don't let sleep happen yet
@@ -113,10 +113,10 @@ index 55ac032..8a2e87c 100644
              uint32_t sleepTime = SLEEP_TIME;
  
 diff --git a/src/main.cpp b/src/main.cpp
-index 2b58bd1..a3e836a 100644
+index d5951c1..8ffb9d7 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -880,6 +880,11 @@ void setup()
+@@ -881,6 +881,11 @@ void setup()
      // Initialize transmit history to persist broadcast throttle timers across reboots
      TransmitHistory::getInstance()->loadFromDisk();
  #if HAS_TFT
@@ -129,7 +129,7 @@ index 2b58bd1..a3e836a 100644
          tftSetup();
      }
 diff --git a/src/mesh/MeshService.cpp b/src/mesh/MeshService.cpp
-index 4cd0bdc..f7185e7 100644
+index 8399b8e..f8aa68d 100644
 --- a/src/mesh/MeshService.cpp
 +++ b/src/mesh/MeshService.cpp
 @@ -68,6 +68,10 @@ Allocator<meshtastic_QueueStatus> &queueStatusPool = staticQueueStatusPool;
@@ -212,10 +212,33 @@ index 6e96d20..b8afe81 100644
      /// Allows the bluetooth handler to free packets after they have been sent
      void releaseToPool(meshtastic_MeshPacket *p) { packetPool.release(p); }
 diff --git a/src/mesh/NextHopRouter.cpp b/src/mesh/NextHopRouter.cpp
-index 2c5ee8d..4e85c23 100644
+index 9f5c691..08b7e9f 100644
 --- a/src/mesh/NextHopRouter.cpp
 +++ b/src/mesh/NextHopRouter.cpp
-@@ -242,6 +242,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
+@@ -1,4 +1,9 @@
+ #include "NextHopRouter.h"
++
++#if defined(HOPTICS_UI)
++// Hoptics MT reach check (device-ui HopticsReach.cpp)
++void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
++#endif
+ #include "Default.h"
+ #include "MeshTypes.h"
+ #include "Throttle.h"
+@@ -138,6 +143,12 @@ bool NextHopRouter::shouldFilterReceived(const meshtastic_MeshPacket *p)
+     bool wasUpgraded = false;
+     bool seenRecently = wasSeenRecently(p, true, &wasFallback, &weWereNextHop,
+                                         &wasUpgraded); // Updates history; returns false when an upgrade is detected
++#if defined(HOPTICS_UI)
++    // Hoptics MT: one of our own packets heard again on LoRa means another node passed it on. Count it for the
++    // reach check before it is dropped as a duplicate (header fields only: nothing is decoded here)
++    if ((seenRecently || wasUpgraded) && isFromUs(p) && p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA)
++        hoptics_rf_echo(p->id, (uint8_t)p->hop_start, (uint8_t)p->hop_limit);
++#endif
+ 
+     // Handle hop_limit upgrade scenario for rebroadcasters
+     if (wasUpgraded && perhapsHandleUpgradedPacket(p)) {
+@@ -246,6 +257,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
  /* Check if we should be rebroadcasting this packet if so, do so. */
  bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
  {
@@ -232,7 +255,7 @@ index 2c5ee8d..4e85c23 100644
      // Never relay coordinate-bearing packets on the event ("everyone") channel.
      // Closes the reliable-retransmit-dupe path that runs before handleReceived().
 diff --git a/src/mesh/PhoneAPI.cpp b/src/mesh/PhoneAPI.cpp
-index ea9c195..2521415 100644
+index 6e6e533..a6ea563 100644
 --- a/src/mesh/PhoneAPI.cpp
 +++ b/src/mesh/PhoneAPI.cpp
 @@ -336,8 +336,18 @@ PhoneAPI::~PhoneAPI()
@@ -286,10 +309,10 @@ index ea9c195..2521415 100644
              queueStatusPacketForPhone = service->getQueueStatusForPhone();
          if (!mqttClientProxyMessageForPhone)
 diff --git a/src/mesh/PhoneAPI.h b/src/mesh/PhoneAPI.h
-index 9d26f32..daeac4b 100644
+index a5fa87c..bf15761 100644
 --- a/src/mesh/PhoneAPI.h
 +++ b/src/mesh/PhoneAPI.h
-@@ -189,6 +189,10 @@ class PhoneAPI
+@@ -193,6 +193,10 @@ class PhoneAPI
      bool available();
  
      bool isConnected() { return state != STATE_SEND_NOTHING; }
@@ -300,7 +323,7 @@ index 9d26f32..daeac4b 100644
      bool isSendingPackets() { return state == STATE_SEND_PACKETS; }
  
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
-@@ -275,6 +279,11 @@ class PhoneAPI
+@@ -279,6 +283,11 @@ class PhoneAPI
  
      APIType api_type = TYPE_NONE;
  
@@ -574,11 +597,11 @@ index 700ef78..26e66a8 100644
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
-index 17432ab..6fda98e 100644
+index fe5718a..0da6664 100644
 --- a/src/mesh/http/WebServer.cpp
 +++ b/src/mesh/http/WebServer.cpp
-@@ -331,6 +331,28 @@ int32_t WebServerThread::runOnce()
-     return getAdaptiveInterval();
+@@ -335,6 +335,28 @@ int32_t WebServerThread::runOnce()
+     return webSocketAttached && interval > MEDIUM_INTERVAL_MS ? MEDIUM_INTERVAL_MS : interval;
  }
  
 +#if defined(HOPTICS_UI)
@@ -607,7 +630,7 @@ index 17432ab..6fda98e 100644
  {
      LOG_DEBUG("Init Web Server");
 diff --git a/src/mesh/http/WebServer.h b/src/mesh/http/WebServer.h
-index 762afc6..3a7224f 100644
+index 8fabab2..19feb53 100644
 --- a/src/mesh/http/WebServer.h
 +++ b/src/mesh/http/WebServer.h
 @@ -9,6 +9,9 @@
@@ -653,10 +676,10 @@ index 704813c..13bb361 100644
  #endif
  
 diff --git a/src/modules/Modules.cpp b/src/modules/Modules.cpp
-index 47d2913..559415b 100644
+index 2b52daf..bd26ca8 100644
 --- a/src/modules/Modules.cpp
 +++ b/src/modules/Modules.cpp
-@@ -268,8 +268,8 @@ void setupModules()
+@@ -275,8 +275,8 @@ void setupModules()
      new DeviceTelemetryModule();
  #endif
  #if HAS_TELEMETRY && HAS_SENSOR && !MESHTASTIC_EXCLUDE_ENVIRONMENTAL_SENSOR
@@ -668,10 +691,10 @@ index 47d2913..559415b 100644
      }
  #if HAS_TELEMETRY && HAS_SENSOR && !MESHTASTIC_EXCLUDE_AIR_QUALITY_SENSOR
 diff --git a/src/modules/Telemetry/EnvironmentTelemetry.cpp b/src/modules/Telemetry/EnvironmentTelemetry.cpp
-index b1f6498..5bdadb2 100644
+index 10c5862..9827f9e 100644
 --- a/src/modules/Telemetry/EnvironmentTelemetry.cpp
 +++ b/src/modules/Telemetry/EnvironmentTelemetry.cpp
-@@ -277,7 +277,7 @@ void EnvironmentTelemetryModule::refreshDisplayedMeasurement()
+@@ -281,7 +281,7 @@ void EnvironmentTelemetryModule::refreshDisplayedMeasurement()
  
  void EnvironmentTelemetryModule::i2cScanFinished(ScanI2C *i2cScanner)
  {
@@ -680,7 +703,7 @@ index b1f6498..5bdadb2 100644
          return;
      }
      LOG_INFO("Environment Telemetry adding I2C devices");
-@@ -413,7 +413,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -421,7 +421,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
      uint32_t result = UINT32_MAX;
  
      if (!(moduleConfig.telemetry.environment_measurement_enabled || moduleConfig.telemetry.environment_screen_enabled ||
@@ -689,7 +712,7 @@ index b1f6498..5bdadb2 100644
          // If this module is not enabled, and the user doesn't want the display screen don't waste any OSThread time on it
          return disable();
      }
-@@ -422,7 +422,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -430,7 +430,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
          // This is the first time the OSThread library has called this function, so do some setup
          firstTime = 0;
  
@@ -698,7 +721,7 @@ index b1f6498..5bdadb2 100644
              LOG_INFO("Environment Telemetry: init");
  
              // check if we have at least one sensor
-@@ -459,7 +459,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -467,7 +467,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
          return result == UINT32_MAX ? disable() : setStartDelay();
      } else {
          // if we somehow got to a second run of this module with measurement disabled, then just wait forever
@@ -707,7 +730,7 @@ index b1f6498..5bdadb2 100644
              return disable();
          }
  
-@@ -479,7 +479,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -487,7 +487,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
  
          uint32_t lastTelemetry =
              transmitHistory ? transmitHistory->getLastSentToMeshMillis(TX_HISTORY_KEY_ENVIRONMENT_TELEMETRY) : 0;
@@ -716,7 +739,7 @@ index b1f6498..5bdadb2 100644
               !Throttle::isWithinTimespanMs(
                   lastTelemetry, Default::getConfiguredOrDefaultMsScaled(moduleConfig.telemetry.environment_update_interval,
                                                                          default_telemetry_broadcast_interval_secs, numOnlineNodes,
-@@ -724,6 +724,33 @@ bool EnvironmentTelemetryModule::handleReceivedProtobuf(const meshtastic_MeshPac
+@@ -732,6 +732,33 @@ bool EnvironmentTelemetryModule::handleReceivedProtobuf(const meshtastic_MeshPac
      return false; // Let others look at this message also if they want
  }
  
@@ -750,7 +773,7 @@ index b1f6498..5bdadb2 100644
  bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m)
  {
      bool valid = false;
-@@ -788,6 +815,10 @@ bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m
+@@ -796,6 +823,10 @@ bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m
          valid = valid || get_metrics;
          hasSensor = true;
      }
@@ -761,7 +784,7 @@ index b1f6498..5bdadb2 100644
  #endif
      return valid && hasSensor;
  }
-@@ -811,7 +842,8 @@ meshtastic_MeshPacket *EnvironmentTelemetryModule::allocReply()
+@@ -819,7 +850,8 @@ meshtastic_MeshPacket *EnvironmentTelemetryModule::allocReply()
              return NULL;
          }
          // Check for a request for environment metrics
@@ -792,7 +815,7 @@ index 0aabe86..016f649 100644
  #include "NodeDB.h"
  #include "ProtobufModule.h"
 diff --git a/src/modules/Telemetry/Sensor/SHTXXSensor.cpp b/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
-index 1512e7c..502d50d 100644
+index 6aa4f09..0eae291 100644
 --- a/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
 +++ b/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
 @@ -9,6 +9,21 @@
@@ -817,9 +840,9 @@ index 1512e7c..502d50d 100644
  void SHTXXSensor::getSensorVariant(SHTSensor::SHTSensorType sensorType)
  {
      switch (sensorType) {
-@@ -49,6 +64,12 @@ bool SHTXXSensor::initDevice(TwoWire *bus, ScanI2C::FoundDevice *dev)
-     _bus = bus;
-     _address = dev->address.address;
+@@ -63,6 +78,12 @@ bool SHTXXSensor::initDevice(TwoWire *bus, ScanI2C::FoundDevice *dev)
+         delay(1);
+     }
  
 +#ifdef HOPTICS_UI
 +    if (_address == SHTC3_ADDR) {
@@ -830,7 +853,7 @@ index 1512e7c..502d50d 100644
      if (sht.init(*_bus)) {
          LOG_INFO("%s init success", sensorName);
          getSensorVariant(sht.mSensorType);
-@@ -85,6 +106,9 @@ bool SHTXXSensor::setAccuracy(SHTSensor::SHTAccuracy newAccuracy)
+@@ -99,6 +120,9 @@ bool SHTXXSensor::setAccuracy(SHTSensor::SHTAccuracy newAccuracy)
  
  bool SHTXXSensor::getMetrics(meshtastic_Telemetry *measurement)
  {
@@ -841,7 +864,7 @@ index 1512e7c..502d50d 100644
          measurement->variant.environment_metrics.has_temperature = true;
          measurement->variant.environment_metrics.has_relative_humidity = true;
 diff --git a/src/modules/TrafficManagementModule.h b/src/modules/TrafficManagementModule.h
-index 44d2400..c4311cb 100644
+index 86bb942..2ae2616 100644
 --- a/src/modules/TrafficManagementModule.h
 +++ b/src/modules/TrafficManagementModule.h
 @@ -191,7 +191,16 @@ class TrafficManagementModule : public MeshModule, private concurrency::OSThread
@@ -893,7 +916,7 @@ index ea1d5dd..bbbb272 100644
          // Generate an implicit ACK towards ourselves (handled and processed only locally!) for this message.
          // We do this because packets are not rebroadcasted back into MQTT anymore and we assume that at least one node
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
-index fc8c3be..822490d 100644
+index fa2b4a5..8005355 100644
 --- a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 +++ b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 @@ -29,7 +29,10 @@ build_flags =
@@ -932,7 +955,7 @@ index fc8c3be..822490d 100644
  extra_scripts =
    ${esp32s3_base.extra_scripts}
 diff --git a/variants/esp32s3/heltec_v4/platformio.ini b/variants/esp32s3/heltec_v4/platformio.ini
-index 73a863d..db12076 100644
+index 6f2bb57..230b19f 100644
 --- a/variants/esp32s3/heltec_v4/platformio.ini
 +++ b/variants/esp32s3/heltec_v4/platformio.ini
 @@ -69,7 +69,7 @@ build_flags =
@@ -941,10 +964,10 @@ index 73a863d..db12076 100644
    -D MAP_TILES_GREY ; required for 2MB PSRAM
 -  -D RAM_SIZE=1432
 +  -D RAM_SIZE=1152 ; Hoptics MT: UI peaks well under this; the rest of the 2 MB PSRAM is for Wi-Fi, MQTT and nodes
+   -D MAX_NUM_NODES_VIEW=128 ; 2MB PSRAM: caps MUI nodes and map markers so the LVGL pool can't run out
    -D LV_CACHE_DEF_SIZE=0
    -D LV_LVGL_H_INCLUDE_SIMPLE
-   -D LV_CONF_INCLUDE_SIMPLE
-@@ -86,6 +86,7 @@ build_flags =
+@@ -87,6 +87,7 @@ build_flags =
    -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
    -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
    -D VIEW_240x320
@@ -952,7 +975,7 @@ index 73a863d..db12076 100644
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=true
-@@ -139,3 +140,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
+@@ -140,3 +141,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -965,7 +988,7 @@ index 73a863d..db12076 100644
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index bf7f08a..6f357ab 100644
+index a0a51a7..228275c 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
 @@ -83,6 +83,7 @@ build_flags =
@@ -1005,7 +1028,7 @@ index bf7f08a..6f357ab 100644
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}
 diff --git a/variants/esp32s3/t-deck/platformio.ini b/variants/esp32s3/t-deck/platformio.ini
-index 216ef82..0cfea9f 100644
+index 2c1a2c4..50eded7 100644
 --- a/variants/esp32s3/t-deck/platformio.ini
 +++ b/variants/esp32s3/t-deck/platformio.ini
 @@ -85,6 +85,7 @@ build_flags =

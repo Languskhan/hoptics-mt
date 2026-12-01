@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="T-Deck Plus: a screen above a small keyboard with a trackball">
+<rect x="14" y="10" width="92" height="100" rx="12" fill="#1b2531" stroke="#3b4b5e" stroke-width="2"/>
+<rect x="22" y="17" width="76" height="44" rx="4" fill="#0a0f14" stroke="#22d3ee" stroke-width="1.5"/>
+<path d="M28 52 L40 40 L50 47 L64 31 L76 43 L92 27" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<circle cx="60" cy="69" r="4.5" fill="#67e8f9"/>
+<g fill="#2b394a">
+<rect x="22" y="77" width="8" height="6" rx="1.5"/><rect x="32" y="77" width="8" height="6" rx="1.5"/><rect x="42" y="77" width="8" height="6" rx="1.5"/><rect x="52" y="77" width="8" height="6" rx="1.5"/><rect x="62" y="77" width="8" height="6" rx="1.5"/><rect x="72" y="77" width="8" height="6" rx="1.5"/><rect x="82" y="77" width="8" height="6" rx="1.5"/><rect x="92" y="77" width="6" height="6" rx="1.5"/>
+<rect x="24" y="86" width="8" height="6" rx="1.5"/><rect x="34" y="86" width="8" height="6" rx="1.5"/><rect x="44" y="86" width="8" height="6" rx="1.5"/><rect x="54" y="86" width="8" height="6" rx="1.5"/><rect x="64" y="86" width="8" height="6" rx="1.5"/><rect x="74" y="86" width="8" height="6" rx="1.5"/><rect x="84" y="86" width="12" height="6" rx="1.5"/>
+<rect x="26" y="95" width="10" height="6" rx="1.5"/><rect x="38" y="95" width="42" height="6" rx="1.5"/><rect x="82" y="95" width="12" height="6" rx="1.5"/>
+</g>
+</svg>
