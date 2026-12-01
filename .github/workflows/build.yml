@@ -198,12 +198,23 @@ jobs:
     needs: build
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    concurrency: { group: publish-mt-test, cancel-in-progress: false } # one push to mt-test at a time
     steps:
+      - name: Skip if the branch has moved on
+        id: fresh
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SRC: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(git ls-remote "https://github.com/${{ github.repository }}.git" "refs/heads/$HEAD_REF" | cut -f1)
+          if [ "$now" = "$SRC" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "A newer commit ($now) will publish instead"; fi
       - uses: actions/download-artifact@v4
+        if: steps.fresh.outputs.go == '1'
         with:
           path: out
           pattern: hoptics-mt-*
       - name: Push to the mt-test branch
+        if: steps.fresh.outputs.go == '1'
         env:
           SRC: ${{ github.event.pull_request.head.sha }}
         run: |
