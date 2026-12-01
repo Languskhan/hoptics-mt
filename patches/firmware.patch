@@ -597,10 +597,10 @@ index 700ef78..26e66a8 100644
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
-index fe5718a..0da6664 100644
+index fe5718a..ef0aa38 100644
 --- a/src/mesh/http/WebServer.cpp
 +++ b/src/mesh/http/WebServer.cpp
-@@ -335,6 +335,28 @@ int32_t WebServerThread::runOnce()
+@@ -335,6 +335,30 @@ int32_t WebServerThread::runOnce()
      return webSocketAttached && interval > MEDIUM_INTERVAL_MS ? MEDIUM_INTERVAL_MS : interval;
  }
  
@@ -610,6 +610,8 @@ index fe5718a..0da6664 100644
 +// and no radio API, so it is cheap on RAM and can't be used to change the radio.
 +void initHopticsWebServer()
 +{
++    if (webServerThread)
++        webServerThread->resume(); // every connect: the thread may have been switched off while Wi-Fi was down
 +    if (insecureServer)
 +        return;
 +    LOG_INFO("Start Hoptics dashboard on port 80 (/hoptics)");
@@ -630,7 +632,7 @@ index fe5718a..0da6664 100644
  {
      LOG_DEBUG("Init Web Server");
 diff --git a/src/mesh/http/WebServer.h b/src/mesh/http/WebServer.h
-index 8fabab2..19feb53 100644
+index 8fabab2..cd5df4d 100644
 --- a/src/mesh/http/WebServer.h
 +++ b/src/mesh/http/WebServer.h
 @@ -9,6 +9,9 @@
@@ -643,6 +645,22 @@ index 8fabab2..19feb53 100644
  
  class WebServerThread : private concurrency::OSThread
  {
+@@ -21,6 +24,15 @@ class WebServerThread : private concurrency::OSThread
+     void markActivity();
+     /// Run on the next loop pass instead of waiting out the idle interval.
+     void wake() { setIntervalFromNow(0); }
++#if defined(HOPTICS_UI)
++    /// Hoptics MT: runOnce() disables this thread whenever Wi-Fi is off (at boot too), and nothing turned it back on,
++    /// so a dashboard started after Wi-Fi came on later never answered (the browser timed out). Called on connect.
++    void resume()
++    {
++        enabled = true;
++        setIntervalFromNow(0);
++    }
++#endif
+ 
+   protected:
+     virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
 index 8f53187..b02e67d 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
