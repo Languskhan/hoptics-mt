@@ -53,7 +53,7 @@ footer a:hover{text-decoration:underline}
 .setup{font-size:12px;color:var(--muted);background:var(--card2);border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .setup ol{margin:4px 0 0;padding-left:18px}
 .rtiles{grid-template-columns:repeat(4,1fr);margin-bottom:10px}
-.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 92px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer}
+.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px 70px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer}
 .rrow:hover{background:var(--card2)}
 .rrow .when{font-size:12px;color:var(--muted)}
 .rrow .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,7 +72,7 @@ footer a:hover{text-decoration:underline}
 .gwline b{font-size:12px;color:var(--muted);width:66px}
 .empty{color:var(--muted);padding:14px 6px}
 @media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}.envgrid{grid-template-columns:1fr}
-  .rrow{grid-template-columns:52px minmax(0,1fr) 70px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
+  .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
 </style>
 </head>
 <body>
@@ -136,7 +136,7 @@ footer a:hover{text-decoration:underline}
     <tbody id="envMesh"></tbody></table></div></section>
   <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (shared by the node owner; direct messages are never shown)</h2><div id="chat" class="scroll"></div></section>
 </main>
-<footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a></footer>
+<footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
 "use strict";
 // Hoptics MT web dashboard. Read-only: polls /json/hoptics on this node. All data is rendered with
@@ -185,8 +185,8 @@ function reachMerge(r){
   r.msgs.forEach(m=>{ const i=reachLog.findIndex(x=>x.id===m.id&&Math.abs(x.t-m.t)<600);
     const keep=i>=0?reachLog[i]:null;
     // the radio may restart: never let a fresh, smaller count overwrite what was already seen
-    if(keep && keep.gw>m.gw) return;
-    const e={id:m.id,t:m.t,last:m.last,ch:m.ch,text:m.text!==null?m.text:(keep?keep.text:null),gw:m.gw,unk:m.unk,self:m.self,byHop:m.byHop,gws:m.gws||(keep?keep.gws:null)};
+    if(keep && (keep.gw>m.gw || (keep.rf||0)>(m.rf||0))) return;
+    const e={id:m.id,t:m.t,last:m.last,ch:m.ch,text:m.text!==null?m.text:(keep?keep.text:null),gw:m.gw,rf:m.rf||0,rfh:m.rfh||0,unk:m.unk,self:m.self,byHop:m.byHop,gws:m.gws||(keep?keep.gws:null)};
     if(i>=0) reachLog[i]=e; else reachLog.push(e); });
   reachLog.sort((a,b)=>b.t-a.t); reachSave();
 }
@@ -218,6 +218,7 @@ function renderReach(){
     const tx=el("div",null,"txt"); tx.append(el("small",m.ch? "#"+m.ch : "DM"), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Web chat on the radio to show it)" : "(direct message - text never shown)"));
     row.append(tx);
     const n=el("div",m.gw,"n"); n.append(el("small","gw")); row.append(n);
+    const rp=el("div",m.rf||0,"n"); rp.append(el("small","rpt")); rp.title=m.rf?"This radio heard it passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeater heard passing it on yet"; row.append(rp);
     const most=Math.max(1,...m.byHop), hb=el("div",null,"hops"); hb.title="gateways by hops: direct, 1 ... 7";
     m.byHop.forEach(v=>{ const i=el("i"); if(!v) i.className="z"; i.style.height=(v?Math.max(12,v*100/most):8)+"%"; hb.append(i); }); row.append(hb);
     const fh=maxHop(m); row.append(el("div",fh<0?(m.self?"own gateway":"-"):hopName(fh),"far"));
@@ -226,6 +227,7 @@ function renderReach(){
     if(reachOpen.has(m.id)){
       const d=el("div",null,"rdet");
       d.append(el("div","Sent "+(data.clock? new Date(m.t*1000).toLocaleString() : ago(m.t)+" ago")+(m.last?"  -  last copy "+ago(m.last)+" ago":"")+(m.self?"  -  also uploaded by this radio":"")));
+      d.append(el("div",m.rf?"Heard passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeats heard over LoRa yet (only nodes in this radio's range are counted)","sub"));
       const top=Math.max(3,fh); for(let h=0;h<=top;h++){ const b=el("div",null,"hb"); const bar=el("div"); const f=el("i"); f.style.width=(m.byHop[h]*100/most)+"%"; bar.append(f); b.append(el("span",hopName(h)),bar,el("span",m.byHop[h])); d.append(b); }
       if(m.unk) d.append(el("div",m.unk+" gateway"+(m.unk===1?"":"s")+" on old firmware (hops unknown)","sub"));
       if(m.gws&&m.gws.length){ [0,1,2,3,4,5,6,7,null].forEach(h=>{ const g=m.gws.filter(x=>x.hops===h); if(!g.length) return;
@@ -234,7 +236,7 @@ function renderReach(){
       else if(!r.full && m.gw) d.append(el("div","Gateway names are kept on the V4-R8, T-Deck Plus and ThinkNode M9. The V4 keeps the counts only.","sub"));
       box.append(d); }
   });
-  $("reachNote").textContent="Direct = a gateway heard your radio itself; each hop is one relay in between. Only gateways that upload to "+s.server+" are counted. History is kept in this browser (up to 300 messages).";
+  $("reachNote").textContent="rpt = times this radio heard your message passed on over LoRa (no MQTT needed). gw = gateways on "+s.server+" that uploaded it: direct = a gateway heard your radio itself; each hop is one relay in between. History is kept in this browser (up to 300 messages).";
 }
 $("reachCsv").onclick=()=>{ const q=v=>'"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';
   const rows=[["sent","channel","text","gateways","direct","1 hop","2 hops","3 hops","4 hops","5 hops","6 hops","7 hops","unknown hops","own gateway","gateway ids"].map(q).join(",")];
@@ -333,7 +335,7 @@ function renderCharts(){
 }
 function renderChat(){
   const card=$("chatCard"); if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat"); box.replaceChildren();
-  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); box.append(d); });
+  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); box.append(d); });
   box.scrollTop=box.scrollHeight;
 }
 
