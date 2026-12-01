@@ -928,10 +928,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..73865a6
+index 0000000..48a833f
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,726 @@
+@@ -0,0 +1,728 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1509,6 +1509,8 @@ index 0000000..73865a6
 +    lv_obj_t *chatReachBtn = nullptr; // chat header: reach of the latest of your messages there
 +    uint32_t chatReachId = 0;
 +    uint32_t lastAddKey = 0, lastAddFrom = 0, lastAddMs = 0; // the newest message stored, to give it its hops
++    uint8_t lowBattRuns = 0;  // low readings in a row from this radio's own cell
++    bool lowBattSaid = false; // the low-battery toast was shown since the cell was last healthy
 +    int lnaMode = 2; // not present until the radio says otherwise
 +    lv_obj_t *setGpsRow = nullptr, *setGpsSw = nullptr;
 +    lv_obj_t *setHamSw = nullptr, *setTxSw = nullptr, *setSigDd = nullptr, *setSigRow = nullptr;
@@ -3874,10 +3876,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..45a6a3b
+index 0000000..1d089b9
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8282 @@
+@@ -0,0 +1,8294 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -9234,6 +9236,18 @@ index 0000000..45a6a3b
 +        if (battery != 255) {
 +            myBattery = battery;
 +            myVoltage = voltage;
++            // Hoptics-MC's warning: a cell (not USB) under 3.65 V twice running gets one toast, until it charges back up.
++            // Meshtastic itself powers the node down below 3.1 V a cell (10 low readings, never on USB).
++            if (battery >= 1 && battery <= 100 && voltage > 2.5f && voltage < 3.65f) {
++                if (lowBattRuns < 2 && ++lowBattRuns == 2 && !lowBattSaid) {
++                    lowBattSaid = true;
++                    showToast(LV_SYMBOL_BATTERY_EMPTY "  Battery low: charge the node", 6000);
++                }
++            } else {
++                lowBattRuns = 0;
++                if (battery == 101 || voltage > 3.8f)
++                    lowBattSaid = false; // charged again: warn next time
++            }
 +        }
 +        if (chUtil >= 0)
 +            lastChUtil = chUtil;

@@ -777,6 +777,25 @@ int main(int argc, char **argv)
         lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
         ui.setRadio(1, "US", 0, "LongFast", true, 3, 27, 906.875f);
         printf("radio settings: %d failed checks\n", rfails);
+        { // low battery, as on Hoptics-MC: one warning after two low readings from a cell; never on USB
+            int bf = 0;
+            auto shown = [&]() { return !lv_obj_has_flag(ui.toast, LV_OBJ_FLAG_HIDDEN) && strstr(lv_label_get_text(ui.toastLabel), "Battery low"); };
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 101, 3.3f, -1, -1); ui.updateMetrics(me, 101, 3.3f, -1, -1); // USB: nothing
+            bf += shown(); 
+            ui.updateMetrics(me, 9, 3.55f, -1, -1); bf += shown();          // one low reading: not yet
+            ui.updateMetrics(me, 8, 3.54f, -1, -1); bf += !shown();         // two: warned
+            pump(50); shot("97_low_battery");
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 7, 3.53f, -1, -1); ui.updateMetrics(me, 7, 3.52f, -1, -1); bf += shown(); // once only
+            ui.updateMetrics(me, 101, 4.1f, -1, -1);                        // charged
+            ui.updateMetrics(me, 9, 3.55f, -1, -1); ui.updateMetrics(me, 9, 3.55f, -1, -1); bf += !shown(); // warns again
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 87, 4.02f, 18.4f, 2.6f);
+            printf("low battery: %d failed checks\n", bf);
+            if (bf)
+                return 1;
+        }
         if (rfails)
             return 1;
     }
