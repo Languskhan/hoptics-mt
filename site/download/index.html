@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Download Hoptics: stable, beta and testing firmware</title>
-<meta name="description" content="Every Hoptics firmware in one place: stable, beta and testing builds for Meshtastic and MeshCore nodes, installed from your browser.">
+<meta name="description" content="Every Hoptics firmware in one place: pick your radio, pick Hoptics MT or Hoptics-MC, and install it from your browser.">
 <meta name="theme-color" content="#0a0f14">
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
@@ -31,41 +31,124 @@
 </div>
 </header>
 
-<main id="main" class="wrap dlpage">
-<p class="eyebrow mono">DOWNLOAD</p>
-<h1>Hoptics firmware</h1>
-<p class="lead">Every Hoptics build in one place, for Meshtastic and MeshCore nodes. Pick a channel, find your node, and install it from this page.</p>
-
-<div class="tabs chans" role="tablist" aria-label="Release channel" id="tabs"></div>
-<div id="chan" role="tabpanel" aria-live="polite">
-<p class="sub">Loading the list…</p>
+<main id="main">
+<section class="dhero">
+<div class="wrap dhero-in">
+<div>
+<p class="eyebrow mono">HOPTICS FIRMWARE · INSTALLS FROM YOUR BROWSER</p>
+<h1>Pick your radio.<br><span class="grad">We'll do the rest.</span></h1>
+<p class="lead">Hoptics puts a clean, fast interface on Meshtastic and MeshCore radios. Choose your board, choose MT or MC, and install it over USB in a couple of minutes. No tools to download.</p>
+<div class="cta">
+<a class="btn big" href="#install">Find my radio</a>
+<a class="btn big ghost" href="#how">How installing works</a>
 </div>
-
-<section class="how">
-<h2>Installing</h2>
-<div class="howgrid">
-<div class="card"><h3>From this page</h3><p>Use <b>Chrome or Edge</b> on a computer and a USB cable that carries data. Press Install: the page downloads the file, checks it against its published SHA-256, then asks which USB port to use.</p></div>
-<div class="card"><h3>New install or update</h3><p>A first install should <b>erase</b> the radio: it starts clean, as a new node. When updating the same firmware, say <b>no</b> to erasing to keep your settings, contacts and messages.</p></div>
-<div class="card"><h3>By hand or by Wi-Fi</h3><p>Every build has a <b>full</b> file (flash at address 0x0) and an <b>update</b> file. A node already on Hoptics can take the update file from its own web page or its built-in updater.</p></div>
-<div class="card"><h3>Going back</h3><p>Any time: flash stock firmware from <a href="https://flasher.meshtastic.org">flasher.meshtastic.org</a> or <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>. Export your keys first if you want to keep your identity.</p></div>
+<ul class="trust">
+<li>Every file listed with its SHA-256</li>
+<li>Free and open source</li>
+<li>Easy to go back to stock</li>
+</ul>
+</div>
+<div class="stage" aria-hidden="true">
+<svg class="rings" viewBox="0 0 400 400">
+<defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".16"/></linearGradient></defs>
+<circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="145"/><circle cx="200" cy="200" r="100" stroke-dasharray="3 6"/>
+<path d="M200 0v400M0 200h400" stroke="rgba(34,211,238,.08)"/>
+<g class="sweep"><path d="M200 200 L200 10 A190 190 0 0 1 334 66 Z" fill="url(#sw)" stroke="none"/></g>
+<circle cx="318" cy="112" r="4" fill="#34d399" stroke="none"/><circle cx="92" cy="286" r="3.5" fill="#a78bfa" stroke="none"/><circle cx="300" cy="320" r="3" fill="#22d3ee" stroke="none"/>
+</svg>
+<img class="hero-dev" src="../img/radios/tdeck.svg" width="304" height="760" alt="">
+<div class="callout c1" style="--c:var(--cyan)"><i></i><div><b>Hoptics MT</b><div class="k mono" id="v-mt">Meshtastic</div></div></div>
+<div class="callout c2" style="--c:var(--violet)"><i></i><div><b>Hoptics-MC</b><div class="k mono" id="v-mc">MeshCore</div></div></div>
+<div class="callout c3" style="--c:var(--mint)"><i></i><div><b>Same look, both meshes</b><div class="k mono">pick one per radio</div></div></div>
+</div>
 </div>
 </section>
+
+<div class="wrap">
+<div class="stats">
+<div class="stat"><div class="n" id="s-radios">7</div><div class="l">radios, one more on the way</div></div>
+<div class="stat"><div class="n">2</div><div class="l">firmwares: MT and MC</div></div>
+<div class="stat"><div class="n" id="s-builds">–</div><div class="l">builds you can install now</div></div>
+<div class="stat"><div class="n">3<small>channels</small></div><div class="l">stable, beta, testing</div></div>
+</div>
+
+<div class="meshband" aria-hidden="true"></div>
+
+<section class="dblock" id="install">
+<p class="eyebrow mono">INSTALL</p>
+<h2>Find your radio.</h2>
+<p class="sub">Pick a channel, tap your radio, then choose the firmware and the job you want it to do.</p>
+<div class="tabs chans" role="tablist" aria-label="Release channel" id="tabs"></div>
+<div id="chan" aria-live="polite"><p class="sub">Loading the list…</p></div>
+</section>
+
+<section class="dblock">
+<p class="eyebrow mono">BEFORE YOU INSTALL</p>
+<h2>Which Heltec do I have?</h2>
+<p class="sub">The V4 and the V4-R8 look almost the same but need different files. Check before you flash.</p>
+<div class="which">
+<div class="wcard"><p class="lbl mono">LOOK FOR</p><h3>8 MB of PSRAM</h3><p>That's the V4-R8. Check the listing or the box you bought it in. If it doesn't say R8, it's a plain V4.</p></div>
+<div class="wcard"><p class="lbl mono">TOUCH KIT V1</p><h3>V4 Expansion Kit</h3><p>A plain V4 in the 2.8" touch case. All black, no SD slot.</p></div>
+<div class="wcard"><p class="lbl mono">TOUCH KIT V2</p><h3>V4-R8 Expansion Kit V2</h3><p>The newer touch kit: a V4-R8 inside, with a microSD slot, GNSS and a buzzer.</p></div>
+<div class="wcard"><p class="lbl mono">NO CASE</p><h3>The board alone</h3><p>A bare V4 or V4-R8, with the small OLED or no screen. It gets Hoptics-MC Lite.</p></div>
+</div>
+</section>
+
+<section class="dblock">
+<p class="eyebrow mono">COMPARE</p>
+<h2>What each radio gets.</h2>
+<div class="tblwrap"><table>
+<thead><tr><th></th><th>T-Deck Plus</th><th>ThinkNode M9</th><th>V4 Kit</th><th>V4-R8 Kit V2</th><th>V4 / V4-R8 alone</th><th>ThinkNode M7</th><th>CrowPanel 10.1"</th></tr></thead>
+<tbody>
+<tr><th>Hoptics MT</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="n">later</td><td class="n">–</td><td class="n">–</td></tr>
+<tr><th>Hoptics-MC</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">Lite</td><td class="y">M7 build</td><td class="n">soon</td></tr>
+<tr><th>Screen</th><td>2.8" touch</td><td>2.4"</td><td>2.8" touch</td><td>2.8" touch</td><td>0.96" OLED or none</td><td>None: web page</td><td>10.1" touch</td></tr>
+<tr><th>Input</th><td>Keyboard, trackball, touch</td><td>Keyboard</td><td>Touch</td><td>Touch</td><td>One button</td><td>Web dashboard</td><td>Touch</td></tr>
+<tr><th>Roles</th><td>Companion</td><td>Companion</td><td>Companion</td><td>Companion</td><td>Companion, repeater, observer, KISS</td><td>Observer, repeater, room server, companion, KISS</td><td>Dashboard and observer (planned)</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="dblock" id="how">
+<p class="eyebrow mono">HOW IT WORKS</p>
+<h2>A few minutes, one cable.</h2>
+<div class="guide">
+<div class="g" style="--c:var(--cyan)"><p class="num mono">01 · CONNECT</p><h3>Chrome or Edge + USB</h3><p>Use a computer and a USB cable that carries data. Phones and Safari can't flash.</p></div>
+<div class="g" style="--c:var(--mint)"><p class="num mono">02 · CHECKED</p><h3>Pinned and hashed</h3><p>Every file is pinned to an exact build and listed with its SHA-256. MeshCore files are checked in your browser before anything is written.</p></div>
+<div class="g" style="--c:var(--violet)"><p class="num mono">03 · FIRST TIME</p><h3>Erase on a first install</h3><p>A first install starts the radio clean. Updating the same firmware? Say no to erasing to keep your settings, contacts and messages.</p></div>
+<div class="g" style="--c:var(--amber)"><p class="num mono">04 · LATER</p><h3>Update over Wi-Fi</h3><p>Every build has a full file (address 0x0) and an update file. A radio on Hoptics can take the update file from its own web page.</p></div>
+</div>
+</section>
+
+<section class="dblock">
+<p class="eyebrow mono">QUESTIONS</p>
+<h2>Before you flash.</h2>
+<div class="faq">
+<details><summary>Will it work with my mesh?</summary><p>Yes. Hoptics MT runs on Meshtastic and Hoptics-MC on MeshCore. The radio, routing and encryption are theirs, so it talks to every other node on your mesh.</p></details>
+<details><summary>Will I lose my contacts and settings?</summary><p>Not on an update, as long as you say no to erasing. A first install erases the radio, so export your keys first if you want to keep your identity.</p></details>
+<details><summary>MT or MC: which should I pick?</summary><p>Pick the mesh your area runs. Both have the same Hoptics look, with a small difference that tells you which one you're on.</p></details>
+<details><summary>Can I go back to stock?</summary><p>Any time: flash stock firmware from <a href="https://flasher.meshtastic.org">flasher.meshtastic.org</a> or <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</p></details>
+<details><summary>What does it cost?</summary><p>Nothing. Hoptics is free. If you'd like to support it, there's a Buy Me a Coffee link at the bottom of the page.</p></details>
+<details><summary>Found a bug?</summary><p>Tell us on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>. Include your board, the firmware and its version, and a log if you can: the <a href="../testers/#log">testers' page</a> can save one for you.</p></details>
+</div>
+</section>
+
 <section class="discord-band" aria-labelledby="dc-h">
 <div class="dc-in">
 <div class="dc-copy">
 <p class="eyebrow mono">COMMUNITY</p>
 <h2 id="dc-h">Running Hoptics? Come say hi.</h2>
-<p>The Hoptics Discord is the place to ask for help, report a bug, show off your setup and hear about new firmware first. Pick your boards when you join and you'll get a ping when there's an update for them. New builds are announced there as they land.</p>
+<p>The Hoptics Discord is the place to ask for help, report a bug, show off your setup and hear about new firmware first. Pick your boards when you join and you'll get a ping when there's an update for them.</p>
 </div>
 <a class="btn big" href="https://discord.gg/sPsYFkdVFq">Join the Discord</a>
 </div>
 </section>
 <p class="gen mono" id="gen"></p>
+</div>
 </main>
 
 <footer class="site">
 <div class="wrap foot">
-<p>A personal project by Bluffs. Not affiliated with Meshtastic or MeshCore. <a href="https://github.com/Languskhan/hoptics-mt/issues/new?template=bug.yml">Report a problem</a> · <a href="https://discord.gg/sPsYFkdVFq">Discord</a> · <a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></p>
+<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. <a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a> · <a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></p>
 </div>
 </footer>
 <script src="app.js"></script>
