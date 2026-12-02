@@ -428,9 +428,18 @@ function renderCharts(){
     const fill=el("div"); fill.style.cssText="height:100%;border-radius:4px;background:"+css(col)+";width:"+Math.min(100,p[k]*100/tot)+"%"; bar.append(fill);
     row.append(name,bar,el("span",p[k])); mix.append(row); });
 }
+// sent message reach: repeats heard on LoRa (farthest hop count) and MQTT gateways; numbers only, shown with textContent
+function chatReach(m){
+  const n=(v)=>Number.isInteger(v)&&v>=0&&v<1000;
+  if(!n(m.rf)&&!n(m.gw)) return "";
+  const p=[];
+  if(n(m.rf)) p.push(m.rf?("heard "+m.rf+" repeat"+(m.rf===1?"":"s")+(n(m.rfh)&&m.rfh>0?" · up to "+m.rfh+" hop"+(m.rfh===1?"":"s"):"")):"no repeats heard yet");
+  if(n(m.gw)&&m.gw>0) p.push(m.gw+" MQTT gateway"+(m.gw===1?"":"s"));
+  return p.join("  ·  ");
+}
 function renderChat(){
   const card=$("chatCard"); if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat"); box.replaceChildren();
-  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); box.append(d); });
+  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); const rch=chatReach(m); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
   box.scrollTop=box.scrollHeight;
 }
 

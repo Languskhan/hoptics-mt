@@ -27,7 +27,7 @@ index 479bd4b..b3cb4ba 100644
  {
    public:
 diff --git a/include/graphics/driver/LGFXDriver.h b/include/graphics/driver/LGFXDriver.h
-index 98d4bc7..52dbdd7 100644
+index 98d4bc7..8680dc5 100644
 --- a/include/graphics/driver/LGFXDriver.h
 +++ b/include/graphics/driver/LGFXDriver.h
 @@ -8,6 +8,9 @@
@@ -40,29 +40,42 @@ index 98d4bc7..52dbdd7 100644
  
  // A board whose panel shares its SPI host with the radio or the SD card cannot let a DMA
  // transfer run outside the bus lock, so it opts into the serialized flush below.
-@@ -163,6 +166,21 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
+@@ -163,6 +166,34 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
                          pin_int = BUTTON_PIN;
  #endif
                      }
 +#if defined(HOPTICS_UI) && defined(CUSTOM_TOUCH_DRIVER)
 +                    bool tapWoke = false;
-+                    if (!hopticsTapWake)
++                    if (!hopticsTapWake) {
 +                        pin_int = -1; // tap to wake turned off: buttons and keys only
++                        static bool said = false;
++                        if (!said) {
++                            said = true;
++                            ILOG_INFO("tap to wake is off (Settings > Display)");
++                        }
++                    }
 +                    else if (pin_int < 0) { // no touch interrupt line (Heltec V4 kits): ask the controller, 20 times a second
-+                        static uint32_t lastPoll = 0;
++                        static uint32_t lastPoll = 0, lastNote = 0, polls = 0;
 +                        uint16_t tx, ty;
 +                        if (millis() - lastPoll >= 50) {
 +                            lastPoll = millis();
++                            polls++;
 +                            tapWoke = lgfx->getTouchXY(&tx, &ty);
-+                            if (tapWoke)
++                            if (tapWoke) {
 +                                forcedWakeup = true;
++                                ILOG_INFO("tap to wake: tap seen after %u checks", (unsigned)polls);
++                                polls = 0;
++                            } else if (millis() - lastNote >= 60000) { // shows in a serial log that the check runs
++                                lastNote = millis();
++                                ILOG_INFO("tap to wake: screen off, %u touch checks so far", (unsigned)polls);
++                            }
 +                        }
 +                    }
 +#endif
                      if (forcedWakeup
  #ifndef DISPLAY_POWER_BUTTON_ONLY
                          || (pin_int >= 0 && DisplayDriver::view->sleep(pin_int)) ||
-@@ -200,6 +218,10 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
+@@ -200,6 +231,10 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
                              lv_indev_enable(InputDriver::instance()->getButton(), false);
                          }
                          lv_display_trigger_activity(NULL);
@@ -73,7 +86,7 @@ index 98d4bc7..52dbdd7 100644
                      } else {
                          // we woke up due to e.g. serial traffic (or sleep() simply not implemented)
                          // continue with processing loop and enter sleep() again next round
-@@ -466,6 +488,53 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+@@ -466,6 +501,53 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
          touched = lgfx->getTouch(&touchX, &touchY);
      }
  #endif
@@ -127,7 +140,7 @@ index 98d4bc7..52dbdd7 100644
      if (!touched) {
          data->state = LV_INDEV_STATE_REL;
      } else {
-@@ -475,6 +544,7 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+@@ -475,6 +557,7 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
  
          ILOG_DEBUG("Touch(%hd/%hd)", touchX, touchY);
      }
@@ -135,7 +148,7 @@ index 98d4bc7..52dbdd7 100644
  }
  #endif
  
-@@ -519,13 +589,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
+@@ -519,13 +602,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
  
  #elif defined(BOARD_HAS_PSRAM)
      assert(ESP.getFreePsram());
@@ -928,10 +941,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..48a833f
+index 0000000..cb03aad
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,728 @@
+@@ -0,0 +1,734 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1390,6 +1403,12 @@ index 0000000..48a833f
 +    enum SetIdx { SI_RADIO, SI_CONNECT, SI_MQTT, SI_DISPLAY, SI_SENSORS, SI_STORAGE, SI_DEVICE, SI_ALL, SI_COUNT };
 +    lv_obj_t *setIdx[SI_COUNT] = {};
 +    lv_obj_t *settingsIndexRow(lv_obj_t *parent, const char *icon, const char *title, const char *sub);
++    // Settings opens on the category list (setHome); a category shows only its own cards (setPage), as on Hoptics-MC
++    lv_obj_t *setHome = nullptr, *setTitle = nullptr, *setPage[SI_COUNT] = {};
++    int setCat = -1;
++    void showSettingsPage(int cat);
++    void showSettingsHome(int focusCat);
++    void settingsBack(void);
 +    void wireStop(lv_obj_t *o);
 +    void keyScope(lv_obj_t *prefer = nullptr); // the focus group = controls of whatever is on top
 +    void keyFocus(lv_obj_t *o, bool ring);
@@ -3876,10 +3895,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..1d089b9
+index 0000000..8f4470a
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8294 @@
+@@ -0,0 +1,8359 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -5417,6 +5436,7 @@ index 0000000..1d089b9
 +    // rebuild every widget with the new palette; the model is untouched
 +    Tab tab = activeTab;
 +    bool settingsOpen = setOv && !lv_obj_has_flag(setOv, LV_OBJ_FLAG_HIDDEN);
++    const int settingsCat = setCat;
 +    if (toastTimer) {
 +        lv_timer_delete(toastTimer);
 +        toastTimer = nullptr;
@@ -5438,8 +5458,10 @@ index 0000000..1d089b9
 +    lv_screen_load(mainScreen);
 +    lv_obj_delete(old);
 +    selectTab(tab);
-+    if (settingsOpen)
++    if (settingsOpen) {
 +        openSettings();
++        showSettingsPage(settingsCat); // stay on the page the theme was changed from
++    }
 +}
 +
 +void HopticsUI::showMainScreen(void)
@@ -5473,11 +5495,12 @@ index 0000000..1d089b9
 +
 +    statusName = label(bar, &F12, C_TEXT, "----");
 +    lv_obj_set_flex_grow(statusName, 1);
-+    lv_obj_set_style_min_width(statusName, 40, 0);
++    lv_obj_set_style_min_width(statusName, 24, 0); // the name gives way first, so the gear never leaves the screen
 +    oneLine(statusName);
 +
 +    statusMsg = label(bar, &F12, C_CYAN, "");
-+    statusMqtt = pill(bar, "MQTT", C_VIOLET);
++    // a 240 px wide header has no room for the MQTT pill beside the MT mark: an icon says the same there
++    statusMqtt = PW() < 300 ? label(bar, &F12, C_VIOLET, LV_SYMBOL_UPLOAD) : pill(bar, "MQTT", C_VIOLET);
 +    statusBt = label(bar, &F12, C_BLUE, LV_SYMBOL_BLUETOOTH);
 +    statusLink = label(bar, &F12, C_DIM, LV_SYMBOL_WIFI);
 +    statusBatt = label(bar, &F12, C_MUTED, LV_SYMBOL_BATTERY_EMPTY);
@@ -5522,7 +5545,7 @@ index 0000000..1d089b9
 +    if (myBattery == 101) {
 +        sym = LV_SYMBOL_CHARGE;
 +        col = C_GREEN;
-+        snprintf(buf, sizeof(buf), "%s USB", sym);
++        snprintf(buf, sizeof(buf), PW() < 300 ? "%s" : "%s USB", sym);
 +    } else if (myBattery <= 100) {
 +        sym = myBattery > 80 ? LV_SYMBOL_BATTERY_FULL
 +                             : myBattery > 55 ? LV_SYMBOL_BATTERY_3
@@ -7766,8 +7789,8 @@ index 0000000..1d089b9
 +}
 +
 +// ================================================================= SETTINGS
-+// One row of the category list at the top of Settings, in Hoptics-MC's style: icon, name, what's in it, chevron.
-+// Its target card is set once the cards exist (user data); a tap scrolls the page to it.
++// One row of the category list Settings opens on, in Hoptics-MC's style: icon, name, what's in it, chevron.
++// A tap opens that category's page.
 +lv_obj_t *HopticsUI::settingsIndexRow(lv_obj_t *parent, const char *icon, const char *title, const char *sub)
 +{
 +    lv_obj_t *b = lv_button_create(parent);
@@ -7801,17 +7824,9 @@ index 0000000..1d089b9
 +        [](lv_event_t *e) {
 +            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
 +            lv_obj_t *row = (lv_obj_t *)lv_event_get_current_target(e);
-+            lv_obj_t *target = (lv_obj_t *)lv_obj_get_user_data(row);
-+            if (!target)
-+                return;
-+            if (ui->keysOn) { // with keys, carry on into that card's first control
-+                std::vector<lv_obj_t *> stops, last;
-+                collectStops(target, stops, last);
-+                if (!stops.empty())
-+                    ui->keyFocus(stops[0], false);
-+            }
-+            lv_obj_t *page = lv_obj_get_parent(target); // the scrolling Settings body
-+            lv_obj_scroll_to_y(page, lv_obj_get_y(target) > PAD ? lv_obj_get_y(target) - PAD : 0, LV_ANIM_ON);
++            for (int i = 0; i < SI_COUNT; i++)
++                if (ui->setIdx[i] == row)
++                    ui->showSettingsPage(i);
 +        },
 +        LV_EVENT_CLICKED, this);
 +    return b;
@@ -7819,7 +7834,7 @@ index 0000000..1d089b9
 +
 +void HopticsUI::buildSettingsOverlay(void)
 +{
-+    setOv = overlayPanel("Settings", nullptr, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->closeSettings(); });
++    setOv = overlayPanel("Settings", &setTitle, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->settingsBack(); });
 +    lv_obj_t *body = plain(setOv);
 +    lv_obj_set_width(body, LV_PCT(100));
 +    lv_obj_set_flex_grow(body, 1);
@@ -7828,15 +7843,18 @@ index 0000000..1d089b9
 +    lv_obj_set_style_pad_all(body, PAD, 0);
 +    column(body, PAD);
 +
-+    // the categories, as Hoptics-MC lists them (targets set at the end, once the cards exist)
-+    setIdx[SI_RADIO] = settingsIndexRow(body, LV_SYMBOL_CHARGE, "Radio", "Region, preset, frequency, power, role");
-+    setIdx[SI_CONNECT] = settingsIndexRow(body, LV_SYMBOL_WIFI, "Connect", "Wi-Fi, web page, Bluetooth, phone app");
-+    setIdx[SI_MQTT] = settingsIndexRow(body, LV_SYMBOL_UPLOAD, "MQTT", "Server, reach check, uplink and downlink");
-+    setIdx[SI_DISPLAY] = settingsIndexRow(body, LV_SYMBOL_IMAGE, "Display", "Theme, brightness, screen off, sounds");
-+    setIdx[SI_SENSORS] = settingsIndexRow(body, LV_SYMBOL_EYE_OPEN, "Sensors", "Units, sharing, temperature correction");
-+    setIdx[SI_STORAGE] = settingsIndexRow(body, LV_SYMBOL_SD_CARD, "Storage", "SD card, map tiles, files over Wi-Fi");
-+    setIdx[SI_DEVICE] = settingsIndexRow(body, LV_SYMBOL_SETTINGS, "System", "Names, GPS, restart, report a problem");
-+    setIdx[SI_ALL] = settingsIndexRow(body, LV_SYMBOL_LIST, "All Meshtastic settings", "Every setting, as in the apps");
++    // the categories, as Hoptics-MC lists them (their pages are filled at the end, once the cards exist)
++    setHome = plain(body);
++    lv_obj_set_size(setHome, LV_PCT(100), LV_SIZE_CONTENT);
++    column(setHome, PAD);
++    setIdx[SI_RADIO] = settingsIndexRow(setHome, LV_SYMBOL_CHARGE, "Radio", "Region, preset, frequency, power, role");
++    setIdx[SI_CONNECT] = settingsIndexRow(setHome, LV_SYMBOL_WIFI, "Connect", "Wi-Fi, web page, Bluetooth, phone app");
++    setIdx[SI_MQTT] = settingsIndexRow(setHome, LV_SYMBOL_UPLOAD, "MQTT", "Server, reach check, uplink and downlink");
++    setIdx[SI_DISPLAY] = settingsIndexRow(setHome, LV_SYMBOL_IMAGE, "Display", "Theme, brightness, screen off, sounds");
++    setIdx[SI_SENSORS] = settingsIndexRow(setHome, LV_SYMBOL_EYE_OPEN, "Sensors", "Units, sharing, temperature correction");
++    setIdx[SI_STORAGE] = settingsIndexRow(setHome, LV_SYMBOL_SD_CARD, "Storage", "SD card, map tiles, files over Wi-Fi");
++    setIdx[SI_DEVICE] = settingsIndexRow(setHome, LV_SYMBOL_SETTINGS, "System", "Names, GPS, restart, report a problem");
++    setIdx[SI_ALL] = settingsIndexRow(setHome, LV_SYMBOL_LIST, "All Meshtastic settings", "Every setting, as in the apps");
 +
 +    // display
 +    lv_obj_t *cd = card(body, "DISPLAY");
@@ -8560,7 +8578,7 @@ index 0000000..1d089b9
 +            ta, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->hideKeyboard(); }, LV_EVENT_READY, this);
 +        *f.ta = ta;
 +    }
-+    switchRow(cmq, "Others may upload my messages", &setOkMqttSw);
++    switchRow(cmq, "OK to MQTT (others may upload my messages)", &setOkMqttSw);
 +    switchRow(cmq, "Receive MQTT on the primary channel", &setDownSw);
 +    switchRow(cmq, "Upload what I hear (gateway)", &setUpSw);
 +    // the rest of Meshtastic's MQTT settings
@@ -8835,8 +8853,9 @@ index 0000000..1d089b9
 +        repBtn, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->openReport(false); }, LV_EVENT_CLICKED, this);
 +
 +    // support the project: scan with a phone (the radio has no browser)
++    lv_obj_t *csu = nullptr;
 +    {
-+        lv_obj_t *csu = card(body, "SUPPORT THE PROJECT");
++        csu = card(body, "SUPPORT THE PROJECT");
 +        stop(csu); // read-only: lets keys scroll down to it
 +        lv_obj_t *sr = plain(csu);
 +        lv_obj_set_size(sr, LV_PCT(100), LV_SIZE_CONTENT);
@@ -8861,13 +8880,20 @@ index 0000000..1d089b9
 +        lv_obj_set_width(su, LV_PCT(100));
 +    }
 +
-+    // each category row jumps to its card; "Connect" lands on Wi-Fi, with the web page and phone app below it
-+    lv_obj_t *targets[SI_COUNT] = {cr, cwf, cmq, cd, cs, setSdCard, cdv, allCard};
-+    for (int i = 0; i < SI_COUNT; i++)
-+        lv_obj_set_user_data(setIdx[i], targets[i]);
-+    (void)cp;
++    // each category's page holds its cards, in this order
++    const std::vector<lv_obj_t *> pageCards[SI_COUNT] = {
++        {cr}, {cwf, cw, cp}, {cmq}, {cd}, {cs}, {setSdCard, cm}, {ci, cdv, csu}, {allCard}};
++    for (int i = 0; i < SI_COUNT; i++) {
++        setPage[i] = plain(body);
++        lv_obj_set_size(setPage[i], LV_PCT(100), LV_SIZE_CONTENT);
++        column(setPage[i], PAD);
++        lv_obj_add_flag(setPage[i], LV_OBJ_FLAG_HIDDEN);
++        for (lv_obj_t *c : pageCards[i])
++            if (c)
++                lv_obj_set_parent(c, setPage[i]);
++    }
 +
-+    lv_obj_t *about = label(body, FSMALL, C_DIM, HOPTICS_NAME " v" HOPTICS_VERSION "  -  GPL-3.0\nBuilt on Meshtastic device-ui");
++    lv_obj_t *about = label(setHome, FSMALL, C_DIM, HOPTICS_NAME " v" HOPTICS_VERSION "  -  GPL-3.0\nBuilt on Meshtastic device-ui");
 +    lv_obj_set_width(about, LV_PCT(100));
 +    lv_obj_set_style_text_align(about, LV_TEXT_ALIGN_CENTER, 0);
 +}
@@ -9035,11 +9061,61 @@ index 0000000..1d089b9
 +    hxSetText(setInfo, buf);
 +    settingsLoading = false;
 +
-+    lv_obj_scroll_to_y(lv_obj_get_child(setOv, 1), 0, LV_ANIM_OFF);
++    lv_obj_set_flag(setIdx[SI_ALL], LV_OBJ_FLAG_HIDDEN, allFields.empty());
 +    lv_obj_remove_flag(setOv, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_move_to_index(setOv, -1);
 +    lv_obj_move_to_index(toast, -1);
-+    keyScope(setIdx[SI_RADIO]); // the category list at the top, as on Hoptics-MC
++    showSettingsHome(SI_RADIO); // the category list, as on Hoptics-MC
++}
++
++void HopticsUI::showSettingsHome(int focusCat)
++{
++    hideKeyboard();
++    setCat = -1;
++    for (lv_obj_t *pg : setPage)
++        lv_obj_add_flag(pg, LV_OBJ_FLAG_HIDDEN);
++    lv_obj_remove_flag(setHome, LV_OBJ_FLAG_HIDDEN);
++    hxSetText(setTitle, "Settings");
++    lv_obj_update_layout(setOv);
++    lv_obj_scroll_to_y(lv_obj_get_child(setOv, 1), 0, LV_ANIM_OFF);
++    if (focusCat >= 0 && focusCat < SI_COUNT) {
++        lv_obj_scroll_to_view(setIdx[focusCat], LV_ANIM_OFF);
++        keyScope(setIdx[focusCat]);
++    }
++}
++
++void HopticsUI::showSettingsPage(int cat)
++{
++    if (cat < 0 || cat >= SI_COUNT)
++        return;
++    static const char *const kNames[SI_COUNT] = {"Radio", "Connect", "MQTT", "Display", "Sensors", "Storage", "System",
++                                                 "All Meshtastic settings"};
++    hideKeyboard();
++    setCat = cat;
++    lv_obj_add_flag(setHome, LV_OBJ_FLAG_HIDDEN);
++    for (int i = 0; i < SI_COUNT; i++)
++        lv_obj_set_flag(setPage[i], LV_OBJ_FLAG_HIDDEN, i != cat);
++    hxSetText(setTitle, kNames[cat]);
++    lv_obj_update_layout(setOv);
++    lv_obj_scroll_to_y(lv_obj_get_child(setOv, 1), 0, LV_ANIM_OFF);
++    std::vector<lv_obj_t *> stops, last; // with keys: the page's first control that is on screen
++    collectStops(setPage[cat], stops, last);
++    lv_obj_t *first = nullptr;
++    for (lv_obj_t *o : stops)
++        if (shown(o)) {
++            first = o;
++            break;
++        }
++    keyScope(first);
++}
++
++// Back: from a category to the list, from the list out of Settings
++void HopticsUI::settingsBack(void)
++{
++    if (setCat >= 0)
++        showSettingsHome(setCat);
++    else
++        closeSettings();
 +}
 +
 +void HopticsUI::closeSettings(void)
@@ -9522,7 +9598,7 @@ index 0000000..1d089b9
 +    } items[4] = {
 +        {wifiOn && wifiUp, "Wi-Fi connected", "Wi-Fi not connected"},
 +        {mqttUp, "MQTT server connected", mqttEnabled ? "MQTT on, not connected yet" : "MQTT is off"},
-+        {okToMqtt, "Others may upload my messages", "Others may not upload my messages"},
++        {okToMqtt, "OK to MQTT: others may upload my messages", "OK to MQTT is off: others won't upload my messages"},
 +        {downlinkOn, "Receiving MQTT on the primary channel", "Not receiving MQTT on the primary channel"},
 +    };
 +    for (int i = 0; i < 4; i++) {
@@ -10737,6 +10813,14 @@ index 0000000..1d089b9
 +                    jsonNum(o, "hops", m.hops);
 +                if (m.hops == -2)
 +                    o += ",\"mqtt\":true";
++                if (m.from == myNode && m.requestId) { // how far our own message got: repeats heard on LoRa, MQTT gateways
++                    hoptics::ReachMsg r;
++                    if (hoptics::Reach::get().find(m.requestId, r)) {
++                        jsonNum(o, "rf", r.rf);
++                        jsonNum(o, "rfh", r.rfFar);
++                        jsonNum(o, "gw", r.gateways);
++                    }
++                }
 +                o += ",\"text\":";
 +                jsonStr(o, m.text.c_str());
 +                o += '}';
@@ -11876,7 +11960,7 @@ index 0000000..1d089b9
 +    else if (ov == allOv)
 +        closeAllSettings();
 +    else if (ov == setOv)
-+        closeSettings();
++        settingsBack();
 +    else if (ov == repOv)
 +        closeReport();
 +    else if (ov == locOv)
