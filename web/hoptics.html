@@ -16,6 +16,11 @@ header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;
 h1{font-size:16px;letter-spacing:2px;margin:0}
 .sub{color:var(--muted);font-size:12px}
 .grow{flex:1}
+.losf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}
+.losf select,.losf input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit}
+.losf input{width:4.5em} .losf select{max-width:14em}
+.losv{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:6px 0} .losv b{font-size:18px} .losk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px}
+.losk div{display:flex;flex-direction:column} .losk small{color:var(--muted);font-size:11px} #losCv{width:100%;display:block}
 button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
 button.on{border-color:var(--cyan);color:var(--cyan)}
 main{display:grid;gap:12px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));max-width:1500px;margin:auto}
@@ -53,7 +58,7 @@ footer a:hover{text-decoration:underline}
 .setup{font-size:12px;color:var(--muted);background:var(--card2);border-radius:10px;padding:8px 10px;margin:0 0 10px}
 .setup ol{margin:4px 0 0;padding-left:18px}
 .rtiles{grid-template-columns:repeat(4,1fr);margin-bottom:10px}
-.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 92px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer}
+.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px 70px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer}
 .rrow:hover{background:var(--card2)}
 .rrow .when{font-size:12px;color:var(--muted)}
 .rrow .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -72,7 +77,7 @@ footer a:hover{text-decoration:underline}
 .gwline b{font-size:12px;color:var(--muted);width:66px}
 .empty{color:var(--muted);padding:14px 6px}
 @media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}.envgrid{grid-template-columns:1fr}
-  .rrow{grid-template-columns:52px minmax(0,1fr) 70px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
+  .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
 </style>
 </head>
 <body>
@@ -128,6 +133,13 @@ footer a:hover{text-decoration:underline}
     <h2 style="margin-top:10px">PACKETS PER MINUTE</h2><canvas id="cRate" height="90"></canvas></section>
   <section class="card"><h2>SIGNAL - last packets (cyan RSSI -130..-30 dBm, pink SNR -20..15 dB)</h2><canvas id="cSig" height="120"></canvas>
     <h2 style="margin-top:10px">TRAFFIC MIX</h2><div id="mix"></div></section>
+  <section class="card wide" id="losCard"><h2>LINE OF SIGHT - terrain and Fresnel zone between two nodes</h2>
+    <div class="losf"><label>From <select id="losA"></select></label><label>to <select id="losB"></select></label>
+      <label>Masts <input id="losHa" type="number" min="0" max="300" step="1" value="2"> m / <input id="losHb" type="number" min="0" max="300" step="1" value="10"> m</label>
+      <label>TX <input id="losTx" type="number" min="0" max="33" step="1" value="22"> dBm</label><label>Antennas <input id="losG" type="number" min="-5" max="15" step="0.5" value="2"> dBi</label>
+      <button id="losGo">Check line of sight</button></div>
+    <div class="sub" id="losNote"></div><div id="losOut"></div><canvas id="losCv" height="170" hidden></canvas>
+    <div class="sub">The terrain comes from Open-Meteo (Copernicus 90 m elevation): the two positions are sent there, and nothing else. Earth curvature at k = 4/3; a clear path keeps 60% of the first Fresnel zone free.</div></section>
   <section class="card wide"><h2>NODES - click a column to sort</h2><div class="scroll"><table>
     <thead><tr><th data-k="short">NODE</th><th data-k="long">NAME</th><th data-k="role">ROLE</th><th data-k="hops">HOPS</th><th data-k="snr">SNR</th><th data-k="batt">BATT</th><th data-k="pk">PKTS</th><th data-k="last">HEARD</th></tr></thead>
     <tbody id="nodes"></tbody></table></div></section>
@@ -136,7 +148,7 @@ footer a:hover{text-decoration:underline}
     <tbody id="envMesh"></tbody></table></div></section>
   <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (shared by the node owner; direct messages are never shown)</h2><div id="chat" class="scroll"></div></section>
 </main>
-<footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a></footer>
+<footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
 "use strict";
 // Hoptics MT web dashboard. Read-only: polls /json/hoptics on this node. All data is rendered with
@@ -172,7 +184,90 @@ function line(c, series, lo, hi, bars){
     g.beginPath(); let pen=false; arr.forEach((v,i)=>{ if(v===null){pen=false;return;} const x=i*w/(n-1), y=h-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*h; if(pen) g.lineTo(x,y); else {g.moveTo(x,y); pen=true;} }); g.stroke(); });
 }
 
-function render(){ if(!data) return; renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); }
+function render(){ if(!data) return; renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
+
+// ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
+const LOS={sig:"",raw:null,busy:false};
+// Meshtastic presets: spreading factor and bandwidth (kHz), for the receiver's sensitivity
+const PRESET_RF={longfast:[11,250],longslow:[12,125],longmoderate:[11,125],longturbo:[11,500],mediumfast:[9,250],mediumslow:[10,250],shortfast:[7,250],shortslow:[8,250],shortturbo:[7,500]};
+function distKm(a,b){ const r=Math.PI/180, dl=(b.lat-a.lat)*r, dn=(b.lon-a.lon)*r; const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*6371*Math.asin(Math.min(1,Math.sqrt(h))); }
+function okPos(n){ return Number.isFinite(n.lat)&&Number.isFinite(n.lon)&&Math.abs(n.lat)<=90&&Math.abs(n.lon)<=180&&(n.lat||n.lon); }
+function losNum(id,lo,hi,def){ const v=parseFloat($(id).value); return Number.isFinite(v)? Math.min(hi,Math.max(lo,v)) : def; }
+function losFill(){
+  const pos=data.nodes.filter(okPos), sig=pos.map(n=>n.id+(n.long||"")).join(",");
+  const tx=data.radio&&data.radio.txdbm; // the radio's own TX power, until the owner types another
+  if(!LOS.txTyped && Number.isFinite(tx) && tx>0 && tx<=33 && $("losTx").value!==String(tx)) $("losTx").value=String(tx);
+  if(sig===LOS.sig) return; LOS.sig=sig;
+  for(const [sel,mine] of [[$("losA"),true],[$("losB"),false]]){
+    const keep=sel.value; sel.replaceChildren();
+    for(const n of pos){ const o=el("option",(n.long||n.short||n.id)+(n.me?" (this node)":"")); o.value=n.id; sel.append(o); }
+    if(keep && pos.some(n=>n.id===keep)) sel.value=keep;
+    else { const pick=pos.find(n=>mine? n.me : !n.me); if(pick) sel.value=pick.id; }
+  }
+  $("losGo").disabled=pos.length<2 || LOS.busy;
+  $("losNote").textContent=pos.length<2? "Needs two nodes with a position (this node included)." : "";
+}
+async function losRun(){
+  const A=byId($("losA").value), B=byId($("losB").value);
+  if(!A||!B||!okPos(A)||!okPos(B)||A.id===B.id){ $("losNote").textContent="Pick two different nodes."; return; }
+  const N=120, lats=[], lons=[];
+  for(let i=0;i<N;i++){ const f=i/(N-1); lats.push(A.lat+(B.lat-A.lat)*f); lons.push(A.lon+(B.lon-A.lon)*f); }
+  LOS.busy=true; $("losGo").disabled=true; $("losGo").textContent="Getting the terrain...";
+  $("losNote").textContent=""; $("losOut").replaceChildren(); $("losCv").hidden=true; LOS.s=null; LOS.raw=null; // no stale result
+  try{
+    const elev=[];
+    for(let o=0;o<N;o+=60){
+      const q="https://api.open-meteo.com/v1/elevation?latitude="+lats.slice(o,o+60).map(v=>v.toFixed(5)).join(",")+"&longitude="+lons.slice(o,o+60).map(v=>v.toFixed(5)).join(",");
+      const r=await fetch(q,{referrerPolicy:"no-referrer",credentials:"omit"}); if(!r.ok) throw new Error(r.status);
+      const j=await r.json(); if(!j||!Array.isArray(j.elevation)) throw new Error("bad answer");
+      elev.push(...j.elevation);
+    }
+    // outside data: exactly the points asked for, each a believable height
+    if(elev.length!==N || !elev.every(v=>Number.isFinite(v)&&v>-500&&v<9000)) throw new Error("bad answer");
+    LOS.raw={A,B,lats,lons,elev}; losCompute();
+  }catch(e){ $("losNote").textContent="Couldn't get the terrain ("+(e&&e.message||"error")+"). The page needs internet for this."; }
+  finally{ LOS.busy=false; $("losGo").disabled=false; $("losGo").textContent="Check line of sight"; }
+}
+function losCompute(){
+  if(!LOS.raw) return;
+  const {A,B,elev}=LOS.raw, N=elev.length, D=Math.max(1,distKm(A,B)*1000);
+  const f=((data.radio&&data.radio.mhz)||906.875)*1e6, lam=299792458/f, k=4/3, Re=6371000;
+  const hA=elev[0]+losNum("losHa",0,300,2), hB=elev[N-1]+losNum("losHb",0,300,10);
+  let worst=Infinity, wi=0;
+  const s=elev.map((g,i)=>{ const d1=D*i/(N-1), d2=D-d1, ground=g+d1*d2/(2*k*Re), los=hA+(hB-hA)*d1/D, F1=Math.sqrt(lam*d1*d2/D);
+    const clear=los-ground, ratio=F1>0.01? clear/F1 : (clear>=0?9:-9); if(i>0&&i<N-1&&ratio<worst){worst=ratio;wi=i;} return {d:d1,ground,los,F1,ratio}; });
+  if(!Number.isFinite(worst)) worst=9;
+  const v=-worst*Math.SQRT2, J=Math.max(0, v>-0.78? 6.9+20*Math.log10(Math.sqrt((v-0.1)**2+1)+v-0.1) : 0); // knife edge, ITU-R P.526
+  const fspl=20*Math.log10(D/1000)+20*Math.log10(f/1e6)+32.44;
+  const rf=PRESET_RF[String((data.radio&&data.radio.preset)||"").toLowerCase().replace(/[^a-z]/g,"")]||[11,250];
+  const sens={7:-124,8:-127,9:-130,10:-133,11:-135.5,12:-137}[rf[0]]+10*Math.log10(rf[1]/125);
+  const rx=losNum("losTx",0,33,22)+2*losNum("losG",-5,15,2)-fspl-J, margin=rx-sens;
+  const vd= worst>=0.6? ["--green","Clear line of sight","The Fresnel zone is at least 60% clear the whole way."]
+          : worst>=0? ["--amber","Partly blocked","You can see it, but terrain is in the Fresnel zone: expect a few dB of loss."]
+          : ["--red","Blocked by terrain","The ground rises above the straight line. A relay or taller masts would help."];
+  const out=$("losOut"); out.replaceChildren();
+  const h=el("div",null,"losv"), t=el("b",vd[1]); t.style.color=css(vd[0]); h.append(t, el("span",vd[2],"sub")); out.append(h);
+  const kv=el("div",null,"losk"); const K=(a,b)=>{ const d=el("div"); d.append(el("small",a),el("span",b)); kv.append(d); };
+  K("Distance",(D/1000).toFixed(D<10000?2:1)+" km"); K("Path loss",Math.round(fspl+J)+" dB"+(J>0.5?" ("+Math.round(J)+" dB terrain)":""));
+  K("Signal at B",Math.round(rx)+" dBm"); K("Margin",(margin>=0?"+":"")+Math.round(margin)+" dB"); K("Preset",((data.radio&&data.radio.preset)||"?")+" - SF"+rf[0]+" / "+rf[1]+" kHz");
+  out.append(kv);
+  LOS.s=s; LOS.vd=vd; losDraw();
+}
+function losDraw(){
+  const c=$("losCv"); if(!LOS.s) return; c.hidden=false;
+  const w=c.width=c.clientWidth||600, h=c.height, g=c.getContext("2d"), s=LOS.s, D=s[s.length-1].d||1;
+  let lo=Infinity, hi=-Infinity; for(const p of s){ lo=Math.min(lo,p.ground,p.los-p.F1); hi=Math.max(hi,p.ground,p.los+p.F1*0.2); }
+  const pad=(hi-lo)*0.1+1; lo-=pad; hi+=pad; const X=d=>8+(w-16)*d/D, Y=v=>h-14-(h-24)*(v-lo)/(hi-lo);
+  g.clearRect(0,0,w,h);
+  g.fillStyle=css("--card2"); g.beginPath(); g.moveTo(X(0),h-14); s.forEach(p=>g.lineTo(X(p.d),Y(p.ground))); g.lineTo(X(D),h-14); g.closePath(); g.fill();
+  g.strokeStyle=css("--muted"); g.lineWidth=1.5; g.beginPath(); s.forEach((p,i)=>i?g.lineTo(X(p.d),Y(p.ground)):g.moveTo(X(p.d),Y(p.ground))); g.stroke();
+  g.strokeStyle=css(LOS.vd[0]); g.setLineDash([5,4]); g.beginPath(); s.forEach((p,i)=>{ const y=Y(p.los-0.6*p.F1); i?g.lineTo(X(p.d),y):g.moveTo(X(p.d),y); }); g.stroke(); g.setLineDash([]);
+  g.lineWidth=2.5; g.beginPath(); g.moveTo(X(0),Y(s[0].los)); g.lineTo(X(D),Y(s[s.length-1].los)); g.stroke();
+  g.fillStyle=css("--muted"); g.font="11px system-ui"; g.fillText("A",X(0)+2,h-2); g.textAlign="end"; g.fillText("B",X(D)-2,h-2); g.textAlign="start";
+}
+$("losGo").onclick=losRun;
+for(const id of ["losHa","losHb","losTx","losG"]) $(id).addEventListener("change",()=>{ if(id==="losTx") LOS.txTyped=true; if(LOS.raw) losCompute(); });
+window.addEventListener("resize",()=>{ if(LOS.s) losDraw(); });
 
 // ---------- reach logger ----------
 // The radio keeps only its latest few messages, so this page keeps a longer log in this browser (per radio),
@@ -185,8 +280,8 @@ function reachMerge(r){
   r.msgs.forEach(m=>{ const i=reachLog.findIndex(x=>x.id===m.id&&Math.abs(x.t-m.t)<600);
     const keep=i>=0?reachLog[i]:null;
     // the radio may restart: never let a fresh, smaller count overwrite what was already seen
-    if(keep && keep.gw>m.gw) return;
-    const e={id:m.id,t:m.t,last:m.last,ch:m.ch,text:m.text!==null?m.text:(keep?keep.text:null),gw:m.gw,unk:m.unk,self:m.self,byHop:m.byHop,gws:m.gws||(keep?keep.gws:null)};
+    if(keep && (keep.gw>m.gw || (keep.rf||0)>(m.rf||0))) return;
+    const e={id:m.id,t:m.t,last:m.last,ch:m.ch,text:m.text!==null?m.text:(keep?keep.text:null),gw:m.gw,rf:m.rf||0,rfh:m.rfh||0,unk:m.unk,self:m.self,byHop:m.byHop,gws:m.gws||(keep?keep.gws:null)};
     if(i>=0) reachLog[i]=e; else reachLog.push(e); });
   reachLog.sort((a,b)=>b.t-a.t); reachSave();
 }
@@ -218,6 +313,7 @@ function renderReach(){
     const tx=el("div",null,"txt"); tx.append(el("small",m.ch? "#"+m.ch : "DM"), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Web chat on the radio to show it)" : "(direct message - text never shown)"));
     row.append(tx);
     const n=el("div",m.gw,"n"); n.append(el("small","gw")); row.append(n);
+    const rp=el("div",m.rf||0,"n"); rp.append(el("small","rpt")); rp.title=m.rf?"This radio heard it passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeater heard passing it on yet"; row.append(rp);
     const most=Math.max(1,...m.byHop), hb=el("div",null,"hops"); hb.title="gateways by hops: direct, 1 ... 7";
     m.byHop.forEach(v=>{ const i=el("i"); if(!v) i.className="z"; i.style.height=(v?Math.max(12,v*100/most):8)+"%"; hb.append(i); }); row.append(hb);
     const fh=maxHop(m); row.append(el("div",fh<0?(m.self?"own gateway":"-"):hopName(fh),"far"));
@@ -226,6 +322,7 @@ function renderReach(){
     if(reachOpen.has(m.id)){
       const d=el("div",null,"rdet");
       d.append(el("div","Sent "+(data.clock? new Date(m.t*1000).toLocaleString() : ago(m.t)+" ago")+(m.last?"  -  last copy "+ago(m.last)+" ago":"")+(m.self?"  -  also uploaded by this radio":"")));
+      d.append(el("div",m.rf?"Heard passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeats heard over LoRa yet (only nodes in this radio's range are counted)","sub"));
       const top=Math.max(3,fh); for(let h=0;h<=top;h++){ const b=el("div",null,"hb"); const bar=el("div"); const f=el("i"); f.style.width=(m.byHop[h]*100/most)+"%"; bar.append(f); b.append(el("span",hopName(h)),bar,el("span",m.byHop[h])); d.append(b); }
       if(m.unk) d.append(el("div",m.unk+" gateway"+(m.unk===1?"":"s")+" on old firmware (hops unknown)","sub"));
       if(m.gws&&m.gws.length){ [0,1,2,3,4,5,6,7,null].forEach(h=>{ const g=m.gws.filter(x=>x.hops===h); if(!g.length) return;
@@ -234,7 +331,7 @@ function renderReach(){
       else if(!r.full && m.gw) d.append(el("div","Gateway names are kept on the V4-R8, T-Deck Plus and ThinkNode M9. The V4 keeps the counts only.","sub"));
       box.append(d); }
   });
-  $("reachNote").textContent="Direct = a gateway heard your radio itself; each hop is one relay in between. Only gateways that upload to "+s.server+" are counted. History is kept in this browser (up to 300 messages).";
+  $("reachNote").textContent="rpt = times this radio heard your message passed on over LoRa (no MQTT needed). gw = gateways on "+s.server+" that uploaded it: direct = a gateway heard your radio itself; each hop is one relay in between. History is kept in this browser (up to 300 messages).";
 }
 $("reachCsv").onclick=()=>{ const q=v=>'"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';
   const rows=[["sent","channel","text","gateways","direct","1 hop","2 hops","3 hops","4 hops","5 hops","6 hops","7 hops","unknown hops","own gateway","gateway ids"].map(q).join(",")];
@@ -331,9 +428,18 @@ function renderCharts(){
     const fill=el("div"); fill.style.cssText="height:100%;border-radius:4px;background:"+css(col)+";width:"+Math.min(100,p[k]*100/tot)+"%"; bar.append(fill);
     row.append(name,bar,el("span",p[k])); mix.append(row); });
 }
+// sent message reach: repeats heard on LoRa (farthest hop count) and MQTT gateways; numbers only, shown with textContent
+function chatReach(m){
+  const n=(v)=>Number.isInteger(v)&&v>=0&&v<1000;
+  if(!n(m.rf)&&!n(m.gw)) return "";
+  const p=[];
+  if(n(m.rf)) p.push(m.rf?("heard "+m.rf+" repeat"+(m.rf===1?"":"s")+(n(m.rfh)&&m.rfh>0?" · up to "+m.rfh+" hop"+(m.rfh===1?"":"s"):"")):"no repeats heard yet");
+  if(n(m.gw)&&m.gw>0) p.push(m.gw+" MQTT gateway"+(m.gw===1?"":"s"));
+  return p.join("  ·  ");
+}
 function renderChat(){
   const card=$("chatCard"); if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat"); box.replaceChildren();
-  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); box.append(d); });
+  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); const rch=chatReach(m); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
   box.scrollTop=box.scrollHeight;
 }
 

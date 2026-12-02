@@ -147,6 +147,22 @@ static void kshot(const char *name) // after keys: let scroll-into-view animatio
     pump(400);
     shot(name);
 }
+// Settings shows one category page at a time: open the one holding o, then scroll o into view
+static void setView(HopticsUI &ui, lv_obj_t *o, lv_anim_enable_t anim)
+{
+    if (lv_obj_has_flag(ui.setOv, LV_OBJ_FLAG_HIDDEN))
+        ui.openSettings();
+    for (int i = 0; i < HopticsUI::SI_COUNT; i++)
+        for (lv_obj_t *p = o; p; p = lv_obj_get_parent(p))
+            if (p == ui.setPage[i]) {
+                if (ui.setCat != i)
+                    ui.showSettingsPage(i);
+                lv_obj_update_layout(ui.setOv);
+                lv_obj_scroll_to_view_recursive(o, anim);
+                return;
+            }
+}
+
 static void shot(const char *name)
 {
     settleMap();
@@ -447,14 +463,14 @@ int main(int argc, char **argv)
     ui.closeEnv();
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setEnvCorrNote, LV_ANIM_OFF);
+    setView(ui, ui.setEnvCorrNote, LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_child(ui.setOv, 1), 0, -40, LV_ANIM_OFF);
     ui.stepEnvCorr(-1);
     ui.stepEnvCorr(-1);
     ui.stepEnvCorr(-1);
     pump(20);
     shot("53_settings_sensors");
-    lv_obj_scroll_to_view_recursive(ui.setEnvEveryDd, LV_ANIM_OFF);
+    setView(ui, ui.setEnvEveryDd, LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_child(ui.setOv, 1), 0, -60, LV_ANIM_OFF);
     pump(20);
     shot("53b_settings_sharing");
@@ -473,7 +489,8 @@ int main(int argc, char **argv)
     ui.openSettings();
     pump(100);
     shot("09_settings");
-    lv_obj_scroll_to_y(lv_obj_get_child(ui.setOv, 1), 330, LV_ANIM_OFF);
+    ui.showSettingsPage(HopticsUI::SI_RADIO);
+    pump(20);
     shot("09b_settings_radio");
     ui.closeSettings();
 
@@ -549,11 +566,11 @@ int main(int argc, char **argv)
     ui.setGpsMode(2); // "not present" as left by a stock build: the switch shows on boards with GPS
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setLnaDd, LV_ANIM_OFF);
+    setView(ui, ui.setLnaDd, LV_ANIM_OFF);
     pump(20);
     shot("43_settings_lna");
     if (!lv_obj_has_flag(ui.setGpsRow, LV_OBJ_FLAG_HIDDEN)) { // boards with a GPS receiver
-        lv_obj_scroll_to_view_recursive(ui.setGpsSw, LV_ANIM_OFF);
+        setView(ui, ui.setGpsSw, LV_ANIM_OFF);
         pump(20);
         shot("43b_settings_gps");
     }
@@ -588,7 +605,7 @@ int main(int argc, char **argv)
         ui.openSettings();
         pump(20);
         rexpect(opts() == "Pick a region first" && lv_obj_has_state(ui.setPresetDd, LV_STATE_DISABLED), "no region: preset waits for one");
-        lv_obj_scroll_to_view_recursive(ui.setPresetDd, LV_ANIM_OFF);
+        setView(ui, ui.setPresetDd, LV_ANIM_OFF);
         pump(20);
         shot("09c_settings_radio_unset");
         pickRegion(1); // US picked for the first time on the device: Long Turbo, as Meshtastic 2.8 does
@@ -622,7 +639,7 @@ int main(int argc, char **argv)
         lv_obj_send_event(ui.setHamSw, LV_EVENT_VALUE_CHANGED, nullptr);
         pump(20);
         rexpect(sentLic == -1 && !lv_obj_has_state(ui.setHamSw, LV_STATE_CHECKED) && toastHas("Flip again"), "licensed: first flip asks");
-        lv_obj_scroll_to_view_recursive(ui.setHamSw, LV_ANIM_OFF);
+        setView(ui, ui.setHamSw, LV_ANIM_OFF);
         pump(20);
         shot("09e_settings_licensed_ask");
         lv_obj_add_state(ui.setHamSw, LV_STATE_CHECKED); // second flip within 5 s: on
@@ -654,7 +671,7 @@ int main(int argc, char **argv)
             lv_obj_send_event(ui.setTapWakeSw, LV_EVENT_VALUE_CHANGED, nullptr);
             pump(20);
             rexpect(sentTap == 1, "tap to wake: back on");
-            lv_obj_scroll_to_view_recursive(ui.setTapWakeSw, LV_ANIM_OFF);
+            setView(ui, ui.setTapWakeSw, LV_ANIM_OFF);
             pump(20);
             shot("09i_settings_tap_wake");
             ui.setTapWake(true, false);
@@ -681,7 +698,7 @@ int main(int argc, char **argv)
             rexpect(filesOn == 1 && strstr(lv_label_get_text(ui.setFilesInfo), "http://10.0.0.5/hoptics/files") &&
                         strstr(lv_label_get_text(ui.setFilesInfo), "048213"),
                     "files over Wi-Fi: address and code");
-            lv_obj_scroll_to_view_recursive(ui.setFilesInfo, LV_ANIM_OFF);
+            setView(ui, ui.setFilesInfo, LV_ANIM_OFF);
             pump(300);
             shot("09j_settings_storage_files");
             ui.setFilesCode(0); // timed out on the radio
@@ -715,7 +732,7 @@ int main(int argc, char **argv)
             ui.setRadio(3, "EU_868", 4, "MediumFast", true, 3, 27, 869.525f);
             pump(20);
             rexpect(lv_dropdown_get_selected(ui.setCountryDd) != 0, "country stays shown while its region is set");
-            lv_obj_scroll_to_view_recursive(ui.setCountryDd, LV_ANIM_OFF);
+            setView(ui, ui.setCountryDd, LV_ANIM_OFF);
             pump(300);
             shot("09g_settings_country");
             pickIn(ui.setCountryDd, "Malaysia");
@@ -733,7 +750,7 @@ int main(int argc, char **argv)
             rexpect(sentRegion == 1 && sentPreset == 4 && sentSlot == 45 && toastHas("Set: US, Medium Fast, slot 45"), "local mesh: Sagebrush, Medium Fast, slot 45");
             pickIn(ui.setMeshDd, "NZ - Wellington");
             rexpect(sentRegion == 6 && sentPreset == 6 && sentSlot == 16, "local mesh: Wellington, ANZ Short Fast, slot 16");
-            lv_obj_scroll_to_view_recursive(ui.setMeshDd, LV_ANIM_OFF);
+            setView(ui, ui.setMeshDd, LV_ANIM_OFF);
             pump(300);
             shot("09h_settings_local_mesh");
             ui.setRadio(6, "ANZ", 6, "ShortFast", true, 3, 30, 918.875f);
@@ -760,7 +777,7 @@ int main(int argc, char **argv)
         lv_obj_send_event(ui.setSigDd, LV_EVENT_VALUE_CHANGED, nullptr);
         pump(20);
         rexpect(sentSig == 2 && toastHas("Strict"), "signed packets: strict");
-        lv_obj_scroll_to_view_recursive(ui.setSigDd, LV_ANIM_OFF);
+        setView(ui, ui.setSigDd, LV_ANIM_OFF);
         pump(300);
         shot("09f_settings_transmit_signing");
         ui.closeSettings();
@@ -777,10 +794,29 @@ int main(int argc, char **argv)
         lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
         ui.setRadio(1, "US", 0, "LongFast", true, 3, 27, 906.875f);
         printf("radio settings: %d failed checks\n", rfails);
+        { // low battery, as on Hoptics-MC: one warning after two low readings from a cell; never on USB
+            int bf = 0;
+            auto shown = [&]() { return !lv_obj_has_flag(ui.toast, LV_OBJ_FLAG_HIDDEN) && strstr(lv_label_get_text(ui.toastLabel), "Battery low"); };
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 101, 3.3f, -1, -1); ui.updateMetrics(me, 101, 3.3f, -1, -1); // USB: nothing
+            bf += shown(); 
+            ui.updateMetrics(me, 9, 3.55f, -1, -1); bf += shown();          // one low reading: not yet
+            ui.updateMetrics(me, 8, 3.54f, -1, -1); bf += !shown();         // two: warned
+            pump(50); shot("97_low_battery");
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 7, 3.53f, -1, -1); ui.updateMetrics(me, 7, 3.52f, -1, -1); bf += shown(); // once only
+            ui.updateMetrics(me, 101, 4.1f, -1, -1);                        // charged
+            ui.updateMetrics(me, 9, 3.55f, -1, -1); ui.updateMetrics(me, 9, 3.55f, -1, -1); bf += !shown(); // warns again
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ui.updateMetrics(me, 87, 4.02f, 18.4f, 2.6f);
+            printf("low battery: %d failed checks\n", bf);
+            if (bf)
+                return 1;
+        }
         if (rfails)
             return 1;
     }
-    lv_obj_scroll_to_view_recursive(ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
+    setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
     pump(20);
     shot("44_settings_wifi");
     // MQTT + reach check: connected to a regional server, uploads allowed, but not listening on the channel yet
@@ -789,14 +825,14 @@ int main(int argc, char **argv)
     ui.setDownlink(false);
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setMqttCheck[0], LV_ANIM_OFF);
+    setView(ui, ui.setMqttCheck[0], LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(ui.setMqttCheck[0])), 0, -86, LV_ANIM_OFF);
     pump(20);
     shot("56_settings_mqtt");
-    lv_obj_scroll_to_view_recursive(ui.setMqttRoot, LV_ANIM_OFF);
+    setView(ui, ui.setMqttRoot, LV_ANIM_OFF);
     pump(20);
     shot("56b_settings_mqtt_fields");
-    lv_obj_scroll_to_view_recursive(ui.setDownSw, LV_ANIM_OFF);
+    setView(ui, ui.setDownSw, LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setDownSw))), 0, -230, LV_ANIM_OFF);
     pump(20);
     shot("56c_settings_mqtt_setup");
@@ -871,7 +907,7 @@ int main(int argc, char **argv)
                        ui.mqttFlagsFromSwitches());
         ok = ok && up == 1 && down == 0 && fl == (HopticsUI::MQTT_ENC | HopticsUI::MQTT_MAP);
         printf("%s mqtt: gateway uplink, no downlink, encryption + map report\n", ok ? "ok  " : "FAIL");
-        lv_obj_scroll_to_view_recursive(ui.setMqttFlag[4], LV_ANIM_OFF);
+        setView(ui, ui.setMqttFlag[4], LV_ANIM_OFF);
         pump(20);
         shot("56d_settings_mqtt_more");
         ui.cbs.setMqtt = nullptr;
@@ -905,13 +941,13 @@ int main(int argc, char **argv)
         fwrite(js.data(), 1, js.size(), jf);
         fclose(jf);
     }
-    lv_obj_scroll_to_view_recursive(ui.setMapSw, LV_ANIM_OFF);
+    setView(ui, ui.setMapSw, LV_ANIM_OFF);
     pump(20);
     shot("45_settings_map");
     ui.setRingtone(3);
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setToneDd, LV_ANIM_OFF);
+    setView(ui, ui.setToneDd, LV_ANIM_OFF);
     pump(20);
     shot("46_settings_sound");
     lv_dropdown_open(ui.setToneDd);
@@ -923,14 +959,15 @@ int main(int argc, char **argv)
     ui.setDeviceInfo("2.8.3.e42ae67", 0, true, true);
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setInfo, LV_ANIM_OFF);
+    setView(ui, ui.setInfo, LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_child(ui.setOv, 1), 0, -40, LV_ANIM_OFF);
     pump(20);
     shot("50_settings_device");
-    lv_obj_scroll_to_view_recursive(ui.setShutdownBtn, LV_ANIM_OFF);
+    setView(ui, ui.setShutdownBtn, LV_ANIM_OFF);
     lv_obj_scroll_by(lv_obj_get_child(ui.setOv, 1), 0, -70, LV_ANIM_OFF);
     pump(20);
     shot("50c_settings_report_button");
+    ui.showSettingsPage(HopticsUI::SI_DEVICE);
     lv_obj_scroll_to_y(lv_obj_get_child(ui.setOv, 1), 100000, LV_ANIM_OFF);
     pump(20);
     shot("55_settings_support");
@@ -974,7 +1011,7 @@ int main(int argc, char **argv)
         ui.closeReport();
         ui.openSettings();
         pump(20);
-        lv_obj_scroll_to_view_recursive(ui.setInfo, LV_ANIM_OFF);
+        setView(ui, ui.setInfo, LV_ANIM_OFF);
         lv_obj_scroll_by(lv_obj_get_child(ui.setOv, 1), 0, -40, LV_ANIM_OFF);
         pump(20);
         shot("50b_settings_device_crash");
@@ -988,7 +1025,7 @@ int main(int argc, char **argv)
     }
     ui.openSettings();
     pump(20);
-    lv_obj_scroll_to_view_recursive(ui.setBt, LV_ANIM_OFF);
+    setView(ui, ui.setBt, LV_ANIM_OFF);
     pump(20);
     shot("40_settings_phone_mode");
     ui.showPhoneMode(482913, false);
@@ -1038,8 +1075,10 @@ int main(int argc, char **argv)
         expect(focused() == ui.homeLast[0], "DOWN: first last-heard row");
         kshot("60b_keys_home_last_heard");
 
-        key(LV_KEY_RIGHT); // next tab
-        expect(ui.activeTab == HopticsUI::T_LIVE, "RIGHT: Live tab");
+        key(LV_KEY_RIGHT); // next tab (Hoptics-MC's order: Home, Map, Live, Nodes, Chats, Stats)
+        expect(ui.activeTab == HopticsUI::T_MAP, "RIGHT: Map tab");
+        key(LV_KEY_RIGHT);
+        expect(ui.activeTab == HopticsUI::T_LIVE, "RIGHT again: Live tab");
         key(LV_KEY_DOWN, 4); // past the three filter chips to the second row
         expect(focused() == ui.liveRows[1].row, "DOWN x4: second live row");
         kshot("61_keys_live_row");
@@ -1075,7 +1114,12 @@ int main(int argc, char **argv)
         expect(focused() == ui.statusGear, "NEXT: reaches the settings gear");
         kshot("65_keys_gear");
         key(LV_KEY_ENTER);
-        expect(focused() == ui.setThemeDd, "Settings start on the theme");
+        expect(focused() == ui.setIdx[HopticsUI::SI_RADIO], "Settings start on the category list (Radio)");
+        kshot("65a_keys_settings_list");
+        key(LV_KEY_DOWN, 3);
+        expect(focused() == ui.setIdx[HopticsUI::SI_DISPLAY], "DOWN x3: Display");
+        key(LV_KEY_ENTER);
+        expect(focused() == ui.setThemeDd, "ENTER on Display: its first setting, the theme");
         kshot("65b_keys_settings");
         key(LV_KEY_ENTER);
         expect(lv_dropdown_is_open(ui.setThemeDd), "ENTER: list open");
@@ -1089,6 +1133,15 @@ int main(int argc, char **argv)
         key(LV_KEY_LEFT, 3);
         expect(lv_slider_get_value(ui.setBright) < b0 && ui.brightness == lv_slider_get_value(ui.setBright), "LEFT: dimmer, applied");
         kshot("66_keys_settings_slider");
+        key(LV_KEY_ESC);
+        expect(!lv_obj_has_flag(ui.setOv, LV_OBJ_FLAG_HIDDEN) && focused() == ui.setIdx[HopticsUI::SI_DISPLAY],
+               "ESC on a category page: back to the list, on Display");
+        key(LV_KEY_DOWN, 3);
+        expect(focused() == ui.setIdx[HopticsUI::SI_DEVICE], "DOWN x3: System");
+        key(LV_KEY_ENTER);
+        expect(lv_obj_has_flag(ui.setPage[HopticsUI::SI_DISPLAY], LV_OBJ_FLAG_HIDDEN) &&
+                   !lv_obj_has_flag(ui.setPage[HopticsUI::SI_DEVICE], LV_OBJ_FLAG_HIDDEN),
+               "ENTER on System: only its page shows");
         for (int i = 0; i < 40 && focused() != ui.setShort; i++)
             key(LV_KEY_DOWN);
         expect(focused() == ui.setShort, "DOWN: short name field");
@@ -1097,6 +1150,8 @@ int main(int argc, char **argv)
         key(LV_KEY_ENTER);
         expect(focused() == ui.setLong, "ENTER in a field: next field");
         kshot("66b_keys_settings_names");
+        key(LV_KEY_ESC);
+        expect(focused() == ui.setIdx[HopticsUI::SI_DEVICE], "ESC: back to the list, on System");
         key(LV_KEY_ESC);
         expect(lv_obj_has_flag(ui.setOv, LV_OBJ_FLAG_HIDDEN) && focused() == ui.statusGear, "ESC: Settings closed, back on the gear");
 
@@ -1122,7 +1177,7 @@ int main(int argc, char **argv)
         expect(focused() == ui.nodeRows[0].row, "trackball down x4: first node row");
         kshot("69_keys_trackball_nodes");
         ball(LV_KEY_DOWN); // trackball left
-        expect(ui.activeTab == HopticsUI::T_CHAT, "trackball left: previous tab");
+        expect(ui.activeTab == HopticsUI::T_LIVE, "trackball left: previous tab");
         ball(LV_KEY_UP); // trackball right
         expect(ui.activeTab == HopticsUI::T_NODES, "trackball right: next tab");
         turn(4);

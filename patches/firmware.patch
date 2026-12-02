@@ -1,8 +1,8 @@
 diff --git a/src/Power.cpp b/src/Power.cpp
-index 17961ad..845ba97 100644
+index b71e579..b56c0dc 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
-@@ -371,6 +371,78 @@ static void battery_adcDisable()
+@@ -375,6 +375,78 @@ static void battery_adcDisable()
   * A simple battery level sensor that assumes the battery voltage is attached
   * via a voltage-divider to an analog input
   */
@@ -81,7 +81,7 @@ index 17961ad..845ba97 100644
  class AnalogBatteryLevel : public HasBatteryLevel
  {
    public:
-@@ -605,6 +677,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
+@@ -616,6 +688,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
          // sends no SOF and reads as unplugged. Boards that must spot dumb chargers need a real
          // EXT_PWR_DETECT pin.
          return HWCDC::isPlugged();
@@ -92,10 +92,10 @@ index 17961ad..845ba97 100644
          return getBattVoltage() > chargingVolt;
      }
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
-index 55ac032..8a2e87c 100644
+index 3ba24b2..99b8171 100644
 --- a/src/PowerFSM.cpp
 +++ b/src/PowerFSM.cpp
-@@ -164,7 +164,15 @@ static void lsIdle()
+@@ -165,7 +165,15 @@ static void lsIdle()
          // while a host is there, like the preflight veto below; a node on a battery or a charger
          // still sleeps. A build can opt out with MESHTASTIC_LIGHT_SLEEP_IGNORE_USB_CONSOLE.
          // If some other service would stall sleep, don't let sleep happen yet
@@ -113,10 +113,10 @@ index 55ac032..8a2e87c 100644
              uint32_t sleepTime = SLEEP_TIME;
  
 diff --git a/src/main.cpp b/src/main.cpp
-index 2b58bd1..a3e836a 100644
+index d5951c1..8ffb9d7 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -880,6 +880,11 @@ void setup()
+@@ -881,6 +881,11 @@ void setup()
      // Initialize transmit history to persist broadcast throttle timers across reboots
      TransmitHistory::getInstance()->loadFromDisk();
  #if HAS_TFT
@@ -129,7 +129,7 @@ index 2b58bd1..a3e836a 100644
          tftSetup();
      }
 diff --git a/src/mesh/MeshService.cpp b/src/mesh/MeshService.cpp
-index 4cd0bdc..f7185e7 100644
+index 8399b8e..f8aa68d 100644
 --- a/src/mesh/MeshService.cpp
 +++ b/src/mesh/MeshService.cpp
 @@ -68,6 +68,10 @@ Allocator<meshtastic_QueueStatus> &queueStatusPool = staticQueueStatusPool;
@@ -212,10 +212,33 @@ index 6e96d20..b8afe81 100644
      /// Allows the bluetooth handler to free packets after they have been sent
      void releaseToPool(meshtastic_MeshPacket *p) { packetPool.release(p); }
 diff --git a/src/mesh/NextHopRouter.cpp b/src/mesh/NextHopRouter.cpp
-index 2c5ee8d..4e85c23 100644
+index 9f5c691..08b7e9f 100644
 --- a/src/mesh/NextHopRouter.cpp
 +++ b/src/mesh/NextHopRouter.cpp
-@@ -242,6 +242,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
+@@ -1,4 +1,9 @@
+ #include "NextHopRouter.h"
++
++#if defined(HOPTICS_UI)
++// Hoptics MT reach check (device-ui HopticsReach.cpp)
++void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
++#endif
+ #include "Default.h"
+ #include "MeshTypes.h"
+ #include "Throttle.h"
+@@ -138,6 +143,12 @@ bool NextHopRouter::shouldFilterReceived(const meshtastic_MeshPacket *p)
+     bool wasUpgraded = false;
+     bool seenRecently = wasSeenRecently(p, true, &wasFallback, &weWereNextHop,
+                                         &wasUpgraded); // Updates history; returns false when an upgrade is detected
++#if defined(HOPTICS_UI)
++    // Hoptics MT: one of our own packets heard again on LoRa means another node passed it on. Count it for the
++    // reach check before it is dropped as a duplicate (header fields only: nothing is decoded here)
++    if ((seenRecently || wasUpgraded) && isFromUs(p) && p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA)
++        hoptics_rf_echo(p->id, (uint8_t)p->hop_start, (uint8_t)p->hop_limit);
++#endif
+ 
+     // Handle hop_limit upgrade scenario for rebroadcasters
+     if (wasUpgraded && perhapsHandleUpgradedPacket(p)) {
+@@ -246,6 +257,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
  /* Check if we should be rebroadcasting this packet if so, do so. */
  bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
  {
@@ -232,7 +255,7 @@ index 2c5ee8d..4e85c23 100644
      // Never relay coordinate-bearing packets on the event ("everyone") channel.
      // Closes the reliable-retransmit-dupe path that runs before handleReceived().
 diff --git a/src/mesh/PhoneAPI.cpp b/src/mesh/PhoneAPI.cpp
-index ea9c195..2521415 100644
+index 6e6e533..a6ea563 100644
 --- a/src/mesh/PhoneAPI.cpp
 +++ b/src/mesh/PhoneAPI.cpp
 @@ -336,8 +336,18 @@ PhoneAPI::~PhoneAPI()
@@ -286,10 +309,10 @@ index ea9c195..2521415 100644
              queueStatusPacketForPhone = service->getQueueStatusForPhone();
          if (!mqttClientProxyMessageForPhone)
 diff --git a/src/mesh/PhoneAPI.h b/src/mesh/PhoneAPI.h
-index 9d26f32..daeac4b 100644
+index a5fa87c..bf15761 100644
 --- a/src/mesh/PhoneAPI.h
 +++ b/src/mesh/PhoneAPI.h
-@@ -189,6 +189,10 @@ class PhoneAPI
+@@ -193,6 +193,10 @@ class PhoneAPI
      bool available();
  
      bool isConnected() { return state != STATE_SEND_NOTHING; }
@@ -300,7 +323,7 @@ index 9d26f32..daeac4b 100644
      bool isSendingPackets() { return state == STATE_SEND_PACKETS; }
  
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
-@@ -275,6 +279,11 @@ class PhoneAPI
+@@ -279,6 +283,11 @@ class PhoneAPI
  
      APIType api_type = TYPE_NONE;
  
@@ -312,22 +335,6 @@ index 9d26f32..daeac4b 100644
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
      // No per-instance auth members - see method-level note. All state lives
      // in a file-scope slot table in PhoneAPI.cpp keyed by `this` pointer.
-diff --git a/src/mesh/RadioInterface.cpp b/src/mesh/RadioInterface.cpp
-index 7a84b89..5eb57f3 100644
---- a/src/mesh/RadioInterface.cpp
-+++ b/src/mesh/RadioInterface.cpp
-@@ -1606,3 +1606,11 @@ size_t RadioInterface::encodeRadioBuffer(meshtastic_MeshPacket *p)
- 
-     return payloadLen + sizeof(PacketHeader);
- }
-+
-+#ifdef HOPTICS_UI
-+// Hoptics screen: the frequency the radio is tuned to (0 = no LoRa radio). Read by the UI task; a float store is atomic.
-+extern "C" float hoptics_radio_freq(void)
-+{
-+    return RadioLibInterface::instance ? RadioLibInterface::instance->getFreq() : 0;
-+}
-+#endif
 diff --git a/src/mesh/api/PacketAPI.cpp b/src/mesh/api/PacketAPI.cpp
 index 3590cfd..319d1e6 100644
 --- a/src/mesh/api/PacketAPI.cpp
@@ -373,7 +380,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..bfeea74 100644
+index 7f9fbc4..f139d2a 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -514,7 +521,7 @@ index 7f9fbc4..bfeea74 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,393 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,62 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -528,58 +535,15 @@ index 7f9fbc4..bfeea74 100644
 +    res->setHeader("Referrer-Policy", "no-referrer");
 +}
 +
-+// The Host header names this radio on the local network: an IP address, a one-word name, or a name under .local,
-+// .lan, .home, .home.arpa, .internal or .localdomain. Anything else is a website that pointed its own name at the
-+// radio's address (DNS rebinding) to read the dashboard (positions, nodes, chat) from a visitor's browser
-+static bool hopticsLocalHost(const std::string &host)
-+{
-+    if (host.empty() || host[0] == '[') // no header (not a browser), or an IPv6 address
-+        return true;
-+    std::string h = host.substr(0, host.find(':'));
-+    if (h.empty() || h.size() > 63)
-+        return false;
-+    bool digits = true, dot = false;
-+    for (char &c : h) {
-+        if (c >= 'A' && c <= 'Z')
-+            c = (char)(c - 'A' + 'a');
-+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.'))
-+            return false;
-+        digits = digits && ((c >= '0' && c <= '9') || c == '.');
-+        dot = dot || c == '.';
-+    }
-+    if (h.back() == '.')
-+        h.pop_back();
-+    if (digits || !dot)
-+        return true;
-+    for (const char *s : {".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain"}) {
-+        const size_t n = strlen(s);
-+        if (h.size() > n && h.compare(h.size() - n, n, s) == 0)
-+            return true;
-+    }
-+    return false;
-+}
-+
-+// every Hoptics handler starts here: the headers, and a refusal for a request under another site's name
-+static bool hopticsGuard(HTTPRequest *req, HTTPResponse *res)
++static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
 +{
 +    if (webServerThread)
 +        webServerThread->markActivity();
 +    hopticsSecurityHeaders(res);
-+    if (hopticsLocalHost(req->getHeader("Host")))
-+        return true;
-+    res->setStatusCode(421);
-+    res->setHeader("Content-Type", "text/plain");
-+    res->print("Open the dashboard by the radio's own address");
-+    return false;
-+}
-+
-+static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!hopticsGuard(req, res))
-+        return;
-+    // the page only talks to this node; inline code is ours and renders data with textContent only
++    // the page talks to this node, and to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
++    // else); inline code is ours and renders data with textContent only
 +    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-+                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
++                                              "connect-src 'self' https://api.open-meteo.com; img-src 'self' data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
 +    res->write((const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
@@ -587,8 +551,9 @@ index 7f9fbc4..bfeea74 100644
 +
 +static void handleHopticsJson(HTTPRequest *req, HTTPResponse *res)
 +{
-+    if (!hopticsGuard(req, res))
-+        return;
++    if (webServerThread)
++        webServerThread->markActivity();
++    hopticsSecurityHeaders(res);
 +    std::string snap;
 +    if (!hoptics_copy_snapshot(snap)) {
 +        res->setStatusCode(503);
@@ -603,309 +568,20 @@ index 7f9fbc4..bfeea74 100644
 +
 +static void handleHopticsRoot(HTTPRequest *req, HTTPResponse *res)
 +{
-+    if (!hopticsGuard(req, res))
-+        return;
++    hopticsSecurityHeaders(res);
 +    res->setStatusCode(302);
 +    res->setHeader("Location", "/hoptics");
 +    res->setHeader("Content-Type", "text/plain");
 +    res->print("Hoptics MT dashboard: /hoptics");
 +}
 +
-+#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
-+// ---- Files over Wi-Fi: the SD card, only while it is turned on on the radio's own screen (Settings > Storage),
-+// which shows a 6-digit code that every request must carry in X-Hoptics-Code. The custom header also keeps
-+// other websites out (a browser won't send it cross-site without CORS, which we never allow). It turns itself
-+// off after 15 minutes without use. Paths stay on the card: no "..", no backslashes, no control characters.
-+#include "mesh/http/HopticsFilesPage.h"
-+#include <SD.h>
-+extern "C" uint32_t hoptics_files_code(void); // 0: turned off
-+extern "C" void hoptics_files_used(void);
-+
-+static uint8_t filesBad = 0;
-+static uint32_t filesLockedUntil = 0;
-+
-+static void filesJson(HTTPResponse *res, int code, const char *json)
-+{
-+    res->setStatusCode(code);
-+    res->setHeader("Content-Type", "application/json");
-+    res->print(json);
-+}
-+
-+static bool filesAuth(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!hopticsGuard(req, res))
-+        return false;
-+    const uint32_t code = hoptics_files_code();
-+    if (!code) {
-+        filesJson(res, 403, "{\"error\":\"Turn on Files over Wi-Fi on the radio (Settings > Storage)\"}");
-+        return false;
-+    }
-+    if ((int32_t)(millis() - filesLockedUntil) < 0) {
-+        filesJson(res, 429, "{\"error\":\"Too many wrong codes: wait a minute\"}");
-+        return false;
-+    }
-+    // exactly the six digits on the screen ("123456x" or " 123456" is no code), compared in the same time whatever
-+    // they are
-+    char want[8];
-+    snprintf(want, sizeof(want), "%06lu", (unsigned long)code);
-+    const std::string got = req->getHeader("X-Hoptics-Code");
-+    uint8_t diff = got.size() != 6;
-+    for (size_t i = 0; i < 6; i++)
-+        diff |= (uint8_t)(want[i] ^ (i < got.size() ? got[i] : 0));
-+    if (diff) {
-+        if (++filesBad >= 5) {
-+            filesBad = 0;
-+            filesLockedUntil = millis() + 60000;
-+        }
-+        filesJson(res, 401, "{\"error\":\"Wrong code: it is on the radio's screen\"}");
-+        return false;
-+    }
-+    filesBad = 0;
-+    hoptics_files_used();
-+    bool card;
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        card = SD.cardType() != CARD_NONE;
-+    }
-+    if (!card) {
-+        filesJson(res, 503, "{\"error\":\"No SD card in the radio\"}");
-+        return false;
-+    }
-+    return true;
-+}
-+
-+// the "path" parameter, if it is a clean absolute path on the card
-+static bool filesPath(HTTPRequest *req, std::string &p)
-+{
-+    if (!req->getParams()->getQueryParameter("path", p) || p.empty() || p[0] != '/' || p.size() > 200)
-+        return false;
-+    for (size_t i = 0; i < p.size(); i++) {
-+        const unsigned char c = p[i];
-+        if (c < 0x20 || c == 0x7f || c == '\\' || (c == '/' && i + 1 < p.size() && p[i + 1] == '/'))
-+            return false;
-+    }
-+    if (p.find("/../") != std::string::npos || (p.size() >= 3 && p.compare(p.size() - 3, 3, "/..") == 0) ||
-+        p.find("/./") != std::string::npos)
-+        return false;
-+    if (p.size() > 1 && p.back() == '/')
-+        p.pop_back();
-+    return true;
-+}
-+
-+static void jsonStr(std::string &out, const char *s)
-+{
-+    out += '"';
-+    for (; *s; s++) {
-+        const unsigned char c = *s;
-+        if (c == '"' || c == '\\') {
-+            out += '\\';
-+            out += (char)c;
-+        } else if (c < 0x20) {
-+            char b[8];
-+            snprintf(b, sizeof(b), "\\u%04x", c);
-+            out += b;
-+        } else
-+            out += (char)c;
-+    }
-+    out += '"';
-+}
-+
-+static void handleFilesPage(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!hopticsGuard(req, res))
-+        return;
-+    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-+                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
-+                                              "form-action 'none'; frame-ancestors 'none'");
-+    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    res->write((const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
-+}
-+
-+static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!filesAuth(req, res))
-+        return;
-+    std::string p;
-+    if (!filesPath(req, p))
-+        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
-+    std::string out = "{\"path\":";
-+    jsonStr(out, p.c_str());
-+    {
-+        concurrency::LockGuard g(spiLock); // (printf here has no 64-bit numbers: std::to_string does them)
-+        out += ",\"total\":" + std::to_string((unsigned long long)SD.totalBytes()) +
-+               ",\"used\":" + std::to_string((unsigned long long)SD.usedBytes()) + ",\"items\":[";
-+    }
-+    File dir;
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        dir = SD.open(p.c_str());
-+    }
-+    if (!dir || !dir.isDirectory())
-+        return filesJson(res, 404, "{\"error\":\"No such folder\"}");
-+    int n = 0;
-+    for (; n < 1000; n++) {
-+        concurrency::LockGuard g(spiLock); // one entry at a time: the screen and the radio share this bus
-+        File f = dir.openNextFile();
-+        if (!f)
-+            break;
-+        const char *name = strrchr(f.name(), '/');
-+        if (n)
-+            out += ',';
-+        out += "{\"n\":";
-+        jsonStr(out, name ? name + 1 : f.name());
-+        char b[48];
-+        snprintf(b, sizeof(b), ",\"d\":%d,\"s\":%u}", f.isDirectory() ? 1 : 0, (unsigned)f.size());
-+        out += b;
-+    }
-+    out += n >= 1000 ? "],\"more\":1}" : "]}";
-+    res->setHeader("Content-Type", "application/json");
-+    res->write((const uint8_t *)out.data(), out.size());
-+}
-+
-+static void handleFilesGet(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!filesAuth(req, res))
-+        return;
-+    std::string p;
-+    if (!filesPath(req, p))
-+        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
-+    File f;
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        f = SD.open(p.c_str(), "r");
-+    }
-+    if (!f || f.isDirectory())
-+        return filesJson(res, 404, "{\"error\":\"No such file\"}");
-+    res->setHeader("Content-Type", "application/octet-stream");
-+    res->setHeader("Content-Length", std::to_string((unsigned)f.size()));
-+    static uint8_t buf[4096];
-+    for (;;) {
-+        size_t n;
-+        {
-+            concurrency::LockGuard g(spiLock);
-+            n = f.read(buf, sizeof(buf));
-+        }
-+        if (!n)
-+            break;
-+        res->write(buf, n);
-+        if (webServerThread)
-+            webServerThread->markActivity();
-+    }
-+    concurrency::LockGuard g(spiLock);
-+    f.close();
-+}
-+
-+// makes every folder on the way to a file (a dropped folder of map tiles arrives file by file)
-+static void filesMkdirs(const std::string &path)
-+{
-+    for (size_t i = 1; (i = path.find('/', i)) != std::string::npos; i++) {
-+        concurrency::LockGuard g(spiLock);
-+        SD.mkdir(path.substr(0, i).c_str());
-+    }
-+}
-+
-+static void handleFilesPut(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!filesAuth(req, res))
-+        return;
-+    std::string p;
-+    if (!filesPath(req, p) || p == "/")
-+        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
-+    filesMkdirs(p);
-+    File f;
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        f = SD.open(p.c_str(), "w");
-+    }
-+    if (!f)
-+        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
-+    static uint8_t buf[4096];
-+    size_t total = 0;
-+    bool ok = true;
-+    uint32_t lastData = millis();
-+    while (!req->requestComplete()) {
-+        const size_t n = req->readBytes(buf, sizeof(buf));
-+        if (!n) {
-+            if (millis() - lastData > 15000) { // the browser went away mid-file
-+                ok = false;
-+                break;
-+            }
-+            delay(1);
-+            continue;
-+        }
-+        lastData = millis();
-+        if (webServerThread)
-+            webServerThread->markActivity();
-+        concurrency::LockGuard g(spiLock);
-+        if (f.write(buf, n) != n) {
-+            ok = false;
-+            break;
-+        }
-+        total += n;
-+    }
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        f.close();
-+        if (!ok)
-+            SD.remove(p.c_str());
-+    }
-+    if (!ok)
-+        return filesJson(res, 507, "{\"error\":\"The card is full or failed\"}");
-+    char b[48];
-+    snprintf(b, sizeof(b), "{\"ok\":1,\"bytes\":%u}", (unsigned)total);
-+    filesJson(res, 200, b);
-+}
-+
-+static void handleFilesMkdir(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!filesAuth(req, res))
-+        return;
-+    std::string p;
-+    if (!filesPath(req, p) || p == "/")
-+        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
-+    filesMkdirs(p + "/");
-+    filesJson(res, 200, "{\"ok\":1}");
-+}
-+
-+static void handleFilesRemove(HTTPRequest *req, HTTPResponse *res)
-+{
-+    if (!filesAuth(req, res))
-+        return;
-+    std::string p;
-+    if (!filesPath(req, p) || p == "/")
-+        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
-+    bool ok;
-+    {
-+        concurrency::LockGuard g(spiLock);
-+        File f = SD.open(p.c_str());
-+        const bool dir = f && f.isDirectory();
-+        if (f)
-+            f.close();
-+        ok = dir ? SD.rmdir(p.c_str()) : SD.remove(p.c_str());
-+    }
-+    if (ok)
-+        filesJson(res, 200, "{\"ok\":1}");
-+    else
-+        filesJson(res, 409, "{\"error\":\"Not removed (a folder must be empty)\"}");
-+}
-+#endif
-+
 +// Dashboard-only server for the colour UI: the page, its JSON and a redirect from "/". Nothing that
-+// can change the radio (no /api/v1, no reboot), so the radio is safe on a shared network. The one thing
-+// that writes is Files over Wi-Fi (the SD card only, never settings), and only while turned on on the radio.
++// can change the radio (no /api/v1, no uploads, no reboot), so the radio is safe on a shared network.
 +void registerHopticsHandlers(HTTPServer *server)
 +{
 +    server->registerNode(new ResourceNode("/hoptics", "GET", &handleHopticsPage));
 +    server->registerNode(new ResourceNode("/json/hoptics", "GET", &handleHopticsJson));
 +    server->registerNode(new ResourceNode("/", "GET", &handleHopticsRoot));
-+#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
-+    server->registerNode(new ResourceNode("/hoptics/files", "GET", &handleFilesPage));
-+    server->registerNode(new ResourceNode("/hoptics/fs/ls", "GET", &handleFilesList));
-+    server->registerNode(new ResourceNode("/hoptics/fs/get", "GET", &handleFilesGet));
-+    server->registerNode(new ResourceNode("/hoptics/fs/put", "POST", &handleFilesPut));
-+    server->registerNode(new ResourceNode("/hoptics/fs/mkdir", "POST", &handleFilesMkdir));
-+    server->registerNode(new ResourceNode("/hoptics/fs/rm", "POST", &handleFilesRemove));
-+#endif
 +}
 +#endif
 diff --git a/src/mesh/http/ContentHandler.h b/src/mesh/http/ContentHandler.h
@@ -922,11 +598,11 @@ index 700ef78..26e66a8 100644
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
-index 17432ab..6fda98e 100644
+index fe5718a..ef0aa38 100644
 --- a/src/mesh/http/WebServer.cpp
 +++ b/src/mesh/http/WebServer.cpp
-@@ -331,6 +331,28 @@ int32_t WebServerThread::runOnce()
-     return getAdaptiveInterval();
+@@ -335,6 +335,30 @@ int32_t WebServerThread::runOnce()
+     return webSocketAttached && interval > MEDIUM_INTERVAL_MS ? MEDIUM_INTERVAL_MS : interval;
  }
  
 +#if defined(HOPTICS_UI)
@@ -935,6 +611,8 @@ index 17432ab..6fda98e 100644
 +// and no radio API, so it is cheap on RAM and can't be used to change the radio.
 +void initHopticsWebServer()
 +{
++    if (webServerThread)
++        webServerThread->resume(); // every connect: the thread may have been switched off while Wi-Fi was down
 +    if (insecureServer)
 +        return;
 +    LOG_INFO("Start Hoptics dashboard on port 80 (/hoptics)");
@@ -955,7 +633,7 @@ index 17432ab..6fda98e 100644
  {
      LOG_DEBUG("Init Web Server");
 diff --git a/src/mesh/http/WebServer.h b/src/mesh/http/WebServer.h
-index 762afc6..3a7224f 100644
+index 8fabab2..cd5df4d 100644
 --- a/src/mesh/http/WebServer.h
 +++ b/src/mesh/http/WebServer.h
 @@ -9,6 +9,9 @@
@@ -968,6 +646,22 @@ index 762afc6..3a7224f 100644
  
  class WebServerThread : private concurrency::OSThread
  {
+@@ -21,6 +24,15 @@ class WebServerThread : private concurrency::OSThread
+     void markActivity();
+     /// Run on the next loop pass instead of waiting out the idle interval.
+     void wake() { setIntervalFromNow(0); }
++#if defined(HOPTICS_UI)
++    /// Hoptics MT: runOnce() disables this thread whenever Wi-Fi is off (at boot too), and nothing turned it back on,
++    /// so a dashboard started after Wi-Fi came on later never answered (the browser timed out). Called on connect.
++    void resume()
++    {
++        enabled = true;
++        setIntervalFromNow(0);
++    }
++#endif
+ 
+   protected:
+     virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
 index 8f53187..b02e67d 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
@@ -1001,10 +695,10 @@ index 704813c..13bb361 100644
  #endif
  
 diff --git a/src/modules/Modules.cpp b/src/modules/Modules.cpp
-index 47d2913..559415b 100644
+index 2b52daf..bd26ca8 100644
 --- a/src/modules/Modules.cpp
 +++ b/src/modules/Modules.cpp
-@@ -268,8 +268,8 @@ void setupModules()
+@@ -275,8 +275,8 @@ void setupModules()
      new DeviceTelemetryModule();
  #endif
  #if HAS_TELEMETRY && HAS_SENSOR && !MESHTASTIC_EXCLUDE_ENVIRONMENTAL_SENSOR
@@ -1016,10 +710,10 @@ index 47d2913..559415b 100644
      }
  #if HAS_TELEMETRY && HAS_SENSOR && !MESHTASTIC_EXCLUDE_AIR_QUALITY_SENSOR
 diff --git a/src/modules/Telemetry/EnvironmentTelemetry.cpp b/src/modules/Telemetry/EnvironmentTelemetry.cpp
-index b1f6498..5bdadb2 100644
+index 10c5862..9827f9e 100644
 --- a/src/modules/Telemetry/EnvironmentTelemetry.cpp
 +++ b/src/modules/Telemetry/EnvironmentTelemetry.cpp
-@@ -277,7 +277,7 @@ void EnvironmentTelemetryModule::refreshDisplayedMeasurement()
+@@ -281,7 +281,7 @@ void EnvironmentTelemetryModule::refreshDisplayedMeasurement()
  
  void EnvironmentTelemetryModule::i2cScanFinished(ScanI2C *i2cScanner)
  {
@@ -1028,7 +722,7 @@ index b1f6498..5bdadb2 100644
          return;
      }
      LOG_INFO("Environment Telemetry adding I2C devices");
-@@ -413,7 +413,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -421,7 +421,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
      uint32_t result = UINT32_MAX;
  
      if (!(moduleConfig.telemetry.environment_measurement_enabled || moduleConfig.telemetry.environment_screen_enabled ||
@@ -1037,7 +731,7 @@ index b1f6498..5bdadb2 100644
          // If this module is not enabled, and the user doesn't want the display screen don't waste any OSThread time on it
          return disable();
      }
-@@ -422,7 +422,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -430,7 +430,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
          // This is the first time the OSThread library has called this function, so do some setup
          firstTime = 0;
  
@@ -1046,7 +740,7 @@ index b1f6498..5bdadb2 100644
              LOG_INFO("Environment Telemetry: init");
  
              // check if we have at least one sensor
-@@ -459,7 +459,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -467,7 +467,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
          return result == UINT32_MAX ? disable() : setStartDelay();
      } else {
          // if we somehow got to a second run of this module with measurement disabled, then just wait forever
@@ -1055,7 +749,7 @@ index b1f6498..5bdadb2 100644
              return disable();
          }
  
-@@ -479,7 +479,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
+@@ -487,7 +487,7 @@ int32_t EnvironmentTelemetryModule::runOnce()
  
          uint32_t lastTelemetry =
              transmitHistory ? transmitHistory->getLastSentToMeshMillis(TX_HISTORY_KEY_ENVIRONMENT_TELEMETRY) : 0;
@@ -1064,7 +758,7 @@ index b1f6498..5bdadb2 100644
               !Throttle::isWithinTimespanMs(
                   lastTelemetry, Default::getConfiguredOrDefaultMsScaled(moduleConfig.telemetry.environment_update_interval,
                                                                          default_telemetry_broadcast_interval_secs, numOnlineNodes,
-@@ -724,6 +724,33 @@ bool EnvironmentTelemetryModule::handleReceivedProtobuf(const meshtastic_MeshPac
+@@ -732,6 +732,33 @@ bool EnvironmentTelemetryModule::handleReceivedProtobuf(const meshtastic_MeshPac
      return false; // Let others look at this message also if they want
  }
  
@@ -1098,7 +792,7 @@ index b1f6498..5bdadb2 100644
  bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m)
  {
      bool valid = false;
-@@ -788,6 +815,10 @@ bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m
+@@ -796,6 +823,10 @@ bool EnvironmentTelemetryModule::getEnvironmentTelemetry(meshtastic_Telemetry *m
          valid = valid || get_metrics;
          hasSensor = true;
      }
@@ -1109,7 +803,7 @@ index b1f6498..5bdadb2 100644
  #endif
      return valid && hasSensor;
  }
-@@ -811,7 +842,8 @@ meshtastic_MeshPacket *EnvironmentTelemetryModule::allocReply()
+@@ -819,7 +850,8 @@ meshtastic_MeshPacket *EnvironmentTelemetryModule::allocReply()
              return NULL;
          }
          // Check for a request for environment metrics
@@ -1140,7 +834,7 @@ index 0aabe86..016f649 100644
  #include "NodeDB.h"
  #include "ProtobufModule.h"
 diff --git a/src/modules/Telemetry/Sensor/SHTXXSensor.cpp b/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
-index 1512e7c..502d50d 100644
+index 6aa4f09..0eae291 100644
 --- a/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
 +++ b/src/modules/Telemetry/Sensor/SHTXXSensor.cpp
 @@ -9,6 +9,21 @@
@@ -1165,9 +859,9 @@ index 1512e7c..502d50d 100644
  void SHTXXSensor::getSensorVariant(SHTSensor::SHTSensorType sensorType)
  {
      switch (sensorType) {
-@@ -49,6 +64,12 @@ bool SHTXXSensor::initDevice(TwoWire *bus, ScanI2C::FoundDevice *dev)
-     _bus = bus;
-     _address = dev->address.address;
+@@ -63,6 +78,12 @@ bool SHTXXSensor::initDevice(TwoWire *bus, ScanI2C::FoundDevice *dev)
+         delay(1);
+     }
  
 +#ifdef HOPTICS_UI
 +    if (_address == SHTC3_ADDR) {
@@ -1178,7 +872,7 @@ index 1512e7c..502d50d 100644
      if (sht.init(*_bus)) {
          LOG_INFO("%s init success", sensorName);
          getSensorVariant(sht.mSensorType);
-@@ -85,6 +106,9 @@ bool SHTXXSensor::setAccuracy(SHTSensor::SHTAccuracy newAccuracy)
+@@ -99,6 +120,9 @@ bool SHTXXSensor::setAccuracy(SHTSensor::SHTAccuracy newAccuracy)
  
  bool SHTXXSensor::getMetrics(meshtastic_Telemetry *measurement)
  {
@@ -1189,7 +883,7 @@ index 1512e7c..502d50d 100644
          measurement->variant.environment_metrics.has_temperature = true;
          measurement->variant.environment_metrics.has_relative_humidity = true;
 diff --git a/src/modules/TrafficManagementModule.h b/src/modules/TrafficManagementModule.h
-index 44d2400..c4311cb 100644
+index 86bb942..2ae2616 100644
 --- a/src/modules/TrafficManagementModule.h
 +++ b/src/modules/TrafficManagementModule.h
 @@ -191,7 +191,16 @@ class TrafficManagementModule : public MeshModule, private concurrency::OSThread
@@ -1211,7 +905,7 @@ index 44d2400..c4311cb 100644
      static constexpr uint16_t nodeInfoTargetEntries() { return kNodeInfoCacheEntries; }
  
 diff --git a/src/mqtt/MQTT.cpp b/src/mqtt/MQTT.cpp
-index ea1d5dd..373fb69 100644
+index ea1d5dd..bbbb272 100644
 --- a/src/mqtt/MQTT.cpp
 +++ b/src/mqtt/MQTT.cpp
 @@ -50,6 +50,12 @@
@@ -1240,22 +934,8 @@ index ea1d5dd..373fb69 100644
      if (strcmp(e.gateway_id, nodeId.c_str()) == 0) {
          // Generate an implicit ACK towards ourselves (handled and processed only locally!) for this message.
          // We do this because packets are not rebroadcasted back into MQTT anymore and we assume that at least one node
-@@ -309,7 +321,13 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
-         LOG_INFO("MQTT connected");
-     } else {
-         isConnected = false;
-+#ifdef HOPTICS_UI
-+        // why, in PubSubClient's words: -2 no network connection (DNS / TCP / TLS), 4 bad username or password,
-+        // 5 not authorized, 2 client ID refused, 3 server unavailable
-+        LOG_WARN("MQTT server connect failed (state %d)", pubSub.state());
-+#else
-         LOG_WARN("MQTT server connect failed");
-+#endif
-     }
-     return connected;
- }
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
-index fc8c3be..4d90f88 100644
+index fa2b4a5..8005355 100644
 --- a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 +++ b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 @@ -29,7 +29,10 @@ build_flags =
@@ -1270,7 +950,15 @@ index fc8c3be..4d90f88 100644
    -D HAS_SCREEN=1
    -D SPI_FREQUENCY=75000000
  ;  -D COMPASS_SENSOR_DEBUG=1
-@@ -97,6 +100,14 @@ lib_deps =
+@@ -70,6 +73,7 @@ build_flags =
+   -D LGFX_DRIVER=LGFX_GENERIC
+   -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_GENERIC.h\"
+   -D VIEW_320x240
++  -D HOPTICS_STRIP_LINES=24 ; Hoptics: LVGL draws into a 24-line strip of internal RAM (PSRAM if short of it)
+   -D LGFX_PANEL=ST7789
+   -D LGFX_ROTATION=3
+   -D LGFX_CFG_HOST=SPI3_HOST
+@@ -97,6 +101,14 @@ lib_deps =
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -1286,7 +974,7 @@ index fc8c3be..4d90f88 100644
  extra_scripts =
    ${esp32s3_base.extra_scripts}
 diff --git a/variants/esp32s3/heltec_v4/platformio.ini b/variants/esp32s3/heltec_v4/platformio.ini
-index 73a863d..3215a82 100644
+index 6f2bb57..230b19f 100644
 --- a/variants/esp32s3/heltec_v4/platformio.ini
 +++ b/variants/esp32s3/heltec_v4/platformio.ini
 @@ -69,7 +69,7 @@ build_flags =
@@ -1295,10 +983,18 @@ index 73a863d..3215a82 100644
    -D MAP_TILES_GREY ; required for 2MB PSRAM
 -  -D RAM_SIZE=1432
 +  -D RAM_SIZE=1152 ; Hoptics MT: UI peaks well under this; the rest of the 2 MB PSRAM is for Wi-Fi, MQTT and nodes
+   -D MAX_NUM_NODES_VIEW=128 ; 2MB PSRAM: caps MUI nodes and map markers so the LVGL pool can't run out
    -D LV_CACHE_DEF_SIZE=0
    -D LV_LVGL_H_INCLUDE_SIMPLE
-   -D LV_CONF_INCLUDE_SIMPLE
-@@ -139,3 +139,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
+@@ -87,6 +87,7 @@ build_flags =
+   -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
+   -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
+   -D VIEW_240x320
++  -D HOPTICS_STRIP_LINES=24 ; Hoptics: LVGL draws into a 24-line strip of internal RAM (PSRAM if short of it)
+   -D DISPLAY_SET_RESOLUTION
+   -D DISPLAY_SIZE=240x320 ; portrait mode
+   -D LGFX_SPI_3WIRE=true
+@@ -140,3 +141,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -1311,10 +1007,18 @@ index 73a863d..3215a82 100644
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index bf7f08a..828b8da 100644
+index a0a51a7..228275c 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
-@@ -136,7 +136,11 @@ build_flags =
+@@ -83,6 +83,7 @@ build_flags =
+   -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
+   -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
+   -D VIEW_240x320
++  -D HOPTICS_STRIP_LINES=24 ; Hoptics: LVGL draws into a 24-line strip of internal RAM (PSRAM if short of it)
+   -D DISPLAY_SET_RESOLUTION
+   -D DISPLAY_SIZE=240x320 ; portrait mode
+   -D LGFX_SPI_3WIRE=false
+@@ -136,7 +137,11 @@ build_flags =
    -D SPI_MISO=LGFX_PIN_MISO
    -D SPI_CS=3
    -D SDCARD_CS=SPI_CS
@@ -1327,7 +1031,7 @@ index bf7f08a..828b8da 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +152,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +153,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -1343,10 +1047,18 @@ index bf7f08a..828b8da 100644
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}
 diff --git a/variants/esp32s3/t-deck/platformio.ini b/variants/esp32s3/t-deck/platformio.ini
-index 216ef82..0e0999a 100644
+index 2c1a2c4..50eded7 100644
 --- a/variants/esp32s3/t-deck/platformio.ini
 +++ b/variants/esp32s3/t-deck/platformio.ini
-@@ -97,3 +97,26 @@ lib_deps =
+@@ -85,6 +85,7 @@ build_flags =
+ ;  -D GFX_DRIVER_INC=\"graphics/LVGL/LVGL_T_DECK.h\"
+ ;  -D LV_USE_ST7789=1
+   -D VIEW_320x240
++  -D HOPTICS_STRIP_LINES=24 ; Hoptics: LVGL draws into a 24-line strip of internal RAM (PSRAM if short of it)
+   -D USE_PACKET_API
+   -D MAP_FULL_REDRAW
+ ;  -D CUSTOM_TOUCH_DRIVER
+@@ -97,3 +98,26 @@ lib_deps =
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}

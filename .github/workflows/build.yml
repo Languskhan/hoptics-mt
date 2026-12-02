@@ -30,7 +30,7 @@ permissions:
 
 env:
   # The tested upstream pin. Weekly "upstream" runs pass newer stable/beta tags instead.
-  FIRMWARE_REF: ${{ inputs.firmware_ref || 'e42ae674501cb3c90ef52e91ea74a436c69fc6b8' }} # meshtastic/firmware 2.8.3 (2026-11-23)
+  FIRMWARE_REF: ${{ inputs.firmware_ref || '65961e2cd524f1746e855357c1991a9d3f639892' }} # meshtastic/firmware v2.8.3.65961e2, the release (2026-11-29)
   CHANNEL: ${{ inputs.channel || 'tested' }}
 
 jobs:
@@ -191,3 +191,39 @@ jobs:
           fi
 
 # The one-click web installer is published by pages.yml after a release build finishes.
+
+  # pull requests from this repo: the firmware also goes to the "mt-test" branch (replaced each time), so testers
+  # and the test kit can fetch it with git (Actions artifacts need a GitHub sign-in)
+  publish-test:
+    needs: build
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency: { group: publish-mt-test, cancel-in-progress: false } # one push to mt-test at a time
+    steps:
+      - name: Skip if the branch has moved on
+        id: fresh
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SRC: ${{ github.event.pull_request.head.sha }}
+        run: |
+          now=$(git ls-remote "https://github.com/${{ github.repository }}.git" "refs/heads/$HEAD_REF" | cut -f1)
+          if [ "$now" = "$SRC" ]; then echo "go=1" >> "$GITHUB_OUTPUT"; else echo "A newer commit ($now) will publish instead"; fi
+      - uses: actions/download-artifact@v4
+        if: steps.fresh.outputs.go == '1'
+        with:
+          path: out
+          pattern: hoptics-mt-*
+      - name: Push to the mt-test branch
+        if: steps.fresh.outputs.go == '1'
+        env:
+          SRC: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd out
+          rm -rf *-symbols
+          git init -q -b mt-test
+          git config user.name "hoptics-mt build"
+          git config user.email "actions@users.noreply.github.com"
+          echo "$SRC" > SOURCE_COMMIT
+          git add -A
+          git commit -qm "Firmware built from $SRC"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mt-test
