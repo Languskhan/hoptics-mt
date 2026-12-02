@@ -1,5 +1,5 @@
 /* the Download page: pick a radio, then its firmware, role and install */
-.dhero{position:relative;overflow:hidden;border-bottom:1px solid var(--card2)}
+.dhero{position:relative;overflow:hidden;border-bottom:1px solid var(--card2);background:url(../img/art/contours.svg) center/cover no-repeat}
 .dhero::before{content:"";position:absolute;inset:0;pointer-events:none;background:
   radial-gradient(900px 500px at 78% 30%,rgba(34,211,238,.12),transparent 60%),
   radial-gradient(700px 420px at 95% 90%,rgba(167,139,250,.09),transparent 60%)}
@@ -25,6 +25,7 @@
 .callout b{font-weight:600}.callout .k{font-size:11px;color:var(--muted)}
 .callout i{width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
 .c1{left:-8%;top:7%}.c2{right:-6%;top:44%}.c3{left:-5%;bottom:3%}
+@media (max-width:1240px){.c1{left:0}.c2{right:0}.c3{left:2%}}
 
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:16px;background:var(--card);margin-top:-1px}
 .stat{padding:20px 22px;border-left:1px solid var(--line)}.stat:first-child{border-left:0}
@@ -142,3 +143,16 @@
   .info{padding:20px}
 }
 @media (prefers-reduced-motion:reduce){.sweep,.hero-dev{animation:none}}
+
+/* Hoptics background art (site/img/art, made by tools/gen_art.py) */
+.meshband{height:200px;margin-top:40px;background:url(../img/art/mesh.svg) center/cover no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.meshband+.dblock{padding-top:24px}
+#how{position:relative;isolation:isolate}
+#how::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:-60px;right:-12%;width:70%;height:calc(100% + 120px);
+  background:url(../img/art/scope.svg) right center/cover no-repeat;opacity:.8;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.discord-band{background:url(../img/art/sweep.svg) right center/auto 140% no-repeat,radial-gradient(ellipse at 0% 0%,rgba(34,211,238,.14),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(167,139,250,.14),transparent 60%),var(--card)}
+@media (max-width:640px){.meshband{height:120px}#how::before{width:100%;right:-30%;opacity:.5}}
+
+#main{overflow-x:clip}
