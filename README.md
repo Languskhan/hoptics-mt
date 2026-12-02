@@ -247,6 +247,8 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 
 ## Status
 
+v0.3.4: built on **Meshtastic 2.8.3**. **Reach in chat**: a message you send shows how many repeats this radio heard and the farthest hops, a received one its hop count, on the screen and the web page. The **look of Hoptics-MC** with MT's own accent; **Settings** open on a category list, each category its own page. **Faster, lighter screen updates.** A **line-of-sight tool** on the web page. A **low-battery warning** on the screen. Fixed: the web page timing out on the Heltec V4 kit when Wi-Fi came on later.
+
 v0.3.3: **SD card**: map tiles are kept on the card, and ready-made map packs show (Meshtastic's /maps/<style>, /map, or MeshCore's /tiles). **Files over Wi-Fi** (Settings > Storage): browse, upload (files or whole folders), download and delete on the card from a browser, with a code shown on the radio; off by itself after 15 minutes unused or a restart. **Tap to wake** on the Heltec V4 kits.
 
 v0.3.2: on the **ThinkNode M9** the arrow keys move the focus freely by screen position, all four ways

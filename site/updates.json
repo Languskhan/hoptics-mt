@@ -2,6 +2,12 @@
   "_help": "Newest first. Keep them short and vague. tag: released | progress | coming.",
   "updates": [
     {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.4: Reach in chat, a new look and Meshtastic 2.8.3",
+      "text": "Built on Meshtastic 2.8.3. Chat shows a message's reach: repeats heard and the farthest hops on ones you send, the hop count on ones you receive, on the screen and the web page. The look of Hoptics-MC with MT's own accent, Settings as a category list, faster screen updates, a line-of-sight tool on the web page and a low-battery warning. Fixed: the web page timing out on the Heltec V4 kit."
+    },
+    {
       "date": "Nov 2026",
       "tag": "released",
       "title": "v0.3.3: SD card maps and Files over Wi-Fi",
