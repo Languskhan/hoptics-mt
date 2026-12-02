@@ -1,6 +1,7 @@
 // Hoptics Download page: stable, beta and testing firmware from ../channels.json (written by tools/make_channels.py
 // when the site is published). Every file there is pinned to an exact commit with its SHA-256; before installing, this
 // page downloads the file, checks that hash, and hands the installer only the bytes it checked. MIT licence.
+// The page is radio first: pick a radio, then one of the firmwares built for it in the chosen channel.
 "use strict";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -19,14 +20,51 @@ const WARN = {
   testing: ["Testing builds may not start, may behave oddly, and may never have run on a real board.", "Use a radio you can spare. Installing erases it. Send a log when something goes wrong: the testers' page records one for you."],
 };
 
-let data = null, chan = "beta", filter = "all";
+// The radios, in shelf order. Pictures live in ../img/radios/ (fixed names, never taken from channels.json).
+const RADIOS = [
+  { id: "tdeck", name: "T-Deck Plus", full: "LilyGO T-Deck Plus", mk: "LILYGO", thumb: true, specs: ['2.8" touch screen', "QWERTY keyboard", "Trackball", "GPS", "microSD"] },
+  { id: "m9", name: "ThinkNode M9", full: "Elecrow ThinkNode M9", mk: "ELECROW", specs: ['2.4" screen', "Keyboard", "GPS", "Antennas inside"] },
+  { id: "v4kit", name: "V4 Expansion Kit", full: "Heltec V4 Expansion Kit", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "WiFi LoRa 32 V4 inside"] },
+  { id: "v4r8kit", name: "V4-R8 Kit V2", full: "Heltec V4-R8 Expansion Kit V2", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "microSD", "GNSS", "8 MB PSRAM"] },
+  { id: "v4", name: "V4 (board alone)", full: "Heltec WiFi LoRa 32 V4", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "Wi-Fi web page"] },
+  { id: "v4r8", name: "V4-R8 (board alone)", full: "Heltec WiFi LoRa 32 V4-R8", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "8 MB PSRAM"] },
+  { id: "crowpanel", name: 'CrowPanel 10.1"', full: 'Elecrow CrowPanel Advanced 10.1"', mk: "ELECROW", wide: true, soon: true,
+    specs: ['10.1" 1024×600 touch', "ESP32-P4", "Wi-Fi 6", "Plug-in LoRa module"],
+    soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
+  { id: "m7", name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
+];
+const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
+const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
+
+// Which radio a build is for: its "radio" field if it has a known one, else worked out from its name (most specific first).
+function radioOf(g) {
+  if (typeof g.radio === "string" && RADIO_IDS.has(g.radio)) return g.radio;
+  const n = String(g.name || "") + " " + String(g.id || "");
+  if (/t-deck/i.test(n)) return "tdeck";
+  if (/m9/i.test(n)) return "m9";
+  if (/m7/i.test(n)) return "m7";
+  if (/crowpanel/i.test(n)) return "crowpanel";
+  if (/v4-?r8/i.test(n)) return /kit|expansion/i.test(n) ? "v4r8kit" : "v4r8";
+  if (/v4/i.test(n)) return /kit|expansion/i.test(n) ? "v4kit" : "v4";
+  return null;
+}
+
+let data = null, chan = "beta", radio = "tdeck", pickFw = null;
 const blobs = new Set(); // object URLs made for checked files, freed when the page moves on
 
 function setChannel(c, push) {
   chan = CHANNELS.includes(c) ? c : "beta";
   if (push && location.hash !== "#" + chan) history.replaceState(null, "", "#" + chan);
+  // a new channel: stay on the chosen radio if it has builds here, else move to the first radio that does
+  const ch = data.channels.find((x) => x.id === chan);
+  if (!builds(ch, radio).length) { const f = RADIOS.find((r) => builds(ch, r.id).length); if (f) radio = f.id; }
+  pickFw = null;
   render();
 }
+
+const builds = (c, id) => (c ? c.groups.filter((g) => !g.missing && radioOf(g) === id) : []);
+const chanColor = { stable: "var(--mint)", beta: "#fb923c", testing: "#f87171" };
+const tagOf = (g) => (g.platform === "meshtastic" ? ["t-mt", "MT"] : ["t-mc", "MC"]);
 
 function render() {
   const tabs = $("tabs");
@@ -59,51 +97,83 @@ function render() {
     p.append("Testers' tools: ", link("../testers/#wifi", "Wi-Fi over USB"), " · ", link("../testers/#log", "save a log"), " · ", link("../testers/guide.html", "the testers' guide"));
     box.append(p);
   }
-  const chips = el("div", "chips");
-  for (const [v, t] of [["all", "All nodes"], ["meshtastic", "Meshtastic"], ["meshcore", "MeshCore"]]) {
-    const b = el("button", "chip", t); b.type = "button"; b.setAttribute("aria-pressed", String(filter === v));
-    b.onclick = () => { filter = v; render(); }; chips.append(b);
+  if (!canFlash) box.append(el("p", "flashnote", "Installing needs Chrome or Edge on a computer. On this browser you can still download the files."));
+
+  if (!RADIO_IDS.has(radio)) radio = RADIOS[0].id;
+
+  const shelf = el("div", "shelf");
+  for (const r of RADIOS) {
+    const list = builds(c, r.id);
+    const b = el("button", "rcard"); b.type = "button";
+    b.setAttribute("aria-pressed", String(r.id === radio));
+    if (!list.length && !r.soon) { b.disabled = true; b.title = "Nothing for this radio in " + (c.title || chan); }
+    const art = el("div", "art"), im = el("img"); im.src = pic(r, true); im.alt = ""; art.append(im);
+    const tags = el("div", "fwtags");
+    for (const k of new Set(list.map((g) => tagOf(g).join("|")))) { const [cl, t] = k.split("|"); tags.append(el("span", cl, t)); }
+    if (r.soon) tags.append(el("span", "t-soon", "SOON"));
+    b.append(art, el("div", "mk mono", r.mk), el("div", "nm", r.name), tags);
+    b.onclick = () => { // on a narrow screen the details are below the cards: bring them into view
+      radio = r.id; pickFw = null; render();
+      if (window.matchMedia("(max-width: 1000px)").matches) { const d = document.querySelector(".dpanel"); if (d) d.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    };
+    shelf.append(b);
   }
-  box.append(chips);
-  if (!canFlash) box.append(el("p", "note", "Installing needs Chrome or Edge on a computer. On this browser you can still download the files."));
-  const grid = el("div", "dlgrid");
-  for (const g of c.groups) if (filter === "all" || g.platform === filter) grid.append(card(g, c.id));
-  if (!grid.children.length) grid.append(el("p", "sub", c.empty || "Nothing here for this filter."));
-  box.append(grid);
+  if (!c.groups.length) box.append(el("p", "sub", c.empty || "Nothing in this channel yet."));
+  box.append(shelf, panel(c, RADIOS.find((r) => r.id === radio)));
 }
 
-function link(href, text) { const a = el("a", null, text); a.href = href; return a; }
-
-function card(g, channel) {
-  const c = el("article", "card fw");
-  const top = el("div", "fwtop");
-  if (g.img && /^\.\.\/mc-test\/img\/devices\/[a-z0-9]+\.svg$/.test(g.img)) { const i = el("img"); i.src = g.img; i.alt = ""; i.width = 56; i.height = 56; top.append(i); }
-  const t = el("div");
-  t.append(el("h3", null, g.name || g.project));
-  const pills = el("div", "pills");
-  pills.append(el("span", "pill " + (g.platform === "meshtastic" ? "mt" : "mc"), g.project || ""), el("span", "pill ch ch-" + channel, channel));
-  t.append(pills);
-  top.append(t); c.append(top);
-  const ver = [g.version, g.commit ? g.commit.slice(0, 7) : "", g.date].filter(Boolean).join(" · ");
-  if (ver) c.append(el("p", "ver mono", ver));
-  if (g.note) c.append(el("p", "desc", g.note));
-  if (g.missing) { c.append(el("p", "miss", g.missing)); return c; }
-  const roles = (g.roles || []).filter((r) => r.manifest ? MANIFEST.test(r.manifest) : okFile(r.factory));
-  if (!roles.length) { c.append(el("p", "miss", "No files for this build right now.")); return c; }
-  let pick = null;
+function panel(c, r) {
+  const p = el("div", "dpanel");
+  const show = el("div", "show"), im = el("img");
+  im.src = pic(r, false); im.alt = r.full; if (r.wide) im.className = "wide";
+  show.append(im);
+  const info = el("div", "info");
+  info.append(el("div", "maker mono", r.mk), el("h3", null, r.full));
+  const sp = el("div", "specs"); for (const s of r.specs) sp.append(el("span", null, s)); info.append(sp);
+  p.append(show, info);
+  const list = builds(c, r.id);
+  if (!list.length) { info.append(el("p", "desc", r.soon ? r.soonText : "Nothing for this radio in this channel yet.")); return p; }
+  const g = list.find((x) => x.id === pickFw) || list[0];
+  if (list.length > 1) {
+    const pick = el("div", "fwpick"); pick.setAttribute("role", "radiogroup"); pick.setAttribute("aria-label", "Firmware");
+    for (const x of list) {
+      const o = el("button", "fwopt"); o.type = "button"; o.setAttribute("role", "radio"); o.setAttribute("aria-checked", String(x === g));
+      o.style.setProperty("--c", x.platform === "meshtastic" ? "var(--cyan)" : "var(--violet)");
+      const t = el("div", "t"), cp = el("span", "chpill", chan); cp.style.setProperty("--c", chanColor[chan]);
+      t.append(el("b", null, x.project || "Hoptics"), cp);
+      o.append(t, el("div", "v mono", verLine(x) || (x.platform === "meshtastic" ? "Meshtastic" : "MeshCore")));
+      o.onclick = () => { pickFw = x.id; render(); };
+      pick.append(o);
+    }
+    info.append(pick);
+  } else {
+    const t = el("div", "fwpick"), o = el("div", "fwopt"); o.setAttribute("aria-checked", "true");
+    o.style.setProperty("--c", g.platform === "meshtastic" ? "var(--cyan)" : "var(--violet)");
+    const h = el("div", "t"), cp = el("span", "chpill", chan); cp.style.setProperty("--c", chanColor[chan]);
+    h.append(el("b", null, g.project || "Hoptics"), cp); o.append(h, el("div", "v mono", verLine(g)));
+    t.append(o); info.append(t);
+  }
+  if (g.note) info.append(el("div", "tipbox", g.note));
+  const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.factory));
+  if (!roles.length) { info.append(el("p", "miss", "No files for this build right now.")); return p; }
+  let sel = null;
   if (roles.length > 1) {
-    const lab = el("label", "role", "Role ");
-    pick = el("select");
-    roles.forEach((r, i) => { const o = el("option", null, r.name); o.value = String(i); pick.append(o); });
-    lab.append(pick); c.append(lab);
+    const lab = el("label", "role", "Role");
+    sel = el("select");
+    roles.forEach((x, i) => { const o = el("option", null, x.name); o.value = String(i); sel.append(o); });
+    lab.append(sel); info.append(lab);
   }
   const body = el("div", "rolebody");
-  c.append(body);
-  const show = () => roleBody(body, g, roles[pick ? +pick.value : 0]);
-  if (pick) pick.onchange = show;
-  show();
-  return c;
+  info.append(body);
+  const showRole = () => roleBody(body, g, roles[sel ? +sel.value : 0]);
+  if (sel) sel.onchange = showRole;
+  showRole();
+  return p;
 }
+
+const verLine = (g) => [g.version, g.commit ? g.commit.slice(0, 7) : "", g.date].filter(Boolean).join(" · ");
+
+function link(href, text) { const a = el("a", null, text); a.href = href; return a; }
 
 function roleBody(box, g, r) {
   box.replaceChildren();
@@ -184,6 +254,16 @@ fetch("../channels.json", { cache: "no-store" }).then((r) => { if (!r.ok) throw 
   if (!d || !Array.isArray(d.channels)) throw new Error();
   data = d;
   $("gen").textContent = d.generated ? "List updated " + d.generated : "";
+  // the hero's numbers, from the same list (text only)
+  const all = d.channels.flatMap((c) => (Array.isArray(c.groups) ? c.groups : [])).filter((g) => !g.missing);
+  const ready = new Set(all.map(radioOf).filter(Boolean));
+  $("s-radios").textContent = String(ready.size);
+  $("s-builds").textContent = String(all.length);
+  const beta = d.channels.find((c) => c.id === "beta");
+  const mt = beta && beta.groups.find((g) => g.platform === "meshtastic" && !g.missing && g.version);
+  const mc = beta && beta.groups.find((g) => g.project === "Hoptics-MC" && !g.missing && g.version);
+  if (mt) $("v-mt").textContent = "Meshtastic · " + mt.version;
+  if (mc) $("v-mc").textContent = "MeshCore · " + mc.version;
   setChannel(location.hash.slice(1), false);
   window.addEventListener("hashchange", () => setChannel(location.hash.slice(1), false));
 }).catch(() => { $("chan").replaceChildren(el("p", "sub", "The list didn't load. Reload the page.")); });
