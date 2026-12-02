@@ -24,14 +24,14 @@ const WARN = {
 const RADIOS = [
   { id: "tdeck", name: "T-Deck Plus", full: "LilyGO T-Deck Plus", mk: "LILYGO", thumb: true, specs: ['2.8" touch screen', "QWERTY keyboard", "Trackball", "GPS", "microSD"] },
   { id: "m9", name: "ThinkNode M9", full: "Elecrow ThinkNode M9", mk: "ELECROW", specs: ['2.4" screen', "Keyboard", "GPS", "Antennas inside"] },
-  { id: "v4kit", name: "V4 Expansion Kit", full: "Heltec V4 Expansion Kit", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "WiFi LoRa 32 V4 inside"] },
-  { id: "v4r8kit", name: "V4-R8 Kit V2", full: "Heltec V4-R8 Expansion Kit V2", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "microSD", "GNSS", "8 MB PSRAM"] },
+  { id: "v4kit", tall: true, name: "V4 Expansion Kit", full: "Heltec V4 Expansion Kit", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "WiFi LoRa 32 V4 inside"] },
+  { id: "v4r8kit", tall: true, name: "V4-R8 Kit V2", full: "Heltec V4-R8 Expansion Kit V2", mk: "HELTEC", thumb: true, specs: ['2.8" touch case', "microSD", "GNSS", "8 MB PSRAM"] },
   { id: "v4", name: "V4 (board alone)", full: "Heltec WiFi LoRa 32 V4", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "Wi-Fi web page"] },
   { id: "v4r8", name: "V4-R8 (board alone)", full: "Heltec WiFi LoRa 32 V4-R8", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "8 MB PSRAM"] },
   { id: "crowpanel", name: 'CrowPanel 10.1"', full: 'Elecrow CrowPanel Advanced 10.1"', mk: "ELECROW", wide: true, soon: true,
     specs: ['10.1" 1024×600 touch', "ESP32-P4", "Wi-Fi 6", "Plug-in LoRa module"],
     soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
-  { id: "m7", name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
+  { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
@@ -125,7 +125,7 @@ function render() {
 function panel(c, r) {
   const p = el("div", "dpanel");
   const show = el("div", "show"), im = el("img");
-  im.src = pic(r, false); im.alt = r.full; if (r.wide) im.className = "wide";
+  im.src = pic(r, false); im.alt = r.full; if (r.wide) im.className = "wide"; else if (r.tall) im.className = "tall"; // full-length antennas need more height
   show.append(im);
   const info = el("div", "info");
   info.append(el("div", "maker mono", r.mk), el("h3", null, r.full));
