@@ -3,87 +3,173 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hoptics-MC: Hoptics on MeshCore</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics-MC: the Hoptics screens on MeshCore</title>
+<meta name="description" content="Hoptics-MC puts the Hoptics touch screens on MeshCore radios: live traffic, a map, chat that shows its reach, repeater management, a filter check and a secure web page. Works with the MeshCore apps.">
+<meta name="theme-color" content="#0a0f14">
+<meta property="og:title" content="Hoptics-MC: the Hoptics screens on MeshCore">
+<meta property="og:description" content="Hoptics-MC puts the Hoptics touch screens on MeshCore radios: live traffic, a map, chat that shows its reach, repeater management, a filter check and a secure web page. Works with the MeshCore apps.">
+<meta property="og:image" content="https://languskhan.github.io/hoptics-mt/img/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
-<style>
-.tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:24px}
-.dev{display:flex;gap:14px;align-items:center}
-.dev img{width:64px;height:64px;flex:none}
-.dev h3{margin:0}
-.ver{font-size:13px;color:var(--muted);margin:2px 0 0}
-.card .desc{margin-top:12px}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.acts .btn{min-height:40px;padding:0 16px;font-size:15px}
-.dl{margin-top:12px;font-size:14px;color:var(--muted)}
-.dl a{margin-right:12px;white-space:nowrap}
-.tag{display:inline-block;font-size:11px;letter-spacing:1px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--amber);margin-left:6px;vertical-align:middle}
-.warnbox{margin-top:24px;border:1px solid #7c3a12;background:#1f150b;color:#fed7aa;border-radius:14px;padding:16px 20px}
-.warnbox b{color:#fb923c}
-.infobox{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px 20px;color:var(--soft);font-size:15px}
-h2{font-size:26px;margin:56px 0 6px}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px}
-.gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
-.gal img{display:block;width:100%;height:auto;border-radius:6px;image-rendering:auto}
-.gal figcaption{font-size:14px;color:var(--soft);margin-top:8px}
-.gal figcaption b{color:var(--text);display:block;font-weight:600}
-.gal.web{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-</style>
+<link rel="stylesheet" href="../ui.css">
 </head>
 <body>
-<header class="site"><div class="wrap"><nav aria-label="Main"><a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a></nav></div></header>
-<main class="wrap" style="padding-top:40px;padding-bottom:60px">
-<p class="eyebrow mono">PUBLIC BETA</p>
-<h1 style="font-size:36px">Hoptics-MC</h1>
-<p class="sub">The Hoptics touch screens on <b>MeshCore</b>, companion role, for four boards, plus the Hoptics firmware for the ThinkNode M7. Works with the MeshCore apps.
-Live traffic, a map, chat with emoji, replies and message details, message sounds, stats, repeater management, themes and a lock screen, plus a web page on your Wi-Fi
-for messages, charts, the map, line of sight, backups and updates. <a href="https://github.com/Languskhan/hoptics-mc">Source on GitHub</a>.</p>
-
-<div class="warnbox"><b>Read first.</b> This is a beta: please report problems (the radio can save a log for you under More → System). A first install <b>erases the radio</b>: its MeshCore
-identity (keys), contacts and channels are wiped, and it starts as a new node. If you want to keep an existing MeshCore
-identity, export its private key in the MeshCore app first. To go back, flash any firmware from
-<a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>. Already on Hoptics-MC? Choose Install
-and say <b>no</b> to erasing: that updates it and keeps everything.</div>
-
-
-<h2>Install</h2>
-<div class="infobox"><b style="color:var(--text)">Get it from the Download page.</b> Every Hoptics-MC build is on the <a href="../download/#beta">Download page</a>, in three channels:
-<b>Beta</b> (the one most people should use: the T-Deck Plus, ThinkNode M9, the Heltec V4 and V4-R8 kits, the bare V4 and V4-R8 boards, and the ThinkNode M7),
-<b>Testing</b> (the newest builds, for testers) and <b>Stable</b>. Each build installs from the page, which checks the file's SHA-256 before it writes anything.
-<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="../download/#beta">Install the beta</a><a class="btn ghost" href="../download/#testing">Testing builds</a></div></div>
-<p class="sub" style="margin-top:20px">"Full" files go on at address 0x0 with the <a href="https://espressif.github.io/esptool-js/">ESP web tool</a> (erase first: it starts the radio fresh).
-"Update" files are for a radio already on Hoptics-MC: send it from the radio's web page and everything on it is kept. After a first install, open <b>More → Radio</b>: pick your country's band, then
-your mesh's preset (Sacramento / Foothills is listed as SMF). Set your time zone under <b>More → System</b>, and pair the MeshCore app with the PIN under <b>More → Connect</b>.</p>
-
-<h2>On the radio</h2>
-<p class="sub">The same screens on every board, in landscape on the T-Deck and M9 and portrait on the Heltec kits. These are real screens, drawn by the firmware.</p>
-<div class="gal">
-<figure><img src="img/screens/home.png" width="320" height="240" alt="Home screen with tiles for nodes, packets, battery and messages" loading="lazy"><figcaption><b>Home</b>Tiles for what's going on: nodes heard, traffic, battery, messages.</figcaption></figure>
-<figure><img src="img/screens/map.png" width="320" height="240" alt="Map with nodes and paths" loading="lazy"><figcaption><b>Map</b>Nodes and the paths packets take, with offline map tiles from the card.</figcaption></figure>
-<figure><img src="img/screens/live.png" width="320" height="240" alt="Live list of packets" loading="lazy"><figcaption><b>Live</b>Every packet as it's heard: type, who, route and signal.</figcaption></figure>
-<figure><img src="img/screens/nodes.png" width="320" height="240" alt="List of nodes" loading="lazy"><figcaption><b>Nodes</b>Everyone heard, with distance, hops and when.</figcaption></figure>
-<figure><img src="img/screens/chat.png" width="320" height="240" alt="Channel chat with emoji and symbols" loading="lazy"><figcaption><b>Chat</b>Channels and direct messages, with emoji and symbols.</figcaption></figure>
-<figure><img src="img/screens/msgmenu.png" width="320" height="240" alt="Message details menu" loading="lazy"><figcaption><b>Message details</b>Reply, reply privately, the sender's node and the path it took.</figcaption></figure>
-<figure><img src="img/screens/intl.png" width="320" height="240" alt="Chat in several languages" loading="lazy"><figcaption><b>Every language</b>Accents, Cyrillic and more, drawn properly.</figcaption></figure>
-<figure><img src="img/screens/stats.png" width="320" height="240" alt="Packet statistics chart" loading="lazy"><figcaption><b>Stats</b>Packets, repeaters, noise floor and the radio over time.</figcaption></figure>
-<figure><img src="img/screens/repeater.png" width="320" height="240" alt="Repeater management status page" loading="lazy"><figcaption><b>Repeater management</b>Log in to your repeaters: status, what they hear, settings and console.</figcaption></figure>
-<figure><img src="img/screens/radio.png" width="320" height="240" alt="Radio settings" loading="lazy"><figcaption><b>Radio</b>Band and preset for your region, or your own settings.</figcaption></figure>
-<figure><img src="img/screens/themes.png" width="320" height="240" alt="Glass rainbow theme" loading="lazy"><figcaption><b>Themes</b>Glass, colours, daylight and night red, with wallpapers.</figcaption></figure>
-<figure><img src="img/screens/lock.png" width="320" height="240" alt="Lock screen" loading="lazy"><figcaption><b>Lock screen</b>Time, battery and new messages at a glance.</figcaption></figure>
+<a class="skip" href="#main">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="site">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="../download/">Download</a>
+<a href="../mc-test/" aria-current="page">MeshCore</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
 </div>
-
-<h2>The web page</h2>
-<p class="sub">Turn on the web page under More → Web page and open it on your phone or computer, on your own Wi-Fi. <a href="web-demo.html">Try the demo</a>: everything in it is made up.</p>
-<div class="gal web">
-<figure><img src="img/web/overview.jpg" width="960" height="600" alt="Web page overview with charts" loading="lazy"><figcaption><b>Overview</b>Nodes, traffic, noise floor, battery and airtime, with charts.</figcaption></figure>
-<figure><img src="img/web/live.jpg" width="960" height="600" alt="Web page live traffic" loading="lazy"><figcaption><b>Live</b>The radio's packets and the internet feed, filtered and searchable.</figcaption></figure>
-<figure><img src="img/web/map.jpg" width="960" height="600" alt="Web page map" loading="lazy"><figcaption><b>Map</b>Repeaters, companions and live beams as packets travel.</figcaption></figure>
-<figure><img src="img/web/messages.jpg" width="960" height="600" alt="Web page messages" loading="lazy"><figcaption><b>Messages</b>Read and send channel messages from your computer.</figcaption></figure>
-<figure><img src="img/web/nodes.jpg" width="960" height="600" alt="Web page nodes list" loading="lazy"><figcaption><b>Nodes</b>Everyone heard, sortable, with distance and keys.</figcaption></figure>
-<figure><img src="img/web/device.jpg" width="960" height="600" alt="Web page device page" loading="lazy"><figcaption><b>Device</b>Health over 24 hours, backups, firmware updates and the log.</figcaption></figure>
+<a class="btn navcta" href="../download/">Get Hoptics</a>
+</nav>
 </div>
-<p class="sub" style="margin-top:16px">Also on the web page: <b>line of sight</b> between two points with the terrain profile, <b>Files</b> on the microSD card, map tiles for offline use,
-and <b>backups</b> of channels, contacts and settings.</p>
+</header>
+<main id="main">
+<section class="xhero">
+<div class="wrap xhero-in">
+<div>
+<p class="eyebrow mono">HOPTICS-MC · PUBLIC BETA · FOR MESHCORE</p>
+<h1>Carry a radio.<br><span class="grad">Run a repeater.</span></h1>
+<p class="lead">Hoptics-MC is the Hoptics screen on MeshCore. It works with the MeshCore apps like any companion radio, and adds the tools a repeater owner reaches for: log in to your repeaters, check a site for interference, and watch the whole region live.</p>
+<div class="cta"><a class="btn big" href="../download/#install">Install the beta</a><a class="btn big ghost" href="web-demo.html">Try the web page</a></div>
+<ul class="trust"><li>Works with the MeshCore apps</li><li>Web page is HTTPS only, behind a PIN</li><li>Free and open source (MIT)</li></ul>
+</div>
+<div class="xstage">
+<svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a78bfa" stop-opacity="0"/><stop offset="1" stop-color="#a78bfa" stop-opacity=".18"/></linearGradient></defs><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="145"/><circle cx="200" cy="200" r="100" stroke-dasharray="3 6"/><path d="M200 0v400M0 200h400" stroke="rgba(34,211,238,.08)"/><g class="sweep"><path d="M200 200 L200 10 A190 190 0 0 1 334 66 Z" fill="url(#sw)" stroke="none"/></g></svg>
+<figure class="shot land"><img src="../img/shots/mc/map.png" width="960" height="720" alt="Hoptics-MC map with a packet's route between repeaters"><figcaption>T-Deck Plus and ThinkNode M9</figcaption></figure>
+<figure class="shot port"><img src="../img/shots/mc/home-portrait.png" width="720" height="960" alt="Hoptics-MC Home screen in portrait"><figcaption>Heltec touch kits</figcaption></figure>
+</div>
+</div>
+</section>
+<div class="wrap">
+<div class="readfirst"><b>Read this first.</b> This is a beta, so please report problems: the radio can save a log for you under More, then System. A first install <b>erases the radio</b>. Its MeshCore identity (keys), contacts and channels are wiped and it starts as a new node, so export your private key in the MeshCore app first if you want to keep it. Already on Hoptics-MC? Choose Install and say <b>no</b> to erasing: that updates it and keeps everything. To go back, flash any firmware from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</div>
+<section class="sec" id="tools">
+<h2>Three tools for people who run repeaters.</h2>
+<p class="sub">Each one is here because it answers a question repeater owners actually ask. Every picture is a real screen from the firmware.</p>
+<div class="tour">
+<article class="feat" style="--c:var(--violet)">
+<div class="vis stack">
+<figure class="shot land"><img src="../img/shots/mc/manage-status.png" width="960" height="720" loading="lazy" alt="Managing a repeater: logged in as admin, up 9 days, battery 4.12 V, noise floor -116 dBm"></figure>
+<figure class="shot land"><img src="../img/shots/mc/manage-actions.png" width="960" height="720" loading="lazy" alt="Repeater actions: flood advert, local advert, sync its clock, reset counters, restart it"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Run your repeater from the couch</h3>
+<p class="what">Log in to a repeater or room server with its admin password and the radio in your hand becomes its control panel. Nothing to plug in, no ladder.</p>
+<ul class="pts"><li>Status: uptime, battery, noise floor, last signal, packets sent and dropped.</li><li>Heard: the nodes it hears directly, strongest first.</li><li>Settings: everything its command line has, from name and TX power to hop limits and who has access.</li><li>Actions: send an advert, sync its clock, reset counters, restart it. The command line is there too.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Your hilltop repeater went quiet. Log in from home, read its battery and noise floor, and look at who it still hears directly. If it needs a nudge, sync its clock or restart it from the same screen. You only climb the hill when the screen says you have to.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--amber)">
+<div class="vis stack">
+<figure class="shot land"><img src="../img/shots/mc/site-check.png" width="960" height="720" loading="lazy" alt="Site check result on the radio: a cavity filter tuned to your channel, confidence high"></figure>
+<figure class="shot web"><img src="../img/shots/web/mc-site-check.webp" width="2400" height="1500" loading="lazy" alt="Site check on the web page: the verdict, the 860 to 960 MHz scan as a chart, and the measurements"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Do I need a filter? Ask the radio.</h3>
+<p class="what">Site check listens for about two seconds and sends nothing. It reads the day's noise floor, turns the receive gain down to tell overload from outside noise, and scans 860 to 960 MHz for strong signals next to the band. Then it says, in plain words, whether a filter would help and which kind.</p>
+<ul class="pts"><li>It names the type: a whole-band board, a cavity tuned to your channel, or a notch.</li><li>It says when a filter won't help, because the noise is inside the band.</li><li>It is experimental, and a guide rather than a lab measurement.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Your repeater shares a tower with a cell site and hears almost nothing. Run the site check. If it reports a strong signal at 894 MHz overloading the receiver, it tells you to fit a cavity filter tuned to your channel and how much rejection to look for. Fit it, run the check again, and you have proof it worked.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--cyan)">
+<div class="vis stack">
+<figure class="shot land"><img src="../img/shots/mc/map-feed.png" width="960" height="720" loading="lazy" alt="The map drawing routes between repeaters heard through the region's observers"></figure>
+<figure class="shot land"><img src="../img/shots/mc/chat-reach.png" width="960" height="720" loading="lazy" alt="Chat: a message marked via internet, and a sent message marked 4 repeats, 3 obs"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Hear the whole region, even from the basement</h3>
+<p class="what">Turn on the live feed and, over Wi-Fi, the radio also listens to what your region's observers hear. It decodes those packets with its own channel keys, so nothing about your channels leaves the radio.</p>
+<ul class="pts"><li>Your channels keep arriving when the radio itself can't hear the mesh.</li><li>The map draws routes across the whole region, not just what you can hear.</li><li>It only receives. Nothing is sent over the internet. It is off until you turn it on.</li></ul>
+<div class="eg"><b>On your mesh</b><p>The radio lives on a desk in the basement where it hears nobody. With the live feed on, channel messages still arrive, marked "via internet", and a message you send shows how many observers heard it. You know it got out before you walk away.</p></div>
+</div>
+</article>
+</div>
+</section>
+<div class="artband" aria-hidden="true"></div>
+<section class="sec" id="web">
+<h2>A whole dashboard, served by the radio.</h2>
+<p class="sub">Turn on the web page under More, then Connect, and open it from a phone or computer on your own Wi-Fi. You sign in with a 6-digit PIN shown on the radio, and the page is HTTPS only. <a href="web-demo.html">Try the demo</a>: everything in it is made up.</p>
+<div class="wall two">
+<figure><figure class="shot web"><img src="../img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="Web page Overview: nodes heard, packets a minute, noise floor, battery, traffic chart, packet types and busiest repeaters"></figure><p class="cap"><b>Overview</b>The mesh in numbers and charts, over 30 minutes or 24 hours.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-live.webp" width="2400" height="1500" loading="lazy" alt="Web page Live: every packet with type, sender, route, who heard it and signal"></figure><p class="cap"><b>Live</b>Every packet, filtered and searchable, with the route it took.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-map.webp" width="2400" height="1500" loading="lazy" alt="Web page Map: repeaters, companions and live beams between them"></figure><p class="cap"><b>Map</b>Repeaters, companions and live beams as packets travel.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-messages.webp" width="2400" height="1500" loading="lazy" alt="Web page Messages: channels on the left, the conversation on the right"></figure><p class="cap"><b>Messages</b>Read and send channel messages from a real keyboard.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-nodes.webp" width="2400" height="1500" loading="lazy" alt="Web page Nodes: a sortable list with type, route, distance and when heard"></figure><p class="cap"><b>Nodes</b>Everyone heard, sortable. Repeaters get a Manage button.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-device.webp" width="2400" height="1500" loading="lazy" alt="Web page Device: radio settings, memory, battery and free memory over 24 hours"></figure><p class="cap"><b>Device</b>The radio's health over 24 hours, backups, updates and its log.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-site-check.webp" width="2400" height="1500" loading="lazy" alt="Web page Site check: verdict, scan chart and measurements"></figure><p class="cap"><b>Site check</b>The full filter report, with the scan drawn as a chart.</p></figure>
+<figure><figure class="shot web"><img src="../img/shots/web/mc-files.webp" width="2400" height="1500" loading="lazy" alt="Web page Files: folders and files on the microSD card"></figure><p class="cap"><b>Files</b>Browse, upload and download what's on the microSD card.</p></figure>
+</div>
+<div class="eg" style="--c:var(--cyan);max-width:none;margin-top:28px"><b>On your mesh</b><p>The radio sits on the windowsill where the signal is good, and you sit at your desk. Read and answer the channel from a real keyboard, log in to your repeater from the Nodes list, then use Line of sight to check the path to the next hill, with the terrain drawn between the two points.</p></div>
+<p class="sub" style="margin-top:18px;max-width:none">Also on the page: a <b>Manage</b> tab for repeaters, room servers and sensors, a <b>Reach log</b> of your channel messages with a CSV download, <b>line of sight</b> with the terrain profile and Fresnel zone, <b>backups</b> of settings, channels and contacts, and <b>firmware updates</b> that start on trial and go back by themselves if the new one doesn't start properly.</p>
+</section>
+<section class="sec" id="chat">
+<h2>Chat with the details filled in.</h2>
+<p class="sub">Channels, direct messages and room servers. Tap or hold any message to see when it arrived, through how many repeaters and how strong, and to reply, message the sender privately or look at their node. On the web page, Reply starts your message with @[Name], and mentions of you stand out.</p>
+<div class="wall two">
+<figure><figure class="shot land"><img src="../img/shots/mc/chat-emoji.png" width="960" height="720" loading="lazy" alt="Chat with emoji and symbols in the messages"></figure><p class="cap"><b>Emoji and symbols</b>Arrows, Greek letters and emoji, drawn properly.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/message-menu.png" width="960" height="720" loading="lazy" alt="Message details: when it arrived, through how many repeaters, its signal, with Reply and Private buttons"></figure><p class="cap"><b>Message details</b>When, by what route and how strong. Reply or go private.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/chat-intl.png" width="960" height="720" loading="lazy" alt="Chat in Ukrainian and Kazakh"></figure><p class="cap"><b>Every language</b>Accents, Cyrillic and more.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/node.png" width="960" height="720" loading="lazy" alt="A node's page: route 3 hops, last heard, key and position 13.3 km north-east of you"></figure><p class="cap"><b>Who is that?</b>Any sender's node: route, last heard and where they are.</p></figure>
+</div>
+</section>
+<section class="sec scopebg" id="look">
+<h2>Make it yours.</h2>
+<p class="sub">Themes for every light, wallpapers, a lock screen, large chat text and message sounds. The same screens on every board: landscape on the T-Deck Plus and ThinkNode M9, portrait on the Heltec kits.</p>
+<div class="wall three">
+<figure><figure class="shot land"><img src="../img/shots/mc/theme-glass.png" width="960" height="720" loading="lazy" alt="Glass theme with rainbow tile edges"></figure><p class="cap"><b>Glass</b>Clear tiles with a colour of your choice.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/theme-violet.png" width="960" height="720" loading="lazy" alt="Violet glass theme over a wallpaper"></figure><p class="cap"><b>Wallpapers</b>Backgrounds that show through the glass.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/theme-daylight.png" width="960" height="720" loading="lazy" alt="Daylight theme: dark text on white"></figure><p class="cap"><b>Daylight</b>Readable in full sun.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/theme-nightred.png" width="960" height="720" loading="lazy" alt="Night red theme: red on black"></figure><p class="cap"><b>Night red</b>Keeps your night vision.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/theme-amber.png" width="960" height="720" loading="lazy" alt="Amber theme"></figure><p class="cap"><b>Amber</b>Warm and easy in a dim room.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/lock.png" width="960" height="720" loading="lazy" alt="Lock screen: 12:53, Wednesday 25 November, 1 new message, battery 82%"></figure><p class="cap"><b>Lock screen</b>Time, battery and new messages. A key or a hold unlocks.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/stat-packets.png" width="960" height="720" loading="lazy" alt="Packets per minute: 4 this minute, average 5.5, with a bar chart of the last 30 minutes"></figure><p class="cap"><b>Tap a number</b>Every Home tile opens its own detail, like packets a minute.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/settings.png" width="960" height="720" loading="lazy" alt="Settings: quick switches for Wi-Fi, Bluetooth, GPS and sound, then six categories"></figure><p class="cap"><b>Settings</b>Four quick switches, then six plain categories.</p></figure>
+<figure><figure class="shot land"><img src="../img/shots/mc/home-sensors.png" width="960" height="720" loading="lazy" alt="Home scrolled down to the Sensors card: temperature, humidity and pressure"></figure><p class="cap"><b>Sensors on Home</b>The radio's own sensors, read every 30 seconds.</p></figure>
+</div>
+</section>
+<section class="sec" id="boards">
+<h2>Which radios, and what they can be.</h2>
+<div class="steps3">
+<div class="stp" style="--c:var(--violet)"><p class="num mono">TOUCH SCREENS</p><h3>T-Deck Plus, ThinkNode M9, Heltec V4 kit, V4-R8 kit V2</h3><p>The full Hoptics-MC screens as a companion radio, with the web page. Radios with a card slot keep map tiles, logs and backups on a microSD card.</p></div>
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">HOPTICS-MC LITE</p><h3>A Heltec V4 or V4-R8 on its own</h3><p>The bare board, with its small screen or none, gets the same companion and the same web page. It can also be a repeater, an observer, a USB companion or a KISS modem. New, and still waiting on reports from real boards.</p></div>
+<div class="stp" style="--c:var(--mint)"><p class="num mono">NO SCREEN AT ALL</p><h3>ThinkNode M7</h3><p>A PoE observer and repeater whose whole interface is its web dashboard. It can be an observer, repeater, room server, companion or KISS modem.</p></div>
+</div>
+</section>
+<section class="sec" id="safe">
+<h2>Built to be left on a network.</h2>
+<div class="steps4">
+<div class="stp" style="--c:var(--mint)"><h3>HTTPS only</h3><p>The radio makes its own key and certificate. Plain http just sends your browser on to https.</p></div>
+<div class="stp" style="--c:var(--cyan)"><h3>A PIN, with a lockout</h3><p>Sign in with the 6-digit PIN on the radio's screen. Wrong guesses lock that device out, then everyone.</p></div>
+<div class="stp" style="--c:var(--violet)"><h3>Checked before trusted</h3><p>Adverts from the radio and from the internet feed have their signatures checked before a name or position is believed.</p></div>
+<div class="stp" style="--c:var(--amber)"><h3>Your keys stay put</h3><p>Direct messages and private channels' keys never go to the page. Backups leave keys out unless you ask.</p></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:none">Browsers warn on the first visit because the certificate is the radio's own. Trust it once and the warning goes away. The details are in the <a href="https://github.com/Languskhan/hoptics-mc#security">security notes</a>, and the <a href="https://github.com/Languskhan/hoptics-mc">source is on GitHub</a>.</p>
+</section>
+<section class="sec" id="install">
+<h2>Install it.</h2>
+<div class="panel"><b>Get it from the Download page.</b> Every Hoptics-MC build is there, in three channels: <b>Beta</b> (the one most people should use), <b>Testing</b> (the newest builds, for testers) and <b>Stable</b>. The page installs it over USB and checks each file's SHA-256 before it writes anything.<div class="cta" style="margin-top:16px"><a class="btn" href="../download/#install">Install the beta</a><a class="btn ghost" href="../testers/">For testers</a></div></div>
+<div class="steps3">
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">01 · RADIO</p><h3>Pick your band and preset</h3><p>Open More, then Radio. Choose your country's band, then your mesh's preset, or type in your own settings.</p></div>
+<div class="stp" style="--c:var(--mint)"><p class="num mono">02 · CLOCK</p><h3>Set your time zone</h3><p>Under More, then System. Message times and the lock screen use it.</p></div>
+<div class="stp" style="--c:var(--violet)"><p class="num mono">03 · APP</p><h3>Pair the MeshCore app</h3><p>The Bluetooth PIN is under More, then Connect. The app works as it does with any companion radio.</p></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:none">Flashing by hand? "Full" files go on at address 0x0, after an erase. "Update" files are for a radio already on Hoptics-MC: send one from the radio's web page and everything on it is kept.</p>
+</section>
 <section class="discord-band" aria-labelledby="dc-h">
 <div class="dc-in">
 <div class="dc-copy">
@@ -94,6 +180,23 @@ and <b>backups</b> of channels, contacts and settings.</p>
 <a class="btn big" href="https://discord.gg/sPsYFkdVFq">Join the Discord</a>
 </div>
 </section>
+</div>
 </main>
+<footer class="site">
+<div class="wrap foot2">
+<div class="about">
+<a class="brand" href="../"><img src="../img/logo.svg" width="28" height="28" alt="">HOPTICS</a>
+<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p>
+</div>
+<nav aria-label="Footer">
+<a href="../download/">Download</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+<a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a>
+</nav>
+</div>
+</footer>
 </body>
 </html>

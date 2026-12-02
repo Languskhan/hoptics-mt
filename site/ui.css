@@ -1,0 +1,191 @@
+/* Shared look for the home, MeshCore, flasher and testers pages: the same design language as the Download page
+   (download/page.css). Paths here are relative to site/. */
+
+/* ---- hero */
+.xhero{position:relative;overflow:hidden;border-bottom:1px solid var(--card2);background:url(img/art/contours.svg) center/cover no-repeat}
+.xhero::before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(900px 500px at 78% 30%,rgba(34,211,238,.12),transparent 60%),
+  radial-gradient(700px 420px at 95% 90%,rgba(167,139,250,.09),transparent 60%)}
+.xhero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(var(--card2) 1px,transparent 1px),linear-gradient(90deg,var(--card2) 1px,transparent 1px);
+  background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 70% 40%,#000 0,transparent 72%);mask-image:radial-gradient(ellipse at 70% 40%,#000 0,transparent 72%)}
+.xhero-in{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr);align-items:center;gap:48px;padding-top:72px;padding-bottom:76px}
+.xhero h1{font-size:clamp(38px,4.5vw,58px);line-height:1.04;letter-spacing:-1.4px}
+.xhero.slim .xhero-in{grid-template-columns:minmax(0,1fr);padding-top:56px;padding-bottom:56px}
+.xhero.slim h1{font-size:clamp(34px,5vw,52px)}
+.xhero.slim .lead{max-width:720px}
+.grad{background:linear-gradient(100deg,#67e8f9 10%,#34d399 55%,#a78bfa 95%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.trust{display:flex;flex-wrap:wrap;gap:8px 22px;margin:24px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.trust li::before{content:"✓";color:var(--mint);margin-right:7px}
+
+/* ---- a screen from the firmware, in a bezel. The pictures are the firmware's own pixels, enlarged 3x */
+.shot{margin:0;position:relative;border-radius:22px;padding:9px;background:linear-gradient(160deg,#243141,#101821 60%);
+  border:1px solid #2c3b4d;box-shadow:0 34px 60px -24px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07)}
+.shot img{display:block;width:100%;height:auto;border-radius:13px;background:#05080b}
+.shot.port{border-radius:26px}
+.shot.web{padding:0;border-radius:14px;overflow:hidden;background:#0d141b}
+.shot.web::before{content:"";display:block;height:26px;border-bottom:1px solid var(--line);
+  background:radial-gradient(circle at 16px 13px,#f87171 4px,transparent 5px),radial-gradient(circle at 32px 13px,#fbbf24 4px,transparent 5px),radial-gradient(circle at 48px 13px,#34d399 4px,transparent 5px),#131b24}
+.shot.web img{border-radius:0}
+.shot figcaption{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:3px 11px;border-radius:99px;
+  background:var(--card);border:1px solid var(--line);color:var(--soft)}
+
+/* hero stage: two radios' screens over the radar */
+.xstage{position:relative;aspect-ratio:1/1;max-width:520px;width:100%;justify-self:center}
+.xstage .rings{position:absolute;inset:0;width:100%;height:100%}
+.xstage .rings circle{fill:none;stroke:rgba(34,211,238,.16)}
+.xstage .sweep{transform-origin:50% 50%;animation:xspin 7s linear infinite}
+@keyframes xspin{to{transform:rotate(360deg)}}
+.xstage .shot.land{position:absolute;left:-2%;top:9%;width:76%;transform:rotate(-3deg)}
+.xstage .shot.port{position:absolute;right:0;bottom:1%;width:39%;transform:rotate(4deg)}
+.xstage .shot{filter:drop-shadow(0 0 34px rgba(34,211,238,.16))}
+
+/* ---- sections */
+.sec{padding-top:84px}
+.sec>h2,.sec>.wrap>h2{font-size:clamp(28px,4vw,42px);letter-spacing:-1px}
+.sec .sub{max-width:660px;font-size:17px}
+.artband{height:180px;margin-top:44px;background:url(img/art/mesh.svg) center/cover no-repeat;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.artband+.sec{padding-top:28px}
+
+/* which firmware: two doors */
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:24px}
+.door{position:relative;display:block;padding:24px 26px 22px;border-radius:20px;border:1px solid var(--line);color:var(--text);overflow:hidden;
+  background:radial-gradient(520px 220px at 100% 0,color-mix(in srgb,var(--c) 16%,transparent),transparent 70%),var(--card)}
+.door:hover{color:var(--text);border-color:var(--c)}
+.door::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.door .on{font-size:12px;letter-spacing:1.5px;color:var(--c)}
+.door h3{margin:6px 0 8px;font-size:26px;letter-spacing:-.5px}
+.door p{margin:0;color:var(--soft);font-size:15.5px;max-width:46ch}
+.door ul{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.door li{font-size:12.5px;color:var(--soft);padding:3px 9px;border-radius:7px;background:var(--bg);border:1px solid var(--line)}
+.door .go{display:inline-block;margin-top:16px;font-weight:600;color:var(--c)}
+
+/* ---- the tour: one feature a row, screen on one side, what it is and how you'd use it on the other */
+.tour{display:flex;flex-direction:column;gap:84px;margin-top:52px}
+.feat{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr);align-items:center;gap:52px}
+.feat:nth-child(even){grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}
+.feat:nth-child(even) .vis{order:2}
+.feat .vis{position:relative;display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 6px 20px;isolation:isolate}
+.feat .vis::before{content:"";position:absolute;z-index:-1;inset:4% 2%;border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 22%,transparent),transparent);filter:blur(8px)}
+.feat .vis .shot.land{flex:1 1 0;min-width:0;max-width:470px}
+.feat .vis .shot.port{flex:0 0 auto;width:min(37%,250px)}
+.feat .vis .shot.web{flex:1 1 0;min-width:0}
+.feat .vis.two .shot.land{max-width:none}
+/* two wide screens: one above the other, stepped, so both stay large */
+.feat .vis.stack{flex-direction:column;align-items:stretch;gap:0;padding:8px 0 16px}
+.feat .vis.stack .shot{flex:none;width:76%;max-width:none}
+.feat .vis.stack .shot:first-child{align-self:flex-start}
+.feat .vis.stack .shot:last-child{align-self:flex-end;margin-top:-5%}
+.feat .vis.two .shot:first-child{transform:translateY(-14px)}
+.feat .vis.two .shot:last-child{transform:translateY(14px)}
+.feat h3{margin:10px 0 0;font-size:clamp(24px,3vw,32px);letter-spacing:-.6px;line-height:1.15}
+.feat .what{margin:12px 0 0;color:var(--soft);font-size:17px;max-width:54ch}
+.feat .pts{margin:14px 0 0;padding:0;list-style:none;color:var(--soft);font-size:15.5px;max-width:54ch}
+.feat .pts li{position:relative;padding-left:20px;margin-top:7px}
+.feat .pts li::before{content:"";position:absolute;left:2px;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.fwtags2{display:flex;gap:6px;flex-wrap:wrap}
+.fwtags2 span{font-size:11px;font-weight:700;letter-spacing:.5px;padding:2px 8px;border-radius:6px}
+.fw-mt{color:var(--cyan-hi);background:#0e2530}.fw-mc{color:#c4b5fd;background:#221a36}.fw-card{color:#fde68a;background:#2a2410}
+/* "On your mesh": a real situation where the feature earns its place */
+.eg{margin:20px 0 0;padding:15px 18px 16px 20px;border-radius:14px;max-width:54ch;position:relative;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 9%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line))}
+.eg::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:3px;background:var(--c)}
+.eg b{display:block;font-size:13px;color:var(--c);margin-bottom:4px;font-weight:600}
+.eg p{margin:0;font-size:15.5px;color:var(--text)}
+
+/* small feature cards (for the things that don't need a full row) */
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
+.mini{position:relative;padding:20px 20px 22px;border-radius:16px;background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid var(--line);overflow:hidden}
+.mini::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.mini h3{margin:10px 0 6px;font-size:18px}
+.mini p{margin:0;color:var(--soft);font-size:14.5px}
+.mini .use{margin-top:10px;color:var(--text);font-size:14px}
+.mini .use b{color:var(--c);font-weight:600}
+.mini .shot{margin-bottom:6px;padding:6px;border-radius:14px;box-shadow:none}
+.mini .shot img{border-radius:9px}
+
+/* a wall of screens */
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:26px}
+.wall.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.wall.two{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+#themes .screens{grid-template-columns:repeat(4,minmax(0,1fr))}
+.wall figure{margin:0}
+.wall .shot{padding:6px;border-radius:15px;box-shadow:0 18px 30px -20px rgba(0,0,0,.8)}
+.wall .shot img{border-radius:10px}
+.wall .cap{margin-top:10px;font-size:13.5px;color:var(--muted);line-height:1.4}
+.wall .cap b{display:block;color:var(--text);font-size:14.5px;font-weight:600}
+
+/* numbered steps (a real sequence) and plain info cards */
+.steps4,.steps3{display:grid;gap:12px;margin-top:22px}
+.steps4{grid-template-columns:repeat(4,minmax(0,1fr))}.steps3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stp{position:relative;padding:20px;border-radius:16px;background:linear-gradient(180deg,var(--card),var(--bg));border:1px solid var(--line);overflow:hidden}
+.stp::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--c),transparent)}
+.stp .num{margin:0;font-size:12px;font-weight:700;color:var(--c);letter-spacing:1.5px}
+.stp h3{margin:10px 0 8px;font-size:17px}.stp p{margin:0;color:var(--soft);font-size:14.5px}
+
+/* notices */
+.readfirst{margin-top:24px;border:1px solid #7c3a12;background:#1f150b;color:#fed7aa;border-radius:16px;padding:16px 20px;font-size:15.5px;max-width:900px}
+.readfirst b{color:#fb923c}.readfirst a{color:#fdba74;text-decoration:underline}
+.panel{margin-top:16px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:18px 22px;color:var(--soft);font-size:15.5px}
+.panel b{color:var(--text)}
+
+/* questions */
+.qa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.qa details{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 18px}
+.qa summary{cursor:pointer;list-style:none;padding:16px 0;font-weight:600;display:flex;justify-content:space-between;gap:12px}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"+";color:var(--cyan);font-size:20px;line-height:1}
+.qa details[open] summary::after{content:"–"}
+.qa details p{margin:0 0 16px;color:var(--soft);font-size:14.5px}
+
+/* radios strip on the home page */
+.radios{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:24px}
+.radio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 12px;border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(180deg,var(--card),var(--bg));color:var(--text);text-align:center}
+.radio:hover{color:var(--text);border-color:var(--muted)}
+.radio img{height:96px;width:auto;max-width:100%;filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+.radio .nm{font-size:13.5px;font-weight:600;line-height:1.25}
+
+/* Discord band and footer, with the site's art */
+.discord-band{background:url(img/art/sweep.svg) right center/auto 140% no-repeat,radial-gradient(ellipse at 0% 0%,rgba(34,211,238,.14),transparent 60%),radial-gradient(ellipse at 100% 100%,rgba(167,139,250,.14),transparent 60%),var(--card);margin-top:84px}
+.scopebg{position:relative;isolation:isolate}
+.scopebg::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:-40px;right:-12%;width:70%;height:calc(100% + 80px);
+  background:url(img/art/scope.svg) right center/cover no-repeat;opacity:.45;-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%);mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.navcta{margin-left:auto}
+.foot2{display:flex;flex-wrap:wrap;justify-content:space-between;gap:20px 40px;padding:34px 24px;font-size:14px;color:var(--muted)}
+.foot2 .about{max-width:520px}.foot2 .about p{margin:10px 0 0}
+.foot2 nav{padding:0;gap:10px 22px;font-size:14px}
+#main{overflow-x:clip}
+
+@media (max-width:1000px){
+  .xhero-in{grid-template-columns:minmax(0,1fr);padding-top:48px}
+  .xstage{max-width:420px}
+  .feat,.feat:nth-child(even){grid-template-columns:minmax(0,1fr);gap:26px}
+  .feat:nth-child(even) .vis{order:0}
+  .tour{gap:64px}
+  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wall,.wall.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .feat .vis.stack .shot{width:82%}
+  .steps4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .radios{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .duo,.minis,.steps4,.steps3,.qa,.wall.two{grid-template-columns:minmax(0,1fr)}
+  .radios{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sec{padding-top:60px}
+  .feat .vis.two .shot:first-child,.feat .vis.two .shot:last-child{transform:none}
+  /* a wide screen beside a tall one is unreadable on a phone: stack them */
+  .feat .vis.two{flex-direction:column;align-items:stretch;gap:0}
+  .feat .vis.two .shot.land{flex:none;width:100%}
+  .feat .vis.two .shot.port{flex:none;width:54%;align-self:flex-end;margin-top:-9%}
+  .feat .vis.stack .shot{width:88%}
+  .navcta{display:none}
+  .scopebg::before{width:100%;right:-30%;opacity:.5}
+  .artband{height:110px}
+}
+@media (prefers-reduced-motion:reduce){.xstage .sweep{animation:none}}
+
+.pick+.note{margin-top:14px}
