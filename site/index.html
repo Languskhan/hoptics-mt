@@ -3,128 +3,194 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hoptics: touch firmware for mesh radios</title>
-<meta name="description" content="Hoptics is custom touch firmware for Meshtastic nodes: live traffic, map, chat, stats and sensor readings on the device. Four themes. Flash it from your browser.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics: see your whole mesh, right on the radio</title>
+<meta name="description" content="Hoptics is free firmware that puts a clean, fast screen on Meshtastic and MeshCore radios: live traffic, a map, chat that shows how far it got, graphs and a web dashboard. Install it from your browser.">
 <meta name="theme-color" content="#0a0f14">
-<meta property="og:title" content="Hoptics: touch firmware for mesh radios">
-<meta property="og:description" content="Live traffic, maps, chat and stats on the device itself. Pick your node and flash it from your browser.">
+<meta property="og:title" content="Hoptics: see your whole mesh, right on the radio">
+<meta property="og:description" content="Hoptics is free firmware that puts a clean, fast screen on Meshtastic and MeshCore radios: live traffic, a map, chat that shows how far it got, graphs and a web dashboard. Install it from your browser.">
 <meta property="og:image" content="https://languskhan.github.io/hoptics-mt/img/og.png">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui.css">
 <script src="app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and please <a href="https://github.com/Languskhan/hoptics-mt/issues/new?template=bug.yml">report problems</a>.</span></div></div>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
 <header class="site">
 <div class="wrap">
 <nav aria-label="Main">
 <a class="brand" href="./"><img src="img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
 <div class="links">
-<a href="#features">Features</a>
-<a href="#themes">Themes</a>
+<a href="./#features" aria-current="page">Features</a>
 <a href="download/">Download</a>
-<a href="#updates">Updates</a>
-<a href="flash.html">Flasher</a>
-<a href="mc-test/">MeshCore <span class="betatag">BETA</span></a>
+<a href="mc-test/">MeshCore</a>
 <a href="testers/">Testers</a>
 <a href="https://discord.gg/sPsYFkdVFq">Discord</a>
 <a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
 </div>
-<a class="btn" href="flash.html">Flash a node</a>
+<a class="btn navcta" href="download/">Get Hoptics</a>
 </nav>
 </div>
 </header>
-
 <main id="main">
-<section class="hero">
-<div class="wrap hero-in">
-<div class="copy">
-<p class="kicker mono">TOUCH FIRMWARE FOR MESHTASTIC<span class="betatag">BETA</span></p>
-<h1>A better screen for your <span class="hl">mesh radio</span>.</h1>
-<p class="lead">Hoptics replaces the stock screen on supported Meshtastic nodes with a full touch interface: live traffic, a map, chat, stats and sensor readings, all on the device with no phone needed. Pick your node and flash it from your browser.</p>
-<div class="row">
-<a class="btn big" href="flash.html">Flash a node</a>
-<a class="btn big ghost" href="#firmware">Download firmware</a>
+<section class="xhero">
+<div class="wrap xhero-in">
+<div>
+<p class="eyebrow mono">FREE FIRMWARE FOR MESHTASTIC AND MESHCORE RADIOS</p>
+<h1>See your whole mesh.<br><span class="grad">Right on the radio.</span></h1>
+<p class="lead">Hoptics replaces the stock screen on your mesh radio with one you can read at a glance: who is out there, where your message went, and what the band is doing. No phone needed.</p>
+<div class="cta"><a class="btn big" href="download/">Find my radio</a><a class="btn big ghost" href="#features">See what it does</a></div>
+<ul class="trust"><li>Free and open source</li><li>Installs from Chrome or Edge</li><li>Easy to go back to stock</li><li id="ver">Meshtastic and MeshCore</li></ul>
 </div>
-<ul class="facts">
-<li>Free and open source (GPL-3.0)</li>
-<li>Stock Meshtastic radio stack, unchanged</li>
-<li>Flashes from Chrome or Edge</li>
-<li id="ver">Built on Meshtastic</li>
-</ul>
-</div>
-<div class="shots" aria-hidden="false">
-<figure class="device"><img src="img/home.png" width="480" height="640" alt="Hoptics Home screen: nodes online, channel use, airtime and mesh activity"></figure>
-<figure class="device lower"><img src="img/map.png" width="480" height="640" alt="Hoptics Map screen with live packet pings around your node"></figure>
+<div class="xstage">
+<svg class="rings" viewBox="0 0 400 400" aria-hidden="true"><defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".16"/></linearGradient></defs><circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="145"/><circle cx="200" cy="200" r="100" stroke-dasharray="3 6"/><path d="M200 0v400M0 200h400" stroke="rgba(34,211,238,.08)"/><g class="sweep"><path d="M200 200 L200 10 A190 190 0 0 1 334 66 Z" fill="url(#sw)" stroke="none"/></g></svg>
+<figure class="shot land"><img src="img/shots/mc/home.png" width="960" height="720" alt="Hoptics-MC Home screen on a T-Deck Plus"><figcaption>Hoptics-MC on a T-Deck Plus</figcaption></figure>
+<figure class="shot port"><img src="img/shots/mt/home.png" width="720" height="960" alt="Hoptics MT Home screen on a Heltec kit"><figcaption>Hoptics MT on a Heltec kit</figcaption></figure>
 </div>
 </div>
 </section>
-
-<section class="block" id="features">
 <div class="wrap">
-<p class="eyebrow mono">WHAT YOU GET</p>
-<h2>Everything the mesh is doing, on one screen</h2>
-<div class="grid features">
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-<h3>Live traffic</h3>
-<p>Every packet as it's heard: who sent it, what it is, how many hops, and the signal. Filter RF or MQTT.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-<h3>Map with pings</h3>
-<p>Nodes plotted on a street map with range rings. Each packet pings its sender so you can see where traffic comes from.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
-<h3>Chat on the device</h3>
-<p>Channels and direct messages with an on-screen keyboard, delivery ticks and message pop-ups.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
-<h3>Stats and graphs</h3>
-<p>Channel load, airtime, packets per minute, signal history and the top talkers on your mesh.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
-<h3>Four themes</h3>
-<p>Midnight, Daylight for full sun, Night-red to protect night vision, and Amber. <a href="#themes">Compare them</a>.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5V5a2 2 0 1 1 4 0v8.5a4 4 0 1 1-4 0zM12 10v7"/></svg>
-<h3>Environment sensors</h3>
-<p>Plug-in BME280 and GXHTC3 modules put temperature, humidity and pressure on Home, with a 24-hour graph.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 11l3-3M7 13l3 3M14 7l3 3M14 17l3-3"/></svg>
-<h3>Reach check <span class="newtag">NEW</span></h3>
-<p>Send a message and see how far it got: MQTT gateways that heard it, counted by hops. Set up MQTT right on the radio.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 13l3-3 2 2 4-4"/></svg>
-<h3>Web dashboard</h3>
-<p>On Wi-Fi, open the radio's address for live tiles, map, traffic, sensors and the Reach logger, with CSV export.</p>
-</article>
-<article class="feature">
-<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.3-7-11a7 7 0 1 1 14 0c0 4.7-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
-<h3>City locator</h3>
-<p>Built-in towns, no internet needed: "Now in" when you arrive somewhere, and "13 km NE of" for other nodes.</p>
-</article>
-</div>
+<section class="sec" id="which">
+<h2>One look. Two meshes.</h2>
+<p class="sub">Hoptics comes in two versions, one for each kind of mesh. Pick the one your area runs: the screens work the same way on both.</p>
+<div class="duo">
+<a class="door" style="--c:var(--cyan)" href="download/"><span class="on mono">FOR MESHTASTIC</span><h3>Hoptics MT</h3><p>The Hoptics screens on Meshtastic. The radio, routing, encryption and phone apps are stock Meshtastic, unchanged, so it talks to every node on your mesh.</p><ul><li>MQTT set up on the radio</li><li>Reach by gateway</li><li>City locator</li><li>Every Meshtastic setting</li></ul><span class="go">Get Hoptics MT</span></a>
+<a class="door" style="--c:var(--violet)" href="mc-test/"><span class="on mono">FOR MESHCORE</span><h3>Hoptics-MC</h3><p>The Hoptics screens on MeshCore, working with the MeshCore apps. Built for people who run repeaters as well as carry radios.</p><ul><li>Manage repeaters and rooms</li><li>Do I need a filter?</li><li>Live region feed</li><li>Secure web page</li></ul><span class="go">Tour Hoptics-MC</span></a>
 </div>
 </section>
-
-<section class="block" id="themes">
-<div class="wrap">
-<p class="eyebrow mono">THEMES</p>
-<h2>Four themes, applied to every screen</h2>
-<p class="sub">Choose a theme in the setup wizard or in Settings. These are the same five screens in each theme, rendered from the firmware itself.</p>
+<div class="artband" aria-hidden="true"></div>
+<section class="sec" id="features">
+<h2>What it shows you, and why you'd care.</h2>
+<p class="sub">Every picture here is a real screen, drawn by the firmware itself. Wide ones are Hoptics-MC on a T-Deck Plus or ThinkNode M9. Tall ones are Hoptics MT on a Heltec touch kit. Both firmwares run on all four.</p>
+<div class="tour">
+<article class="feat" style="--c:var(--cyan)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/home.png" width="960" height="720" loading="lazy" alt="Hoptics-MC Home screen: 7 nodes heard in the last hour, 4 repeaters, 18 packets a minute, noise floor -112 dBm"></figure>
+<figure class="shot port"><img src="img/shots/mt/home.png" width="720" height="960" loading="lazy" alt="Hoptics MT Home screen: 10 nodes online, channel use 18%, airtime, packets a minute and the environment card"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>The whole mesh at a glance</h3>
+<p class="what">Home answers the first question you always have: is anyone out there? Nodes heard, repeaters in range, packets a minute and how noisy the band is, on one screen.</p>
+<ul class="pts"><li>On Hoptics-MC, tap any number to open its full story: who was heard, which repeaters, the last half hour of traffic.</li><li>Your radio's frequency and preset are on the same screen, so you never have to dig for them.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Before a net or a group hike, look at Home. Seven nodes heard in the last hour and four repeaters known means you're connected. Zero heard means fix the antenna or move, before anyone is counting on you.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--mint)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/live.png" width="960" height="720" loading="lazy" alt="Hoptics-MC Live screen: a list of packets with type, sender, hops and signal"></figure>
+<figure class="shot port"><img src="img/shots/mt/live.png" width="720" height="960" loading="lazy" alt="Hoptics MT Live screen with All traffic, RF only and MQTT only filters"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Every packet, as it's heard</h3>
+<p class="what">Live is a running list of everything your radio hears: who sent it, what kind of packet it was, how many hops it took and how strong it arrived.</p>
+<ul class="pts"><li>Signal strength sits beside each packet heard over the air, so you can compare two neighbours at a glance.</li><li>On Hoptics MT you can show radio traffic only, or MQTT traffic only.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Just put up a new antenna? Leave Live open. If the hilltop repeater that used to arrive at -112 dBm now arrives at -98, the antenna is earning its place. You're reading it, not guessing.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--violet)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/map.png" width="960" height="720" loading="lazy" alt="Hoptics-MC Map screen: repeaters and a packet's route drawn between them"></figure>
+<figure class="shot port"><img src="img/shots/mt/map-street.png" width="720" height="960" loading="lazy" alt="Hoptics MT Map screen: nodes on a street map with range rings"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>A map that shows the traffic</h3>
+<p class="what">Nodes sit at their real positions on a street map. When a packet arrives, you see where it came from: Hoptics-MC draws the route it travelled, and Hoptics MT makes its sender ping.</p>
+<ul class="pts"><li>Map tiles you've looked at are kept, so the map still works with no Wi-Fi.</li><li>Radios with a card slot can load a whole map pack onto a microSD card.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Watch a few messages cross the map. If every route runs through the same hilltop, that repeater is the one your area depends on, and you can see exactly where a second one would help most.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--cyan)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/chat-reach.png" width="960" height="720" loading="lazy" alt="Hoptics-MC chat: a sent message marked 4 repeats, 3 obs"></figure>
+<figure class="shot port"><img src="img/shots/mt/chat.png" width="720" height="960" loading="lazy" alt="Hoptics MT chat: a sent message marked 12 gateways, 3 hops"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Chat that tells you how far it got</h3>
+<p class="what">Channels and direct messages on the radio itself, with delivery ticks. A message you send reports back: how many repeats your radio heard, and how many hops a copy travelled.</p>
+<ul class="pts"><li>Received messages show the hops they took to reach you.</li><li>With the internet link on, you also see how many observers (Hoptics-MC) or MQTT gateways (Hoptics MT) heard it.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Send "radio check" from the trailhead. "4 repeats, 3 obs" under your message means the mesh carried it. No repeats means nobody passed it on: walk to higher ground and send again before you rely on that spot.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--mint)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/nodes.png" width="960" height="720" loading="lazy" alt="Hoptics-MC Nodes screen: repeaters and chat radios with last-heard times"></figure>
+<figure class="shot port"><img src="img/shots/mt/node.png" width="720" height="960" loading="lazy" alt="Hoptics MT node page: sensor readings, last heard, route, signal and battery"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Everyone you've heard, and how well</h3>
+<p class="what">Nodes lists every radio yours has heard, with how long ago, how many hops away and how far. Open one for its signal, route and position.</p>
+<ul class="pts"><li>Hoptics-MC sorts them into chat radios, repeaters, rooms and sensors.</li><li>Hoptics MT sorts by recent, signal, hops or name, and can trace the route or ask for a position.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Wondering whether your friend's radio is still on the air? Open Nodes. "Heard 40 seconds ago, direct" answers it without sending a single message.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--amber)">
+<div class="vis two">
+<figure class="shot land"><img src="img/shots/mc/stat-noise.png" width="960" height="720" loading="lazy" alt="Hoptics-MC noise floor screen: -112 dBm, quiet, with a 30 minute graph"></figure>
+<figure class="shot port"><img src="img/shots/mt/stats.png" width="720" height="960" loading="lazy" alt="Hoptics MT Stats screen: channel load and packets per minute graphs"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>Graphs that find the problem</h3>
+<p class="what">Stats turns the numbers into pictures, so a problem shows up as a shape you can see.</p>
+<ul class="pts"><li>Hoptics-MC: packets a minute, repeaters, and the noise floor, which shows how hard your radio has to listen.</li><li>Hoptics MT: channel load, your airtime, signal of recent packets, hop counts and who is using the most airtime.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Reception got worse? On Hoptics-MC, watch the noise floor while you switch things off one at a time. If it drops from -98 to -112 dBm when you unplug the solar charger, you've found what was deafening your radio.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--violet)">
+<div class="vis stack">
+<figure class="shot web"><img src="img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page: nodes heard, packets a minute, noise floor, battery, airtime and a traffic chart"><figcaption>Hoptics-MC</figcaption></figure>
+<figure class="shot web"><img src="img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page: nodes online, channel use, airtime, and temperature, humidity and pressure graphs"><figcaption>Hoptics MT</figcaption></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span><span class="fw-mc">Hoptics-MC</span></div>
+<h3>A dashboard on your own Wi-Fi</h3>
+<p class="what">Put the radio on Wi-Fi and it serves its own web page to the phones and computers on your network. Bigger charts, a bigger map, and nothing to install.</p>
+<ul class="pts"><li>Both firmwares: live traffic, map, charts, sensors and a line-of-sight tool with the terrain between two points.</li><li>Hoptics-MC adds messages, managing repeaters, files on the card, backups and firmware updates, behind a PIN and HTTPS.</li><li>Hoptics MT adds the Reach logger, with a CSV download.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Planning a repeater on a ridge? Open Line of sight, pick your house and the ridge, and the terrain profile shows whether a hill is in the way, before you carry a mast up there.</p></div>
+</div>
+</article>
+</div>
+</section>
+<section class="sec" id="mt">
+<div class="fwtags2"><span class="fw-mt">Hoptics MT</span></div>
+<h2>Only on Hoptics MT.</h2>
+<p class="sub">Things built around how Meshtastic works.</p>
+<div class="minis">
+<article class="mini" style="--c:var(--cyan)"><figure class="shot port"><img src="img/shots/mt/wizard-region.png" width="720" height="960" loading="lazy" alt="Hoptics MT setup wizard asking for your region"></figure><h3>Set up without a phone</h3><p>First start asks three things: your region, your names and a theme. The radio stays silent until the region is set.</p><p class="use"><b>On your mesh:</b> hand a freshly flashed radio to a friend. Three screens later they're on the air, on the right band for their country.</p></article>
+<article class="mini" style="--c:var(--violet)"><figure class="shot port"><img src="img/shots/mt/mqtt.png" width="720" height="960" loading="lazy" alt="Hoptics MT MQTT settings with a live checklist"></figure><h3>MQTT, set up on the radio</h3><p>Server, username, password and topic go in on the screen, with a checklist that turns green as each part starts working.</p><p class="use"><b>On your mesh:</b> join your region's MQTT server from the field kit. Then each message shows how many gateways heard it, and at how many hops.</p></article>
+<article class="mini" style="--c:var(--mint)"><figure class="shot port"><img src="img/shots/mt/city.png" width="720" height="960" loading="lazy" alt="Hoptics MT pop-up reading Now in a town name"></figure><h3>Knows the town you're in</h3><p>A built-in list of towns, no internet needed. "Now in" pops up when you arrive somewhere, and other nodes read "13 km NE of" a town.</p><p class="use"><b>On your mesh:</b> on a road trip you can tell roughly where a stranger's node is, with no map tiles and no signal.</p></article>
+<article class="mini" style="--c:var(--amber)"><figure class="shot port"><img src="img/shots/mt/env.png" width="720" height="960" loading="lazy" alt="Hoptics MT Environment screen: temperature, humidity, pressure and a graph"></figure><h3>Weather from your own sensors</h3><p>Plug-in sensor modules put temperature, humidity and pressure on Home, with 24 hours of graphs and the pressure trend.</p><p class="use"><b>On your mesh:</b> a pressure line that keeps falling on a hike means weather is coming, hours before the sky shows it.</p></article>
+<article class="mini" style="--c:var(--cyan)"><figure class="shot port"><img src="img/shots/mt/all-settings.png" width="720" height="960" loading="lazy" alt="Hoptics MT All settings screen showing LoRa options"></figure><h3>Every Meshtastic setting</h3><p>Settings open on a short list: Radio, Connect, MQTT, Display, Sensors, Storage and System. One more entry, All Meshtastic settings, has every option the firmware offers.</p><p class="use"><b>On your mesh:</b> change the hop limit or switch a module on at the repeater site, without getting the phone app out.</p></article>
+<article class="mini" style="--c:var(--amber)"><figure class="shot port"><img src="img/shots/mt/low-battery.png" width="720" height="960" loading="lazy" alt="Hoptics MT warning: Battery low, charge the node"></figure><h3>Warns before it dies</h3><p>A clear warning on the screen when the battery runs low, so a flat radio is never a surprise.</p><p class="use"><b>On your mesh:</b> on a long day out you get the nudge to plug into the power bank while you still can.</p></article>
+</div>
+</section>
+<section class="sec scopebg" id="mc">
+<div class="fwtags2"><span class="fw-mc">Hoptics-MC</span></div>
+<h2>Only on Hoptics-MC.</h2>
+<p class="sub">Things built around how MeshCore works, with repeater owners in mind.</p>
+<div class="wall three">
+<figure><figure class="shot land"><img src="img/shots/mc/manage-status.png" width="960" height="720" loading="lazy" alt="Hoptics-MC managing a repeater: uptime, battery, noise floor and last SNR"></figure><p class="cap"><b>Manage a repeater</b>Log in to yours and read its health, from the couch.</p></figure>
+<figure><figure class="shot land"><img src="img/shots/mc/site-check.png" width="960" height="720" loading="lazy" alt="Hoptics-MC site check result recommending a cavity filter"></figure><p class="cap"><b>Do I need a filter?</b>Two seconds of listening, then a plain answer.</p></figure>
+<figure><figure class="shot land"><img src="img/shots/mc/map-feed.png" width="960" height="720" loading="lazy" alt="Hoptics-MC map drawing routes heard through the internet feed"></figure><p class="cap"><b>The region, live</b>Routes across the whole area, from its observers.</p></figure>
+<figure><figure class="shot land"><img src="img/shots/mc/theme-glass.png" width="960" height="720" loading="lazy" alt="Hoptics-MC glass theme with coloured tile edges"></figure><p class="cap"><b>Glass themes</b>Colours, wallpapers, daylight and night red.</p></figure>
+<figure><figure class="shot land"><img src="img/shots/mc/chat-intl.png" width="960" height="720" loading="lazy" alt="Hoptics-MC chat in Ukrainian and Kazakh"></figure><p class="cap"><b>Every language</b>Accents, Cyrillic and more, drawn properly.</p></figure>
+<figure><figure class="shot land"><img src="img/shots/mc/lock.png" width="960" height="720" loading="lazy" alt="Hoptics-MC lock screen: time, date, 1 new message, battery 82%"></figure><p class="cap"><b>Lock screen</b>Time, battery and new messages at a glance.</p></figure>
+</div>
+<div class="cta"><a class="btn big" href="mc-test/">Take the Hoptics-MC tour</a><a class="btn big ghost" href="mc-test/web-demo.html">Try its web page</a></div>
+</section>
+<section class="sec" id="themes">
+<h2>Readable at noon. Kind to your eyes at midnight.</h2>
+<p class="sub">Four themes on every screen. Daylight stays readable in full sun, and Night-red keeps your night vision. These are the same four Hoptics MT screens in each. Hoptics-MC has the same four, plus glass colours and wallpapers.</p>
 <div class="tabs" role="tablist" aria-label="Theme">
 <button type="button" role="tab" id="tab-midnight" class="tab" data-theme="midnight" aria-selected="true" aria-controls="theme-panel"><i class="sw" style="--a:#22d3ee;--b:#0a0f14"></i>Midnight</button>
 <button type="button" role="tab" id="tab-daylight" class="tab" data-theme="daylight" aria-selected="false" aria-controls="theme-panel" tabindex="-1"><i class="sw" style="--a:#1d6fd6;--b:#f4f6f8"></i>Daylight</button>
@@ -132,58 +198,41 @@
 <button type="button" role="tab" id="tab-amber" class="tab" data-theme="amber" aria-selected="false" aria-controls="theme-panel" tabindex="-1"><i class="sw" style="--a:#fbbf24;--b:#0d0a04"></i>Amber</button>
 </div>
 <div id="theme-panel" class="theme-panel" role="tabpanel" aria-labelledby="tab-midnight">
-<div class="theme-info">
-<h3 id="theme-name">Midnight</h3>
-<p id="theme-use">The default. Dark background with bright accents for indoor and evening use.</p>
-</div>
+<div class="theme-info"><h3 id="theme-name">Midnight</h3><p id="theme-use">The default. Dark background with bright accents for indoor and evening use.</p></div>
 <div class="screens">
-<figure><img data-screen="home" src="img/themes/home-midnight.png" width="480" height="640" loading="lazy" alt="Home screen, Midnight theme"><figcaption><b>Home</b>Nodes, channel use, airtime, sensors</figcaption></figure>
-<figure><img data-screen="live" src="img/themes/live-midnight.png" width="480" height="640" loading="lazy" alt="Live screen, Midnight theme"><figcaption><b>Live</b>Every packet as it's heard</figcaption></figure>
-<figure><img data-screen="map" src="img/themes/map-midnight.png" width="480" height="640" loading="lazy" alt="Map screen, Midnight theme"><figcaption><b>Map</b>Nodes, range rings, pings</figcaption></figure>
-<figure><img data-screen="stats" src="img/themes/stats-midnight.png" width="480" height="640" loading="lazy" alt="Stats screen, Midnight theme"><figcaption><b>Stats</b>Channel load and packet rate</figcaption></figure>
-<figure><img data-screen="chat" src="img/themes/chat-midnight.png" width="480" height="640" loading="lazy" alt="Chat screen, Midnight theme"><figcaption><b>Chat</b>Channels and direct messages</figcaption></figure>
-</div>
-</div>
-</div>
-</section>
-
-<section class="block" id="firmware">
-<div class="wrap">
-<p class="eyebrow mono">FIRMWARE</p>
-<h2>Firmware by node</h2>
-<p class="sub">Choose your node. Flash it in the browser, or download the files to flash by hand. All releases are beta for now. For every channel (stable, beta and testing) and the Hoptics-MC builds, see the <a href="download/">Download page</a>.</p>
-<div class="chips" role="group" aria-label="Filter by firmware">
-<button type="button" class="chip" data-filter="all" aria-pressed="true">All nodes</button>
-<button type="button" class="chip" data-filter="meshtastic" aria-pressed="false">Meshtastic</button>
-<button type="button" class="chip" data-filter="meshcore" aria-pressed="false">MeshCore</button>
-</div>
-<div class="grid nodes" id="node-list"><p class="sub">Loading the node list…</p></div>
-</div>
-</section>
-
-<section class="block">
-<div class="wrap">
-<div class="steps-band">
-<div class="sb"><span class="num mono">01</span><h3>Pick your node</h3><p>Choose your board on the flasher page.</p></div>
-<div class="sb"><span class="num mono">02</span><h3>Plug in and click</h3><p>Use a data USB-C cable and Chrome or Edge.</p></div>
-<div class="sb"><span class="num mono">03</span><h3>Set your region</h3><p>The setup wizard gets you on the air.</p></div>
-<a class="btn big" href="flash.html">Open the flasher</a>
+<figure><img data-screen="home" src="img/themes/home-midnight.png" width="720" height="960" loading="lazy" alt="Home screen, Midnight theme"><figcaption><b>Home</b>Nodes, channel use, airtime, sensors</figcaption></figure>
+<figure><img data-screen="live" src="img/themes/live-midnight.png" width="720" height="960" loading="lazy" alt="Live screen, Midnight theme"><figcaption><b>Live</b>Every packet as it's heard</figcaption></figure>
+<figure><img data-screen="map" src="img/themes/map-midnight.png" width="720" height="960" loading="lazy" alt="Map screen, Midnight theme"><figcaption><b>Map</b>Nodes, range rings, pings</figcaption></figure>
+<figure><img data-screen="chat" src="img/themes/chat-midnight.png" width="720" height="960" loading="lazy" alt="Chat screen, Midnight theme"><figcaption><b>Chat</b>Channels and direct messages</figcaption></figure>
 </div>
 </div>
 </section>
-<section class="block" id="updates">
-<div class="wrap">
-<div class="head">
-<div>
-<p class="eyebrow mono">UPDATES</p>
-<h2>What's happening</h2>
+<section class="sec" id="radios">
+<h2>Runs on these radios.</h2>
+<p class="sub">Seven today, one more on the way. Tap yours to see its firmware.</p>
+<div class="radios">
+<a class="radio" href="download/#install"><img src="img/radios/tdeck-thumb.svg" width="304" height="760" loading="lazy" alt=""><span class="nm">T-Deck Plus</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/m9.svg" width="320" height="640" loading="lazy" alt=""><span class="nm">ThinkNode M9</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/v4kit-thumb.svg" width="300" height="640" loading="lazy" alt=""><span class="nm">V4 Kit</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/v4r8kit-thumb.svg" width="300" height="640" loading="lazy" alt=""><span class="nm">V4-R8 Kit V2</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/board.svg" width="240" height="640" loading="lazy" alt=""><span class="nm">V4 / V4-R8 alone</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/m7-thumb.svg" width="320" height="400" loading="lazy" alt=""><span class="nm">ThinkNode M7</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/crowpanel.svg" width="640" height="420" loading="lazy" alt=""><span class="nm">CrowPanel 10.1" (soon)</span></a>
 </div>
-<a class="date" href="https://github.com/Languskhan/hoptics-mt/releases">Full release notes on GitHub →</a>
+</section>
+<section class="sec" id="install">
+<h2>Installed in a few minutes, with one cable.</h2>
+<div class="steps3">
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">01 · PICK</p><h3>Find your radio</h3><p>On the Download page, pick your radio, then Hoptics MT or Hoptics-MC.</p></div>
+<div class="stp" style="--c:var(--mint)"><p class="num mono">02 · PLUG IN</p><h3>USB and Chrome or Edge</h3><p>Use a computer and a cable that carries data. The page installs it for you, and checks the file first.</p></div>
+<div class="stp" style="--c:var(--violet)"><p class="num mono">03 · GO</p><h3>Set your region</h3><p>Hoptics MT asks where you are on first start. On Hoptics-MC, pick your country's band under More, then Radio.</p></div>
 </div>
+<div class="cta"><a class="btn big" href="download/">Open the Download page</a></div>
+</section>
+<section class="sec" id="updates">
+<div class="head"><h2>What's new.</h2><a class="date" href="https://github.com/Languskhan/hoptics-mt/releases">Full release notes on GitHub</a></div>
 <div class="grid updates" id="update-list"></div>
-</div>
 </section>
-<div class="wrap">
 <section class="discord-band" aria-labelledby="dc-h">
 <div class="dc-in">
 <div class="dc-copy">
@@ -196,22 +245,20 @@
 </section>
 </div>
 </main>
-
 <footer class="site">
-<div class="wrap foot">
-<div class="fbrand">
+<div class="wrap foot2">
+<div class="about">
 <a class="brand" href="./"><img src="img/logo.svg" width="28" height="28" alt="">HOPTICS</a>
-<p>A personal project by Bluffs. Not affiliated with Meshtastic or MeshCore. GPL-3.0. City data from GeoNames (CC BY 4.0).</p>
+<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source. City data from GeoNames (CC BY 4.0).</p>
 </div>
-<div class="fl">
-<a href="flash.html">Flasher</a>
-<a href="mc-test/">MeshCore <span class="betatag">BETA</span></a>
+<nav aria-label="Footer">
+<a href="download/">Download</a>
+<a href="mc-test/">MeshCore</a>
 <a href="testers/">Testers</a>
-<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a>
 <a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
-<a href="https://github.com/Languskhan/hoptics-mt/issues/new?template=bug.yml">Report a problem</a>
 <a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a>
-</div>
+</nav>
 </div>
 </footer>
 </body>

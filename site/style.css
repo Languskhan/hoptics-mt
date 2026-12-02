@@ -1,9 +1,17 @@
 /* Hoptics site: same palette as the device's dark theme */
+/* Fonts are served from this site (fonts/, SIL OFL 1.1): no request leaves it */
+@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-latin.woff2) format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Rubik;font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/rubik-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500.woff2) format("woff2")}
 :root{
   --bg:#0a0f14; --card:#131b24; --card2:#1b2531; --line:#243141;
   --text:#e6edf3; --soft:#b8c2ce; --muted:#8695a5;
   --cyan:#22d3ee; --cyan-hi:#67e8f9; --mint:#34d399; --amber:#fbbf24; --violet:#a78bfa;
 }
+/* screens that can show more colour than sRGB get the accents at full strength */
+@media (color-gamut:p3){:root{--cyan:color(display-p3 .29 .83 .94);--cyan-hi:color(display-p3 .5 .91 .98);--mint:color(display-p3 .33 .83 .6);--violet:color(display-p3 .62 .53 1);--amber:color(display-p3 .98 .76 .23)}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Rubik,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--cyan);text-decoration:none}a:hover{color:var(--cyan-hi)}
