@@ -1,32 +1,37 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="midnight" data-fw="mc" data-fw-lock>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Hoptics-MC Lite: how to use it on a bare Heltec V4</title>
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<script src="../js/site.js" defer></script>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css">
-<link rel="stylesheet" href="../ui.css">
-<link rel="stylesheet" href="page.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site">
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
 <div class="wrap">
 <nav aria-label="Main">
-<a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
 <div class="links">
 <a href="../#features">Features</a>
+<a href="../wiki/">Wiki</a>
 <a href="../download/">Download</a>
 <a href="../mc-test/">MeshCore</a>
 <a href="../testers/" aria-current="page">Testers</a>
 <a href="https://discord.gg/sPsYFkdVFq">Discord</a>
 <a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
 </div>
-<a class="btn navcta" href="../download/">Get Hoptics</a>
+<div class="navend">
+<a class="btn" href="../download/">Get Hoptics</a>
+</div>
 </nav>
 </div>
 </header>
@@ -34,17 +39,16 @@
 <section class="xhero slim">
 <div class="wrap xhero-in">
 <div>
-<p class="eyebrow mono">TESTERS · HOPTICS-MC LITE</p>
-<h1>Using Hoptics-MC Lite.<br><span class="grad">The bare Heltec boards.</span></h1>
+<h1>Using Hoptics-MC Lite. <span>The bare Heltec boards.</span></h1>
 <p class="lead">For the <b>Bluetooth companion</b> build on a bare Heltec V4 or V4-R8, with the small screen or without one. The other roles (USB companion, repeater, observer, KISS) are MeshCore's own firmware and work as MeshCore documents them.
 <a href="./">Back to the testers' page</a></p>
 </div>
 </div>
 </section>
-<div class="wrap guide" style="padding-bottom:20px">
+<div class="wrap guide tpage" style="padding-bottom:20px">
 <div class="warnbox"><b>Experimental.</b> This guide describes what the firmware is built to do. It has not been confirmed on a real board yet, so if something here doesn't match what you see, that is exactly what to report.</div>
 
-<nav class="infobox toc" aria-label="On this page"><a href="#which">Which board</a><a href="#start">First start</a><a href="#button">The button</a><a href="#screens">The screens</a><a href="#noscreen">No screen</a><a href="#web">The web page</a><a href="#update">Updates</a><a href="#battery">Battery and power</a><a href="#usb">USB commands</a><a href="#limits">What it can't do yet</a><a href="#help">If something's wrong</a></nav>
+<nav class="infobox jump" aria-label="On this page"><a href="#which">Which board</a><a href="#start">First start</a><a href="#button">The button</a><a href="#screens">The screens</a><a href="#noscreen">No screen</a><a href="#web">The web page</a><a href="#update">Updates</a><a href="#battery">Battery and power</a><a href="#usb">USB commands</a><a href="#limits">What it can't do yet</a><a href="#help">If something's wrong</a></nav>
 
 <h2 id="which">Which board do I have?</h2>
 <p class="sub">The V4 and the V4-R8 look alike but need different firmware. Go by what you bought: the listing or the box says <b>WiFi LoRa 32 V4</b> or <b>V4-R8</b>.
@@ -186,19 +190,10 @@ If a board is running on a battery and the figure on the Home page looks wrong, 
 </div>
 </main>
 <footer class="site">
-<div class="wrap foot2">
-<div class="about">
-<a class="brand" href="../"><img src="../img/logo.svg" width="28" height="28" alt="">HOPTICS</a>
-<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p>
-</div>
-<nav aria-label="Footer">
-<a href="../download/">Download</a>
-<a href="../mc-test/">MeshCore</a>
-<a href="../testers/">Testers</a>
-<a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a>
-<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
-<a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a>
-</nav>
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>
 </footer>
 </body>

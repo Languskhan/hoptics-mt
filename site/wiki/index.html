@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-fw="mt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics Wiki: every feature, how it works and what it's for</title>
+<meta name="description" content="The Hoptics Wiki: what every screen and feature of Hoptics MT and Hoptics-MC does, how it works, and what you'd use it for on your mesh.">
+<meta name="theme-color" content="#070b10">
+<meta property="og:title" content="Hoptics Wiki">
+<meta property="og:description" content="What every screen and feature of Hoptics MT and Hoptics-MC does, how it works, and what you'd use it for.">
+<meta property="og:image" content="https://languskhan.github.io/hoptics-mt/img/og.png">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<script src="../js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#doc">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="./" aria-current="page">Wiki</a>
+<a href="../download/">Download</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+</div>
+<div class="navend">
+<div class="fwswitch" role="group" aria-label="Show the wiki for">
+<button type="button" data-set-fw="mt" aria-pressed="true">Meshtastic</button>
+<button type="button" data-set-fw="mc" aria-pressed="false">MeshCore</button>
+</div>
+<a class="btn" href="../download/">Get Hoptics</a>
+</div>
+</nav>
+</div>
+</header>
+
+<main id="main">
+<div class="wrap">
+<section class="wiki-hero">
+<h1>Hoptics Wiki</h1>
+<p>What every screen and feature does, how it works, and what you'd use it for. <span data-only="mt">You're reading about <b>Hoptics MT</b> for Meshtastic.</span><span data-only="mc">You're reading about <b>Hoptics-MC</b> for MeshCore.</span> The switch at the top changes which one.</p>
+<div class="search"><label class="sr" for="wiki-q">Search the wiki</label><input id="wiki-q" type="search" placeholder="Search: reach, filter, MQTT, battery…" autocomplete="off"></div>
+</section>
+
+<div class="wiki">
+<nav class="toc" id="toc" aria-label="Wiki contents">
+<h2>Start here</h2>
+<a href="#which">Which Hoptics is mine?</a>
+<a href="#install">Installing</a>
+<a href="#first-start">First start</a>
+<a href="#update">Updating and going back</a>
+<h2>On the radio</h2>
+<a href="#home">Home</a>
+<a href="#live">Live</a>
+<a href="#map">Map</a>
+<a href="#chat">Chat</a>
+<a href="#reach">Reach: how far it got</a>
+<a href="#nodes">Nodes</a>
+<a href="#stats">Stats</a>
+<a href="#settings">Settings</a>
+<a href="#themes">Themes and display</a>
+<h2 data-only="mt">Hoptics MT only</h2>
+<a href="#mqtt" data-only="mt">MQTT on the radio</a>
+<a href="#sensors" data-only="mt">Environment sensors</a>
+<a href="#city" data-only="mt">City locator</a>
+<a href="#wizard" data-only="mt">Setup wizard</a>
+<a href="#crash" data-only="mt">Crash reports</a>
+<h2 data-only="mc">Hoptics-MC only</h2>
+<a href="#manage" data-only="mc">Manage a repeater</a>
+<a href="#feed" data-only="mc">Live feed and observers</a>
+<a href="#sitecheck" data-only="mc">Site check: do I need a filter?</a>
+<a href="#messages" data-only="mc">Message details and replies</a>
+<a href="#lite" data-only="mc">Bare Heltec boards</a>
+<h2>Over Wi-Fi</h2>
+<a href="#web">The web page</a>
+<a href="#los">Line of sight</a>
+<a href="#reachlog" data-only="mt">Reach logger</a>
+<a href="#files">SD card and files</a>
+<h2>Radios</h2>
+<a href="#keys">Keys and controls</a>
+<a href="#battery">Battery and power</a>
+<h2>Help</h2>
+<a href="#troubleshoot">Troubleshooting</a>
+<a href="#report">Reporting a problem</a>
+<a href="#security">Security and privacy</a>
+<a href="#glossary">Glossary</a>
+</nav>
+
+<div class="doc" id="doc" tabindex="-1">
+<p class="nohit" id="nohit" data-hide aria-live="polite">Nothing matches that. Try a shorter word, or switch to the other firmware at the top.</p>
+
+<p class="part">Start here</p>
+
+<article class="entry" id="which">
+<h3>Which Hoptics is mine?</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What it is</h4>
+<p>Hoptics is a new screen for mesh radios. There are two versions, because there are two kinds of mesh: <b>Hoptics MT</b> runs on Meshtastic, and <b>Hoptics-MC</b> runs on MeshCore. They look and work alike, each built around how its mesh works.</p>
+<h4>How to choose</h4>
+<p>Pick the one your area already uses. A Meshtastic radio can't talk to a MeshCore radio, so the right choice is whichever your friends and local repeaters run. Not sure? Ask your local mesh group, or look at which app they use.</p>
+<h4>What stays the same</h4>
+<p>Hoptics changes what you see, not how the radio talks. <span data-only="mt">On Hoptics MT the radio, routing, encryption, MQTT and phone apps are upstream Meshtastic, unchanged.</span><span data-only="mc">On Hoptics-MC the mesh code is MeshCore's own, with a few small hooks so the screen can show what the radio hears, and the MeshCore apps keep working.</span></p>
+</article>
+
+<article class="entry" id="install">
+<h3>Installing</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What you need</h4>
+<p>A computer with Chrome or Edge, and a USB cable that carries data (some cables only charge).</p>
+<h4>How it works</h4>
+<ol>
+<li>Open the <a href="../download/">Download page</a>, pick your radio, then Hoptics MT or Hoptics-MC.</li>
+<li>Plug the radio in and press install. The page checks the file and writes it to the radio over USB.</li>
+<li>First time on Hoptics, or coming from the other mesh? Let it <b>erase</b>. That gives a clean start.</li>
+</ol>
+<p data-only="mt">Erasing also makes the radio generate new encryption keys. Some vendors shipped radios with duplicate key pairs (CVE-2025-52464), so a full erase once is worth doing. A radio coming from MeshCore needs the erase option.</p>
+<p data-only="mc">Erasing removes the radio's MeshCore identity (its keys), contacts, channels and settings, so it starts as a new node. To keep your identity, export the private key in the MeshCore app first and import it afterwards.</p>
+<h4>If the browser can't see the radio</h4>
+<p>Put it in download mode. <span data-only="mt">Heltec: hold USER, tap RST, release USER.</span><span data-only="mc">T-Deck: hold the trackball down while you plug it in. Heltec: hold BOOT while you plug it in.</span> The T-Deck sometimes stays dark after the installer restarts it: slide the power switch off and on.</p>
+</article>
+
+<article class="entry" id="first-start">
+<h3>First start</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<div data-only="mt">
+<h4>What happens</h4>
+<p>A setup wizard asks for your <b>region</b>, your <b>names</b> and a <b>theme</b>. The radio stays silent until the region is set, so it never transmits on the wrong band. No phone needed.</p>
+<p>The ThinkNode M9's first start also updates its LoRa chip, which takes about 10 seconds: keep it plugged in.</p>
+</div>
+<div data-only="mc">
+<h4>What to set</h4>
+<ol>
+<li><b>More → Radio</b>: pick your country's radio band, then your mesh's preset. Not listed? Ask your mesh for frequency, bandwidth and SF and enter them under Custom radio.</li>
+<li><b>More → System</b>: set your time zone.</li>
+<li><b>More → Connect</b>: pair the MeshCore app with the PIN shown there, if you use it.</li>
+</ol>
+</div>
+<h4>What it's for</h4>
+<p>Hand a freshly flashed radio to a friend: a few screens later they're on the air, on the right band for their country.</p>
+</article>
+
+<article class="entry" id="update">
+<h3>Updating and going back</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>Updating</h4>
+<p>On the Download page choose update and leave erase off: your settings are kept. <span data-only="mt">You can also push an update over Wi-Fi or Bluetooth from the Meshtastic Android app or Python CLI, since the installer writes Meshtastic's OTA loader.</span><span data-only="mc">With the web page on, Device → Firmware update installs it from the browser. It starts on trial and goes back to the old build by itself if it doesn't start properly. Your keys, contacts, channels, chats and saved repeater passwords stay.</span></p>
+<h4>Going back to stock</h4>
+<p><span data-only="mt">Flash stock Meshtastic with its web flasher as usual.</span><span data-only="mc">Flash any firmware from flasher.meshcore.io, and let it erase so the radio starts clean.</span> Hoptics leaves nothing behind that stops you.</p>
+</article>
+
+<p class="part">On the radio</p>
+
+<article class="entry" id="home">
+<h3>Home</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<img data-only="mt" class="port" src="../img/shots/mt/home.png" width="720" height="960" loading="lazy" alt="Hoptics MT Home screen">
+<img data-only="mc" class="land" src="../img/shots/mc/home.png" width="960" height="720" loading="lazy" alt="Hoptics-MC Home screen">
+<h4>What it shows</h4>
+<p data-only="mt">Nodes online, channel use, your own airtime, packets a minute, the environment card, a 30-minute activity graph, your radio's settings (region, preset, frequency, hop limit, power) and who was heard last.</p>
+<p data-only="mc">Nodes heard, repeaters in range, packets a minute and the noise floor. Tap any number for its full story: who was heard, which repeaters, the last half hour of traffic, and this radio's details.</p>
+<h4>What it's for</h4>
+<p>The first question you always have: is anyone out there? Before a net or a hike, a glance at Home tells you whether you're connected. Zero heard means fix the antenna or move.</p>
+</article>
+
+<article class="entry" id="live">
+<h3>Live</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What it shows</h4>
+<p>Every packet as your radio hears it, newest first: who sent it, what kind of packet, direct or how many hops, and its signal (RSSI and SNR). <span data-only="mt">Filter to All, RF only or MQTT only. MQTT rows have a violet edge.</span><span data-only="mc">Packets your radio sends are listed too.</span></p>
+<h4>How it works</h4>
+<p>Hoptics reads each packet as the radio receives it, the way a DMR hotspot's last-heard list does. Nothing extra goes over the air.</p>
+<h4>What it's for</h4>
+<p>Comparing signal. Note what a distant repeater arrives at, change something (antenna, height, cable) and look again. Learn the numbers in <a href="#glossary">the glossary</a>.</p>
+</article>
+
+<article class="entry" id="map">
+<h3>Map</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<img data-only="mt" class="port" src="../img/shots/mt/map-street.png" width="720" height="960" loading="lazy" alt="Hoptics MT map with range rings">
+<img data-only="mc" class="land" src="../img/shots/mc/map.png" width="960" height="720" loading="lazy" alt="Hoptics-MC map with a packet route">
+<h4>What it shows</h4>
+<p data-only="mt">Nodes that share their position, on an OpenStreetMap street map themed to match, with range rings. Direct neighbours get a line coloured by signal, and every packet makes its sender ping: radio pings by packet type, MQTT pings in violet. Tap a dot for that node.</p>
+<p data-only="mc">Nodes at their positions, with each packet animated along the route it took and links learned from the paths. With the live feed on, routes across the whole region.</p>
+<h4>How it works</h4>
+<p>Street tiles download over Wi-Fi only for what you're looking at, and are kept so the areas you've viewed still show without Wi-Fi. On radios with a card slot, the card holds far more, and ready-made map packs from Meshtastic or MeshCore show too. <span data-only="mt">Settings → Map turns the street map off or clears saved tiles.</span></p>
+<h4>What it's for</h4>
+<p>Seeing which repeater your area depends on: if every route runs through the same hilltop, that's the one, and the gap where a second one would help shows up too.</p>
+</article>
+
+<article class="entry" id="chat">
+<h3>Chat</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What it does</h4>
+<p>Channels and direct messages on the radio itself, with delivery ticks, an on-screen keyboard (or the real one on a T-Deck or M9), emoji, message sounds and pop-ups for new messages. Every message you send shows its <a href="#reach">reach</a>, and received ones show the hops they took.</p>
+<p data-only="mc">Tap or hold a message for its details and actions: see <a href="#messages">message details and replies</a>.</p>
+</article>
+
+<article class="entry" id="reach">
+<h3>Reach: how far did my message get?</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<img data-only="mt" class="port" src="../img/shots/mt/chat.png" width="720" height="960" loading="lazy" alt="A message marked 12 gw, 3 hops">
+<img data-only="mc" class="land" src="../img/shots/mc/chat-reach.png" width="960" height="720" loading="lazy" alt="A message marked 4 repeats, 3 obs">
+<h4>What it shows</h4>
+<p>Under each message you send: how many times your radio heard it repeated, and how many hops the farthest copy had travelled.</p>
+<div data-only="mt">
+<p>With MQTT set up, a count like <code>12 gw - 3 hops</code>: 12 gateways heard it and uploaded it, the farthest 3 hops out. Tap the bubble, or <b>Reach</b> at the top of the chat, for how many heard it directly, at 1 hop, 2 hops and so on.</p>
+<h4>How it works</h4>
+<p>Gateways on your MQTT server upload what they hear, and copies of your message come back to your radio over Wi-Fi. Hoptics counts those copies. It only tracks messages sent from the screen, and costs one compare per MQTT packet. The V4 keeps counts for its last 6 messages; the V4-R8, T-Deck Plus and M9 keep 24 and also list which gateways heard each one. Needs <a href="#mqtt">MQTT</a> with "Others may upload my messages" and downlink on.</p>
+</div>
+<div data-only="mc">
+<p>With the live feed on, a count like <code>4 repeats, 3 obs</code>: your radio heard 4 repeaters pass it on, and 3 observers in the region heard it.</p>
+<h4>How it works</h4>
+<p>Repeats are counted from what your own radio hears. Observers come from the <a href="#feed">live feed</a>: the radio decodes those packets with its own channel keys and spots copies of yours.</p>
+</div>
+<h4>What it's for</h4>
+<p>Knowing your message really went out. Send "radio check" from a trailhead: a count means the mesh carried it. Nothing means nobody passed it on: move higher and try again before you rely on that spot.</p>
+</article>
+
+<article class="entry" id="nodes">
+<h3>Nodes</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What it shows</h4>
+<p>Every radio yours has heard: how long ago, how many hops away and how far. <span data-only="mt">Sort by recent, signal, hops or name. A node's page shows its sensor readings (if it shares them), signal, battery, channel use, position, distance and an SNR history graph, with buttons to message it, trace the route or ask for its position.</span><span data-only="mc">They're sorted into chat radios, repeaters, room servers and sensors. A repeater or room you run can be <a href="#manage">managed</a> from here.</span></p>
+<h4>What it's for</h4>
+<p>Checking someone is on the air without sending a message: "heard 40 seconds ago, direct" says it all.</p>
+</article>
+
+<article class="entry" id="stats">
+<h3>Stats</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>What it shows</h4>
+<p data-only="mt">Channel load and airtime over time, packets a minute, signal of recent packets, nodes by hop count, the traffic mix and the top talkers: who is using the air.</p>
+<p data-only="mc">Packets a minute, repeaters heard, and the noise floor over 30 minutes: how hard your radio has to listen.</p>
+<h4>What it's for</h4>
+<p>Seeing a problem as a shape. A noise floor that jumps when a charger turns on, or a channel that's full because one node never stops talking, shows up here at a glance. See <a href="#troubleshoot">troubleshooting</a>.</p>
+</article>
+
+<article class="entry" id="settings">
+<h3>Settings</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<p data-only="mt">The gear opens a list of categories: <b>Radio, Connect, MQTT, Display, Sensors, Storage, System</b>, each its own page, plus <b>All Meshtastic settings</b> with every option the firmware has. That covers every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode, a country picker for a legal region, and local-mesh presets that set region, preset and slot in one tap.</p>
+<p data-only="mc">The More tab opens with quick switches for Wi-Fi, Bluetooth, GPS and sound (tap to flip, hold for their page), then six categories that each show what they're set to: <b>Radio</b> (presets or a custom radio, asked before anything changes; path hash size; region), <b>Messages</b> (auto-add rules, telemetry privacy), <b>Connect</b> (Bluetooth PIN, Wi-Fi, web page, live feed), <b>Display</b>, <b>Location</b> and <b>System</b>.</p>
+</article>
+
+<article class="entry" id="themes">
+<h3>Themes and display</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<p>Four themes on every screen: <b>Midnight</b> (the default), <b>Daylight</b> (dark on white for full sun), <b>Night-red</b> (red only, keeps your night vision) and <b>Amber</b>. Brightness and screen timeout are in Display too. <span data-only="mc">Hoptics-MC adds glass colours, wallpapers, a lock screen and large chat text.</span></p>
+<p>This website uses the same four: pick one at the bottom of any page.</p>
+</article>
+
+<p class="part" data-only="mt">Hoptics MT only</p>
+
+<article class="entry" id="mqtt" data-only="mt">
+<h3>MQTT on the radio</h3>
+<div class="where"><span class="mt">Hoptics MT</span></div>
+<img class="port" src="../img/shots/mt/mqtt.png" width="720" height="960" loading="lazy" alt="Settings, MQTT with its checklist">
+<h4>What it is</h4>
+<p>MQTT links your radio to an internet server that carries your region's mesh traffic. Hoptics MT sets it up on the radio, with a checklist that turns green as each part works.</p>
+<h4>How to set it up</h4>
+<ol>
+<li><b>Wi-Fi on</b> (Settings → Wi-Fi): MQTT needs the internet.</li>
+<li><b>Server, username, password, root topic</b>: ask your local mesh group. Leave them blank for the public Meshtastic server.</li>
+<li><b>Others may upload my messages</b> on. This is Meshtastic's "OK to MQTT": gateways on public servers drop messages that don't allow it.</li>
+<li><b>Receive MQTT on the primary channel</b> on (downlink). This is how copies of your messages come back for the <a href="#reach">reach check</a>. Your radio doesn't need to upload itself.</li>
+<li><b>Save and restart</b>, then send a channel message and watch your bubble.</li>
+</ol>
+<p>Traffic that arrives over MQTT shows on screen but Hoptics never re-sends it over the air. The password is never shown on the screen or the web page.</p>
+</article>
+
+<article class="entry" id="sensors" data-only="mt">
+<h3>Environment sensors</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>Heltec kits</span></div>
+<img class="port" src="../img/shots/mt/env.png" width="720" height="960" loading="lazy" alt="Environment screen with graphs">
+<h4>What it shows</h4>
+<p>The Heltec kits take plug-in sensor modules (BME280 and GXHTC3). Home shows temperature, humidity and pressure with a rising or falling arrow. Tap it for 24 hours of graphs, the dew point, the 3-hour pressure trend, and other nodes that share readings.</p>
+<h4>How it works</h4>
+<p>Readings stay on your radio unless you turn on <b>Share on mesh</b> (every 30 minutes to 12 hours). The sensors sit inside the case and read warm, so Settings → Sensors has a temperature correction: tap − or + until it matches a thermometer in the room.</p>
+<h4>What it's for</h4>
+<p>A pressure line that keeps falling on a hike means weather is coming, hours before the sky shows it. On a repeater, temperature shows whether the box is cooking in the sun.</p>
+</article>
+
+<article class="entry" id="city" data-only="mt">
+<h3>City locator</h3>
+<div class="where"><span class="mt">Hoptics MT</span></div>
+<p>A built-in list of towns of 5,000 people or more, so no internet is needed. A "Now in" pop-up appears when you arrive somewhere new, your town shows on Home, and other nodes read "13 km NE of" a town. Handy on a road trip for knowing roughly where a stranger's node is. City data is from GeoNames (CC BY 4.0).</p>
+</article>
+
+<article class="entry" id="wizard" data-only="mt">
+<h3>Setup wizard</h3>
+<div class="where"><span class="mt">Hoptics MT</span></div>
+<p>Three questions on first start: region, names and theme. The radio stays silent until the region is set. See <a href="#first-start">first start</a>.</p>
+</article>
+
+<article class="entry" id="crash" data-only="mt">
+<h3>Crash reports</h3>
+<div class="where"><span class="mt">Hoptics MT</span></div>
+<p>If the radio crashes, it shows a crash report by itself when it comes back up: what went wrong, the crash address, and how much memory was free. It also spots restart loops ("It keeps restarting") and power dips (brownouts). Its QR code opens a bug report with the details filled in. Reports never include your node number, position or Wi-Fi name, and nothing is sent from the radio.</p>
+</article>
+
+<p class="part" data-only="mc">Hoptics-MC only</p>
+
+<article class="entry" id="manage" data-only="mc">
+<h3>Manage a repeater or room server</h3>
+<div class="where"><span class="mc">Hoptics-MC</span></div>
+<img class="land" src="../img/shots/mc/manage-status.png" width="960" height="720" loading="lazy" alt="Managing a repeater: uptime, battery, noise floor">
+<h4>What it does</h4>
+<p>From Nodes, open a repeater or room server you run and log in with its admin password (kept on the radio if you like). Then read its status and telemetry, the nodes it hears, and change every setting its command line has: name, position, radio (with a 10-minute radio trial), TX power, repeating and hop limits, loop detection, advert intervals, timing, passwords and access. Send adverts, sync the clock, reset counters, restart it, or use its command line.</p>
+<h4>What it's for</h4>
+<p>Checking a hilltop repeater's battery and noise floor from the couch, and fixing a setting without climbing up to it. The web page has the same, on a bigger screen.</p>
+</article>
+
+<article class="entry" id="feed" data-only="mc">
+<h3>Live feed and observers</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>Wi-Fi</span></div>
+<h4>What it is</h4>
+<p>Observers are radios around the region that report what they hear to a server. The live feed (off by default) brings that into your radio over Wi-Fi, from a CoreScope server's public feed.</p>
+<h4>How it works</h4>
+<p>Your radio decodes those packets with its own channel keys, so your channels keep coming in when you can't hear the mesh directly ("via internet"), the map draws routes across the whole region, and your messages say how many observers heard them. It is <b>receive only</b>: nothing is sent over the internet. Names and positions come from signed adverts, checked before they're shown.</p>
+</article>
+
+<article class="entry" id="sitecheck" data-only="mc">
+<h3>Site check: do I need a filter?</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>experimental</span></div>
+<img class="land" src="../img/shots/mc/site-check.png" width="960" height="720" loading="lazy" alt="Site check result">
+<h4>How it works</h4>
+<p>About two seconds of listening, with nothing sent. It reads the day's noise-floor history, steps the receive gain down to tell overload from outside noise, and scans 860 to 960 MHz for strong signals next to the band.</p>
+<h4>What it tells you</h4>
+<p>Plainly whether a filter would help, which kind (whole-band, a cavity tuned to your channel, or a notch), the rejection and power rating to look for, and when a filter won't help (noise inside 902 to 928 MHz). It's a guide to act on, not a lab measurement: fit the filter and run it again to prove it. Find it under More → Radio, or the Site check tab on the web page.</p>
+</article>
+
+<article class="entry" id="messages" data-only="mc">
+<h3>Message details and replies</h3>
+<div class="where"><span class="mc">Hoptics-MC</span></div>
+<p>Tap or hold a message for when it was sent, how many repeaters it came through and its signal, or for yours whether it was delivered and how fast. Then <b>Reply</b> (puts <code>@[Name]</code> in the message box), <b>Private</b>, <b>Node info</b>, <b>Send again</b> or <b>Delete</b>. With a keyboard, <b>R</b> opens the chat the last message came in on.</p>
+</article>
+
+<article class="entry" id="lite" data-only="mc">
+<h3>Bare Heltec V4 and V4-R8</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>new, untested on hardware</span></div>
+<p>The board on its own, with the small 0.96" screen or none, runs the same companion and web page. Use it with the MeshCore apps over Bluetooth as usual; the web page is extra and off until you turn it on.</p>
+<ul>
+<li><b>Wi-Fi</b> goes in over USB: the Wi-Fi box on the flasher page, or <code>hx ssid</code> and <code>hx pass</code> in a serial terminal. <code>hx status</code> shows the address and PINs; <code>hx help</code> lists the rest.</li>
+<li><b>With the screen</b>: click to change page; on the Web page, hold a second to turn Wi-Fi and the page on or off.</li>
+<li><b>Without a screen</b>: hold the button a second to turn the page on (two LED flashes) or off (one long flash). The Bluetooth PIN is 123456 until you set your own.</li>
+<li>A firmware update sent from the web page waits two minutes for the button: click twice to install, hold to turn it down.</li>
+</ul>
+</article>
+
+<p class="part">Over Wi-Fi</p>
+
+<article class="entry" id="web">
+<h3>The web page</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>Wi-Fi</span></div>
+<img data-only="mt" class="land" src="../img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page">
+<img data-only="mc" class="land" src="../img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page">
+<h4>What it is</h4>
+<p>Put the radio on Wi-Fi and it serves its own dashboard to phones and computers on the same network. Nothing to install.</p>
+<div data-only="mt">
+<p>Open <code>http://&lt;radio's address&gt;/hoptics</code>. Tiles, sensor readings and 24-hour graphs, shared sensors, a live map with pings, the traffic feed with the MQTT filter, charts, a sortable node table, <a href="#los">line of sight</a>, the <a href="#reachlog">Reach logger</a>, and a day or night look. It's read-only. Direct messages never go to the page, and channel chat only does if you switch on Settings → Web page → "Show channel chat on web".</p>
+</div>
+<div data-only="mc">
+<p>Turn it on under More → Connect → Web page and sign in with the 6-digit PIN shown on the radio. Live traffic, a street map with live routes, channel messages (you can send from the browser), charts (traffic, signal, packet types, hops, busiest repeaters, noise, battery, memory), <a href="#los">line of sight</a>, <a href="#manage">repeater management</a>, Site check, the device log, firmware updates, offline map tiles, and with a card, Files and Backup.</p>
+<p>The page is <b>HTTPS only</b>. The radio makes its own certificate, so the browser warns on the first visit: trust the radio's certificate once to stop the warning. See <a href="#security">security</a>.</p>
+</div>
+</article>
+
+<article class="entry" id="los">
+<h3>Line of sight</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>web page</span></div>
+<h4>What it does</h4>
+<p>Pick two points and see the terrain between them: whether a hill is in the way, the Fresnel zone, and <span data-only="mc">the link margin</span><span data-only="mt">how much of it is clear</span>.</p>
+<h4>How it works</h4>
+<p>A radio wave isn't a thin line: it needs a football-shaped space around the straight path, the <b>Fresnel zone</b>, mostly clear. The tool draws the ground between the points, adds the curve of the earth, and checks how much of that zone the ground cuts into. Try a sample on the <a href="../#sight">home page</a>.</p>
+<h4>What it's for</h4>
+<p>Planning a repeater on a ridge: check before you carry the mast up there.</p>
+</article>
+
+<article class="entry" id="reachlog" data-only="mt">
+<h3>Reach logger</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>web page</span></div>
+<p>A card on the web page listing your messages with their gateway count, a hops histogram and how far out they got. Click one for the breakdown (and on the V4-R8, the gateways by hops). It keeps a longer history in your browser than the radio does, up to 300 messages per radio, and exports it as CSV.</p>
+<p>Use it to compare antennas or spots over days, with numbers instead of a hunch.</p>
+</article>
+
+<article class="entry" id="files">
+<h3>SD card and files</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>V4-R8, T-Deck Plus, M9</span></div>
+<p>Radios with a card slot keep map tiles on a FAT32 microSD card (up to 1 GB on Hoptics-MC) and show ready-made map packs: Meshtastic's <code>maps/&lt;style&gt;/z/x/y.png</code> or MeshCore's <code>tiles/</code>. Put the card in or out with the radio off. The Heltec V4 Expansion Kit has no slot.</p>
+<p data-only="mt"><b>Files over Wi-Fi</b> (Settings → Storage): browse, upload, download and delete on the card from a browser, with a code shown on the radio. It turns itself off after 15 minutes unused, or a restart.</p>
+<p data-only="mc">The web page gets a <b>Files</b> tab and a <b>Backup</b> of settings, channels and contacts (kept on the card, or downloaded). Backups leave private channel keys out unless you tick "Include private channel keys". The device log is kept on the card too.</p>
+</article>
+
+<p class="part">Radios</p>
+
+<article class="entry" id="keys">
+<h3>Keys and controls</h3>
+<div class="where"><span>T-Deck Plus</span><span>ThinkNode M9</span><span>Heltec kits</span></div>
+<p>The Heltec kits are touch screens. The T-Deck Plus has touch, a keyboard and a trackball. The ThinkNode M9 has no touch screen, so everything works from its keys.</p>
+<ul data-only="mt">
+<li>Arrows or trackball move the highlight; Enter or a trackball press presses it; Esc, or Backspace outside a text field, goes back.</li>
+<li>On the main screen, Left and Right switch tabs, and <b>h l m c n s</b> jump to Home, Live, Map, Chat, Nodes and Stats.</li>
+<li>Map: highlight it and press Enter to pan with the arrows; + and − zoom.</li>
+<li>M9 top keys: Home, Chat, Map, quick message, and the location key (short press: Location card; long press: GPS on or off).</li>
+</ul>
+<ul data-only="mc">
+<li>Arrows move, OK opens, Back goes back. On the T-Deck and M9, Left from a page moves to the menu down the left; Up and Down pick a page.</li>
+<li>M9 top row: Chats, Home, the Public channel ready to type, the live map, and the GPS pin (send an advert; hold to send one across the whole mesh).</li>
+<li>On the Heltec kits, the user button is Back.</li>
+</ul>
+</article>
+
+<article class="entry" id="battery">
+<h3>Battery and power</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<p data-only="mt">A clear warning shows when the battery runs low. On battery, the T-Deck and M9 use Meshtastic's power saving (light sleep while the screen and Wi-Fi are off). On USB or a charger, radios stay awake with the screen off.</p>
+<p data-only="mc">Every board warns when the cell gets low and powers itself down near empty (3.4 V), rather than fading out mid-packet or wearing the cell. Charge it and press reset to bring it back. It only acts on a cell it has seen healthy, so a board on USB with no battery is left alone. The processor eases to 80 MHz while the screen is dark.</p>
+</article>
+
+<p class="part">Help</p>
+
+<article class="entry" id="troubleshoot">
+<h3>Troubleshooting</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<h4>I can't hear anyone</h4>
+<p>Region, preset and frequency must match your mesh exactly. Then check the antenna is on. Home showing zero heard confirms nothing is reaching you.</p>
+<h4>My messages don't get out</h4>
+<p>Look at the <a href="#reach">reach</a> count. No repeats means no radio near you passed it on: try higher ground or a window.</p>
+<h4>Reception got worse</h4>
+<p>Check the signal of the same nodes on Live, and the noise floor<span data-only="mt"> of recent packets in Stats</span><span data-only="mc"> in Stats</span>. Switch nearby electronics off one at a time and watch it. <span data-only="mc">Run <a href="#sitecheck">Site check</a>.</span></p>
+<h4>A repeater keeps restarting</h4>
+<p>Usually power: battery too small for the panel, a long thin cable, shade or heat. <span data-only="mc">Uptime in <a href="#manage">Manage</a> resetting to zero confirms restarts.</span></p>
+<h4>The browser won't flash the radio</h4>
+<p>Use Chrome or Edge, a data cable, and download mode (see <a href="#install">installing</a>).</p>
+<p>The <a href="../#fix">home page</a> has an interactive version of this.</p>
+</article>
+
+<article class="entry" id="report">
+<h3>Reporting a problem</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<p>Post in <b>#bug-reports</b> on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>, one post per problem: which radio and build, what you did, what happened, and a photo of the screen if you can.</p>
+<p data-only="mt">On the radio, Settings → Device → <b>Report a problem</b> shows a QR code that opens a bug report with the version, board, uptime and free memory filled in. No GitHub account? Photograph the screen: the same details are printed under the code.</p>
+<p data-only="mc">Attach the device log: on the install page press Connect, then Logs &amp; Console; on the radio, More → System → Device log → Send the log to USB; then Download logs. With the web page on, Device → Download the device log does it without a cable. The radio keeps its last three sessions, and the log has no messages, names, positions, network names or passwords in it.</p>
+</article>
+
+<article class="entry" id="security">
+<h3>Security and privacy</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
+<p>Anything strangers can send the radio, over the air, the internet or Wi-Fi, is treated as hostile. Names and messages are always shown as plain text, so a hostile node name can't run code on the page.</p>
+<ul data-only="mt">
+<li>The dashboard is read-only and plain HTTP: anyone on the same Wi-Fi can read it. Keep Wi-Fi radios on a network you trust.</li>
+<li>It only answers when asked for by the radio's own address, which blocks a website trying to reach it through your browser.</li>
+<li>Meshtastic's API only accepts the official web client from a browser, and reboot and file changes are HTTPS-only.</li>
+<li>Direct messages are never exported. Bluetooth pairing gets a new random 6-digit PIN each time.</li>
+<li>Not fixed (it's upstream Meshtastic): the TCP API on port 4403 has no login when Wi-Fi is on.</li>
+</ul>
+<ul data-only="mc">
+<li>The web page is HTTPS only, with the radio's own certificate. Check its fingerprint against More → Web page.</li>
+<li>Wrong PINs lock out only the device that sent them: five tries, then a minute, doubling up to 15. Fifty wrong PINs in an hour lock sign-in for everyone for 15 minutes. A new PIN on the radio clears every lock and signs everyone out.</li>
+<li>A firmware update from the page installs only after a tap on the radio's own screen.</li>
+<li>Direct messages and private channel keys never go to the page.</li>
+</ul>
+</article>
+
+<article class="entry" id="glossary">
+<h3>Glossary</h3>
+<dl class="gl">
+<dt>Hop</dt><dd>One radio passing a message on to the next. "Direct" means no hops: you heard the sender itself.</dd>
+<dt>Repeater</dt><dd>A radio, usually high up, that passes messages on to extend the mesh.</dd>
+<dt>Observer</dt><dd>A MeshCore radio that reports what it hears to an internet server, so others can see the region's traffic.</dd>
+<dt>Gateway</dt><dd>A Meshtastic radio that uploads what it hears to an MQTT server.</dd>
+<dt>MQTT</dt><dd>The internet messaging system Meshtastic uses to link radios to a server.</dd>
+<dt>RSSI</dt><dd>How loud a packet arrived, in dBm. Closer to zero is stronger: −90 beats −120.</dd>
+<dt>SNR</dt><dd>Signal-to-noise ratio: how far the signal stood above the noise, in dB. LoRa can decode signals below the noise, so a negative SNR isn't always bad.</dd>
+<dt>Noise floor</dt><dd>The background hiss your radio hears when nobody is talking. Lower (more negative) is better. A noise floor that rises means something nearby is noisy.</dd>
+<dt>Spreading factor (SF)</dt><dd>How long LoRa stretches each symbol. A higher SF reaches further and digs deeper below the noise, but takes longer on the air.</dd>
+<dt>Preset</dt><dd>A named set of radio settings (bandwidth, SF and more). Everyone on a mesh must use the same one.</dd>
+<dt>Region</dt><dd>The band your country allows, such as 902 to 928 MHz in the US.</dd>
+<dt>Airtime and channel use</dt><dd>How much time your radio, and everyone, spends transmitting. When the channel is full, messages wait or collide.</dd>
+<dt>Flood</dt><dd>Sending a message to everyone, with radios passing it on until a hop limit.</dd>
+<dt>Fresnel zone</dt><dd>The football-shaped space around the straight line between two antennas that a radio wave needs mostly clear.</dd>
+<dt>Advert</dt><dd>A MeshCore radio announcing itself (name, position, key) so others can add it.</dd>
+</dl>
+</article>
+</div>
+</div>
+</div>
+</main>
+<footer class="site">
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source. City data from GeoNames (CC BY 4.0).</p></div>
+<nav aria-label="Footer"><a href="../">Home</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
+</div>
+</footer>
+</body>
+</html>

@@ -133,7 +133,9 @@ function panel(c, r) {
   p.append(show, info);
   const list = builds(c, r.id);
   if (!list.length) { info.append(el("p", "desc", r.soon ? r.soonText : "Nothing for this radio in this channel yet.")); return p; }
-  const g = list.find((x) => x.id === pickFw) || list[0];
+  // no firmware picked yet: start on the one the page switch shows (Meshtastic or MeshCore)
+  const wantMt = document.documentElement.dataset.fw !== "mc";
+  const g = list.find((x) => x.id === pickFw) || list.find((x) => (x.platform === "meshtastic") === wantMt) || list[0];
   if (list.length > 1) {
     const pick = el("div", "fwpick"); pick.setAttribute("role", "radiogroup"); pick.setAttribute("aria-label", "Firmware");
     for (const x of list) {
@@ -266,4 +268,6 @@ fetch("../channels.json", { cache: "no-store" }).then((r) => { if (!r.ok) throw 
   if (mc) $("v-mc").textContent = "MeshCore · " + mc.version;
   setChannel(location.hash.slice(1), false);
   window.addEventListener("hashchange", () => setChannel(location.hash.slice(1), false));
+  // the page switch moved: show the other firmware for this radio (a theme change leaves the panel alone)
+  document.addEventListener("hoptics:look", (e) => { if (e.detail === "fw") { pickFw = null; render(); } });
 }).catch(() => { $("chan").replaceChildren(el("p", "sub", "The list didn't load. Reload the page.")); });

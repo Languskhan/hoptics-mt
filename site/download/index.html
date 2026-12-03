@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="midnight" data-fw="mt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,25 +7,37 @@
 <meta name="referrer" content="no-referrer">
 <title>Download Hoptics: stable, beta and testing firmware</title>
 <meta name="description" content="Every Hoptics firmware in one place: pick your radio, pick Hoptics MT or Hoptics-MC, and install it from your browser.">
-<meta name="theme-color" content="#0a0f14">
-<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css">
+<meta name="theme-color" content="#070b10">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
 <link rel="stylesheet" href="page.css">
+<script src="../js/site.js" defer></script>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 <script type="module" src="../vendor/esp-web-tools-10.5.2/install-button.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site">
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
 <div class="wrap">
 <nav aria-label="Main">
-<a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
 <div class="links">
 <a href="../#features">Features</a>
-<a href="./" aria-current="page">Download</a>
+<a href="../wiki/">Wiki</a>
+<a href="../download/" aria-current="page">Download</a>
 <a href="../mc-test/">MeshCore</a>
 <a href="../testers/">Testers</a>
 <a href="https://discord.gg/sPsYFkdVFq">Discord</a>
 <a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+</div>
+<div class="navend">
+<div class="fwswitch" role="group" aria-label="Show the page for">
+<button type="button" data-set-fw="mt" aria-pressed="true">Meshtastic</button>
+<button type="button" data-set-fw="mc" aria-pressed="false">MeshCore</button>
+</div>
+<a class="btn" href="../download/">Get Hoptics</a>
 </div>
 </nav>
 </div>
@@ -35,8 +47,7 @@
 <section class="dhero">
 <div class="wrap dhero-in">
 <div>
-<p class="eyebrow mono">HOPTICS FIRMWARE · INSTALLS FROM YOUR BROWSER</p>
-<h1>Pick your radio.<br><span class="grad">We'll do the rest.</span></h1>
+<h1>Pick your radio. <span>We'll do the rest.</span></h1>
 <p class="lead">Hoptics puts a clean, fast interface on Meshtastic and MeshCore radios. Choose your board, choose MT or MC, and install it over USB in a couple of minutes. No tools to download.</p>
 <div class="cta">
 <a class="btn big" href="#install">Find my radio</a>
@@ -48,7 +59,7 @@
 <li>Easy to go back to stock</li>
 </ul>
 </div>
-<div class="stage" aria-hidden="true">
+<div class="dstage" aria-hidden="true">
 <svg class="rings" viewBox="0 0 400 400">
 <defs><linearGradient id="sw" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".16"/></linearGradient></defs>
 <circle cx="200" cy="200" r="190"/><circle cx="200" cy="200" r="145"/><circle cx="200" cy="200" r="100" stroke-dasharray="3 6"/>
@@ -75,7 +86,6 @@
 <div class="meshband" aria-hidden="true"></div>
 
 <section class="dblock" id="install">
-<p class="eyebrow mono">INSTALL</p>
 <h2>Find your radio.</h2>
 <p class="sub">Pick a channel, tap your radio, then choose the firmware and the job you want it to do.</p>
 <div class="tabs chans" role="tablist" aria-label="Release channel" id="tabs"></div>
@@ -83,19 +93,17 @@
 </section>
 
 <section class="dblock">
-<p class="eyebrow mono">BEFORE YOU INSTALL</p>
 <h2>Which Heltec do I have?</h2>
 <p class="sub">The V4 and the V4-R8 look almost the same but need different files. Check before you flash.</p>
 <div class="which">
-<div class="wcard"><p class="lbl mono">LOOK FOR</p><h3>8 MB of PSRAM</h3><p>That's the V4-R8. Check the listing or the box you bought it in. If it doesn't say R8, it's a plain V4.</p></div>
-<div class="wcard"><p class="lbl mono">TOUCH KIT V1</p><h3>V4 Expansion Kit</h3><p>A plain V4 in the 2.8" touch case. All black, no SD slot.</p></div>
-<div class="wcard"><p class="lbl mono">TOUCH KIT V2</p><h3>V4-R8 Expansion Kit V2</h3><p>The newer touch kit: a V4-R8 inside, with a microSD slot, GNSS and a buzzer.</p></div>
-<div class="wcard"><p class="lbl mono">NO CASE</p><h3>The board alone</h3><p>A bare V4 or V4-R8, with the small OLED or no screen. It gets Hoptics-MC Lite.</p></div>
+<div class="wcard"><p class="lbl">Look for</p><h3>8 MB of PSRAM</h3><p>That's the V4-R8. Check the listing or the box you bought it in. If it doesn't say R8, it's a plain V4.</p></div>
+<div class="wcard"><p class="lbl">Touch kit V1</p><h3>V4 Expansion Kit</h3><p>A plain V4 in the 2.8" touch case. All black, no SD slot.</p></div>
+<div class="wcard"><p class="lbl">Touch kit V2</p><h3>V4-R8 Expansion Kit V2</h3><p>The newer touch kit: a V4-R8 inside, with a microSD slot, GNSS and a buzzer.</p></div>
+<div class="wcard"><p class="lbl">No case</p><h3>The board alone</h3><p>A bare V4 or V4-R8, with the small OLED or no screen. It gets Hoptics-MC Lite.</p></div>
 </div>
 </section>
 
 <section class="dblock">
-<p class="eyebrow mono">COMPARE</p>
 <h2>What each radio gets.</h2>
 <div class="tblwrap"><table>
 <thead><tr><th></th><th>T-Deck Plus</th><th>ThinkNode M9</th><th>V4 Kit</th><th>V4-R8 Kit V2</th><th>V4 / V4-R8 alone</th><th>ThinkNode M7</th><th>CrowPanel 10.1"</th></tr></thead>
@@ -109,18 +117,16 @@
 </section>
 
 <section class="dblock" id="how">
-<p class="eyebrow mono">HOW IT WORKS</p>
 <h2>A few minutes, one cable.</h2>
 <div class="guide">
-<div class="g" style="--c:var(--cyan)"><p class="num mono">01 · CONNECT</p><h3>Chrome or Edge + USB</h3><p>Use a computer and a USB cable that carries data. Phones and Safari can't flash.</p></div>
-<div class="g" style="--c:var(--mint)"><p class="num mono">02 · CHECKED</p><h3>Pinned and hashed</h3><p>Every file is pinned to an exact build and listed with its SHA-256. MeshCore files are checked in your browser before anything is written.</p></div>
-<div class="g" style="--c:var(--violet)"><p class="num mono">03 · FIRST TIME</p><h3>Erase on a first install</h3><p>A first install starts the radio clean. Updating the same firmware? Say no to erasing to keep your settings, contacts and messages.</p></div>
-<div class="g" style="--c:var(--amber)"><p class="num mono">04 · LATER</p><h3>Update over Wi-Fi</h3><p>Every build has a full file (address 0x0) and an update file. A radio on Hoptics can take the update file from its own web page.</p></div>
+<div class="g" style="--c:var(--cyan)"><p class="num">Connect</p><h3>Chrome or Edge + USB</h3><p>Use a computer and a USB cable that carries data. Phones and Safari can't flash.</p></div>
+<div class="g" style="--c:var(--mint)"><p class="num">Checked</p><h3>Pinned and hashed</h3><p>Every file is pinned to an exact build and listed with its SHA-256. MeshCore files are checked in your browser before anything is written.</p></div>
+<div class="g" style="--c:var(--violet)"><p class="num">First time</p><h3>Erase on a first install</h3><p>A first install starts the radio clean. Updating the same firmware? Say no to erasing to keep your settings, contacts and messages.</p></div>
+<div class="g" style="--c:var(--amber)"><p class="num">Later</p><h3>Update over Wi-Fi</h3><p>Every build has a full file (address 0x0) and an update file. A radio on Hoptics can take the update file from its own web page.</p></div>
 </div>
 </section>
 
 <section class="dblock">
-<p class="eyebrow mono">QUESTIONS</p>
 <h2>Before you flash.</h2>
 <div class="faq">
 <details><summary>Will it work with my mesh?</summary><p>Yes. Hoptics MT runs on Meshtastic and Hoptics-MC on MeshCore. The radio, routing and encryption are theirs, so it talks to every other node on your mesh.</p></details>
@@ -132,15 +138,9 @@
 </div>
 </section>
 
-<section class="discord-band" aria-labelledby="dc-h">
-<div class="dc-in">
-<div class="dc-copy">
-<p class="eyebrow mono">COMMUNITY</p>
-<h2 id="dc-h">Running Hoptics? Come say hi.</h2>
-<p>The Hoptics Discord is the place to ask for help, report a bug, show off your setup and hear about new firmware first. Pick your boards when you join and you'll get a ping when there's an update for them.</p>
-</div>
+<section class="band" aria-labelledby="dc-h">
+<div><h2 id="dc-h">Running Hoptics? Come say hi.</h2><p>The Hoptics Discord is the place to ask for help, report a bug, show off your setup and hear about new firmware first. Pick your boards when you join and you'll get a ping when there's an update for them.</p></div>
 <a class="btn big" href="https://discord.gg/sPsYFkdVFq">Join the Discord</a>
-</div>
 </section>
 <p class="gen mono" id="gen"></p>
 </div>
@@ -148,7 +148,9 @@
 
 <footer class="site">
 <div class="wrap foot">
-<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. <a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a> · <a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></p>
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>
 </footer>
 <script src="app.js"></script>
