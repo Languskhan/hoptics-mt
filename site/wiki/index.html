@@ -85,6 +85,10 @@
 <a href="#los">Line of sight</a>
 <a href="#reachlog" data-only="mt">Reach logger</a>
 <a href="#files">SD card and files</a>
+<h2>ThinkNode M7</h2>
+<a href="#m7">Hoptics M7 dashboard</a>
+<a href="#m7-tabs">What each tab shows</a>
+<a href="#m7-more">Alerts, chat and admin</a>
 <h2>Radios</h2>
 <a href="#keys">Keys and controls</a>
 <a href="#battery">Battery and power</a>
@@ -361,8 +365,8 @@
 <article class="entry" id="web">
 <h3>The web page</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>Wi-Fi</span></div>
-<img data-only="mt" class="land" src="../img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page">
-<img data-only="mc" class="land" src="../img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page">
+<img data-only="mt" class="wide" src="../img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page">
+<img data-only="mc" class="wide" src="../img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page">
 <h4>What it is</h4>
 <p>Put the radio on Wi-Fi and it serves its own dashboard to phones and computers on the same network. Nothing to install.</p>
 <div data-only="mt">
@@ -398,6 +402,64 @@
 <p>Radios with a card slot keep map tiles on a FAT32 microSD card (up to 1 GB on Hoptics-MC) and show ready-made map packs: Meshtastic's <code>maps/&lt;style&gt;/z/x/y.png</code> or MeshCore's <code>tiles/</code>. Put the card in or out with the radio off. The Heltec V4 Expansion Kit has no slot.</p>
 <p data-only="mt"><b>Files over Wi-Fi</b> (Settings → Storage): browse, upload, download and delete on the card from a browser, with a code shown on the radio. It turns itself off after 15 minutes unused, or a restart.</p>
 <p data-only="mc">The web page gets a <b>Files</b> tab and a <b>Backup</b> of settings, channels and contacts (kept on the card, or downloaded). Backups leave private channel keys out unless you tick "Include private channel keys". The device log is kept on the card too.</p>
+</article>
+
+<p class="part">ThinkNode M7</p>
+
+<article class="entry" id="m7">
+<h3>Hoptics M7 dashboard</h3>
+<div class="where"><span class="mc">MeshCore</span><span>ThinkNode M7</span><span>Ethernet / PoE</span></div>
+<img class="wide" src="../img/shots/web/m7-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics M7 dashboard Overview: repeater health score, health over time and radio tiles">
+<h4>What it is</h4>
+<p>Firmware for the Elecrow ThinkNode M7, a MeshCore observer and repeater that runs on PoE. It has no screen: everything lives on its web page at <code>http://&lt;node's address&gt;/hoptics</code>, open in any browser on your network. It's built on agessaman's MeshCore observer firmware, which brings the MQTT uploads, broker presets and Ethernet.</p>
+<h4>Getting it going</h4>
+<ol>
+<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The other M7 choices there are stock MeshCore, without this page.</li>
+<li>Plug in a PoE network cable. No cable? Hold the button 5 seconds for a setup hotspot (open Wi-Fi that switches off after 10 idle minutes).</li>
+<li>Open the page and sign in with the node's admin password. The page won't sign in while that password is a default or shorter than 6 characters, so change it first.</li>
+</ol>
+<p>The green light shows its state: a short blip every 3 seconds when online, a slow blink when offline, a fast blink while the hotspot is on.</p>
+<h4>What it's for</h4>
+<p>Watching your own repeater over time. It keeps 30 days of 5-minute history on flash, through restarts and updates, so you can see whether a new antenna, a higher mount or a settings change made things better or worse.</p>
+</article>
+
+<article class="entry" id="m7-tabs">
+<h3>What each tab shows</h3>
+<div class="where"><span class="mc">MeshCore</span><span>ThinkNode M7</span></div>
+<ul>
+<li><b>Overview</b>: a repeater health score from 0 to 100 (airtime, copies per flood, noise floor, neighbour links, receive errors and MQTT uploads), plus warnings tailored to your spot, such as "this spot may add little coverage" or "another repeater is very close".</li>
+<li><b>Graphs</b>: health, noise, airtime, packets, copies per flood, neighbours and MQTT over 24 hours to 30 days. Click any point for that 5 minutes in full, or download it all as CSV.</li>
+<li><b>Live map</b>: packets drawn as they arrive, with several map styles. Point it at your area's CoreScope (System tab) to name repeaters across the region.</li>
+<li><b>Neighbours</b>: repeaters it hears directly, with signal, distance, ping and trace route out and back.</li>
+<li><b>Packets</b>: every packet heard or sent; click one to see it decoded byte by byte.</li>
+<li><b>Chat</b>: Public and hashtag channels, read and send as this node, with a reply button on each message.</li>
+<li><b>Insights</b>: packet types, which repeaters hand packets to you, "who carries this node", hops and the busiest hours.</li>
+<li><b>MQTT</b>, <b>Advisor</b>, <b>Console</b> and <b>System</b>: upload servers and the regional feed; after a day of listening, suggested txdelay, rxdelay and other timings with the reasons; the MeshCore command line; and role, updates, backups and security.</li>
+</ul>
+<div class="gal">
+<img src="../img/shots/web/m7-graphs.webp" width="2400" height="1500" loading="lazy" alt="Graphs tab: repeater health over 24 hours">
+<img src="../img/shots/web/m7-nbrs.webp" width="2400" height="1500" loading="lazy" alt="Neighbours tab: trace route and the repeaters heard directly">
+<img src="../img/shots/web/m7-packets.webp" width="2400" height="1500" loading="lazy" alt="Packets tab: each packet with route, hops, path and signal">
+<img src="../img/shots/web/m7-insights.webp" width="2400" height="1500" loading="lazy" alt="Insights tab: packet types and the repeaters that hand packets to this node">
+</div>
+<p class="dim-note">Screenshots use made-up demo nodes. Click any picture to see it full size.</p>
+</article>
+
+<article class="entry" id="m7-more">
+<h3>Alerts, chat and admin</h3>
+<div class="where"><span class="mc">MeshCore</span><span>ThinkNode M7</span></div>
+<img class="wide" src="../img/shots/web/m7-chat.webp" width="2400" height="1500" loading="lazy" alt="Chat tab: channel messages with hops, signal and repeats heard">
+<ul>
+<li><b>Roles</b>: switch between observer, repeater, room server, companion and KISS. Before a change, it warns what that role would do to the mesh at your spot.</li>
+<li><b>Alerts</b> (optional) to a Discord webhook or an ntfy topic: quiet repeaters, new nodes, a daily summary, the spot changing from one day to the next, and the chip running hot.</li>
+<li><b>Direct messages</b> (off until you turn them on): a second chat identity people add from its advert, with delivery receipts.</li>
+<li><b>Remote admin</b> on the Neighbours tab: sign in to another repeater or room. Its password is sent once and never stored.</li>
+<li><b>Viewer password</b>: a second, read-only login so others can watch the stats, map, packets and Public chat.</li>
+<li><b>Updates</b>: Stable or Beta from the System tab, checked before install, and it goes back by itself after a bad update.</li>
+<li><b>HTTPS, regions, forward rules and Mesh link</b>: all off by default. Mesh link joins two meshes through a server both owners run, and shows three flood warnings plus a typed confirmation before it turns on.</li>
+</ul>
+<h4>Security</h4>
+<p>Every data page and the firmware upload need the admin session, which ends after 20 minutes unused. Wrong passwords lock sign-in for longer each time. Backups leave out passwords, tokens and keys.</p>
 </article>
 
 <p class="part">Radios</p>
