@@ -317,6 +317,20 @@
     show(0);
   }
 
+  // ---------- wiki: click a screenshot to see it full size ----------
+  const shots = document.querySelectorAll('.entry img');
+  if (shots.length && window.HTMLDialogElement) {
+    const dlg = document.createElement('dialog'), big = document.createElement('img');
+    dlg.className = 'zoom'; dlg.setAttribute('aria-label', 'Screenshot, full size'); dlg.append(big); document.body.append(dlg);
+    const open = s => { big.src = s.currentSrc || s.src; big.alt = s.alt; big.style.imageRendering = getComputedStyle(s).imageRendering; dlg.showModal(); };
+    shots.forEach(s => {
+      s.tabIndex = 0; s.setAttribute('role', 'button'); s.title = 'Click to see full size';
+      s.addEventListener('click', () => open(s));
+      s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(s); } });
+    });
+    dlg.addEventListener('click', () => dlg.close());
+  }
+
   // ---------- wiki: search, and the contents follow your reading ----------
   const q = $('#wiki-q');
   if (q) {
