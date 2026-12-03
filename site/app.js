@@ -157,6 +157,12 @@ data.then(({ nodes, updates, ver }) => {
   const v = $('#ver');
   if (v && ver) v.textContent = 'Latest release: ' + ver.tag;
   renderUpdates(updates);
+  const t = $('#ticker'), first = updates.find(u => u.tag === 'released');
+  if (t && first) { // newest released update, as plain text
+    const m = /^(v[\d.]+):?\s*(.*)$/.exec(first.title || '');
+    $('#ticker-link').replaceChildren(...(m ? [make('b', {}, m[1]), ' ' + m[2]] : [first.title]));
+    t.hidden = false;
+  }
   setupFilter(nodes, ver);
   setupFlasher(nodes, ver);
 });
