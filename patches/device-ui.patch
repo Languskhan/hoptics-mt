@@ -941,10 +941,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..c0d7b98
+index 0000000..cb03aad
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,740 @@
+@@ -0,0 +1,734 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1154,7 +1154,6 @@ index 0000000..c0d7b98
 +        std::function<void(uint32_t convKey)> conversationRead;
 +        std::function<void(int theme)> setTheme;
 +        std::function<void(bool on)> setWebChat;
-+        std::function<void(void)> newWebPin; // web page sign-in: a new PIN, which signs every browser out
 +        // Settings > Storage: the SD card's size (false: no card), and Files over Wi-Fi on / off
 +        std::function<bool(uint64_t &totalBytes, uint64_t &usedBytes)> sdInfo;
 +        std::function<void(bool on)> setFiles;
@@ -1239,10 +1238,6 @@ index 0000000..c0d7b98
 +    void setTheme(int theme); // rebuilds the main screen if it exists
 +    int theme(void) const { return themeIdx; }
 +    void setWebChat(bool on) { webChat = on; }
-+    bool webChatOn(void) const { return webChat; }
-+    void setWebPin(uint32_t pin); // web page sign-in PIN shown in Settings > Connect (0: not yet)
-+    // a channel message typed on the web page: sent and shown exactly as if typed here (false: no such channel)
-+    bool sendFromWeb(uint8_t ch, const char *text);
 +    void setFilesCode(uint32_t code); // Files over Wi-Fi: its code, 0 = off (also when it timed out)
 +    // read-only JSON snapshot for the web page / loggers (no DM content ever)
 +    void buildSnapshotJson(std::string &out) const;
@@ -1451,7 +1446,6 @@ index 0000000..c0d7b98
 +    uint8_t myBattery = 255;
 +    int themeIdx = 0;
 +    bool webChat = false;
-+    uint32_t webPin = 0;
 +    int pendingTheme = 0;
 +    bool wifiOn = false, wifiUp = false, mqttUp = false;
 +    uint32_t ipAddr = 0;
@@ -1636,7 +1630,7 @@ index 0000000..c0d7b98
 +    // settings overlay
 +    lv_obj_t *setOv = nullptr, *setBright = nullptr, *setTimeout = nullptr, *setBanner = nullptr, *setShort = nullptr,
 +             *setLong = nullptr, *setRoleDd = nullptr, *setRegionDd = nullptr, *setPresetDd = nullptr, *setBt = nullptr,
-+             *setInfo = nullptr, *setShutdownBtn = nullptr, *setThemeDd = nullptr, *setBtPin = nullptr, *setWebChatSw = nullptr, *setWebPinLbl = nullptr,
++             *setInfo = nullptr, *setShutdownBtn = nullptr, *setThemeDd = nullptr, *setBtPin = nullptr, *setWebChatSw = nullptr,
 +             *setMapSw = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
 +             *setFilesSw = nullptr, *setFilesInfo = nullptr;
 +    uint32_t filesCode = 0;
@@ -1661,7 +1655,7 @@ index 0000000..c0d7b98
 +
 +    // first-boot wizard
 +    lv_obj_t *wizOv = nullptr, *wizPages[3] = {nullptr}, *wizRegion = nullptr, *wizShort = nullptr, *wizLong = nullptr,
-+             *wizNext = nullptr, *wizBar = nullptr, *wizDots = nullptr;
++             *wizNext = nullptr, *wizDots = nullptr;
 +    int wizStep = 0, wizTheme = 0;
 +    bool wizardShown = false;
 +    bool regionKnown = false;
@@ -3901,10 +3895,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..dc10425
+index 0000000..8f4470a
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8425 @@
+@@ -0,0 +1,8359 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -8767,11 +8761,11 @@ index 0000000..dc10425
 +    lv_obj_set_width(bth, LV_PCT(100));
 +    lv_label_set_long_mode(bth, LV_LABEL_LONG_MODE_WRAP);
 +
-+    lv_obj_t *cw = card(body, "WEB PAGE  -  https://<node IP>/hoptics");
++    lv_obj_t *cw = card(body, "WEB PAGE  -  http://<node IP>/hoptics");
 +    lv_obj_t *wr = plain(cw);
 +    lv_obj_set_size(wr, LV_PCT(100), 30);
 +    row(wr, 6);
-+    lv_obj_t *wl = label(wr, &F14, C_TEXT, "Chat on the web page");
++    lv_obj_t *wl = label(wr, &F14, C_TEXT, "Show channel chat on web");
 +    lv_obj_set_flex_grow(wl, 1);
 +    setWebChatSw = lv_switch_create(wr);
 +    stop(setWebChatSw);
@@ -8787,29 +8781,11 @@ index 0000000..dc10425
 +                ui->cbs.setWebChat(ui->webChat);
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
-+    lv_obj_t *pr = plain(cw);
-+    lv_obj_set_size(pr, LV_PCT(100), 36);
-+    row(pr, 6);
-+    setWebPinLbl = label(pr, &F16, C_CYAN, "PIN ------");
-+    lv_obj_set_flex_grow(setWebPinLbl, 1);
-+    lv_obj_t *npb = flatButton(pr, "New PIN", C_AMBER, 96, 32);
-+    stop(npb);
-+    lv_obj_add_event_cb(
-+        npb,
-+        [](lv_event_t *e) {
-+            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
-+            if (ui->cbs.newWebPin)
-+                ui->cbs.newWebPin();
-+            ui->showToast(LV_SYMBOL_REFRESH " New web PIN: every browser is signed out", 4000);
-+        },
-+        LV_EVENT_CLICKED, this);
 +    lv_obj_t *wh = label(cw, FSMALL, C_DIM,
-+                         "Sign in on the page with this PIN. The page only works on your Wi-Fi and uses HTTPS: the "
-+                         "browser warns once because the radio makes its own certificate. With chat on, you can read "
-+                         "and send channel messages there. Direct messages never go to the page.");
++                         "Off by default. Direct messages are never shared. The page is read-only and only works on your "
++                         "Wi-Fi; anyone on that network can open it.");
 +    lv_obj_set_width(wh, LV_PCT(100));
 +    lv_label_set_long_mode(wh, LV_LABEL_LONG_MODE_WRAP);
-+    setWebPin(webPin);
 +
 +    // device
 +    lv_obj_t *cdv = card(body, "DEVICE");
@@ -9191,9 +9167,6 @@ index 0000000..dc10425
 +    lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_move_to_index(keyboard, -1);
 +    int32_t kbH = lv_obj_get_height(keyboard);
-+    // setup wizard: the keyboard's own tick moves on, so Skip / Next give their room to the field being typed in
-+    if (wizOv && !lv_obj_has_flag(wizOv, LV_OBJ_FLAG_HIDDEN) && wizBar)
-+        lv_obj_add_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    // shrink the overlay that owns the textarea so it sits above the keyboard
 +    for (lv_obj_t *ov : {chatOv, setOv, wizOv}) {
 +        if (!lv_obj_has_flag(ov, LV_OBJ_FLAG_HIDDEN)) {
@@ -9204,7 +9177,7 @@ index 0000000..dc10425
 +    if (ta == chatInput) {
 +        lv_obj_scroll_to_y(chatMsgs, LV_COORD_MAX, LV_ANIM_OFF);
 +    } else {
-+        lv_obj_scroll_to_view_recursive(ta, LV_ANIM_OFF); // at once: the keyboard is already covering it
++        lv_obj_scroll_to_view_recursive(ta, LV_ANIM_ON);
 +    }
 +    keyScope(); // trackball-only boards type on the on-screen keyboard
 +}
@@ -9223,8 +9196,6 @@ index 0000000..dc10425
 +    lv_obj_set_height(setOv, H());
 +    if (wizOv)
 +        lv_obj_set_height(wizOv, H());
-+    if (wizBar)
-+        lv_obj_remove_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    keyScope(kbTargetWas);
 +}
 +
@@ -9719,29 +9690,6 @@ index 0000000..dc10425
 +    bluetoothOn = on;
 +    btPin = fixedPin;
 +    refreshStatusBar();
-+}
-+
-+void HopticsUI::setWebPin(uint32_t pin)
-+{
-+    webPin = pin;
-+    if (!setWebPinLbl)
-+        return;
-+    char b[24];
-+    if (pin)
-+        snprintf(b, sizeof(b), "PIN %06u", (unsigned)pin);
-+    else
-+        snprintf(b, sizeof(b), "PIN ------");
-+    hxSetText(setWebPinLbl, b);
-+}
-+
-+bool HopticsUI::sendFromWeb(uint8_t ch, const char *text)
-+{
-+    if (ch >= kMaxChannels || !channelEnabled[ch] || !text || !text[0])
-+        return false;
-+    uint32_t reqId = cbs.sendText ? cbs.sendText(ch, text) : 0;
-+    hoptics::Reach::get().track(reqId, ch, nowTs, text); // reach check, as for a message typed here
-+    addMessage(ch, myNode, nowTs, text, reqId, eNone, false);
-+    return true;
 +}
 +
 +void HopticsUI::setFilesCode(uint32_t code)
@@ -10858,7 +10806,6 @@ index 0000000..dc10425
 +                f = false;
 +                o += "{\"ch\":";
 +                jsonStr(o, channelNames[c.key][0] ? channelNames[c.key] : (c.key == 0 ? "Primary" : "Channel"));
-+                jsonNum(o, "ci", c.key);
 +                snprintf(b, sizeof(b), ",\"from\":\"!%08x\"", (unsigned)m.from);
 +                o += b;
 +                jsonNum(o, "t", m.time);
@@ -10878,24 +10825,6 @@ index 0000000..dc10425
 +                jsonStr(o, m.text.c_str());
 +                o += '}';
 +            }
-+        }
-+        o += ']';
-+    }
-+    // channels the page may send on (only with web chat on): index and name, never keys
-+    o += ",\"chans\":";
-+    if (!webChat)
-+        o += "null";
-+    else {
-+        o += '[';
-+        bool f = true;
-+        for (uint8_t i = 0; i < kMaxChannels; i++) {
-+            if (!channelEnabled[i])
-+                continue;
-+            snprintf(b, sizeof(b), "%s{\"i\":%u,\"name\":", f ? "" : ",", (unsigned)i);
-+            o += b;
-+            jsonStr(o, channelNames[i][0] ? channelNames[i] : (i == 0 ? "Primary" : "Channel"));
-+            o += '}';
-+            f = false;
 +        }
 +        o += ']';
 +    }
@@ -10999,8 +10928,8 @@ index 0000000..dc10425
 +    wizPages[0] = plain(wizOv);
 +    lv_obj_set_width(wizPages[0], LV_PCT(100));
 +    lv_obj_set_flex_grow(wizPages[0], 1);
-+    lv_obj_add_flag(wizPages[0], LV_OBJ_FLAG_SCROLLABLE); // the on-screen keyboard leaves it less room
-+    lv_obj_set_scroll_dir(wizPages[0], LV_DIR_VER);
++    if (LAND)
++        lv_obj_add_flag(wizPages[0], LV_OBJ_FLAG_SCROLLABLE);
 +    column(wizPages[0], LAND ? 6 : 8);
 +    lv_obj_t *l = label(wizPages[0], &F20, C_TEXT, "Where are you?");
 +    l = label(wizPages[0], &F12, C_MUTED,
@@ -11020,8 +10949,8 @@ index 0000000..dc10425
 +    wizPages[1] = plain(wizOv);
 +    lv_obj_set_width(wizPages[1], LV_PCT(100));
 +    lv_obj_set_flex_grow(wizPages[1], 1);
-+    lv_obj_add_flag(wizPages[1], LV_OBJ_FLAG_SCROLLABLE); // the on-screen keyboard leaves it less room
-+    lv_obj_set_scroll_dir(wizPages[1], LV_DIR_VER);
++    if (LAND)
++        lv_obj_add_flag(wizPages[1], LV_OBJ_FLAG_SCROLLABLE);
 +    column(wizPages[1], 6);
 +    label(wizPages[1], &F20, C_TEXT, "Name your node");
 +    label(wizPages[1], &F12, C_MUTED, "Long name");
@@ -11114,7 +11043,6 @@ index 0000000..dc10425
 +
 +    // buttons
 +    lv_obj_t *bar = plain(wizOv);
-+    wizBar = bar;
 +    lv_obj_set_size(bar, LV_PCT(100), LAND ? 36 : 40);
 +    row(bar, 8);
 +    lv_obj_t *skip = flatButton(bar, "Skip", C_MUTED, 80, LAND ? 34 : 38);
@@ -12332,10 +12260,10 @@ index 0000000..dc10425
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..8cbea02
+index 0000000..6a671a6
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1271 @@
+@@ -0,0 +1,1219 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12355,9 +12283,6 @@ index 0000000..8cbea02
 +#include "input/policy/UICommandDispatcher.h"
 +#include "util/ILog.h"
 +#include <algorithm>
-+#include <deque>
-+#include <mutex>
-+#include <string>
 +#include <cstdio>
 +#include <cstring>
 +#include <ctime>
@@ -12381,30 +12306,6 @@ index 0000000..8cbea02
 +extern "C" void hoptics_files_used(void)
 +{
 +    filesLastUse = (uint32_t)time(nullptr);
-+}
-+
-+// Web page sign-in and sending (the web server's side is in the firmware's ContentHandler.cpp). The PIN is made at
-+// start and shown in Settings > Connect; the web server reads it from its own task. Messages typed on the page wait
-+// here (a few at most) until the UI task sends them, so they go out and show exactly as if typed on the screen.
-+static volatile uint32_t webPin = 0;
-+static std::mutex webMtx;
-+struct WebSend {
-+    uint8_t ch;
-+    std::string text;
-+};
-+static std::deque<WebSend> webOut;
-+extern "C" uint32_t hoptics_web_pin(void)
-+{
-+    return webPin;
-+}
-+// 0: queued, 1: busy (try again in a moment), 2: channel chat is off on the radio
-+extern "C" int hoptics_web_send(uint8_t ch, const char *text, size_t len)
-+{
-+    std::lock_guard<std::mutex> lk(webMtx);
-+    if (webOut.size() >= 3)
-+        return 1;
-+    webOut.push_back({ch, std::string(text, len)});
-+    return 0;
 +}
 +
 +extern const char *firmware_version;
@@ -12509,21 +12410,6 @@ index 0000000..8cbea02
 +    if (mainShown && haveNetwork && (network.wifi_enabled || mqttEnabled) && now - lastConnPoll >= 10) {
 +        lastConnPoll = now;
 +        controller->requestDeviceConnectionStatus();
-+    }
-+    // messages typed on the web page: one per pass, only while channel chat is on for the page
-+    if (mainShown) {
-+        WebSend w;
-+        bool have = false;
-+        {
-+            std::lock_guard<std::mutex> lk(webMtx);
-+            if (!webOut.empty()) {
-+                w = std::move(webOut.front());
-+                webOut.pop_front();
-+                have = true;
-+            }
-+        }
-+        if (have && ui.webChatOn() && ui.sendFromWeb(w.ch, w.text.c_str()))
-+            ILOG_INFO("Hoptics: channel message from the web page sent on channel %u", (unsigned)w.ch);
 +    }
 +    // refresh the web snapshot every 3 s (built here, on the UI task, so no locking of UI state is needed)
 +    if (mainShown && now - lastSnapshot >= 3) {
@@ -12933,16 +12819,6 @@ index 0000000..8cbea02
 +        ui.setFilesCode(filesCode);
 +    };
 +#endif
-+    webPin = randomPin();
-+    ui.setWebPin(webPin);
-+    cb.newWebPin = [this]() {
-+        uint32_t p;
-+        do
-+            p = randomPin();
-+        while (p == webPin);
-+        webPin = p; // the web server sees the change and ends every session made with the old one
-+        ui.setWebPin(p);
-+    };
 +    cb.setWebChat = [this](bool on) {
 +        uiCfg.has_node_highlight = true;
 +        uiCfg.node_highlight.chat_switch = on;
