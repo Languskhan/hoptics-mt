@@ -941,7 +941,7 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..75e271e
+index 0000000..c0d7b98
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,740 @@
@@ -1661,7 +1661,7 @@ index 0000000..75e271e
 +
 +    // first-boot wizard
 +    lv_obj_t *wizOv = nullptr, *wizPages[3] = {nullptr}, *wizRegion = nullptr, *wizShort = nullptr, *wizLong = nullptr,
-+             *wizNext = nullptr, *wizDots = nullptr;
++             *wizNext = nullptr, *wizBar = nullptr, *wizDots = nullptr;
 +    int wizStep = 0, wizTheme = 0;
 +    bool wizardShown = false;
 +    bool regionKnown = false;
@@ -3901,10 +3901,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..bbf2f53
+index 0000000..dc10425
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8419 @@
+@@ -0,0 +1,8425 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -9191,6 +9191,9 @@ index 0000000..bbf2f53
 +    lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_move_to_index(keyboard, -1);
 +    int32_t kbH = lv_obj_get_height(keyboard);
++    // setup wizard: the keyboard's own tick moves on, so Skip / Next give their room to the field being typed in
++    if (wizOv && !lv_obj_has_flag(wizOv, LV_OBJ_FLAG_HIDDEN) && wizBar)
++        lv_obj_add_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    // shrink the overlay that owns the textarea so it sits above the keyboard
 +    for (lv_obj_t *ov : {chatOv, setOv, wizOv}) {
 +        if (!lv_obj_has_flag(ov, LV_OBJ_FLAG_HIDDEN)) {
@@ -9201,7 +9204,7 @@ index 0000000..bbf2f53
 +    if (ta == chatInput) {
 +        lv_obj_scroll_to_y(chatMsgs, LV_COORD_MAX, LV_ANIM_OFF);
 +    } else {
-+        lv_obj_scroll_to_view_recursive(ta, LV_ANIM_ON);
++        lv_obj_scroll_to_view_recursive(ta, LV_ANIM_OFF); // at once: the keyboard is already covering it
 +    }
 +    keyScope(); // trackball-only boards type on the on-screen keyboard
 +}
@@ -9220,6 +9223,8 @@ index 0000000..bbf2f53
 +    lv_obj_set_height(setOv, H());
 +    if (wizOv)
 +        lv_obj_set_height(wizOv, H());
++    if (wizBar)
++        lv_obj_remove_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    keyScope(kbTargetWas);
 +}
 +
@@ -10994,8 +10999,8 @@ index 0000000..bbf2f53
 +    wizPages[0] = plain(wizOv);
 +    lv_obj_set_width(wizPages[0], LV_PCT(100));
 +    lv_obj_set_flex_grow(wizPages[0], 1);
-+    if (LAND)
-+        lv_obj_add_flag(wizPages[0], LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_add_flag(wizPages[0], LV_OBJ_FLAG_SCROLLABLE); // the on-screen keyboard leaves it less room
++    lv_obj_set_scroll_dir(wizPages[0], LV_DIR_VER);
 +    column(wizPages[0], LAND ? 6 : 8);
 +    lv_obj_t *l = label(wizPages[0], &F20, C_TEXT, "Where are you?");
 +    l = label(wizPages[0], &F12, C_MUTED,
@@ -11015,8 +11020,8 @@ index 0000000..bbf2f53
 +    wizPages[1] = plain(wizOv);
 +    lv_obj_set_width(wizPages[1], LV_PCT(100));
 +    lv_obj_set_flex_grow(wizPages[1], 1);
-+    if (LAND)
-+        lv_obj_add_flag(wizPages[1], LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_add_flag(wizPages[1], LV_OBJ_FLAG_SCROLLABLE); // the on-screen keyboard leaves it less room
++    lv_obj_set_scroll_dir(wizPages[1], LV_DIR_VER);
 +    column(wizPages[1], 6);
 +    label(wizPages[1], &F20, C_TEXT, "Name your node");
 +    label(wizPages[1], &F12, C_MUTED, "Long name");
@@ -11109,6 +11114,7 @@ index 0000000..bbf2f53
 +
 +    // buttons
 +    lv_obj_t *bar = plain(wizOv);
++    wizBar = bar;
 +    lv_obj_set_size(bar, LV_PCT(100), LAND ? 36 : 40);
 +    row(bar, 8);
 +    lv_obj_t *skip = flatButton(bar, "Skip", C_MUTED, 80, LAND ? 34 : 38);

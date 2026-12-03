@@ -549,6 +549,16 @@ int main(int argc, char **argv)
     ui.wizardStep(1);
     pump(50);
     shot("33_wizard_name");
+    // typing the long name on the on-screen keyboard: the field must stay in sight above the keyboard
+    ui.showKeyboard(ui.wizLong);
+    lv_textarea_set_text(ui.wizLong, "Bluffs Hilltop Kit");
+    pump(50);
+    shot("33b_wizard_name_typing");
+    ui.showKeyboard(ui.wizShort);
+    pump(50);
+    shot("33c_wizard_short_typing");
+    ui.hideKeyboard();
+    pump(20);
     ui.wizardStep(2);
     pump(50);
     shot("34_wizard_theme");
