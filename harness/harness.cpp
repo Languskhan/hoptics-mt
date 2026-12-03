@@ -819,6 +819,22 @@ int main(int argc, char **argv)
     setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
     pump(20);
     shot("44_settings_wifi");
+    // web page card: the sign-in PIN, and channel chat on (the snapshot then carries channel messages and channels)
+    ui.setWebPin(482913);
+    ui.setWebChat(true);
+    setView(ui, ui.setWebPinLbl, LV_ANIM_OFF);
+    pump(20);
+    shot("44b_settings_web_page");
+    {
+        std::string js;
+        ui.buildSnapshotJson(js);
+        FILE *jf = fopen((outDir + "/snapshot_chat.json").c_str(), "w");
+        if (jf) {
+            fwrite(js.data(), 1, js.size(), jf);
+            fclose(jf);
+        }
+    }
+    ui.setWebChat(false);
     // MQTT + reach check: connected to a regional server, uploads allowed, but not listening on the channel yet
     ui.setMqttConfig(true, "mqtt.bayme.sh", "meshdev", true, "msh/US/bayarea");
     ui.setOkToMqtt(true);

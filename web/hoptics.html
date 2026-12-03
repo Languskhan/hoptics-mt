@@ -40,6 +40,15 @@ td{padding:5px 4px;border-top:1px solid var(--line);white-space:nowrap;overflow:
 .scroll{max-height:380px;overflow:auto}
 .mq{border-left:3px solid var(--violet)}
 .msg{padding:6px 8px;border-radius:10px;background:var(--card2);margin:4px 0}
+.msg .rp{float:right;padding:1px 8px;font-size:12px;margin-left:6px}
+.compose{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.compose select,.compose input,.login input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit}
+.compose input{flex:1;min-width:160px}
+.login{max-width:360px;margin:12vh auto;text-align:center}
+.login input{font-size:28px;letter-spacing:8px;text-align:center;width:100%;margin:12px 0}
+.login button{width:100%;padding:10px}
+body.out main,body.out footer{display:none}
+.warn{color:var(--amber)}.err{color:var(--red)}
 .msg b{font-size:12px}
 .wide{grid-column:1/-1}
 #status{font-size:12px}
@@ -80,7 +89,7 @@ footer a:hover{text-decoration:underline}
   .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
 </style>
 </head>
-<body>
+<body class="out">
 <header>
   <div class="logo"></div>
   <div><h1>HOPTICS MT</h1><div class="sub" id="radio">connecting...</div></div>
@@ -88,7 +97,16 @@ footer a:hover{text-decoration:underline}
   <span id="status" class="sub"></span>
   <a class="sub" href="/hoptics/files" title="The radio's SD card (turn on Files over Wi-Fi on the radio first)" style="color:var(--cyan)">SD card</a>
   <button id="themeBtn" title="Toggle day / night">Day</button>
+  <button id="outBtn" title="Sign this browser out" hidden>Sign out</button>
 </header>
+<section class="card login" id="login" hidden>
+  <h2>SIGN IN</h2>
+  <div class="sub">Enter the 6-digit PIN shown on the radio under Settings &gt; Connect &gt; Web page.</div>
+  <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="PIN from the radio">
+  <button id="pinGo">Sign in</button>
+  <div class="sub err" id="pinMsg" style="margin-top:8px"></div>
+  <div class="sub warn" id="plainNote" style="margin-top:8px" hidden>This connection isn't encrypted yet: the radio is still making its HTTPS certificate, or has no room for it. Try https:// in a minute.</div>
+</section>
 <main>
   <section class="card wide">
     <div class="tiles">
@@ -146,13 +164,17 @@ footer a:hover{text-decoration:underline}
   <section class="card wide" id="envMeshCard"><h2>SENSORS ON THE MESH - readings other nodes share</h2><div class="scroll"><table>
     <thead><tr><th>NODE</th><th>NAME</th><th>TEMP</th><th>HUMIDITY</th><th>PRESSURE</th><th>UPDATED</th></tr></thead>
     <tbody id="envMesh"></tbody></table></div></section>
-  <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (shared by the node owner; direct messages are never shown)</h2><div id="chat" class="scroll"></div></section>
+  <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (direct messages are never shown here)</h2><div id="chat" class="scroll"></div>
+    <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend">Send</button></div>
+    <div class="sub" id="chatMsg"></div></section>
+  <section class="card wide" id="chatOff" hidden><h2>CHANNEL CHAT</h2><div class="sub">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div></section>
 </main>
 <footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
 "use strict";
-// Hoptics MT web dashboard. Read-only: polls /json/hoptics on this node. All data is rendered with
-// textContent / canvas, never innerHTML, so names and messages cannot inject markup or script.
+// Hoptics MT web dashboard: polls /json/hoptics on this node after signing in with the PIN shown on the radio, and
+// sends channel messages when the owner has turned chat on. All data is rendered with textContent / canvas, never
+// innerHTML, so names and messages cannot inject markup or script.
 const $ = id => document.getElementById(id);
 let data = null, filter = "all", sortKey = "last", sortDir = -1, seen = new Set(), pings = [];
 function el(tag, text, cls){const e=document.createElement(tag); if(text!==undefined&&text!==null) e.textContent=String(text); if(cls) e.className=cls; return e;}
@@ -394,7 +416,7 @@ function renderTiles(){
   $("tPk").textContent=s.pkts; $("tPkS").textContent="direct "+s.direct+" - MQTT "+s.mqtt;
   const me=data.nodes.find(n=>n.me);
   $("radio").textContent=(me?me.long+" ("+me.short+")  -  ":"")+r.region+"  -  "+r.preset+(r.mhz?"  -  "+r.mhz.toFixed(3)+" MHz":"")+"  -  "+data.fw;
-  $("status").textContent=(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString();
+  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString();
 }
 function renderLive(){
   const tb=$("live"); tb.replaceChildren();
@@ -438,10 +460,45 @@ function chatReach(m){
   return p.join("  ·  ");
 }
 function renderChat(){
-  const card=$("chatCard"); if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat"); box.replaceChildren();
-  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); const rch=chatReach(m); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
-  box.scrollTop=box.scrollHeight;
+  const card=$("chatCard"); $("chatOff").hidden=!!data.chat; if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat");
+  const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-20; box.replaceChildren();
+  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg");
+    if(m.from!==data.me&&Number.isInteger(m.ci)){ const rp=el("button","Reply","rp"); rp.title="Reply on #"+m.ch; rp.onclick=()=>replyTo(m,n); d.append(rp); }
+    const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); const rch=chatReach(m); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
+  if(atEnd) box.scrollTop=box.scrollHeight;
+  const sel=$("chatCh"), cur=sel.value, list=(data.chans||[]).filter(c=>Number.isInteger(c.i)&&c.i>=0&&c.i<8);
+  if(sel.options.length!==list.length||list.some((c,i)=>sel.options[i].value!==String(c.i)||sel.options[i].textContent!=="#"+c.name)){
+    sel.replaceChildren(...list.map(c=>{const o=el("option","#"+c.name); o.value=String(c.i); return o;})); if(list.some(c=>String(c.i)===cur)) sel.value=cur; }
 }
+function replyTo(m,n){ const sel=$("chatCh"), inp=$("chatIn"); if([...sel.options].some(o=>o.value===String(m.ci))) sel.value=String(m.ci);
+  const tag="@"+(n&&n.short?n.short:m.from)+" "; if(!inp.value.startsWith(tag)) inp.value=tag+inp.value.replace(/^@\S+ /,""); inp.focus(); }
+const bytes=t=>new TextEncoder().encode(t).length;
+async function sendChat(){
+  const inp=$("chatIn"), t=inp.value.trim(), ch=$("chatCh").value, msg=$("chatMsg");
+  if(!t||ch==="") return; if(bytes(t)>200){ msg.textContent="Too long: 200 bytes at most."; return; }
+  $("chatSend").disabled=true; msg.textContent="Sending...";
+  try{ const r=await fetch("/hoptics/send",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body:ch+"\n"+t});
+    if(r.status===401){ showLogin(); return; }
+    const j=await r.json().catch(()=>({})); if(r.ok){ inp.value=""; msg.textContent="Sent. It shows here in a few seconds."; } else msg.textContent=j.error||("Not sent ("+r.status+")"); }
+  catch(e){ msg.textContent="Couldn't reach the radio."; }
+  finally{ setTimeout(()=>{$("chatSend").disabled=false;},2000); }
+}
+$("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
+
+// sign-in with the PIN on the radio's screen; the session lives in an HttpOnly cookie this script never sees
+let signedIn=false;
+function showLogin(){ signedIn=false; document.body.classList.add("out"); $("outBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
+async function login(){
+  const pin=$("pin").value.trim(), m=$("pinMsg"); if(!/^\d{6}$/.test(pin)){ m.textContent="The PIN is 6 digits."; return; }
+  $("pinGo").disabled=true; m.textContent="Signing in...";
+  try{ const r=await fetch("/hoptics/login",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body:pin}); const j=await r.json().catch(()=>({}));
+    if(r.ok){ $("pin").value=""; m.textContent=""; $("login").hidden=true; signedIn=true; poll(); }
+    else{ m.textContent=(j.error||("Sign-in failed ("+r.status+")"))+(j.wait?" Try again in "+j.wait+" s.":""); $("pin").value=""; } }
+  catch(e){ m.textContent="Couldn't reach the radio."; }
+  $("pinGo").disabled=false;
+}
+$("pinGo").onclick=login; $("pin").onkeydown=e=>{ if(e.key==="Enter") login(); };
+$("outBtn").onclick=async()=>{ await fetch("/hoptics/logout",{method:"POST",headers:{"X-Hoptics":"1"}}).catch(()=>0); data=null; showLogin(); };
 
 // radar map: same projection as the device - centred on us, range rings, direct links coloured by SNR
 function drawMap(){
@@ -466,15 +523,17 @@ function drawMap(){
   if(pings.length) requestAnimationFrame(drawMap);
 }
 
+let pollTimer=0;
 async function poll(){
+  clearTimeout(pollTimer);
   try{
-    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
-    const d=await r.json(); const first=!data; data=d;
+    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
+    const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first) pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
     render();
   }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; }
-  setTimeout(poll, 3000);
+  pollTimer=setTimeout(poll, 3000);
 }
 window.addEventListener("resize", render);
 poll();

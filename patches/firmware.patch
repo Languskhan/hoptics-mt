@@ -335,6 +335,22 @@ index a5fa87c..bf15761 100644
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
      // No per-instance auth members - see method-level note. All state lives
      // in a file-scope slot table in PhoneAPI.cpp keyed by `this` pointer.
+diff --git a/src/mesh/RadioInterface.cpp b/src/mesh/RadioInterface.cpp
+index 9172406..216c7d4 100644
+--- a/src/mesh/RadioInterface.cpp
++++ b/src/mesh/RadioInterface.cpp
+@@ -1718,3 +1718,11 @@ size_t RadioInterface::encodeRadioBuffer(meshtastic_MeshPacket *p)
+ 
+     return payloadLen + sizeof(PacketHeader);
+ }
++
++#ifdef HOPTICS_UI
++// Hoptics screen: the frequency the radio is tuned to (0 = no LoRa radio). Read by the UI task; a float store is atomic.
++extern "C" float hoptics_radio_freq(void)
++{
++    return RadioLibInterface::instance ? RadioLibInterface::instance->getFreq() : 0;
++}
++#endif
 diff --git a/src/mesh/api/PacketAPI.cpp b/src/mesh/api/PacketAPI.cpp
 index 3590cfd..319d1e6 100644
 --- a/src/mesh/api/PacketAPI.cpp
@@ -380,7 +396,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..f139d2a 100644
+index 7f9fbc4..0e74646 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -392,7 +408,7 @@ index 7f9fbc4..f139d2a 100644
 +// Hoptics MT hardening (see README "Security"):
 +//  - browsers on other websites may no longer drive the radio API; only the official hosted client may
 +//  - reboot / file upload / file delete are HTTPS-only (never on plain HTTP)
-+//  - adds a read-only dashboard at /hoptics backed by /json/hoptics (no direct messages, chat opt-in)
++//  - adds a dashboard at /hoptics backed by /json/hoptics, behind the PIN on the radio (no direct messages, chat opt-in)
 +#include "mesh/http/HopticsWebPage.h"
 +#define HTTP_CORS_ORIGIN "https://client.meshtastic.org"
 +bool hoptics_copy_snapshot(std::string &out);
@@ -521,7 +537,7 @@ index 7f9fbc4..f139d2a 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,62 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,640 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -535,11 +551,298 @@ index 7f9fbc4..f139d2a 100644
 +    res->setHeader("Referrer-Policy", "no-referrer");
 +}
 +
-+static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
++// The Host header names this radio on the local network: an IP address, a one-word name, or a name under .local,
++// .lan, .home, .home.arpa, .internal or .localdomain. Anything else is a website that pointed its own name at the
++// radio's address (DNS rebinding) to read the dashboard (positions, nodes, chat) from a visitor's browser
++static bool hopticsLocalHost(const std::string &host)
++{
++    if (host.empty() || host[0] == '[') // no header (not a browser), or an IPv6 address
++        return true;
++    std::string h = host.substr(0, host.find(':'));
++    if (h.empty() || h.size() > 63)
++        return false;
++    bool digits = true, dot = false;
++    for (char &c : h) {
++        if (c >= 'A' && c <= 'Z')
++            c = (char)(c - 'A' + 'a');
++        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.'))
++            return false;
++        digits = digits && ((c >= '0' && c <= '9') || c == '.');
++        dot = dot || c == '.';
++    }
++    if (h.back() == '.')
++        h.pop_back();
++    if (digits || !dot)
++        return true;
++    for (const char *s : {".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain"}) {
++        const size_t n = strlen(s);
++        if (h.size() > n && h.compare(h.size() - n, n, s) == 0)
++            return true;
++    }
++    return false;
++}
++
++bool hopticsHttpsUp(void); // WebServer.cpp: the HTTPS server is running
++
++// every Hoptics handler starts here: the headers, a refusal for a request under another site's name, and once the
++// radio's HTTPS server is up, nothing over plain HTTP (pages are sent on to https://, everything else is refused)
++static bool hopticsGuard(HTTPRequest *req, HTTPResponse *res, bool page = false)
 +{
 +    if (webServerThread)
 +        webServerThread->markActivity();
 +    hopticsSecurityHeaders(res);
++    const std::string host = req->getHeader("Host");
++    if (!hopticsLocalHost(host)) {
++        res->setStatusCode(421);
++        res->setHeader("Content-Type", "text/plain");
++        res->print("Open the dashboard by the radio's own address");
++        return false;
++    }
++    if (req->isSecure()) {
++        res->setHeader("Strict-Transport-Security", "max-age=0"); // never pin: the certificate is the radio's own
++        return true;
++    }
++    if (!hopticsHttpsUp())
++        return true; // HTTPS not running (certificate still being made, or no room for it): plain HTTP it is
++    if (page && !host.empty() && host[0] != '[') {
++        std::string path = req->getRequestString();
++        if (path.empty() || path[0] != '/' || path.find_first_of("\r\n") != std::string::npos)
++            path = "/hoptics";
++        res->setStatusCode(301);
++        res->setHeader("Location", "https://" + host.substr(0, host.find(':')) + path);
++        res->setHeader("Content-Type", "text/plain");
++        res->print("Moved to HTTPS");
++        return false;
++    }
++    res->setStatusCode(403);
++    res->setHeader("Content-Type", "application/json");
++    res->print("{\"error\":\"Use https:// for this radio\"}");
++    return false;
++}
++
++// ---- Sign-in: the 6-digit PIN shown on the radio (Settings > Connect > Web page). A session is a random 128-bit
++// token in an HttpOnly, SameSite=Strict cookie (Secure over HTTPS); it ends after 20 minutes unused, on sign-out,
++// or when a new PIN is made on the radio. Wrong PINs lock sign-in: 30 s after 5, doubling each time up to an hour.
++// Every request that changes something must also carry X-Hoptics: 1 (a browser won't send a custom header to
++// another site without CORS, which we never allow) and, when the browser sends one, this radio's own Origin.
++extern "C" uint32_t hoptics_web_pin(void);                               // device-ui; 0 until the screen is up
++extern "C" int hoptics_web_send(uint8_t ch, const char *text, size_t len); // device-ui: 0 queued, 1 busy, 2 chat off
++#include "esp_random.h"
++
++struct HopticsSession {
++    char tok[33];
++    uint32_t pin;
++    uint32_t lastMs;
++};
++static HopticsSession hxSessions[4];
++static uint8_t hxBadPins = 0, hxLockouts = 0;
++static uint32_t hxLockedUntil = 0, hxLastSend = 0;
++static const uint32_t HX_IDLE_MS = 20 * 60 * 1000;
++
++static void hxJson(HTTPResponse *res, int code, const char *json)
++{
++    res->setStatusCode(code);
++    res->setHeader("Content-Type", "application/json");
++    res->print(json);
++}
++
++static bool hxSameStr(const char *a, const char *b, size_t n) // compares in the same time whatever the bytes are
++{
++    uint8_t d = 0;
++    for (size_t i = 0; i < n; i++)
++        d |= (uint8_t)(a[i] ^ b[i]);
++    return d == 0;
++}
++
++static HopticsSession *hxSession(HTTPRequest *req)
++{
++    const std::string c = req->getHeader("Cookie");
++    size_t at = 0;
++    while ((at = c.find("hx=", at)) != std::string::npos) {
++        if (at == 0 || c[at - 1] == ' ' || c[at - 1] == ';')
++            break;
++        at += 3;
++    }
++    if (at == std::string::npos || c.size() < at + 3 + 32)
++        return nullptr;
++    const char *tok = c.c_str() + at + 3;
++    const uint32_t pin = hoptics_web_pin();
++    HopticsSession *hit = nullptr;
++    for (auto &s : hxSessions) {
++        if (!s.tok[0])
++            continue;
++        if (s.pin != pin || millis() - s.lastMs > HX_IDLE_MS) { // a new PIN on the radio, or unused too long
++            s.tok[0] = 0;
++            continue;
++        }
++        if (hxSameStr(s.tok, tok, 32) && (tok[32] == 0 || tok[32] == ';' || tok[32] == ' '))
++            hit = &s;
++    }
++    if (hit)
++        hit->lastMs = millis();
++    return hit;
++}
++
++static bool hxSignedIn(HTTPRequest *req, HTTPResponse *res)
++{
++    if (hxSession(req))
++        return true;
++    hxJson(res, 401, "{\"error\":\"Sign in with the PIN on the radio\"}");
++    return false;
++}
++
++// a request that changes something: our header, and the page's own origin if the browser names one
++static bool hxWriteOk(HTTPRequest *req, HTTPResponse *res)
++{
++    if (req->getHeader("X-Hoptics") != "1") {
++        hxJson(res, 403, "{\"error\":\"Not from the Hoptics page\"}");
++        return false;
++    }
++    const std::string origin = req->getHeader("Origin");
++    if (!origin.empty()) {
++        const std::string want = std::string(req->isSecure() ? "https://" : "http://") + req->getHeader("Host");
++        if (origin != want && origin + ":443" != want && origin + ":80" != want) {
++            hxJson(res, 403, "{\"error\":\"Not from the Hoptics page\"}");
++            return false;
++        }
++    }
++    return true;
++}
++
++// the request body, at most max bytes (false: bigger, or the browser stopped sending)
++static bool hxBody(HTTPRequest *req, std::string &out, size_t max)
++{
++    out.clear();
++    uint8_t buf[128];
++    uint32_t last = millis();
++    while (!req->requestComplete()) {
++        size_t n = req->readBytes(buf, sizeof(buf));
++        if (!n) {
++            if (millis() - last > 5000)
++                return false;
++            delay(1);
++            continue;
++        }
++        last = millis();
++        if (out.size() + n > max) {
++            req->discardRequestBody();
++            return false;
++        }
++        out.append((const char *)buf, n);
++    }
++    return true;
++}
++
++static void handleHxLogin(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res))
++        return;
++    std::string body;
++    if (!hxBody(req, body, 32))
++        return hxJson(res, 400, "{\"error\":\"Bad request\"}");
++    const uint32_t pin = hoptics_web_pin();
++    if (!pin)
++        return hxJson(res, 503, "{\"error\":\"The radio is still starting\"}");
++    if ((int32_t)(millis() - hxLockedUntil) < 0) {
++        char b[96];
++        snprintf(b, sizeof(b), "{\"error\":\"Too many wrong PINs\",\"wait\":%u}", (unsigned)((hxLockedUntil - millis()) / 1000 + 1));
++        return hxJson(res, 429, b);
++    }
++    char want[8];
++    snprintf(want, sizeof(want), "%06lu", (unsigned long)pin);
++    // the body is exactly the six digits
++    char got[7] = {0};
++    if (body.size() == 6)
++        memcpy(got, body.data(), 6);
++    if (body.size() != 6 || !hxSameStr(want, got, 6)) {
++        if (++hxBadPins >= 5) {
++            hxBadPins = 0;
++            const uint32_t wait = 30000u << (hxLockouts < 7 ? hxLockouts : 7); // 30 s, 1 min, ... about an hour
++            hxLockouts++;
++            hxLockedUntil = millis() + wait;
++        }
++        return hxJson(res, 401, "{\"error\":\"That PIN didn't work\"}");
++    }
++    hxBadPins = 0;
++    hxLockouts = 0;
++    // a free slot, or the one unused longest
++    HopticsSession *slot = &hxSessions[0];
++    for (auto &s : hxSessions) {
++        if (!s.tok[0]) {
++            slot = &s;
++            break;
++        }
++        if (s.lastMs < slot->lastMs)
++            slot = &s;
++    }
++    uint8_t rnd[16];
++    esp_fill_random(rnd, sizeof(rnd));
++    for (int i = 0; i < 16; i++)
++        snprintf(slot->tok + 2 * i, 3, "%02x", rnd[i]);
++    slot->pin = pin;
++    slot->lastMs = millis();
++    std::string cookie = std::string("hx=") + slot->tok + "; Path=/; HttpOnly; SameSite=Strict";
++    if (req->isSecure())
++        cookie += "; Secure";
++    res->setHeader("Set-Cookie", cookie);
++    hxJson(res, 200, "{\"ok\":1}");
++}
++
++static void handleHxLogout(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res))
++        return;
++    HopticsSession *s = hxSession(req);
++    if (s)
++        s->tok[0] = 0;
++    res->setHeader("Set-Cookie", "hx=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict");
++    hxJson(res, 200, "{\"ok\":1}");
++}
++
++// a channel message from the page. Body: the channel's index, a newline, then the text (UTF-8, 1 to 200 bytes)
++static bool hxCleanText(const std::string &t)
++{
++    if (t.empty() || t.size() > 200)
++        return false;
++    for (size_t i = 0; i < t.size();) {
++        const unsigned char c = t[i];
++        const int more = c < 0x80 ? 0 : (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : -1;
++        if (more < 0 || c < 0x20 || c == 0x7f || (more == 1 && c < 0xC2) || c > 0xF4 || i + more >= t.size())
++            return false;
++        for (int k = 1; k <= more; k++)
++            if (((unsigned char)t[i + k] & 0xC0) != 0x80)
++                return false;
++        i += more + 1;
++    }
++    return true;
++}
++
++static void handleHxSend(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string body;
++    if (!hxBody(req, body, 220))
++        return hxJson(res, 400, "{\"error\":\"Too long: 200 bytes at most\"}");
++    const size_t nl = body.find('\n');
++    if (nl != 1 || body[0] < '0' || body[0] > '7')
++        return hxJson(res, 400, "{\"error\":\"Bad channel\"}");
++    const std::string text = body.substr(2);
++    if (!hxCleanText(text))
++        return hxJson(res, 400, "{\"error\":\"Type 1 to 200 bytes of text, no control characters\"}");
++    if (hxLastSend && millis() - hxLastSend < 2000)
++        return hxJson(res, 429, "{\"error\":\"One message every 2 seconds\"}");
++    const int r = hoptics_web_send((uint8_t)(body[0] - '0'), text.data(), text.size());
++    if (r == 1)
++        return hxJson(res, 429, "{\"error\":\"The radio is busy: try again in a moment\"}");
++    hxLastSend = millis();
++    hxJson(res, 202, "{\"ok\":1}");
++}
++
++static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res, true))
++        return;
 +    // the page talks to this node, and to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
 +    // else); inline code is ours and renders data with textContent only
 +    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
@@ -551,9 +854,8 @@ index 7f9fbc4..f139d2a 100644
 +
 +static void handleHopticsJson(HTTPRequest *req, HTTPResponse *res)
 +{
-+    if (webServerThread)
-+        webServerThread->markActivity();
-+    hopticsSecurityHeaders(res);
++    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
++        return;
 +    std::string snap;
 +    if (!hoptics_copy_snapshot(snap)) {
 +        res->setStatusCode(503);
@@ -568,20 +870,312 @@ index 7f9fbc4..f139d2a 100644
 +
 +static void handleHopticsRoot(HTTPRequest *req, HTTPResponse *res)
 +{
-+    hopticsSecurityHeaders(res);
++    if (!hopticsGuard(req, res, true))
++        return;
 +    res->setStatusCode(302);
 +    res->setHeader("Location", "/hoptics");
 +    res->setHeader("Content-Type", "text/plain");
 +    res->print("Hoptics MT dashboard: /hoptics");
 +}
 +
-+// Dashboard-only server for the colour UI: the page, its JSON and a redirect from "/". Nothing that
-+// can change the radio (no /api/v1, no uploads, no reboot), so the radio is safe on a shared network.
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++// ---- Files over Wi-Fi: the SD card, only while it is turned on on the radio's own screen (Settings > Storage),
++// which shows a 6-digit code that every request must carry in X-Hoptics-Code. The custom header also keeps
++// other websites out (a browser won't send it cross-site without CORS, which we never allow). It turns itself
++// off after 15 minutes without use. Paths stay on the card: no "..", no backslashes, no control characters.
++#include "mesh/http/HopticsFilesPage.h"
++#include <SD.h>
++extern "C" uint32_t hoptics_files_code(void); // 0: turned off
++extern "C" void hoptics_files_used(void);
++
++static uint8_t filesBad = 0;
++static uint32_t filesLockedUntil = 0;
++
++static void filesJson(HTTPResponse *res, int code, const char *json)
++{
++    res->setStatusCode(code);
++    res->setHeader("Content-Type", "application/json");
++    res->print(json);
++}
++
++static bool filesAuth(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res))
++        return false;
++    const uint32_t code = hoptics_files_code();
++    if (!code) {
++        filesJson(res, 403, "{\"error\":\"Turn on Files over Wi-Fi on the radio (Settings > Storage)\"}");
++        return false;
++    }
++    if ((int32_t)(millis() - filesLockedUntil) < 0) {
++        filesJson(res, 429, "{\"error\":\"Too many wrong codes: wait a minute\"}");
++        return false;
++    }
++    // exactly the six digits on the screen ("123456x" or " 123456" is no code), compared in the same time whatever
++    // they are
++    char want[8];
++    snprintf(want, sizeof(want), "%06lu", (unsigned long)code);
++    const std::string got = req->getHeader("X-Hoptics-Code");
++    uint8_t diff = got.size() != 6;
++    for (size_t i = 0; i < 6; i++)
++        diff |= (uint8_t)(want[i] ^ (i < got.size() ? got[i] : 0));
++    if (diff) {
++        if (++filesBad >= 5) {
++            filesBad = 0;
++            filesLockedUntil = millis() + 60000;
++        }
++        filesJson(res, 401, "{\"error\":\"Wrong code: it is on the radio's screen\"}");
++        return false;
++    }
++    filesBad = 0;
++    hoptics_files_used();
++    bool card;
++    {
++        concurrency::LockGuard g(spiLock);
++        card = SD.cardType() != CARD_NONE;
++    }
++    if (!card) {
++        filesJson(res, 503, "{\"error\":\"No SD card in the radio\"}");
++        return false;
++    }
++    return true;
++}
++
++// the "path" parameter, if it is a clean absolute path on the card
++static bool filesPath(HTTPRequest *req, std::string &p)
++{
++    if (!req->getParams()->getQueryParameter("path", p) || p.empty() || p[0] != '/' || p.size() > 200)
++        return false;
++    for (size_t i = 0; i < p.size(); i++) {
++        const unsigned char c = p[i];
++        if (c < 0x20 || c == 0x7f || c == '\\' || (c == '/' && i + 1 < p.size() && p[i + 1] == '/'))
++            return false;
++    }
++    if (p.find("/../") != std::string::npos || (p.size() >= 3 && p.compare(p.size() - 3, 3, "/..") == 0) ||
++        p.find("/./") != std::string::npos)
++        return false;
++    if (p.size() > 1 && p.back() == '/')
++        p.pop_back();
++    return true;
++}
++
++static void jsonStr(std::string &out, const char *s)
++{
++    out += '"';
++    for (; *s; s++) {
++        const unsigned char c = *s;
++        if (c == '"' || c == '\\') {
++            out += '\\';
++            out += (char)c;
++        } else if (c < 0x20) {
++            char b[8];
++            snprintf(b, sizeof(b), "\\u%04x", c);
++            out += b;
++        } else
++            out += (char)c;
++    }
++    out += '"';
++}
++
++static void handleFilesPage(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res, true))
++        return;
++    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
++                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
++                                              "form-action 'none'; frame-ancestors 'none'");
++    res->setHeader("Content-Type", "text/html; charset=utf-8");
++    res->write((const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
++}
++
++static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!filesAuth(req, res))
++        return;
++    std::string p;
++    if (!filesPath(req, p))
++        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    std::string out = "{\"path\":";
++    jsonStr(out, p.c_str());
++    {
++        concurrency::LockGuard g(spiLock); // (printf here has no 64-bit numbers: std::to_string does them)
++        out += ",\"total\":" + std::to_string((unsigned long long)SD.totalBytes()) +
++               ",\"used\":" + std::to_string((unsigned long long)SD.usedBytes()) + ",\"items\":[";
++    }
++    File dir;
++    {
++        concurrency::LockGuard g(spiLock);
++        dir = SD.open(p.c_str());
++    }
++    if (!dir || !dir.isDirectory())
++        return filesJson(res, 404, "{\"error\":\"No such folder\"}");
++    int n = 0;
++    for (; n < 1000; n++) {
++        concurrency::LockGuard g(spiLock); // one entry at a time: the screen and the radio share this bus
++        File f = dir.openNextFile();
++        if (!f)
++            break;
++        const char *name = strrchr(f.name(), '/');
++        if (n)
++            out += ',';
++        out += "{\"n\":";
++        jsonStr(out, name ? name + 1 : f.name());
++        char b[48];
++        snprintf(b, sizeof(b), ",\"d\":%d,\"s\":%u}", f.isDirectory() ? 1 : 0, (unsigned)f.size());
++        out += b;
++    }
++    out += n >= 1000 ? "],\"more\":1}" : "]}";
++    res->setHeader("Content-Type", "application/json");
++    res->write((const uint8_t *)out.data(), out.size());
++}
++
++static void handleFilesGet(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!filesAuth(req, res))
++        return;
++    std::string p;
++    if (!filesPath(req, p))
++        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    File f;
++    {
++        concurrency::LockGuard g(spiLock);
++        f = SD.open(p.c_str(), "r");
++    }
++    if (!f || f.isDirectory())
++        return filesJson(res, 404, "{\"error\":\"No such file\"}");
++    res->setHeader("Content-Type", "application/octet-stream");
++    res->setHeader("Content-Length", std::to_string((unsigned)f.size()));
++    static uint8_t buf[4096];
++    for (;;) {
++        size_t n;
++        {
++            concurrency::LockGuard g(spiLock);
++            n = f.read(buf, sizeof(buf));
++        }
++        if (!n)
++            break;
++        res->write(buf, n);
++        if (webServerThread)
++            webServerThread->markActivity();
++    }
++    concurrency::LockGuard g(spiLock);
++    f.close();
++}
++
++// makes every folder on the way to a file (a dropped folder of map tiles arrives file by file)
++static void filesMkdirs(const std::string &path)
++{
++    for (size_t i = 1; (i = path.find('/', i)) != std::string::npos; i++) {
++        concurrency::LockGuard g(spiLock);
++        SD.mkdir(path.substr(0, i).c_str());
++    }
++}
++
++static void handleFilesPut(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!filesAuth(req, res))
++        return;
++    std::string p;
++    if (!filesPath(req, p) || p == "/")
++        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    filesMkdirs(p);
++    File f;
++    {
++        concurrency::LockGuard g(spiLock);
++        f = SD.open(p.c_str(), "w");
++    }
++    if (!f)
++        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
++    static uint8_t buf[4096];
++    size_t total = 0;
++    bool ok = true;
++    uint32_t lastData = millis();
++    while (!req->requestComplete()) {
++        const size_t n = req->readBytes(buf, sizeof(buf));
++        if (!n) {
++            if (millis() - lastData > 15000) { // the browser went away mid-file
++                ok = false;
++                break;
++            }
++            delay(1);
++            continue;
++        }
++        lastData = millis();
++        if (webServerThread)
++            webServerThread->markActivity();
++        concurrency::LockGuard g(spiLock);
++        if (f.write(buf, n) != n) {
++            ok = false;
++            break;
++        }
++        total += n;
++    }
++    {
++        concurrency::LockGuard g(spiLock);
++        f.close();
++        if (!ok)
++            SD.remove(p.c_str());
++    }
++    if (!ok)
++        return filesJson(res, 507, "{\"error\":\"The card is full or failed\"}");
++    char b[48];
++    snprintf(b, sizeof(b), "{\"ok\":1,\"bytes\":%u}", (unsigned)total);
++    filesJson(res, 200, b);
++}
++
++static void handleFilesMkdir(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!filesAuth(req, res))
++        return;
++    std::string p;
++    if (!filesPath(req, p) || p == "/")
++        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    filesMkdirs(p + "/");
++    filesJson(res, 200, "{\"ok\":1}");
++}
++
++static void handleFilesRemove(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!filesAuth(req, res))
++        return;
++    std::string p;
++    if (!filesPath(req, p) || p == "/")
++        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    bool ok;
++    {
++        concurrency::LockGuard g(spiLock);
++        File f = SD.open(p.c_str());
++        const bool dir = f && f.isDirectory();
++        if (f)
++            f.close();
++        ok = dir ? SD.rmdir(p.c_str()) : SD.remove(p.c_str());
++    }
++    if (ok)
++        filesJson(res, 200, "{\"ok\":1}");
++    else
++        filesJson(res, 409, "{\"error\":\"Not removed (a folder must be empty)\"}");
++}
++#endif
++
++// Dashboard server for the colour UI: the page, its JSON, sign-in and channel messages, and a redirect from "/".
++// No /api/v1 and no reboot. Sending needs the PIN shown on the radio; Files over Wi-Fi (the SD card only, never
++// settings) needs its own code, and only while turned on on the radio.
 +void registerHopticsHandlers(HTTPServer *server)
 +{
 +    server->registerNode(new ResourceNode("/hoptics", "GET", &handleHopticsPage));
 +    server->registerNode(new ResourceNode("/json/hoptics", "GET", &handleHopticsJson));
 +    server->registerNode(new ResourceNode("/", "GET", &handleHopticsRoot));
++    server->registerNode(new ResourceNode("/hoptics/login", "POST", &handleHxLogin));
++    server->registerNode(new ResourceNode("/hoptics/logout", "POST", &handleHxLogout));
++    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++    server->registerNode(new ResourceNode("/hoptics/files", "GET", &handleFilesPage));
++    server->registerNode(new ResourceNode("/hoptics/fs/ls", "GET", &handleFilesList));
++    server->registerNode(new ResourceNode("/hoptics/fs/get", "GET", &handleFilesGet));
++    server->registerNode(new ResourceNode("/hoptics/fs/put", "POST", &handleFilesPut));
++    server->registerNode(new ResourceNode("/hoptics/fs/mkdir", "POST", &handleFilesMkdir));
++    server->registerNode(new ResourceNode("/hoptics/fs/rm", "POST", &handleFilesRemove));
++#endif
 +}
 +#endif
 diff --git a/src/mesh/http/ContentHandler.h b/src/mesh/http/ContentHandler.h
@@ -598,21 +1192,74 @@ index 700ef78..26e66a8 100644
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
-index fe5718a..ef0aa38 100644
+index fe5718a..65b9486 100644
 --- a/src/mesh/http/WebServer.cpp
 +++ b/src/mesh/http/WebServer.cpp
-@@ -335,6 +335,30 @@ int32_t WebServerThread::runOnce()
+@@ -292,6 +292,9 @@ void createSSLCert()
+ }
+ 
+ WebServerThread *webServerThread;
++#if defined(HOPTICS_UI)
++static void hopticsStartTlsWhenReady(void);
++#endif
+ 
+ WebServerThread::WebServerThread() : concurrency::OSThread("WebServer")
+ {
+@@ -323,6 +326,9 @@ int32_t WebServerThread::runOnce()
+         disable();
+     }
+ 
++#if defined(HOPTICS_UI)
++    hopticsStartTlsWhenReady();
++#endif
+     handleWebResponse();
+ 
+     if (requestRestart && (millis() / 1000) > requestRestart) {
+@@ -335,6 +341,63 @@ int32_t WebServerThread::runOnce()
      return webSocketAttached && interval > MEDIUM_INTERVAL_MS ? MEDIUM_INTERVAL_MS : interval;
  }
  
 +#if defined(HOPTICS_UI)
-+// Hoptics MT: stock firmware never starts the web server when the colour UI is in use. Start a small
-+// plain-HTTP server with just the read-only dashboard (/hoptics, /json/hoptics): no TLS session memory
-+// and no radio API, so it is cheap on RAM and can't be used to change the radio.
++// Hoptics MT: stock firmware never starts the web server when the colour UI is in use. Start our own: the
++// dashboard, its sign-in and channel messages (no /api/v1, no reboot). Plain HTTP on port 80 at once; HTTPS on 443
++// as soon as the radio's certificate is ready (made once in the background, kept in flash), after which port 80
++// only sends browsers on to https://. Without the room for TLS the page stays on HTTP, still behind the PIN.
++static volatile bool hopticsCertTaskStarted = false;
++static bool hopticsTlsRunning = false;
++
++bool hopticsHttpsUp(void)
++{
++    return hopticsTlsRunning;
++}
++
++static void hopticsStartTlsWhenReady(void)
++{
++    if (hopticsTlsRunning || !isCertReady || !cert || !cert->getCertLength() || !insecureServer)
++        return;
++    LOG_INFO("Start Hoptics dashboard on port 443 (HTTPS)");
++    secureServer = new MeshHTTPSServer(cert, 443, MAX_HTTPS_CONNECTIONS);
++    registerHopticsHandlers(secureServer);
++    secureServer->start();
++    if (secureServer->isRunning()) {
++        hopticsTlsRunning = true; // from now on, plain HTTP only redirects
++        LOG_INFO("Hoptics dashboard HTTPS ready");
++    } else {
++        LOG_ERROR("Hoptics dashboard HTTPS failed to start; staying on HTTP");
++        delete secureServer;
++        secureServer = nullptr;
++        cert = nullptr; // don't try again this boot (the certificate stays saved for the next one)
++    }
++}
++
 +void initHopticsWebServer()
 +{
 +    if (webServerThread)
 +        webServerThread->resume(); // every connect: the thread may have been switched off while Wi-Fi was down
++    if (!hopticsCertTaskStarted) {
++        hopticsCertTaskStarted = true;
++        // low priority: making a new key takes a while the first time, and must not hold up the radio or the screen
++        xTaskCreate(taskCreateCert, "createCert", 8192, NULL, tskIDLE_PRIORITY + 1, NULL);
++    }
 +    if (insecureServer)
 +        return;
 +    LOG_INFO("Start Hoptics dashboard on port 80 (/hoptics)");
@@ -663,7 +1310,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..b02e67d 100644
+index 8f53187..bb40632 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -240,6 +240,11 @@ static void onNetworkConnected()
@@ -672,7 +1319,7 @@ index 8f53187..b02e67d 100644
          }
 +#if defined(HOPTICS_UI)
 +        else {
-+            initHopticsWebServer(); // read-only dashboard only (see WebServer.cpp)
++            initHopticsWebServer(); // the Hoptics dashboard only (see WebServer.cpp)
 +        }
 +#endif
  #endif
@@ -905,7 +1552,7 @@ index 86bb942..2ae2616 100644
      static constexpr uint16_t nodeInfoTargetEntries() { return kNodeInfoCacheEntries; }
  
 diff --git a/src/mqtt/MQTT.cpp b/src/mqtt/MQTT.cpp
-index ea1d5dd..bbbb272 100644
+index ea1d5dd..373fb69 100644
 --- a/src/mqtt/MQTT.cpp
 +++ b/src/mqtt/MQTT.cpp
 @@ -50,6 +50,12 @@
@@ -934,6 +1581,20 @@ index ea1d5dd..bbbb272 100644
      if (strcmp(e.gateway_id, nodeId.c_str()) == 0) {
          // Generate an implicit ACK towards ourselves (handled and processed only locally!) for this message.
          // We do this because packets are not rebroadcasted back into MQTT anymore and we assume that at least one node
+@@ -309,7 +321,13 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
+         LOG_INFO("MQTT connected");
+     } else {
+         isConnected = false;
++#ifdef HOPTICS_UI
++        // why, in PubSubClient's words: -2 no network connection (DNS / TCP / TLS), 4 bad username or password,
++        // 5 not authorized, 2 client ID refused, 3 server unavailable
++        LOG_WARN("MQTT server connect failed (state %d)", pubSub.state());
++#else
+         LOG_WARN("MQTT server connect failed");
++#endif
+     }
+     return connected;
+ }
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 index fa2b4a5..8005355 100644
 --- a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
