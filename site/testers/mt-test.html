@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-fw="mt" data-fw-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Hoptics MT test build flasher</title>
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<script type="module" src="../vendor/esp-web-tools-10.5.2/install-button.js"></script>
+<script src="../js/mttest.js" defer></script>
+</head>
+<body>
+<main id="main" class="wrap" style="max-width:720px;padding:40px 16px">
+<h1>Hoptics MT test build</h1>
+<p class="sub">Untested firmware from an open pull request, for testers. It changes with every new commit. Use the <a href="../flash.html">normal flasher</a> for the released version.</p>
+<section class="card step">
+<h2>1. Board</h2>
+<select id="board" style="font:inherit;padding:8px;border-radius:8px">
+<option value="hoptics-mt-heltec-v4-expansion-kit">Heltec V4 Expansion Kit</option>
+<option value="hoptics-mt-heltec-v4-r8-expansion-kit-v2">Heltec V4-R8 Expansion Kit V2</option>
+<option value="hoptics-mt-lilygo-t-deck-plus-mt">LilyGO T-Deck Plus</option>
+<option value="hoptics-mt-elecrow-thinknode-m9-mt">Elecrow ThinkNode M9</option>
+</select>
+<p class="sub" id="src">Build: checking...</p>
+</section>
+<section class="card step">
+<h2>2. Install</h2>
+<p class="sub">Updating Hoptics MT: leave Erase unticked to keep your settings. Coming from MeshCore or stock: tick Erase.</p>
+<esp-web-install-button id="install" manifest="">
+<button slot="activate" class="btn big">Connect and install</button>
+<span slot="unsupported">Use Chrome or Edge on a computer.</span>
+<span slot="not-allowed">This page must be opened over https.</span>
+</esp-web-install-button>
+</section>
+</main>
+</body>
+</html>
