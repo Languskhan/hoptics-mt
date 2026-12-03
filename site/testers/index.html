@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="midnight" data-fw="mt">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,17 +7,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Hoptics testers: experimental firmware</title>
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<script src="../js/site.js" defer></script>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.css">
-<link rel="stylesheet" href="../ui.css">
-<link rel="stylesheet" href="page.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site">
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
 <div class="wrap">
 <nav aria-label="Main">
-<a class="brand" href="../"><img src="../img/logo.svg" width="32" height="32" alt="">HOPTICS</a>
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
 <div class="links">
 <a href="../#features">Features</a>
 <a href="../wiki/">Wiki</a>
@@ -27,7 +29,13 @@
 <a href="https://discord.gg/sPsYFkdVFq">Discord</a>
 <a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
 </div>
-<a class="btn navcta" href="../download/">Get Hoptics</a>
+<div class="navend">
+<div class="fwswitch" role="group" aria-label="Show the page for">
+<button type="button" data-set-fw="mt" aria-pressed="true">Meshtastic</button>
+<button type="button" data-set-fw="mc" aria-pressed="false">MeshCore</button>
+</div>
+<a class="btn" href="../download/">Get Hoptics</a>
+</div>
 </nav>
 </div>
 </header>
@@ -35,18 +43,17 @@
 <section class="xhero slim">
 <div class="wrap xhero-in">
 <div>
-<p class="eyebrow mono">TESTERS · EXPERIMENTAL</p>
-<h1>Experimental firmware.<br><span class="grad">Handle with care.</span></h1>
+<h1>Experimental firmware. <span>Handle with care.</span></h1>
 <p class="lead">Builds that are not ready for everyone yet. If you were asked to try one, this is where to install it, set it up and save a log when something looks wrong.
 Everyone else: the <a href="../download/#beta">beta</a> is the one to use.</p>
 <p class="lead"><b><a href="guide.html">How to use it: the button, the screens, the web page and updates</a></b></p>
 </div>
 </div>
 </section>
-<div class="wrap" style="padding-bottom:20px">
+<div class="wrap tpage" style="padding-bottom:20px">
 <div class="warnbox"><b>Read first.</b> These builds may not start, may behave oddly, and may never have run on a real board. Use a radio you can spare.
 Installing <b>erases the radio</b>: its MeshCore identity (keys), contacts and channels are wiped, so export the private key in the MeshCore app first if you want it back.
-To go back, flash any firmware from <a href="https://flasher.meshcore.io" style="color:#fdba74">flasher.meshcore.io</a>.</div>
+To go back, flash any firmware from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</div>
 
 <h2>Install</h2>
 <p class="sub">The builds to test are on the <a href="../download/#testing">Download page, Testing tab</a>: pick the board and role there and press Install. The page checks each file's SHA-256 before it writes anything.
@@ -79,20 +86,10 @@ A photo of the screen helps. "It all worked" is worth sending too.</p>
 </div>
 </main>
 <footer class="site">
-<div class="wrap foot2">
-<div class="about">
-<a class="brand" href="../"><img src="../img/logo.svg" width="28" height="28" alt="">HOPTICS</a>
-<p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p>
-</div>
-<nav aria-label="Footer">
-<a href="../wiki/">Wiki</a>
-<a href="../download/">Download</a>
-<a href="../mc-test/">MeshCore</a>
-<a href="../testers/">Testers</a>
-<a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a>
-<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
-<a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a>
-</nav>
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>
 </footer>
 <script src="app.js"></script>

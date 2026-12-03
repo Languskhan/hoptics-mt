@@ -8,7 +8,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* not kept: fine */ } };
   const swap = (fn) => (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     ? document.startViewTransition(fn) : fn();
-  const told = () => document.dispatchEvent(new CustomEvent('hoptics:look'));
+  const told = (what) => document.dispatchEvent(new CustomEvent('hoptics:look', { detail: what }));
 
   // ---------- firmware: Hoptics MT (Meshtastic) or Hoptics-MC (MeshCore) ----------
   const fwButtons = $$('[data-set-fw]');
@@ -20,7 +20,7 @@
       $$('.door[data-fw-door]').forEach(el => el.classList.toggle('on', el.dataset.fwDoor === fw));
     });
     if (keep) save('hoptics-fw', fw);
-    told();
+    told('fw');
   }
   fwButtons.forEach(b => b.addEventListener('click', () => setFw(b.dataset.setFw, true)));
   setFw(d.dataset.fw || 'mt', false);
@@ -53,7 +53,7 @@
       if (meta) meta.content = getComputedStyle(d).getPropertyValue('--bg').trim();
     });
     if (keep) save('hoptics-theme', t);
-    told();
+    told('theme');
   }
   themeButtons.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme, true)));
   const tabs = themeButtons.filter(b => b.getAttribute('role') === 'tab');
