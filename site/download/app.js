@@ -232,6 +232,7 @@ const GUIDES = {
       "Settings > Firmware update - over Wi-Fi: press Check for updates, then Install (or choose an .update.bin file yourself).",
       "Tap Install on the radio's screen within two minutes. It restarts on the new build; sign in again with the same PIN.",
       "Updates are checked first (size, SHA-256, this radio's tag), and the radio goes back to the build before if the new one doesn't start properly.",
+      "The first update over Wi-Fi replaces Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on that radio. Updates from the web page and installs from this page keep working, and a USB install from this page puts the loader back.",
       "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
 function guideBox(id) {
