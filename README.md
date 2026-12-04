@@ -79,7 +79,8 @@ Settings → Connect → Web page for a live dashboard
 in the same style: tiles, **environment readings and 24-hour sensor graphs** (with a °F/°C switch),
 sensors shared by other nodes, live map with pings, traffic feed with the MQTT filter, charts, sortable
 node table, and day/night toggle (`/hoptics?day` to bookmark day mode). With "Chat on the web page" on, you can
-read and send channel messages there too.
+read and send channel messages there too. **Settings** on the page changes the radio: every Meshtastic setting
+(the same list as All Meshtastic settings on the radio), the names, and the primary channel's MQTT uplink/downlink.
 The **Reach logger** card lists your messages with their gateway count, a hops histogram and how far out
 they got; click one for the breakdown and (V4-R8) the gateways by hops. It keeps a longer history in your
 browser than the radio does (up to 300 messages per radio) and exports it as CSV.
@@ -192,8 +193,10 @@ Short version (details and sources in [docs/SECURITY.md](docs/SECURITY.md)):
   client, but only lets `client.meshtastic.org` talk to it from a browser. It also makes **reboot,
   file upload and file delete HTTPS-only**.
 - The `/hoptics` page needs the **6-digit PIN shown on the radio** (Settings → Connect → Web page). The session is
-  a random token in an HttpOnly, SameSite=Strict cookie, ended after 20 minutes unused or by New PIN; five wrong
-  PINs lock sign-in for 30 s, doubling up to about an hour. Sending needs the session, an `X-Hoptics` header and
+  a random token in an HttpOnly, SameSite=Strict cookie, ended after 20 minutes unused or by New PIN. Five wrong
+  PINs lock out the device that sent them for 30 s, doubling up to about an hour; 50 in an hour from anywhere lock
+  sign-in for 15 minutes. Settings changes are applied by the radio's own settings code, which checks every
+  value; passwords and keys are never sent to the page. Sending needs the session, an `X-Hoptics` header and
   the page's own Origin. The page sends strict browser security headers. All
   names and messages are rendered as plain text; a hostile node name or message can't inject script
   (tested).

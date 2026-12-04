@@ -396,7 +396,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..8ce52e3 100644
+index 7f9fbc4..7eafe49 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -537,7 +537,7 @@ index 7f9fbc4..8ce52e3 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,704 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,774 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -638,7 +638,7 @@ index 7f9fbc4..8ce52e3 100644
 +
 +// ---- Sign-in: the 6-digit PIN shown on the radio (Settings > Connect > Web page). A session is a random 128-bit
 +// token in an HttpOnly, SameSite=Strict cookie (Secure over HTTPS); it ends after 20 minutes unused, on sign-out,
-+// or when a new PIN is made on the radio. Wrong PINs lock sign-in: 30 s after 5, doubling each time up to an hour.
++// or when a new PIN is made on the radio. Wrong PINs lock out the device that sent them (see hxLockBad below).
 +// Every request that changes something must also carry X-Hoptics: 1 (a browser won't send a custom header to
 +// another site without CORS, which we never allow) and, when the browser sends one, this radio's own Origin.
 +extern "C" uint32_t hoptics_web_pin(void);                               // device-ui; 0 until the screen is up
@@ -651,8 +651,82 @@ index 7f9fbc4..8ce52e3 100644
 +    uint32_t lastMs;
 +};
 +static HopticsSession hxSessions[4];
-+static uint8_t hxBadPins = 0, hxLockouts = 0;
-+static uint32_t hxLockedUntil = 0, hxLastSend = 0;
++static uint32_t hxLastSend = 0;
++
++// Wrong PINs lock out only the device that sent them (by its address): 5 tries, then 30 s, doubling each time up to
++// about an hour. So someone else on the network can't lock the owner out, 50 wrong PINs within an hour from anywhere
++// lock sign-in for everyone for 15 minutes. A new PIN on the radio clears every lock.
++struct HxLock {
++    uint32_t ip, until;
++    uint8_t bad, lockouts;
++};
++static HxLock hxLocks[8];
++static uint32_t hxGlobalUntil = 0, hxHourStart = 0, hxLockPin = 0;
++static uint16_t hxHourBad = 0;
++
++static HxLock *hxLockFor(uint32_t ip, bool make)
++{
++    HxLock *oldest = &hxLocks[0];
++    for (auto &l : hxLocks) {
++        if (l.ip == ip && (l.bad || l.lockouts || l.until))
++            return &l;
++        if ((int32_t)(l.until - oldest->until) < 0)
++            oldest = &l;
++    }
++    if (!make)
++        return nullptr;
++    for (auto &l : hxLocks)
++        if (!l.bad && !l.lockouts && (int32_t)(millis() - l.until) >= 0) {
++            l = HxLock{ip, 0, 0, 0};
++            return &l;
++        }
++    *oldest = HxLock{ip, 0, 0, 0}; // full: the entry whose lock ends first gives way
++    return oldest;
++}
++
++// seconds to wait before this address may try again (0: it may)
++static uint32_t hxLockWait(uint32_t ip, uint32_t pin)
++{
++    if (pin != hxLockPin) { // a new PIN: every lock and count starts over
++        memset(hxLocks, 0, sizeof(hxLocks));
++        hxGlobalUntil = 0;
++        hxHourBad = 0;
++        hxLockPin = pin;
++    }
++    const uint32_t now = millis();
++    uint32_t until = (int32_t)(hxGlobalUntil - now) > 0 ? hxGlobalUntil : now;
++    HxLock *l = hxLockFor(ip, false);
++    if (l && (int32_t)(l->until - until) > 0)
++        until = l->until;
++    return until == now ? 0 : (until - now) / 1000 + 1;
++}
++
++static void hxLockBad(uint32_t ip)
++{
++    const uint32_t now = millis();
++    if (now - hxHourStart > 3600000UL) {
++        hxHourStart = now;
++        hxHourBad = 0;
++    }
++    if (++hxHourBad >= 50) {
++        hxGlobalUntil = now + 15 * 60000UL;
++        hxHourBad = 0;
++    }
++    HxLock *l = hxLockFor(ip, true);
++    if (++l->bad >= 5) {
++        l->bad = 0;
++        l->until = now + (30000UL << (l->lockouts < 7 ? l->lockouts : 7)); // 30 s, 1 min, ... about an hour
++        if (l->lockouts < 255)
++            l->lockouts++;
++    }
++}
++
++static void hxLockGood(uint32_t ip)
++{
++    HxLock *l = hxLockFor(ip, false);
++    if (l)
++        *l = HxLock{};
++}
 +static const uint32_t HX_IDLE_MS = 20 * 60 * 1000;
 +
 +static void hxJson(HTTPResponse *res, int code, const char *json)
@@ -759,9 +833,11 @@ index 7f9fbc4..8ce52e3 100644
 +    const uint32_t pin = hoptics_web_pin();
 +    if (!pin)
 +        return hxJson(res, 503, "{\"error\":\"The radio is still starting\"}");
-+    if ((int32_t)(millis() - hxLockedUntil) < 0) {
++    const uint32_t ip = (uint32_t)req->getClientIP();
++    const uint32_t wait = hxLockWait(ip, pin);
++    if (wait) {
 +        char b[96];
-+        snprintf(b, sizeof(b), "{\"error\":\"Too many wrong PINs\",\"wait\":%u}", (unsigned)((hxLockedUntil - millis()) / 1000 + 1));
++        snprintf(b, sizeof(b), "{\"error\":\"Too many wrong PINs\",\"wait\":%u}", (unsigned)wait);
 +        return hxJson(res, 429, b);
 +    }
 +    char want[8];
@@ -771,16 +847,10 @@ index 7f9fbc4..8ce52e3 100644
 +    if (body.size() == 6)
 +        memcpy(got, body.data(), 6);
 +    if (body.size() != 6 || !hxSameStr(want, got, 6)) {
-+        if (++hxBadPins >= 5) {
-+            hxBadPins = 0;
-+            const uint32_t wait = 30000u << (hxLockouts < 7 ? hxLockouts : 7); // 30 s, 1 min, ... about an hour
-+            hxLockouts++;
-+            hxLockedUntil = millis() + wait;
-+        }
++        hxLockBad(ip);
 +        return hxJson(res, 401, "{\"error\":\"That PIN didn't work\"}");
 +    }
-+    hxBadPins = 0;
-+    hxLockouts = 0;
++    hxLockGood(ip);
 +    // a free slot, or the one unused longest
 +    HopticsSession *slot = &hxSessions[0];
 +    for (auto &s : hxSessions) {

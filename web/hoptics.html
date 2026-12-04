@@ -54,7 +54,11 @@ body.out main,body.out footer{display:none}
 .ck{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;margin-top:8px}
 .sfields .changed input,.sfields .changed select{border-color:var(--amber)}
-@media (max-width:700px){.setgrid{grid-template-columns:1fr}}
+@media (max-width:700px){.setgrid{grid-template-columns:1fr}
+  /* phones: the header wraps into two short rows instead of one tall column, and scrolls away with the page */
+  header{position:static;flex-wrap:wrap;gap:6px 8px;padding:8px 12px}
+  header>div:nth-child(2){flex:1 1 60%;min-width:0} header .grow{display:none}
+  #status{order:9;flex-basis:100%;font-size:11px} header button{padding:5px 9px}}
 .warn{color:var(--amber)}.err{color:var(--red)}
 .msg b{font-size:12px}
 .wide{grid-column:1/-1}
@@ -117,7 +121,7 @@ footer a:hover{text-decoration:underline}
 </section>
 <main>
   <section class="card wide" id="setCard" hidden><h2 style="display:flex;align-items:center;gap:8px">SETTINGS<span class="grow"></span><button id="setClose">Close</button></h2>
-    <div class="sub warn">Most changes restart the radio to apply them; this page reconnects by itself. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
+    <div class="sub warn">Most changes restart the radio to apply them; sign in again afterwards with the same PIN. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
     <div class="setgrid">
       <div><h3>YOUR NODE</h3>
         <label class="fl">Long name<input id="sLong" maxlength="24"></label>
@@ -559,10 +563,10 @@ async function saveLines(body, what){
     if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
     for(let k=0;k<12;k++){ await new Promise(x=>setTimeout(x,1000)); await loadVals(); if(sv.save.id>=j.id) break; }
     const rc=sv.save.id>=j.id?sv.save.rc:null;
-    if(rc===0){ m.textContent="Saved "+what+". If the radio restarts, this page reconnects by itself."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
+    if(rc===0){ m.textContent="Saved "+what+". If the radio restarts to apply it, sign in again with the same PIN."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
     else if(rc===-1) m.textContent="Not saved: that part hasn't come from the radio yet. Press Reload and try again.";
     else if(rc>0) m.textContent="Not saved: \""+schema.fields[rc-1][1]+"\" isn't a value the radio takes.";
-    else m.textContent="Sent. The radio may be restarting to apply it.";
+    else m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute.";
   }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
 }
 $("setBtn").onclick=openSettings; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
