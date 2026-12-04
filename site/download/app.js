@@ -178,22 +178,32 @@ const verLine = (g) => [g.version, g.commit ? g.commit.slice(0, 7) : "", g.date]
 // Setup guides: how to install, what to do right after, and how updates work later, one per kind of firmware (each
 // role names its own in channels.src.json as "guide"). Text only, put on the page with textContent.
 const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries data (some only charge).",
-  "Press Install, then Connect and install, and pick the board's port. Installing erases the radio.",
-  "If the board's port doesn't show up, unplug it, hold its BOOT button while plugging it back in, then try again."];
+  "Press Install, then Connect and install, and pick the board's port. A first install erases the radio.",
+  "If the board's port doesn't show up, unplug it, hold its BOOT button while plugging it back in, then try again.",
+  "Wait for \"Installation complete\", then unplug and replug the board (or press RST) so it starts on the new build."];
+// a node on a build from before Check for updates was added (before December 2026) does this once
+const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Web page turns it on and shows the address and PIN."],
-    update: ["Over Wi-Fi: on the web page, Device > Check for updates (or choose an .update.bin file), then tap Install on the radio's screen within two minutes.",
-      "Every update is checked first, and the radio goes back to the build before if the new one doesn't start properly."] },
+    update: ["Open the node's web page and sign in (More > Web page shows the address and PIN).",
+      "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
+      "Tap Install on the radio's screen within two minutes. It restarts on the new build; sign in again with the same PIN.",
+      "Every update is checked first (size, SHA-256, this board's tag), and the radio goes back to the build before if the new one doesn't start properly.",
+      OLDER,
+      "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
   "mc-lite": { after: ["With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
       "With no screen, the Bluetooth PIN for the MeshCore app is 123456.",
       "Wi-Fi goes in over USB: the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN), or hx ssid / hx pass in a serial terminal. hx status shows the address and PINs.",
       "Name, radio preset (SMF included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
-    update: ["Over Wi-Fi: on the web page, Device > Check for updates (or choose an .update.bin file).",
+    update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
+      "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
       "When it has arrived and checked out, the LED blinks fast: double-click the button (USER, not RST) within two minutes to install. A hold turns it down; so does waiting. With a screen, the question shows there too.",
       "A slow blink is something else: the node is still joining Wi-Fi.",
-      "The node goes back to the build before if the new one doesn't start properly."] },
+      "It restarts on the new build; refresh the page and sign in again. If the new build doesn't start properly, the node goes back to the one before.",
+      OLDER,
+      "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
   "dash-m7": { after: ["Plug in Ethernet (PoE powers it). With no Ethernet, hold the button 5 s for the setup hotspot and join it from a phone.",
       "Open http://<the node's address>/hoptics and set a new admin password before anything else."],
     update: ["Over the network: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
@@ -218,15 +228,19 @@ const GUIDES = {
     update: ["Install new builds from this page over USB."] },
   "mt": { after: ["The radio starts on its own setup screens: pick your region and preset.",
       "Pair the Meshtastic app over Bluetooth with the PIN on the screen. Settings > Connect turns on the web page."],
-    update: ["Install new builds from this page over USB (updates over Wi-Fi are coming to Hoptics MT)."] },
+    update: ["Open the radio's web page over https:// and sign in with the PIN (Settings > Connect > Web page).",
+      "Settings > Firmware update - over Wi-Fi: press Check for updates, then Install (or choose an .update.bin file yourself).",
+      "Tap Install on the radio's screen within two minutes. It restarts on the new build; sign in again with the same PIN.",
+      "Updates are checked first (size, SHA-256, this radio's tag), and the radio goes back to the build before if the new one doesn't start properly.",
+      "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
 function guideBox(id) {
   const g = GUIDES[id];
   const d = el("details", "guide"); d.open = true;
-  d.append(el("summary", null, "How to set it up"));
+  d.append(el("summary", null, "How to install and update"));
   const part = (title, lines) => { d.append(el("p", "desc gh", title)); const ol = el("ol", "try"); for (const t of lines) ol.append(el("li", null, t)); d.append(ol); };
-  part("Install", INSTALL);
-  if (g) { part("After installing", g.after); part("Updates later", g.update); }
+  part("First-time install", g ? INSTALL.concat(g.after) : INSTALL);
+  if (g) part("Updating", g.update);
   return d;
 }
 
