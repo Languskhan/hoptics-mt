@@ -237,7 +237,7 @@ index da03cb0..a5683e9 100644
  
 diff --git a/src/graphics/draw/HopticsOled.cpp b/src/graphics/draw/HopticsOled.cpp
 new file mode 100644
-index 0000000..9a7893a
+index 0000000..3a7f0c7
 --- /dev/null
 +++ b/src/graphics/draw/HopticsOled.cpp
 @@ -0,0 +1,315 @@
@@ -283,43 +283,43 @@ index 0000000..9a7893a
 +const int16_t kOutEu[14] = {270, 280, 290, 300, 310, 320, 330, 340, 345, 350, 355, 360, 365, 370};
 +#endif
 +
-+int line(OLEDDisplay *d, int i, int16_t y) { return getTextPositions(d)[i] + y; }
++int line(OLEDDisplay *display, int i, int16_t y) { return getTextPositions(display)[i] + y; }
 +
-+void row(OLEDDisplay *d, int16_t x, int16_t y, int i, const char *s)
++void row(OLEDDisplay *display, int16_t x, int16_t y, int i, const char *s)
 +{
-+    d->drawString(x + BASEUI_BODY_LR_MARGIN, line(d, i, y), s);
++    display->drawString(x + BASEUI_BODY_LR_MARGIN, line(display, i, y), s);
 +}
 +
 +// right-aligned on the same line
-+void rowRight(OLEDDisplay *d, int16_t x, int16_t y, int i, const char *s)
++void rowRight(OLEDDisplay *display, int16_t x, int16_t y, int i, const char *s)
 +{
-+    d->drawString(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - d->getStringWidth(s), line(d, i, y), s);
++    display->drawString(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - display->getStringWidth(s), line(display, i, y), s);
 +}
 +
 +// the Hoptics reticle: rings, a dot, and the four ticks (the site's logo)
-+void reticle(OLEDDisplay *d, int16_t cx, int16_t cy, int16_t r)
++void reticle(OLEDDisplay *display, int16_t cx, int16_t cy, int16_t r)
 +{
-+    d->drawCircle(cx, cy, r);
-+    d->drawCircle(cx, cy, r * 5 / 12 > 1 ? r * 5 / 12 : 2);
-+    d->fillCircle(cx, cy, r / 8 > 0 ? r / 8 : 1);
++    display->drawCircle(cx, cy, r);
++    display->drawCircle(cx, cy, r * 5 / 12 > 1 ? r * 5 / 12 : 2);
++    display->fillCircle(cx, cy, r / 8 > 0 ? r / 8 : 1);
 +    const int16_t t = r / 2 + 1;
-+    d->drawLine(cx, cy - r - t, cx, cy - r + t / 2);
-+    d->drawLine(cx, cy + r - t / 2, cx, cy + r + t);
-+    d->drawLine(cx - r - t, cy, cx - r + t / 2, cy);
-+    d->drawLine(cx + r - t / 2, cy, cx + r + t, cy);
++    display->drawLine(cx, cy - r - t, cx, cy - r + t / 2);
++    display->drawLine(cx, cy + r - t / 2, cx, cy + r + t);
++    display->drawLine(cx - r - t, cy, cx - r + t / 2, cy);
++    display->drawLine(cx + r - t / 2, cy, cx + r + t, cy);
 +}
 +
 +// a small bar for a 0..100 value
-+void bar(OLEDDisplay *d, int16_t x, int16_t y, int16_t w, float pct)
++void bar(OLEDDisplay *display, int16_t x, int16_t y, int16_t w, float pct)
 +{
 +    if (pct < 0)
 +        pct = 0;
 +    if (pct > 100)
 +        pct = 100;
-+    d->drawRect(x, y, w, 6);
++    display->drawRect(x, y, w, 6);
 +    const int16_t f = (int16_t)((w - 2) * pct / 100.0f + 0.5f);
 +    if (f > 0)
-+        d->fillRect(x + 1, y + 1, f, 4);
++        display->fillRect(x + 1, y + 1, f, 4);
 +}
 +
 +void fmtUptime(char *b, size_t n, uint32_t s)
@@ -366,76 +366,76 @@ index 0000000..9a7893a
 +    return mode;
 +}
 +
-+void header(OLEDDisplay *d, int16_t x, int16_t y, const char *title)
++void header(OLEDDisplay *display, int16_t x, int16_t y, const char *title)
 +{
-+    d->clear();
-+    d->setTextAlignment(TEXT_ALIGN_LEFT);
-+    d->setFont(FONT_SMALL);
-+    drawCommonHeader(d, x, y, title);
++    display->clear();
++    display->setTextAlignment(TEXT_ALIGN_LEFT);
++    display->setFont(FONT_SMALL);
++    drawCommonHeader(display, x, y, title);
 +}
 +} // namespace
 +
-+void drawSplash(OLEDDisplay *d, int16_t x, int16_t y, const char *upperMsg)
++void drawSplash(OLEDDisplay *display, int16_t x, int16_t y, const char *upperMsg)
 +{
-+    d->setTextAlignment(TEXT_ALIGN_LEFT);
-+    reticle(d, x + 22, y + 30, 12);
-+    d->setFont(ArialMT_Plain_24);
-+    d->drawString(x + 42, y + 14, "Hoptics");
-+    d->setFont(FONT_SMALL);
++    display->setTextAlignment(TEXT_ALIGN_LEFT);
++    reticle(display, x + 22, y + 30, 12);
++    display->setFont(ArialMT_Plain_24);
++    display->drawString(x + 42, y + 14, "Hoptics");
++    display->setFont(FONT_SMALL);
 +#if defined(STATION_G2)
-+    d->drawString(x + 44, y + 40, "MT  Station G2");
++    display->drawString(x + 44, y + 40, "MT  Station G2");
 +#else
-+    d->drawString(x + 44, y + 40, "MT");
++    display->drawString(x + 44, y + 40, "MT");
 +#endif
 +    if (upperMsg)
-+        d->drawString(x + 2, y, upperMsg);
++        display->drawString(x + 2, y, upperMsg);
 +    char v[24];
 +    snprintf(v, sizeof(v), "v%s", kVersion);
-+    d->drawString(x + SCREEN_WIDTH - 2 - d->getStringWidth(v), y + SCREEN_HEIGHT - FONT_HEIGHT_SMALL, v);
++    display->drawString(x + SCREEN_WIDTH - 2 - display->getStringWidth(v), y + SCREEN_HEIGHT - FONT_HEIGHT_SMALL, v);
 +}
 +
-+void drawHome(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++void drawHome(OLEDDisplay *display, OLEDDisplayUiState *, int16_t x, int16_t y)
 +{
-+    header(d, x, y, "Hoptics MT");
++    header(display, x, y, "Hoptics MT");
 +    char b[48];
 +    // the node's names
 +    snprintf(b, sizeof(b), "%s  %.20s", owner.short_name, owner.long_name);
-+    row(d, x, y, 1, b);
++    row(display, x, y, 1, b);
 +    // nodes
 +    const size_t online = nodeDB ? nodeDB->getNumOnlineMeshNodes(true) : 0;
 +    const size_t total = nodeDB ? nodeDB->getNumMeshNodes() : 0;
 +    snprintf(b, sizeof(b), "Nodes %u online / %u", (unsigned)online, (unsigned)(total > 0 ? total - 1 : 0));
-+    row(d, x, y, 2, b);
++    row(display, x, y, 2, b);
 +    // channel use and our own airtime, with bars
 +    const float ch = airTime ? airTime->channelUtilizationPercent() : 0;
 +    const float tx = airTime ? airTime->utilizationTXPercent() : 0;
 +    snprintf(b, sizeof(b), "Ch %.0f%%", ch);
-+    row(d, x, y, 3, b);
-+    bar(d, x + 38, line(d, 3, y) + 4, 24, ch);
++    row(display, x, y, 3, b);
++    bar(display, x + 38, line(display, 3, y) + 4, 24, ch);
 +    snprintf(b, sizeof(b), "Tx %.0f%%", tx);
-+    d->drawString(x + 68, line(d, 3, y), b);
-+    bar(d, x + 100, line(d, 3, y) + 4, 24, tx);
++    display->drawString(x + 68, line(display, 3, y), b);
++    bar(display, x + 100, line(display, 3, y) + 4, 24, tx);
 +    // uptime and power
 +    char up[16];
 +    fmtUptime(up, sizeof(up), millis() / 1000);
 +    snprintf(b, sizeof(b), "Up %s", up);
-+    row(d, x, y, 4, b);
++    row(display, x, y, 4, b);
 +#if defined(STATION_G2)
-+    rowRight(d, x, y, 4, "DC power");
++    rowRight(display, x, y, 4, "DC power");
 +#endif
 +}
 +
-+void drawRadio(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++void drawRadio(OLEDDisplay *display, OLEDDisplayUiState *, int16_t x, int16_t y)
 +{
-+    header(d, x, y, "Radio & power");
++    header(display, x, y, "Radio & power");
 +    char b[48];
 +    snprintf(b, sizeof(b), "%s  %s", myRegion ? myRegion->name : "UNSET", presetName());
-+    row(d, x, y, 1, b);
++    row(display, x, y, 1, b);
 +    const float f = RadioLibInterface::instance ? RadioLibInterface::instance->getFreq() : 0;
 +    snprintf(b, sizeof(b), "%.3f MHz", f);
-+    row(d, x, y, 2, b);
++    row(display, x, y, 2, b);
 +    if (owner.is_licensed)
-+        rowRight(d, x, y, 2, "Licensed");
++        rowRight(display, x, y, 2, "Licensed");
 +    const int chip = RadioLibInterface::instance ? RadioLibInterface::instance->getTxPowerSetting() : 0;
 +#if defined(STATION_G2)
 +    if (chip >= 6 && chip <= 19) {
@@ -444,49 +444,49 @@ index 0000000..9a7893a
 +        snprintf(b, sizeof(b), "TX %d.%d dBm  %.2f W", o / 10, o % 10, w);
 +    } else
 +        snprintf(b, sizeof(b), "TX chip %d (amp input)", chip);
-+    row(d, x, y, 3, b);
++    row(display, x, y, 3, b);
 +    snprintf(b, sizeof(b), "Chip %d/19  %s", chip, config.lora.tx_power ? "set" : "region max");
-+    row(d, x, y, 4, b);
++    row(display, x, y, 4, b);
 +#else
 +    snprintf(b, sizeof(b), "TX %d dBm", chip);
-+    row(d, x, y, 3, b);
++    row(display, x, y, 3, b);
 +#endif
 +}
 +
-+void drawWeb(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++void drawWeb(OLEDDisplay *display, OLEDDisplayUiState *, int16_t x, int16_t y)
 +{
-+    header(d, x, y, "Web page");
++    header(display, x, y, "Web page");
 +    char b[48];
 +#if HAS_WIFI
 +    if (!config.network.wifi_enabled) {
-+        row(d, x, y, 1, "Wi-Fi is off.");
-+        row(d, x, y, 2, "Turn it on in the app:");
-+        row(d, x, y, 3, "Config > Network");
++        row(display, x, y, 1, "Wi-Fi is off.");
++        row(display, x, y, 2, "Turn it on in the app:");
++        row(display, x, y, 3, "Config > Network");
 +        return;
 +    }
 +    if (WiFi.status() != WL_CONNECTED) {
 +        snprintf(b, sizeof(b), "Joining %.20s...", config.network.wifi_ssid);
-+        row(d, x, y, 1, b);
-+        row(d, x, y, 2, "The address shows here");
-+        row(d, x, y, 3, "once it's on Wi-Fi.");
++        row(display, x, y, 1, b);
++        row(display, x, y, 2, "The address shows here");
++        row(display, x, y, 3, "once it's on Wi-Fi.");
 +        return;
 +    }
 +    snprintf(b, sizeof(b), "%s/hoptics", WiFi.localIP().toString().c_str());
-+    row(d, x, y, 1, b);
-+    d->setFont(ArialMT_Plain_16);
++    row(display, x, y, 1, b);
++    display->setFont(ArialMT_Plain_16);
 +    snprintf(b, sizeof(b), "PIN %06lu", (unsigned long)hoptics_web_pin());
-+    d->drawString(x + BASEUI_BODY_LR_MARGIN, line(d, 2, y), b);
-+    d->setFont(FONT_SMALL);
++    display->drawString(x + BASEUI_BODY_LR_MARGIN, line(display, 2, y), b);
++    display->setFont(FONT_SMALL);
 +    snprintf(b, sizeof(b), "Wi-Fi %d dBm  %.12s", (int)WiFi.RSSI(), config.network.wifi_ssid);
-+    row(d, x, y, 4, b);
++    row(display, x, y, 4, b);
 +#else
-+    row(d, x, y, 1, "No Wi-Fi on this board.");
++    row(display, x, y, 1, "No Wi-Fi on this board.");
 +#endif
 +}
 +
-+void drawHeard(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++void drawHeard(OLEDDisplay *display, OLEDDisplayUiState *, int16_t x, int16_t y)
 +{
-+    header(d, x, y, "Heard lately");
++    header(display, x, y, "Heard lately");
 +    // the four nodes heard most recently (not us)
 +    const meshtastic_NodeInfoLite *best[4] = {nullptr, nullptr, nullptr, nullptr};
 +    if (nodeDB) {
@@ -507,7 +507,7 @@ index 0000000..9a7893a
 +        }
 +    }
 +    if (!best[0]) {
-+        row(d, x, y, 1, "No one heard yet.");
++        row(display, x, y, 1, "No one heard yet.");
 +        return;
 +    }
 +    char b[48], age[8], sig[16];
@@ -522,36 +522,36 @@ index 0000000..9a7893a
 +            snprintf(sig, sizeof(sig), "direct");
 +        const char *nm = p->short_name[0] ? p->short_name : "?";
 +        snprintf(b, sizeof(b), "%-4.4s %.12s", nm, p->long_name);
-+        row(d, x, y, 1 + k, b);
++        row(display, x, y, 1 + k, b);
 +        snprintf(b, sizeof(b), "%s %s", sig, age);
 +        // clear behind the right column so a long name doesn't run under it
-+        const int16_t w = d->getStringWidth(b);
-+        d->setColor(BLACK);
-+        d->fillRect(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - w - 3, line(d, 1 + k, y) + 1, w + 3, FONT_HEIGHT_SMALL - 2);
-+        d->setColor(WHITE);
-+        rowRight(d, x, y, 1 + k, b);
++        const int16_t w = display->getStringWidth(b);
++        display->setColor(BLACK);
++        display->fillRect(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - w - 3, line(display, 1 + k, y) + 1, w + 3, FONT_HEIGHT_SMALL - 2);
++        display->setColor(WHITE);
++        rowRight(display, x, y, 1 + k, b);
 +    }
 +}
 +
-+void drawSystem(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++void drawSystem(OLEDDisplay *display, OLEDDisplayUiState *, int16_t x, int16_t y)
 +{
-+    header(d, x, y, "System");
++    header(display, x, y, "System");
 +    char b[48], v1[12], v2[12];
 +#if defined(ARCH_ESP32)
 +    fmtBytes(v1, sizeof(v1), heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
 +    fmtBytes(v2, sizeof(v2), heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
 +    snprintf(b, sizeof(b), "RAM %s free (low %s)", v1, v2);
-+    row(d, x, y, 1, b);
++    row(display, x, y, 1, b);
 +    fmtBytes(v1, sizeof(v1), heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
 +    fmtBytes(v2, sizeof(v2), heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
 +    snprintf(b, sizeof(b), "PSRAM %s free / %s", v1, v2);
-+    row(d, x, y, 2, b);
++    row(display, x, y, 2, b);
 +    fmtBytes(v1, sizeof(v1), ESP.getFreeSketchSpace());
 +    snprintf(b, sizeof(b), "Flash %s free  %.0fC", v1, temperatureRead());
-+    row(d, x, y, 3, b);
++    row(display, x, y, 3, b);
 +#endif
 +    snprintf(b, sizeof(b), "Hoptics %s  MT %s", kVersion, xstr(APP_VERSION_SHORT));
-+    row(d, x, y, 4, b);
++    row(display, x, y, 4, b);
 +}
 +} // namespace HopticsOled
 +} // namespace graphics
