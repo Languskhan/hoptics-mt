@@ -27,6 +27,7 @@ BOARDS = {
     # in progress (nodes.json "soon" until tested on the hardware; "-mt" = the Meshtastic build)
     "lilygo-t-deck-plus-mt": "LilyGO T-Deck Plus",
     "elecrow-thinknode-m9-mt": "Elecrow ThinkNode M9",
+    "station-g2-mt": "B&Q Station G2",
 }
 
 src, site, tag = sys.argv[1], sys.argv[2], sys.argv[3]

@@ -42,6 +42,16 @@
       "flash": "esp"
     },
     {
+      "id": "station-g2-mt",
+      "name": "B&Q Station G2",
+      "detail": "Hoptics MT Lite: the full Hoptics web page, with Hoptics info on the G2's 1.3\" OLED. Needs a 15 V USB-C PD charger or 9-19 V DC for full power.",
+      "firmware": "Hoptics MT",
+      "platform": "meshtastic",
+      "status": "available",
+      "beta": true,
+      "flash": "esp"
+    },
+    {
       "id": "crowpanel-advance-10",
       "name": "CrowPanel Advance 10.1\"",
       "detail": "ESP32-P4 big-screen display with LoRa.",
