@@ -308,6 +308,108 @@
      ]
     },
     {
+     "id": "mc-g2",
+     "project": "Hoptics G2",
+     "platform": "meshcore",
+     "name": "B&Q Station G2",
+     "img": "../img/radios/g2.svg",
+     "note": "The high-power base station. Pick a role: the observer roles have the Hoptics web dashboard (as on the M7) with a transmit power guide from B&Q's measurements, the Bluetooth companion has the Hoptics-MC page and screens, and the dashboard can switch the G2 to another role over Wi-Fi. Every G2 build caps the radio at the setting its amplifier can take (19). The amplifier needs a 15 V USB-C PD charger (20 W or more) or 9-19 V DC; plain 5 V USB is fine for installing.",
+     "source": {
+      "branch": "g2-builds",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "Hoptics_G2_repeater_observer",
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Choose Observer only on its System tab to stop repeating.",
+       "dir": "Hoptics_G2_repeater_observer",
+       "factory": "Hoptics_G2_repeater_observer.factory.bin",
+       "update": "Hoptics_G2_repeater_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "dash-g2"
+      },
+      {
+       "key": "Hoptics_G2_room_observer",
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "dir": "Hoptics_G2_room_observer",
+       "factory": "Hoptics_G2_room_observer.factory.bin",
+       "update": "Hoptics_G2_room_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "dash-g2"
+      },
+      {
+       "key": "Hoptics_G2_companion",
+       "name": "Companion, Bluetooth (with the Hoptics-MC page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics-MC web page and Hoptics pages on the 1.3\" screen.",
+       "dir": "Hoptics_G2_companion",
+       "factory": "Hoptics_G2_companion.factory.bin",
+       "update": "Hoptics_G2_companion.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "mc-lite"
+      },
+      {
+       "key": "Station_G2_companion_radio_usb",
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "dir": "Station_G2_companion_radio_usb",
+       "factory": "Station_G2_companion_radio_usb.factory.bin",
+       "update": "Station_G2_companion_radio_usb.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "usb-only"
+      },
+      {
+       "key": "Station_G2_repeater",
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the node up.",
+       "dir": "Station_G2_repeater",
+       "factory": "Station_G2_repeater.factory.bin",
+       "update": "Station_G2_repeater.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "stock-node"
+      },
+      {
+       "key": "Station_G2_room_server",
+       "name": "Room server",
+       "note": "MeshCore's own room server: a message board people log in to.",
+       "dir": "Station_G2_room_server",
+       "factory": "Station_G2_room_server.factory.bin",
+       "update": "Station_G2_room_server.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "stock-node"
+      },
+      {
+       "key": "Station_G2_repeater_bridge_espnow",
+       "name": "Repeater + ESP-NOW bridge",
+       "note": "A repeater that also links to another nearby bridge node over ESP-NOW.",
+       "dir": "Station_G2_repeater_bridge_espnow",
+       "factory": "Station_G2_repeater_bridge_espnow.factory.bin",
+       "update": "Station_G2_repeater_bridge_espnow.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "stock-node"
+      },
+      {
+       "key": "Station_G2_kiss_modem",
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "dir": "Station_G2_kiss_modem",
+       "factory": "Station_G2_kiss_modem.factory.bin",
+       "update": "Station_G2_kiss_modem.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "usb-only"
+      }
+     ]
+    },
+    {
      "id": "m7-beta",
      "project": "Hoptics M7",
      "platform": "meshcore",
