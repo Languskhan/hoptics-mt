@@ -396,7 +396,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..dc3ed27 100644
+index 7f9fbc4..8ce52e3 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -537,7 +537,7 @@ index 7f9fbc4..dc3ed27 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,653 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,704 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -831,6 +831,55 @@ index 7f9fbc4..dc3ed27 100644
 +        i += more + 1;
 +    }
 +    return true;
++}
++
++// ---- Settings: every Meshtastic setting the radio's own Settings > All Meshtastic settings can change, plus the
++// names and the primary channel's MQTT switches. The UI task applies them (see device-ui HopticsView.cpp); this side
++// only checks who is asking and that the request is clean text. Keys and passwords are never sent to the page.
++extern "C" bool hoptics_web_settings(int part, std::string &out);
++extern "C" uint32_t hoptics_web_settings_save(const char *body, size_t len);
++
++static void handleHxSettings(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string part;
++    req->getParams()->getQueryParameter("part", part);
++    std::string out;
++    if (!hoptics_web_settings(part == "schema" ? 0 : 1, out))
++        return hxJson(res, 503, "{\"error\":\"Loading the settings: try again in a moment\"}");
++    res->setHeader("Content-Type", "application/json");
++    hxWriteAll(res, (const uint8_t *)out.data(), out.size());
++}
++
++static void handleHxSettingsSave(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string body;
++    if (!hxBody(req, body, 4096))
++        return hxJson(res, 400, "{\"error\":\"Too much at once\"}");
++    // UTF-8 text with tabs and newlines only (the separators); no other control characters
++    for (size_t i = 0; i < body.size(); i++) {
++        const unsigned char c = body[i];
++        if ((c < 0x20 && c != '\t' && c != '\n') || c == 0x7f)
++            return hxJson(res, 400, "{\"error\":\"Bad characters in a value\"}");
++    }
++    for (size_t at = 0; at < body.size();) { // each value must be clean UTF-8 too
++        const size_t nl = body.find_first_of("\t\n", at);
++        const std::string v = body.substr(at, (nl == std::string::npos ? body.size() : nl) - at);
++        if (!v.empty() && !hxCleanText(v))
++            return hxJson(res, 400, "{\"error\":\"Bad characters in a value\"}");
++        if (nl == std::string::npos)
++            break;
++        at = nl + 1;
++    }
++    const uint32_t id = hoptics_web_settings_save(body.data(), body.size());
++    if (!id)
++        return hxJson(res, 400, "{\"error\":\"Not saved: the change wasn't understood, or another is still being applied\"}");
++    char b[48];
++    snprintf(b, sizeof(b), "{\"ok\":1,\"id\":%u}", (unsigned)id);
++    hxJson(res, 202, b);
 +}
 +
 +static void handleHxSend(HTTPRequest *req, HTTPResponse *res)
@@ -1181,6 +1230,8 @@ index 7f9fbc4..dc3ed27 100644
 +    server->registerNode(new ResourceNode("/hoptics/login", "POST", &handleHxLogin));
 +    server->registerNode(new ResourceNode("/hoptics/logout", "POST", &handleHxLogout));
 +    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
++    server->registerNode(new ResourceNode("/hoptics/settings", "GET", &handleHxSettings));
++    server->registerNode(new ResourceNode("/hoptics/settings", "POST", &handleHxSettingsSave));
 +#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
 +    server->registerNode(new ResourceNode("/hoptics/files", "GET", &handleFilesPage));
 +    server->registerNode(new ResourceNode("/hoptics/fs/ls", "GET", &handleFilesList));

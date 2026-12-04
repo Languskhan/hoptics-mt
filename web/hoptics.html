@@ -48,6 +48,13 @@ td{padding:5px 4px;border-top:1px solid var(--line);white-space:nowrap;overflow:
 .login input{font-size:28px;letter-spacing:8px;text-align:center;width:100%;margin:12px 0}
 .login button{width:100%;padding:10px}
 body.out main,body.out footer{display:none}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.fl{display:block;font-size:12px;color:var(--muted);margin:6px 0}
+.fl input,.fl select{display:block;width:100%;margin-top:3px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+.ck{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;margin-top:8px}
+.sfields .changed input,.sfields .changed select{border-color:var(--amber)}
+@media (max-width:700px){.setgrid{grid-template-columns:1fr}}
 .warn{color:var(--amber)}.err{color:var(--red)}
 .msg b{font-size:12px}
 .wide{grid-column:1/-1}
@@ -97,6 +104,7 @@ footer a:hover{text-decoration:underline}
   <span id="status" class="sub"></span>
   <a class="sub" href="/hoptics/files" title="The radio's SD card (turn on Files over Wi-Fi on the radio first)" style="color:var(--cyan)">SD card</a>
   <button id="themeBtn" title="Toggle day / night">Day</button>
+  <button id="setBtn" title="Change the radio's settings" hidden>Settings</button>
   <button id="outBtn" title="Sign this browser out" hidden>Sign out</button>
 </header>
 <section class="card login" id="login" hidden>
@@ -108,6 +116,24 @@ footer a:hover{text-decoration:underline}
   <div class="sub warn" id="plainNote" style="margin-top:8px" hidden>This connection isn't encrypted yet: the radio is still making its HTTPS certificate, or has no room for it. Try https:// in a minute.</div>
 </section>
 <main>
+  <section class="card wide" id="setCard" hidden><h2 style="display:flex;align-items:center;gap:8px">SETTINGS<span class="grow"></span><button id="setClose">Close</button></h2>
+    <div class="sub warn">Most changes restart the radio to apply them; this page reconnects by itself. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
+    <div class="setgrid">
+      <div><h3>YOUR NODE</h3>
+        <label class="fl">Long name<input id="sLong" maxlength="24"></label>
+        <label class="fl">Short name (4 at most)<input id="sShort" maxlength="4"></label>
+        <button id="sUserGo">Save names</button></div>
+      <div><h3>MQTT ON THE PRIMARY CHANNEL</h3>
+        <label class="ck"><input type="checkbox" id="sUp"> Upload what this radio hears (uplink)</label>
+        <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
+        <button id="sChGo">Save</button></div>
+    </div>
+    <h3 style="margin-top:12px">ALL MESHTASTIC SETTINGS</h3>
+    <div class="compose"><select id="sSec" aria-label="Section"></select><button id="sReload" title="Read this section from the radio again">Reload</button></div>
+    <div id="sFields" class="sfields"></div>
+    <div class="compose"><button id="sSave">Save this section</button></div>
+    <div class="sub" id="sMsg" aria-live="polite"></div>
+  </section>
   <section class="card wide">
     <div class="tiles">
       <div class="tile" style="--c:var(--cyan)"><div class="k">NODES ONLINE</div><div class="v" id="tOnline">-</div><div class="s" id="tOnlineS"></div></div>
@@ -332,7 +358,7 @@ function renderReach(){
   L.slice(0,100).forEach(m=>{
     const row=el("div",null,"rrow"); row.title="Click for details";
     row.append(el("div",ago(m.t),"when"));
-    const tx=el("div",null,"txt"); tx.append(el("small",m.ch? "#"+m.ch : "DM"), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Web chat on the radio to show it)" : "(direct message - text never shown)"));
+    const tx=el("div",null,"txt"); tx.append(el("small",(m.ch? "#"+m.ch : "DM")+"  "), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Chat on the web page on the radio to show it)" : "(direct message - text never shown)"));
     row.append(tx);
     const n=el("div",m.gw,"n"); n.append(el("small","gw")); row.append(n);
     const rp=el("div",m.rf||0,"n"); rp.append(el("small","rpt")); rp.title=m.rf?"This radio heard it passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeater heard passing it on yet"; row.append(rp);
@@ -485,9 +511,68 @@ async function sendChat(){
 }
 $("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
 
+// settings: the same table as the radio's Settings > All Meshtastic settings. Values come and go as text; the
+// radio checks every one before applying it. Passwords are never sent here: a blank password box keeps the saved one.
+let schema=null, sv=null;
+const KIND=["bool","num","float","str","secret","enum","ip"];
+async function getJSON(u){ for(let i=0;i<8;i++){ const r=await fetch(u,{cache:"no-store"}); if(r.status===401){ showLogin(); throw new Error("signed out"); }
+  if(r.status===503){ await new Promise(x=>setTimeout(x,1000)); continue; } if(!r.ok) throw new Error(r.status); return r.json(); } throw new Error("the radio is busy"); }
+async function loadVals(){ sv=await getJSON("/hoptics/settings?part=values"); }
+async function openSettings(){
+  $("setCard").hidden=false; $("setCard").scrollIntoView({behavior:"smooth"}); $("sMsg").textContent="Loading...";
+  try{ if(!schema) schema=await getJSON("/hoptics/settings?part=schema"); await loadVals(); }
+  catch(e){ $("sMsg").textContent="Couldn't load the settings: "+e.message; return; }
+  const sel=$("sSec"); if(!sel.options.length) sel.replaceChildren(...schema.sections.map((n,i)=>{ const o=el("option",n); o.value=String(i); return o; }));
+  $("sLong").value=sv.user.long; $("sShort").value=sv.user.short;
+  $("sUp").checked=!!(sv.ch0&&sv.ch0.up); $("sDown").checked=!!(sv.ch0&&sv.ch0.down); $("sChGo").disabled=!sv.ch0;
+  renderSection(); $("sMsg").textContent="";
+}
+function renderSection(){
+  const sec=+$("sSec").value, box=$("sFields"); box.replaceChildren();
+  if(!sv.loaded[sec]){ box.append(el("div","This section hasn't come from the radio yet. Press Reload.","sub")); return; }
+  schema.fields.forEach((f,i)=>{ if(f[0]!==sec) return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
+    if(kind==="bool"){ inp=el("input"); inp.type="checkbox"; inp.checked=v==="1"; lab.append(inp, el("span",f[1])); }
+    else{ lab.append(el("span",f[1]));
+      if(kind==="enum"){ inp=el("select"); f[3].split("\n").forEach((o,k)=>{ const op=el("option",o); op.value=String(k); inp.append(op); }); inp.value=v; }
+      else{ inp=el("input"); if(kind==="secret"){ inp.type="password"; inp.placeholder="saved - blank keeps it"; inp.autocomplete="new-password"; } else inp.value=v;
+        if(f[4]) inp.maxLength=f[4]; if(kind==="num") inp.inputMode="numeric"; }
+      lab.append(inp); }
+    inp.dataset.orig=kind==="bool"?(v==="1"?"1":"0"):kind==="secret"?"":v;
+    inp.addEventListener("input",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
+    inp.addEventListener("change",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
+    box.append(lab); });
+}
+function val(inp,kind){ return kind==="bool"?(inp.checked?"1":"0"):inp.value; }
+async function saveLines(body, what){
+  const m=$("sMsg"); if(/[\x00-\x08\x0b-\x1f\x7f]/.test(body)){ m.textContent="Remove the special characters and try again."; return; }
+  m.textContent="Saving "+what+"...";
+  try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
+    for(let k=0;k<12;k++){ await new Promise(x=>setTimeout(x,1000)); await loadVals(); if(sv.save.id>=j.id) break; }
+    const rc=sv.save.id>=j.id?sv.save.rc:null;
+    if(rc===0){ m.textContent="Saved "+what+". If the radio restarts, this page reconnects by itself."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
+    else if(rc===-1) m.textContent="Not saved: that part hasn't come from the radio yet. Press Reload and try again.";
+    else if(rc>0) m.textContent="Not saved: \""+schema.fields[rc-1][1]+"\" isn't a value the radio takes.";
+    else m.textContent="Sent. The radio may be restarting to apply it.";
+  }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
+}
+$("setBtn").onclick=openSettings; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
+$("sSec").onchange=renderSection;
+$("sReload").onclick=async()=>{ $("sMsg").textContent="Reading..."; try{ await loadVals(); renderSection(); $("sMsg").textContent=""; }catch(e){ $("sMsg").textContent="Couldn't load: "+e.message; } };
+$("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
+  $("sFields").querySelectorAll("label[data-i]").forEach(l=>{ const inp=l.querySelector("input,select"), kind=KIND[schema.fields[+l.dataset.i][2]], v=val(inp,kind);
+    if(v!==inp.dataset.orig && !(kind==="secret"&&v==="")) lines.push(l.dataset.i+"\t"+v); });
+  if(!lines.length){ $("sMsg").textContent="Nothing changed."; return; }
+  if(lines.some(x=>x.includes("\n",1))){ $("sMsg").textContent="A value can't have line breaks."; return; }
+  saveLines("S\t"+sec+"\n"+lines.join("\n"), schema.sections[+sec]); };
+$("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value.trim();
+  if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
+  if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
+$("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown").checked?"1":"0"), "the MQTT switches");
+
 // sign-in with the PIN on the radio's screen; the session lives in an HttpOnly cookie this script never sees
 let signedIn=false;
-function showLogin(){ signedIn=false; document.body.classList.add("out"); $("outBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
+function showLogin(){ signedIn=false; document.body.classList.add("out"); $("outBtn").hidden=true; $("setBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
 async function login(){
   const pin=$("pin").value.trim(), m=$("pinMsg"); if(!/^\d{6}$/.test(pin)){ m.textContent="The PIN is 6 digits."; return; }
   $("pinGo").disabled=true; m.textContent="Signing in...";
@@ -528,7 +613,7 @@ async function poll(){
   clearTimeout(pollTimer);
   try{
     const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
-    const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false;
+    const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first) pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
     render();
