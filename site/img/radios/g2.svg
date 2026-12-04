@@ -1,74 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -180 340 820" role="img" aria-label="B&amp;Q Station G2: a dark finned metal case with a 1.3 inch OLED showing the Hoptics screen, a user button, status LEDs, a USB-C port, a GROVE port and a LoRa antenna on an SMA connector">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -112 268 600" role="img" aria-label="B&amp;Q Station G2 running Hoptics MT Lite: a grey case with cooling slots, the Hoptics screen on its OLED, and a LoRa antenna on the SMA connector">
 <defs>
-<linearGradient id="g2case" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a2e34"/><stop offset=".08" stop-color="#4a5058"/><stop offset=".5" stop-color="#363b42"/><stop offset=".92" stop-color="#454b53"/><stop offset="1" stop-color="#22262b"/></linearGradient>
-<linearGradient id="g2face" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#3a4047"/><stop offset=".55" stop-color="#2b3036"/><stop offset="1" stop-color="#1f2328"/></linearGradient>
-<linearGradient id="g2fin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a1d21"/><stop offset=".5" stop-color="#5a616a"/><stop offset="1" stop-color="#1a1d21"/></linearGradient>
-<linearGradient id="g2gloss" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".3" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<linearGradient id="g2glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05070a"/><stop offset="1" stop-color="#0b1016"/></linearGradient>
-<linearGradient id="g2whip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2e3034"/><stop offset=".35" stop-color="#17181b"/><stop offset=".75" stop-color="#0b0c0d"/><stop offset="1" stop-color="#26282c"/></linearGradient>
-<linearGradient id="g2gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a2a"/><stop offset=".4" stop-color="#e8c977"/><stop offset="1" stop-color="#7a5c22"/></linearGradient>
-<linearGradient id="g2key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b626b"/><stop offset="1" stop-color="#2c3137"/></linearGradient>
-<radialGradient id="g2red" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff1f1"/><stop offset=".4" stop-color="#ff5a5a"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></radialGradient>
-<radialGradient id="g2cyan" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f2fbff"/><stop offset=".4" stop-color="#5fd0ff"/><stop offset="1" stop-color="#2aa8ff" stop-opacity="0"/></radialGradient>
-<radialGradient id="g2oled" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#5fd0ff" stop-opacity=".16"/><stop offset="1" stop-color="#5fd0ff" stop-opacity="0"/></radialGradient>
-<filter id="g2sh" x="-20%" y="-10%" width="140%" height="130%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity=".4"/></filter>
-<filter id="g2glow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="g2c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a484a"/><stop offset=".5" stop-color="#424042"/><stop offset="1" stop-color="#3a383a"/></linearGradient>
+<linearGradient id="g2w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2e3034"/><stop offset=".35" stop-color="#17181b"/><stop offset=".75" stop-color="#0b0c0d"/><stop offset="1" stop-color="#26282c"/></linearGradient>
+<linearGradient id="g2b" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8f8150"/><stop offset=".45" stop-color="#cdbd80"/><stop offset="1" stop-color="#8a7c4a"/></linearGradient>
+<radialGradient id="g2o" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#5fd0ff" stop-opacity=".18"/><stop offset="1" stop-color="#5fd0ff" stop-opacity="0"/></radialGradient>
+<g id="g2s"><circle r="10.5" fill="#2b2b2b" stroke="#050606"/><path d="M-6.6 0h13.2M0-6.6v13.2" stroke="#181818" stroke-width="4.6" stroke-linecap="round"/></g>
 </defs>
-<g filter="url(#g2sh)">
-<!-- antenna: SMA connector and whip -->
-<rect x="210" y="-168" width="22" height="156" rx="11" fill="url(#g2whip)"/>
-<rect x="213" y="-158" width="4" height="128" rx="2" fill="#fff" opacity=".08"/>
-<rect x="206" y="-40" width="30" height="34" rx="5" fill="url(#g2whip)"/>
-<path d="M208 -30h26M208 -22h26M208 -14h26" stroke="#000" stroke-opacity=".5" stroke-width="2"/>
-<rect x="203" y="-8" width="36" height="22" rx="3" fill="url(#g2gold)"/>
-<path d="M207 -8v22M213 -8v22M219 -8v22M225 -8v22M231 -8v22" stroke="#5a4418" stroke-opacity=".5" stroke-width="1.5"/>
-<rect x="196" y="12" width="50" height="10" rx="2" fill="url(#g2gold)"/>
-<!-- case with side fins -->
-<rect x="0" y="20" width="320" height="600" rx="26" fill="url(#g2case)"/>
-<g fill="url(#g2fin)">
-<rect x="-6" y="70" width="12" height="18" rx="3"/><rect x="-6" y="110" width="12" height="18" rx="3"/><rect x="-6" y="150" width="12" height="18" rx="3"/><rect x="-6" y="190" width="12" height="18" rx="3"/><rect x="-6" y="230" width="12" height="18" rx="3"/><rect x="-6" y="270" width="12" height="18" rx="3"/><rect x="-6" y="310" width="12" height="18" rx="3"/><rect x="-6" y="350" width="12" height="18" rx="3"/><rect x="-6" y="390" width="12" height="18" rx="3"/><rect x="-6" y="430" width="12" height="18" rx="3"/><rect x="-6" y="470" width="12" height="18" rx="3"/><rect x="-6" y="510" width="12" height="18" rx="3"/><rect x="-6" y="550" width="12" height="18" rx="3"/>
-<rect x="314" y="70" width="12" height="18" rx="3"/><rect x="314" y="110" width="12" height="18" rx="3"/><rect x="314" y="150" width="12" height="18" rx="3"/><rect x="314" y="190" width="12" height="18" rx="3"/><rect x="314" y="230" width="12" height="18" rx="3"/><rect x="314" y="270" width="12" height="18" rx="3"/><rect x="314" y="310" width="12" height="18" rx="3"/><rect x="314" y="350" width="12" height="18" rx="3"/><rect x="314" y="390" width="12" height="18" rx="3"/><rect x="314" y="430" width="12" height="18" rx="3"/><rect x="314" y="470" width="12" height="18" rx="3"/><rect x="314" y="510" width="12" height="18" rx="3"/><rect x="314" y="550" width="12" height="18" rx="3"/>
+<!-- antenna on the SMA -->
+<rect x="123" y="-110" width="16" height="100" rx="8" fill="url(#g2w)"/>
+<rect x="125.5" y="-104" width="2.8" height="88" rx="1.4" fill="#fff" opacity=".1"/>
+<rect x="121" y="-14" width="20" height="10" rx="2" fill="#141518"/>
+<rect x="120" y="-4" width="22" height="22" rx="2" fill="url(#g2b)" stroke="#050606"/>
+<path d="M120 4h22M120 10h22" stroke="#050606" stroke-opacity=".45"/>
+<rect x="118" y="18" width="26" height="6" fill="url(#g2b)" stroke="#050606"/>
+<!-- case -->
+<rect x="0.5" y="24" width="263" height="450" rx="27" fill="url(#g2c)" stroke="#050606"/>
+<rect x="6" y="29" width="252" height="440" rx="23" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="2"/>
+<use href="#g2s" x="24" y="47"/><use href="#g2s" x="240" y="47"/><use href="#g2s" x="24" y="450"/><use href="#g2s" x="240" y="450"/>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="8.2" fill="#e8eae8" text-anchor="middle" letter-spacing=".3">
+<text x="132" y="40">WARNING: OPERATION WITHOUT AN ANTENNA</text>
+<text x="132" y="51">MAY PERMANENTLY DAMAGE THE DEVICE.</text>
 </g>
-<rect x="14" y="32" width="292" height="576" rx="18" fill="url(#g2face)"/>
-<rect x="14" y="32" width="292" height="576" rx="18" fill="url(#g2gloss)"/>
-<!-- corner screws -->
-<g fill="#1b1e22" stroke="#6a717a" stroke-width="2"><circle cx="38" cy="56" r="8"/><circle cx="282" cy="56" r="8"/><circle cx="38" cy="584" r="8"/><circle cx="282" cy="584" r="8"/></g>
-<g stroke="#8a919a" stroke-width="2" stroke-linecap="round"><path d="M34 56h8M282 52v8M34 584h8M282 580v8"/></g>
-<!-- 1.3" OLED with the Hoptics screen -->
-<rect x="48" y="96" width="224" height="150" rx="10" fill="#0d1013" stroke="#4b525a" stroke-width="2"/>
-<rect x="58" y="106" width="204" height="130" rx="4" fill="url(#g2glass)"/>
-<rect x="58" y="106" width="204" height="130" rx="4" fill="url(#g2oled)"/>
-<g filter="url(#g2glow)" fill="#bfe9ff" font-family="ui-monospace,Menlo,Consolas,monospace">
-<path d="M70 125l7-7 7 7M70 125l7 7 7-7" fill="none" stroke="#5fd0ff" stroke-width="2.4" stroke-linejoin="round"/>
-<text x="92" y="130" font-size="15" font-weight="700" letter-spacing="1.5">HOPTICS MT</text>
-<rect x="68" y="140" width="184" height="1.6" fill="#5fd0ff" opacity=".55"/>
-<text x="70" y="160" font-size="11.5">Nodes 92  Util 1%</text>
-<text x="70" y="178" font-size="11.5">MQTT up   -52 dBm</text>
-<text x="70" y="196" font-size="11.5">Web: /hoptics</text>
-<g fill="#5fd0ff"><rect x="222" y="216" width="5" height="8"/><rect x="229" y="212" width="5" height="12"/><rect x="236" y="208" width="5" height="16"/><rect x="243" y="204" width="5" height="20" opacity=".35"/></g>
-<text x="70" y="222" font-size="10" fill="#7fbfe0">MediumFast  #0</text>
-</g>
-<rect x="58" y="106" width="204" height="54" rx="4" fill="#fff" opacity=".04"/>
-<!-- name plate -->
-<text x="160" y="290" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="5" fill="#c3c9d0" opacity=".85">STATION G2</text>
-<text x="160" y="312" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="11" letter-spacing="3" fill="#8a929b" opacity=".8">B&amp;Q CONSULTING</text>
-<!-- user button and LEDs -->
-<circle cx="160" cy="392" r="34" fill="#16191d" stroke="#59606a" stroke-width="2"/>
-<circle cx="160" cy="392" r="26" fill="url(#g2key)"/>
-<ellipse cx="154" cy="383" rx="14" ry="8" fill="#fff" opacity=".12"/>
-<circle cx="100" cy="392" r="10" fill="url(#g2red)"/><circle cx="100" cy="392" r="3.5" fill="#ffd9d9"/>
-<circle cx="220" cy="392" r="10" fill="url(#g2cyan)"/><circle cx="220" cy="392" r="3.5" fill="#e8f8ff"/>
-<text x="100" y="424" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9" letter-spacing="1.5" fill="#8a929b">PWR</text>
-<text x="220" y="424" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9" letter-spacing="1.5" fill="#8a929b">LORA</text>
-<!-- vent slots -->
-<g stroke="#15181b" stroke-width="5" stroke-linecap="round"><path d="M76 462h168M76 480h168M76 498h168"/></g>
-<g stroke="#5a616a" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"><path d="M78 465h164M78 483h164M78 501h164"/></g>
-<!-- bottom: USB-C, GROVE -->
-<rect x="70" y="546" width="56" height="22" rx="11" fill="#0d0f12" stroke="#7b838c" stroke-width="2"/>
-<rect x="82" y="554" width="32" height="6" rx="3" fill="#2a2e33"/>
-<text x="98" y="590" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9" letter-spacing="1.5" fill="#8a929b">USB-C PD</text>
-<rect x="194" y="542" width="58" height="28" rx="3" fill="#e9eaec" stroke="#9aa0a6" stroke-width="1.5"/>
-<g fill="#3a3d41"><rect x="201" y="550" width="8" height="12"/><rect x="213" y="550" width="8" height="12"/><rect x="225" y="550" width="8" height="12"/><rect x="237" y="550" width="8" height="12"/></g>
-<text x="223" y="590" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="9" letter-spacing="1.5" fill="#8a929b">GROVE</text>
+<!-- cooling slots -->
+<g fill="#2b2b2b"><rect x="40" y="68" width="5.5" height="72" rx="1.8"/><rect x="59" y="68" width="5.5" height="72" rx="1.8"/><rect x="78" y="68" width="5.5" height="72" rx="1.8"/><rect x="97" y="68" width="5.5" height="72" rx="1.8"/><rect x="125" y="68" width="5.5" height="72" rx="1.8"/><rect x="152" y="68" width="5.5" height="72" rx="1.8"/><rect x="171" y="68" width="5.5" height="72" rx="1.8"/><rect x="190" y="68" width="5.5" height="72" rx="1.8"/><rect x="209" y="68" width="5.5" height="72" rx="1.8"/></g>
+<!-- middle screw, hot-surface mark -->
+<use href="#g2s" x="138" y="172"/>
+<g fill="none" stroke="#e8eae8" stroke-linecap="round" stroke-linejoin="round"><path d="M173 162l-10 18.5h20z"/><path d="M168.5 177.5c1.6-1.6 0-3.2 0-4.6s1.6-2.6 0-4M173 177.5c1.6-1.6 0-3.2 0-4.6s1.6-2.6 0-4M177.5 177.5c1.6-1.6 0-3.2 0-4.6s1.6-2.6 0-4"/></g>
+<!-- name -->
+<text x="122" y="296" text-anchor="middle" font-family="system-ui,Segoe UI,Helvetica,Arial,sans-serif" font-size="21" font-weight="800" fill="#e8eae8">Station G2</text>
+<!-- side screw and icons: button, USB-C, reset -->
+<use href="#g2s" x="221" y="288"/>
+<g fill="none" stroke="#e8eae8" stroke-width="1.4" stroke-linecap="round"><circle cx="247" cy="289" r="9.5"/><path d="M242.5 289h9"/></g>
+<g fill="#e8eae8"><rect x="236" y="375" width="18" height="20" rx="3.2"/></g>
+<rect x="240.5" y="380.5" width="5" height="9" fill="#424042"/><rect x="249.5" y="384" width="6" height="3.5" fill="#424042"/>
+<g fill="none" stroke="#e8eae8" stroke-width="2" stroke-linecap="round"><path d="M239.5 422a9.5 9.5 0 0 0 15-1.2"/><path d="M255.5 418a9.5 9.5 0 1 0-18.5-3"/></g>
+<path d="M232.8 415h8.6l-4.2 3.9z" fill="#e8eae8"/>
+<!-- OLED with the Hoptics screen -->
+<rect x="67" y="324" width="136" height="67" rx="3.5" fill="#2b2b2b" stroke="#050606"/>
+<rect x="70" y="327" width="130" height="61" rx="2" fill="#05080b"/>
+<rect x="70" y="327" width="130" height="61" rx="2" fill="url(#g2o)"/>
+<g font-family="ui-monospace,Menlo,Consolas,monospace" fill="#bfe9ff">
+<path d="M76 339l4-4 4 4M76 339l4 4 4-4" fill="none" stroke="#5fd0ff" stroke-width="1.6" stroke-linejoin="round"/>
+<text x="89" y="342.5" font-size="9" font-weight="700" letter-spacing=".8">HOPTICS MT</text>
+<rect x="75" y="347" width="120" height=".9" fill="#5fd0ff" opacity=".6"/>
+<text x="75" y="358" font-size="7">Nodes 92  MQTT up</text>
+<text x="75" y="369" font-size="7">Web: /hoptics</text>
+<text x="75" y="380" font-size="6.2" fill="#7fbfe0">MediumFast</text>
+<g fill="#5fd0ff"><rect x="176" y="376" width="3" height="5"/><rect x="180.5" y="373" width="3" height="8"/><rect x="185" y="370" width="3" height="11"/><rect x="189.5" y="367" width="3" height="14" opacity=".35"/></g>
 </g>
 </svg>
