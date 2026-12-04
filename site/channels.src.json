@@ -548,6 +548,120 @@
        "sums": "SHA256SUMS-kiss.txt"
       }
      ]
+    },
+    {
+     "id": "test-rc32",
+     "project": "Hoptics RC32",
+     "platform": "meshcore",
+     "name": "Heltec RadioCore RC32",
+     "img": "../mc-test/img/devices/rc32.svg",
+     "note": "The small ESP32-S3 RadioCore, with Heltec's 1.08\" screen or without. Pick a role: the observer roles have the Hoptics web dashboard (as on the M7), the Bluetooth companion has the Hoptics-MC page, and either can switch the RC32 to another role over Wi-Fi. Being tested.",
+     "source": {
+      "branch": "rc32-beta",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "Hoptics_RC32_repeater_observer",
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "dir": "Hoptics_RC32_repeater_observer",
+       "factory": "Hoptics_RC32_repeater_observer.factory.bin",
+       "update": "Hoptics_RC32_repeater_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "Hoptics_RC32_room_observer",
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "dir": "Hoptics_RC32_room_observer",
+       "factory": "Hoptics_RC32_room_observer.factory.bin",
+       "update": "Hoptics_RC32_room_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "Hoptics_RC32_companion",
+       "name": "Companion, Bluetooth (with the Hoptics-MC page)",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics-MC web page (Wi-Fi goes in over USB on the testers page).",
+       "dir": "Hoptics_RC32_companion",
+       "factory": "Hoptics_RC32_companion.factory.bin",
+       "update": "Hoptics_RC32_companion.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_companion_radio_usb",
+       "name": "Companion, USB",
+       "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
+       "dir": "heltec_rc32_companion_radio_usb",
+       "factory": "heltec_rc32_companion_radio_usb.factory.bin",
+       "update": "heltec_rc32_companion_radio_usb.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_repeater",
+       "name": "Repeater",
+       "note": "MeshCore's own repeater. The admin password starts as \"password\": change it before putting the node up.",
+       "dir": "heltec_rc32_repeater",
+       "factory": "heltec_rc32_repeater.factory.bin",
+       "update": "heltec_rc32_repeater.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_room_server",
+       "name": "Room server",
+       "note": "MeshCore's own room server: a message board people log in to.",
+       "dir": "heltec_rc32_room_server",
+       "factory": "heltec_rc32_room_server.factory.bin",
+       "update": "heltec_rc32_room_server.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_repeater_bridge_espnow",
+       "name": "Repeater + ESP-NOW bridge",
+       "note": "A repeater that also links to another nearby bridge node over ESP-NOW.",
+       "dir": "heltec_rc32_repeater_bridge_espnow",
+       "factory": "heltec_rc32_repeater_bridge_espnow.factory.bin",
+       "update": "heltec_rc32_repeater_bridge_espnow.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_sensor",
+       "name": "Sensor",
+       "note": "Reports the sensors on its expansion board to the mesh.",
+       "dir": "heltec_rc32_sensor",
+       "factory": "heltec_rc32_sensor.factory.bin",
+       "update": "heltec_rc32_sensor.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_kiss_modem",
+       "name": "KISS modem",
+       "note": "A plain radio modem for other software. No mesh logic of its own.",
+       "dir": "heltec_rc32_kiss_modem",
+       "factory": "heltec_rc32_kiss_modem.factory.bin",
+       "update": "heltec_rc32_kiss_modem.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      },
+      {
+       "key": "heltec_rc32_terminal_chat",
+       "name": "Terminal chat",
+       "note": "Chat over a serial terminal on a computer.",
+       "dir": "heltec_rc32_terminal_chat",
+       "factory": "heltec_rc32_terminal_chat.factory.bin",
+       "update": "heltec_rc32_terminal_chat.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt"
+      }
+     ]
     }
    ]
   }
