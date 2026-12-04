@@ -125,6 +125,86 @@ index 3ba24b2..99b8171 100644
              // Briefly come out of sleep long enough to blink the led once every few seconds
              uint32_t sleepTime = SLEEP_TIME;
  
+diff --git a/src/graphics/Screen.cpp b/src/graphics/Screen.cpp
+index d5580a6..e03871d 100644
+--- a/src/graphics/Screen.cpp
++++ b/src/graphics/Screen.cpp
+@@ -47,6 +47,12 @@ extern NicheGraphics::BaseUIEInkDisplay *setupNicheGraphicsBaseUI();
+ #include "TimeFormatters.h"
+ #include "draw/ClockRenderer.h"
+ #include "draw/DebugRenderer.h"
++#if defined(HOPTICS_HEADLESS)
++#define HOPTICS_OLED_PAGES 1
++#include "draw/HopticsOled.h" // Hoptics MT Lite: the Hoptics pages on the small screen
++#else
++#define HOPTICS_OLED_PAGES 0
++#endif
+ #include "draw/MenuHandler.h"
+ #include "draw/MessageRenderer.h"
+ #include "draw/NodeListRenderer.h"
+@@ -1476,12 +1482,37 @@ void Screen::setFrames(FrameFocus focus)
+     }
+ #endif
+ 
++#if defined(HOPTICS_HEADLESS)
++    // Hoptics MT Lite: the Hoptics pages in place of the stock home, LoRa, system and Wi-Fi pages
++    fsi.positions.home = numframes;
++    normalFrames[numframes++] = graphics::HopticsOled::drawHome;
++    indicatorIcons.push_back(icon_home);
++    PUSH_FRAME_TITLE("Home");
++    fsi.positions.lora = numframes;
++    normalFrames[numframes++] = graphics::HopticsOled::drawRadio;
++    indicatorIcons.push_back(icon_radio);
++    PUSH_FRAME_TITLE("Radio");
++#if HAS_WIFI
++    fsi.positions.wifi = numframes;
++    normalFrames[numframes++] = graphics::HopticsOled::drawWeb;
++    indicatorIcons.push_back(icon_wifi);
++    PUSH_FRAME_TITLE("Web");
++#endif
++    normalFrames[numframes++] = graphics::HopticsOled::drawHeard;
++    indicatorIcons.push_back(icon_signal);
++    PUSH_FRAME_TITLE("Heard");
++    fsi.positions.system = numframes;
++    normalFrames[numframes++] = graphics::HopticsOled::drawSystem;
++    indicatorIcons.push_back(icon_system);
++    PUSH_FRAME_TITLE("System");
++#else
+     if (!hiddenFrames.home) {
+         fsi.positions.home = numframes;
+         normalFrames[numframes++] = graphics::UIRenderer::drawDeviceFocused;
+         indicatorIcons.push_back(icon_home);
+         PUSH_FRAME_TITLE("Home");
+     }
++#endif
+ 
+ #if BASEUI_HAS_GAMES
+     // Games frame: always present (even with no game running), positioned directly after home.
+@@ -1550,13 +1581,13 @@ void Screen::setFrames(FrameFocus focus)
+         PUSH_FRAME_TITLE("GPS");
+     }
+ #endif
+-    if (RadioLibInterface::instance && !hiddenFrames.lora) {
++    if (RadioLibInterface::instance && !hiddenFrames.lora && !HOPTICS_OLED_PAGES) {
+         fsi.positions.lora = numframes;
+         normalFrames[numframes++] = graphics::DebugRenderer::drawLoRaFocused;
+         indicatorIcons.push_back(icon_radio);
+         PUSH_FRAME_TITLE("LoRa");
+     }
+-    if (!hiddenFrames.system) {
++    if (!hiddenFrames.system && !HOPTICS_OLED_PAGES) {
+         fsi.positions.system = numframes;
+         normalFrames[numframes++] = graphics::DebugRenderer::drawSystemScreen;
+         indicatorIcons.push_back(icon_system);
+@@ -1595,7 +1626,7 @@ void Screen::setFrames(FrameFocus focus)
+     }
+ 
+ #if HAS_WIFI && !defined(ARCH_PORTDUINO)
+-    if (!hiddenFrames.wifi && isWifiAvailable()) {
++    if (!hiddenFrames.wifi && isWifiAvailable() && !HOPTICS_OLED_PAGES) {
+         fsi.positions.wifi = numframes;
+         normalFrames[numframes++] = graphics::DebugRenderer::drawFrameWiFi;
+         indicatorIcons.push_back(icon_wifi);
 diff --git a/src/graphics/draw/DebugRenderer.cpp b/src/graphics/draw/DebugRenderer.cpp
 index da03cb0..a5683e9 100644
 --- a/src/graphics/draw/DebugRenderer.cpp
@@ -155,6 +235,378 @@ index da03cb0..a5683e9 100644
  
      graphics::drawCommonFooter(display, x, y);
  
+diff --git a/src/graphics/draw/HopticsOled.cpp b/src/graphics/draw/HopticsOled.cpp
+new file mode 100644
+index 0000000..9a7893a
+--- /dev/null
++++ b/src/graphics/draw/HopticsOled.cpp
+@@ -0,0 +1,315 @@
++// Hoptics MT Lite: the Hoptics pages on a small mono screen (the Station G2's 1.3" OLED). GPL-3.0, as Meshtastic.
++// Meshtastic's own pages (messages, node lists, GPS, sensors) follow these in the rotation.
++#include "configuration.h"
++#if defined(HOPTICS_HEADLESS) && HAS_SCREEN
++#include "HopticsOled.h"
++#include "../Screen.h"
++#include "MeshRadio.h"
++#include "NodeDB.h"
++#include "RadioLibInterface.h"
++#include "airtime.h"
++#include "graphics/ScreenFonts.h"
++#include "graphics/SharedUIDisplay.h"
++#include "main.h"
++#include <DisplayFormatters.h>
++#include <algorithm>
++#include <cmath>
++#include <cstdio>
++#include <cstring>
++#if HAS_WIFI
++#include <WiFi.h>
++#endif
++#if defined(ARCH_ESP32)
++#include <esp_heap_caps.h>
++#endif
++
++extern "C" uint32_t hoptics_web_pin(void); // device-ui HopticsView.cpp: the web page's sign-in PIN
++
++namespace graphics
++{
++namespace HopticsOled
++{
++namespace
++{
++const char *kVersion = "0.3.5"; // Hoptics MT
++
++// The Station G2's amplifier: what each SX1262 setting (6..19) puts out at the antenna socket, in tenths of a dBm,
++// from B&Q's conduction test (wiki.bqvoy.com/en/meshtastic/station-g2). US915 and EU868.
++#if defined(STATION_G2)
++const int16_t kOutUs[14] = {260, 270, 280, 290, 300, 310, 320, 330, 340, 345, 350, 355, 360, 365};
++const int16_t kOutEu[14] = {270, 280, 290, 300, 310, 320, 330, 340, 345, 350, 355, 360, 365, 370};
++#endif
++
++int line(OLEDDisplay *d, int i, int16_t y) { return getTextPositions(d)[i] + y; }
++
++void row(OLEDDisplay *d, int16_t x, int16_t y, int i, const char *s)
++{
++    d->drawString(x + BASEUI_BODY_LR_MARGIN, line(d, i, y), s);
++}
++
++// right-aligned on the same line
++void rowRight(OLEDDisplay *d, int16_t x, int16_t y, int i, const char *s)
++{
++    d->drawString(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - d->getStringWidth(s), line(d, i, y), s);
++}
++
++// the Hoptics reticle: rings, a dot, and the four ticks (the site's logo)
++void reticle(OLEDDisplay *d, int16_t cx, int16_t cy, int16_t r)
++{
++    d->drawCircle(cx, cy, r);
++    d->drawCircle(cx, cy, r * 5 / 12 > 1 ? r * 5 / 12 : 2);
++    d->fillCircle(cx, cy, r / 8 > 0 ? r / 8 : 1);
++    const int16_t t = r / 2 + 1;
++    d->drawLine(cx, cy - r - t, cx, cy - r + t / 2);
++    d->drawLine(cx, cy + r - t / 2, cx, cy + r + t);
++    d->drawLine(cx - r - t, cy, cx - r + t / 2, cy);
++    d->drawLine(cx + r - t / 2, cy, cx + r + t, cy);
++}
++
++// a small bar for a 0..100 value
++void bar(OLEDDisplay *d, int16_t x, int16_t y, int16_t w, float pct)
++{
++    if (pct < 0)
++        pct = 0;
++    if (pct > 100)
++        pct = 100;
++    d->drawRect(x, y, w, 6);
++    const int16_t f = (int16_t)((w - 2) * pct / 100.0f + 0.5f);
++    if (f > 0)
++        d->fillRect(x + 1, y + 1, f, 4);
++}
++
++void fmtUptime(char *b, size_t n, uint32_t s)
++{
++    if (s >= 86400)
++        snprintf(b, n, "%lud %luh", (unsigned long)(s / 86400), (unsigned long)(s % 86400 / 3600));
++    else if (s >= 3600)
++        snprintf(b, n, "%luh %lum", (unsigned long)(s / 3600), (unsigned long)(s % 3600 / 60));
++    else
++        snprintf(b, n, "%lum %lus", (unsigned long)(s / 60), (unsigned long)(s % 60));
++}
++
++void fmtAge(char *b, size_t n, uint32_t s)
++{
++    if (s == UINT32_MAX)
++        snprintf(b, n, "-");
++    else if (s < 60)
++        snprintf(b, n, "%lus", (unsigned long)s);
++    else if (s < 3600)
++        snprintf(b, n, "%lum", (unsigned long)(s / 60));
++    else if (s < 86400)
++        snprintf(b, n, "%luh", (unsigned long)(s / 3600));
++    else
++        snprintf(b, n, "%lud", (unsigned long)(s / 86400));
++}
++
++void fmtBytes(char *b, size_t n, uint32_t v)
++{
++    if (v >= 1024u * 1024u)
++        snprintf(b, n, "%lu.%luM", (unsigned long)(v / 1048576u), (unsigned long)(v % 1048576u * 10u / 1048576u));
++    else
++        snprintf(b, n, "%luk", (unsigned long)(v / 1024u));
++}
++
++const char *presetName()
++{
++    static char mode[16];
++    if (!config.lora.use_preset)
++        snprintf(mode, sizeof(mode), "SF%u BW%u", (unsigned)config.lora.spread_factor, (unsigned)config.lora.bandwidth);
++    else {
++        strncpy(mode, DisplayFormatters::getModemPresetDisplayName(config.lora.modem_preset, false, true), sizeof(mode) - 1);
++        mode[sizeof(mode) - 1] = '\0';
++    }
++    return mode;
++}
++
++void header(OLEDDisplay *d, int16_t x, int16_t y, const char *title)
++{
++    d->clear();
++    d->setTextAlignment(TEXT_ALIGN_LEFT);
++    d->setFont(FONT_SMALL);
++    drawCommonHeader(d, x, y, title);
++}
++} // namespace
++
++void drawSplash(OLEDDisplay *d, int16_t x, int16_t y, const char *upperMsg)
++{
++    d->setTextAlignment(TEXT_ALIGN_LEFT);
++    reticle(d, x + 22, y + 30, 12);
++    d->setFont(ArialMT_Plain_24);
++    d->drawString(x + 42, y + 14, "Hoptics");
++    d->setFont(FONT_SMALL);
++#if defined(STATION_G2)
++    d->drawString(x + 44, y + 40, "MT  Station G2");
++#else
++    d->drawString(x + 44, y + 40, "MT");
++#endif
++    if (upperMsg)
++        d->drawString(x + 2, y, upperMsg);
++    char v[24];
++    snprintf(v, sizeof(v), "v%s", kVersion);
++    d->drawString(x + SCREEN_WIDTH - 2 - d->getStringWidth(v), y + SCREEN_HEIGHT - FONT_HEIGHT_SMALL, v);
++}
++
++void drawHome(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++{
++    header(d, x, y, "Hoptics MT");
++    char b[48];
++    // the node's names
++    snprintf(b, sizeof(b), "%s  %.20s", owner.short_name, owner.long_name);
++    row(d, x, y, 1, b);
++    // nodes
++    const size_t online = nodeDB ? nodeDB->getNumOnlineMeshNodes(true) : 0;
++    const size_t total = nodeDB ? nodeDB->getNumMeshNodes() : 0;
++    snprintf(b, sizeof(b), "Nodes %u online / %u", (unsigned)online, (unsigned)(total > 0 ? total - 1 : 0));
++    row(d, x, y, 2, b);
++    // channel use and our own airtime, with bars
++    const float ch = airTime ? airTime->channelUtilizationPercent() : 0;
++    const float tx = airTime ? airTime->utilizationTXPercent() : 0;
++    snprintf(b, sizeof(b), "Ch %.0f%%", ch);
++    row(d, x, y, 3, b);
++    bar(d, x + 38, line(d, 3, y) + 4, 24, ch);
++    snprintf(b, sizeof(b), "Tx %.0f%%", tx);
++    d->drawString(x + 68, line(d, 3, y), b);
++    bar(d, x + 100, line(d, 3, y) + 4, 24, tx);
++    // uptime and power
++    char up[16];
++    fmtUptime(up, sizeof(up), millis() / 1000);
++    snprintf(b, sizeof(b), "Up %s", up);
++    row(d, x, y, 4, b);
++#if defined(STATION_G2)
++    rowRight(d, x, y, 4, "DC power");
++#endif
++}
++
++void drawRadio(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++{
++    header(d, x, y, "Radio & power");
++    char b[48];
++    snprintf(b, sizeof(b), "%s  %s", myRegion ? myRegion->name : "UNSET", presetName());
++    row(d, x, y, 1, b);
++    const float f = RadioLibInterface::instance ? RadioLibInterface::instance->getFreq() : 0;
++    snprintf(b, sizeof(b), "%.3f MHz", f);
++    row(d, x, y, 2, b);
++    if (owner.is_licensed)
++        rowRight(d, x, y, 2, "Licensed");
++    const int chip = RadioLibInterface::instance ? RadioLibInterface::instance->getTxPowerSetting() : 0;
++#if defined(STATION_G2)
++    if (chip >= 6 && chip <= 19) {
++        const int16_t o = (f > 0 && f < 880 ? kOutEu : kOutUs)[chip - 6];
++        const float w = powf(10.0f, (o / 10.0f - 30.0f) / 10.0f);
++        snprintf(b, sizeof(b), "TX %d.%d dBm  %.2f W", o / 10, o % 10, w);
++    } else
++        snprintf(b, sizeof(b), "TX chip %d (amp input)", chip);
++    row(d, x, y, 3, b);
++    snprintf(b, sizeof(b), "Chip %d/19  %s", chip, config.lora.tx_power ? "set" : "region max");
++    row(d, x, y, 4, b);
++#else
++    snprintf(b, sizeof(b), "TX %d dBm", chip);
++    row(d, x, y, 3, b);
++#endif
++}
++
++void drawWeb(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++{
++    header(d, x, y, "Web page");
++    char b[48];
++#if HAS_WIFI
++    if (!config.network.wifi_enabled) {
++        row(d, x, y, 1, "Wi-Fi is off.");
++        row(d, x, y, 2, "Turn it on in the app:");
++        row(d, x, y, 3, "Config > Network");
++        return;
++    }
++    if (WiFi.status() != WL_CONNECTED) {
++        snprintf(b, sizeof(b), "Joining %.20s...", config.network.wifi_ssid);
++        row(d, x, y, 1, b);
++        row(d, x, y, 2, "The address shows here");
++        row(d, x, y, 3, "once it's on Wi-Fi.");
++        return;
++    }
++    snprintf(b, sizeof(b), "%s/hoptics", WiFi.localIP().toString().c_str());
++    row(d, x, y, 1, b);
++    d->setFont(ArialMT_Plain_16);
++    snprintf(b, sizeof(b), "PIN %06lu", (unsigned long)hoptics_web_pin());
++    d->drawString(x + BASEUI_BODY_LR_MARGIN, line(d, 2, y), b);
++    d->setFont(FONT_SMALL);
++    snprintf(b, sizeof(b), "Wi-Fi %d dBm  %.12s", (int)WiFi.RSSI(), config.network.wifi_ssid);
++    row(d, x, y, 4, b);
++#else
++    row(d, x, y, 1, "No Wi-Fi on this board.");
++#endif
++}
++
++void drawHeard(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++{
++    header(d, x, y, "Heard lately");
++    // the four nodes heard most recently (not us)
++    const meshtastic_NodeInfoLite *best[4] = {nullptr, nullptr, nullptr, nullptr};
++    if (nodeDB) {
++        const NodeNum me = nodeDB->getNodeNum();
++        const size_t n = nodeDB->getNumMeshNodes();
++        for (size_t i = 0; i < n; i++) {
++            const meshtastic_NodeInfoLite *p = nodeDB->getMeshNodeByIndex(i);
++            if (!p || p->num == me || !p->last_heard)
++                continue;
++            for (int k = 0; k < 4; k++) {
++                if (!best[k] || p->last_heard > best[k]->last_heard) {
++                    for (int m = 3; m > k; m--)
++                        best[m] = best[m - 1];
++                    best[k] = p;
++                    break;
++                }
++            }
++        }
++    }
++    if (!best[0]) {
++        row(d, x, y, 1, "No one heard yet.");
++        return;
++    }
++    char b[48], age[8], sig[16];
++    for (int k = 0; k < 4 && best[k]; k++) {
++        const meshtastic_NodeInfoLite *p = best[k];
++        fmtAge(age, sizeof(age), sinceLastSeen(p));
++        if (p->has_hops_away && p->hops_away > 0)
++            snprintf(sig, sizeof(sig), "%u hop%s", (unsigned)p->hops_away, p->hops_away == 1 ? "" : "s");
++        else if (nodeInfoLiteHasSnr(p))
++            snprintf(sig, sizeof(sig), "%.1fdB", p->snr_q4 / 4.0f);
++        else
++            snprintf(sig, sizeof(sig), "direct");
++        const char *nm = p->short_name[0] ? p->short_name : "?";
++        snprintf(b, sizeof(b), "%-4.4s %.12s", nm, p->long_name);
++        row(d, x, y, 1 + k, b);
++        snprintf(b, sizeof(b), "%s %s", sig, age);
++        // clear behind the right column so a long name doesn't run under it
++        const int16_t w = d->getStringWidth(b);
++        d->setColor(BLACK);
++        d->fillRect(x + SCREEN_WIDTH - BASEUI_BODY_LR_MARGIN - w - 3, line(d, 1 + k, y) + 1, w + 3, FONT_HEIGHT_SMALL - 2);
++        d->setColor(WHITE);
++        rowRight(d, x, y, 1 + k, b);
++    }
++}
++
++void drawSystem(OLEDDisplay *d, OLEDDisplayUiState *, int16_t x, int16_t y)
++{
++    header(d, x, y, "System");
++    char b[48], v1[12], v2[12];
++#if defined(ARCH_ESP32)
++    fmtBytes(v1, sizeof(v1), heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
++    fmtBytes(v2, sizeof(v2), heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL));
++    snprintf(b, sizeof(b), "RAM %s free (low %s)", v1, v2);
++    row(d, x, y, 1, b);
++    fmtBytes(v1, sizeof(v1), heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
++    fmtBytes(v2, sizeof(v2), heap_caps_get_total_size(MALLOC_CAP_SPIRAM));
++    snprintf(b, sizeof(b), "PSRAM %s free / %s", v1, v2);
++    row(d, x, y, 2, b);
++    fmtBytes(v1, sizeof(v1), ESP.getFreeSketchSpace());
++    snprintf(b, sizeof(b), "Flash %s free  %.0fC", v1, temperatureRead());
++    row(d, x, y, 3, b);
++#endif
++    snprintf(b, sizeof(b), "Hoptics %s  MT %s", kVersion, xstr(APP_VERSION_SHORT));
++    row(d, x, y, 4, b);
++}
++} // namespace HopticsOled
++} // namespace graphics
++#endif
+diff --git a/src/graphics/draw/HopticsOled.h b/src/graphics/draw/HopticsOled.h
+new file mode 100644
+index 0000000..3ec2570
+--- /dev/null
++++ b/src/graphics/draw/HopticsOled.h
+@@ -0,0 +1,19 @@
++#pragma once
++// Hoptics MT Lite: the Hoptics pages on a small mono screen (the Station G2's 1.3" OLED). GPL-3.0, as Meshtastic.
++#if defined(HOPTICS_HEADLESS) && HAS_SCREEN
++#include <OLEDDisplay.h>
++#include <OLEDDisplayUi.h>
++
++namespace graphics
++{
++namespace HopticsOled
++{
++void drawSplash(OLEDDisplay *display, int16_t x, int16_t y, const char *upperMsg); // boot logo
++void drawHome(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y);
++void drawRadio(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y);
++void drawWeb(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y);
++void drawHeard(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y);
++void drawSystem(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y);
++} // namespace HopticsOled
++} // namespace graphics
++#endif
+diff --git a/src/graphics/draw/UIRenderer.cpp b/src/graphics/draw/UIRenderer.cpp
+index ed3761f..b38f19e 100644
+--- a/src/graphics/draw/UIRenderer.cpp
++++ b/src/graphics/draw/UIRenderer.cpp
+@@ -14,6 +14,9 @@
+ #include "modules/games/GamesModule.h"
+ #endif
+ #include "UIRenderer.h"
++#if defined(HOPTICS_HEADLESS)
++#include "HopticsOled.h"
++#endif
+ #include "airtime.h"
+ #include "gps/GeoCoord.h"
+ #include "graphics/EmoteRenderer.h"
+@@ -1716,6 +1719,11 @@ void UIRenderer::drawScreensaverOverlay(OLEDDisplay *display, OLEDDisplayUiState
+  */
+ void UIRenderer::drawIconScreen(const char *upperMsg, OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y)
+ {
++#if defined(HOPTICS_HEADLESS)
++    graphics::HopticsOled::drawSplash(display, x, y, upperMsg); // Hoptics MT Lite boot logo
++    screen->forceDisplay();
++    return;
++#endif
+     // draw an xbm image.
+     // Please note that everything that should be transitioned
+     // needs to be drawn relative to x and y
 diff --git a/src/graphics/tftSetup.cpp b/src/graphics/tftSetup.cpp
 index a4b7c3f..215bae9 100644
 --- a/src/graphics/tftSetup.cpp
@@ -456,6 +908,22 @@ index 9172406..216c7d4 100644
 +    return RadioLibInterface::instance ? RadioLibInterface::instance->getFreq() : 0;
 +}
 +#endif
+diff --git a/src/mesh/RadioInterface.h b/src/mesh/RadioInterface.h
+index b83c4fa..2af1630 100644
+--- a/src/mesh/RadioInterface.h
++++ b/src/mesh/RadioInterface.h
+@@ -321,6 +321,11 @@ class RadioInterface
+   protected:
+     int8_t power = 17; // Set by applyModemConfig()
+ 
++  public:
++    int8_t getTxPowerSetting() const { return power; } // Hoptics: the radio chip's TX setting after every limit
++
++  protected:
++
+     float savedFreq;
+     uint32_t savedChannelNum;
+ 
 diff --git a/src/mesh/api/PacketAPI.cpp b/src/mesh/api/PacketAPI.cpp
 index 3590cfd..319d1e6 100644
 --- a/src/mesh/api/PacketAPI.cpp
