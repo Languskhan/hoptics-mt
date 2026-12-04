@@ -921,10 +921,23 @@ function renderSection(){
       else{ inp=el("input"); if(kind==="secret"){ inp.type="password"; inp.placeholder="saved - blank keeps it"; inp.autocomplete="new-password"; } else inp.value=v;
         if(f[4]) inp.maxLength=f[4]; if(kind==="num") inp.inputMode="numeric"; }
       lab.append(inp); }
+    if(f[1]==="TX power" && data && data.board==="Station-G2"){ const h=el("div","","sub"); h.style.whiteSpace="pre-line"; const say=()=>{ h.textContent=g2Power(+inp.value); }; inp.addEventListener("input",say); say(); lab.append(h); }
     inp.dataset.orig=kind==="bool"?(v==="1"?"1":"0"):kind==="secret"?"":v;
     inp.addEventListener("input",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
     inp.addEventListener("change",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
     box.append(lab); });
+}
+// Station G2: the radio chip feeds a power amplifier. Outputs are B&Q's measurements (wiki.bqvoy.com/en/meshtastic/station-g2,
+// SX1262 settings 6..19 on US915); this firmware never drives the amplifier past 19.
+const G2_OUT=[26,27,28,29,30,31,32,33,34,34.5,35,35.5,36,36.5];
+const g2W=d=>{ const w=Math.pow(10,(d-30)/10); return w>=1?(Math.round(w*100)/100)+" W":Math.round(w*1000)+" mW"; };
+function g2Power(v){
+  let t="Station G2: this is the power at the antenna socket. 0 = your region's limit (US 30 dBm = 1 W). The radio picks the chip setting from B&Q's measured amplifier curve, so it never goes over what you ask.\n";
+  if(Number.isInteger(v)&&v>0) t+="Now: "+v+" dBm = "+g2W(v)+(v>30?" (over the US licence-free 1 W: needs licensed mode, below)":"")+".\n";
+  t+="Licensed (ham) mode, set under User: the number becomes the chip setting itself, up to 19 = 36.5 dBm (4.5 W). 16 = 35 dBm is B&Q's recommended most. Licensed mode turns encryption off, as amateur rules require.\n";
+  t+="Chip setting to output (US915): "+G2_OUT.map((d,i)=>(i+6)+"="+d).join(" ")+" dBm.\n";
+  t+="The amplifier needs a 15 V USB-C PD charger (20 W+, C-to-C cable) or 9-19 V DC; on plain 5 V USB it is off (only the red LED lit). Never transmit without the antenna on.";
+  return t;
 }
 function val(inp,kind){ return kind==="bool"?(inp.checked?"1":"0"):inp.value; }
 async function saveLines(body, what){
@@ -956,14 +969,14 @@ $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown
 
 // firmware update over Wi-Fi: this board's newest release from the Hoptics site (checked against its SHA-256 here),
 // or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen
-const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
+const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtg2:"station-g2-mt",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
 const MT_SITE="https://languskhan.github.io/hoptics-mt/firmware/";
 let upInfo=null, upWatch=0;
 async function upState(){ try{ const r=await fetch("/hoptics/update",{cache:"no-store"}); if(!r.ok) return null; upInfo=await r.json();
   $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; return upInfo; }catch(e){ return null; } }
 function upSay(t){ $("uMsg").textContent=t; }
 async function upFollow(){ clearTimeout(upWatch); const u=await upState(); if(!u) { upWatch=setTimeout(upFollow,3000); return; }
-  if(u.state==="waiting") { upSay("Checked: tap Install on the radio's screen within two minutes."); upWatch=setTimeout(upFollow,2000); }
+  if(u.state==="waiting") { upSay(data&&data.board==="Station-G2"?"Checked: the radio is taking the update (no screen to ask on).":"Checked: tap Install on the radio's screen within two minutes."); upWatch=setTimeout(upFollow,2000); }
   else if(u.state==="starting") upSay("Installing: the radio is restarting into the update. Sign in again in a minute.");
   else if(u.state==="declined") upSay("Not installed: it was turned down on the radio, or nobody answered in time.");
   else if(u.state==="failed") upSay("Not installed: the radio couldn't select the update to start.");

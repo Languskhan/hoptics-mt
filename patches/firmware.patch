@@ -125,21 +125,65 @@ index 3ba24b2..99b8171 100644
              // Briefly come out of sleep long enough to blink the led once every few seconds
              uint32_t sleepTime = SLEEP_TIME;
  
+diff --git a/src/graphics/draw/DebugRenderer.cpp b/src/graphics/draw/DebugRenderer.cpp
+index da03cb0..13866f0 100644
+--- a/src/graphics/draw/DebugRenderer.cpp
++++ b/src/graphics/draw/DebugRenderer.cpp
+@@ -168,7 +168,16 @@ void drawFrameWiFi(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, i
+         drawWiFiStatus(display, x, y, line);
+     }
+ 
++#if defined(HOPTICS_HEADLESS)
++    { // Hoptics MT Lite: the web page and its sign-in PIN instead of the stock address
++        extern "C" uint32_t hoptics_web_pin(void);
++        char webStr[40];
++        snprintf(webStr, sizeof(webStr), "Web: /hoptics PIN %06lu", (unsigned long)hoptics_web_pin());
++        display->drawString(x + BASEUI_BODY_LR_MARGIN, getTextPositions(display)[line++] + y, webStr);
++    }
++#else
+     display->drawString(x + BASEUI_BODY_LR_MARGIN, getTextPositions(display)[line++] + y, "URL: http://meshtastic.local");
++#endif
+ 
+     graphics::drawCommonFooter(display, x, y);
+ 
+diff --git a/src/graphics/tftSetup.cpp b/src/graphics/tftSetup.cpp
+index a4b7c3f..215bae9 100644
+--- a/src/graphics/tftSetup.cpp
++++ b/src/graphics/tftSetup.cpp
+@@ -1,4 +1,4 @@
+-#if HAS_TFT
++#if HAS_TFT || defined(HOPTICS_HEADLESS)
+ 
+ #include "SPILock.h"
+ #include "sleep.h"
 diff --git a/src/main.cpp b/src/main.cpp
-index d5951c1..dba8d14 100644
+index d5951c1..825247f 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -65,6 +65,9 @@
+@@ -65,6 +65,13 @@
  #include "freertosinc.h"
  #if !MESHTASTIC_EXCLUDE_WEBSERVER
  #include "mesh/http/WebServer.h"
 +#if defined(HOPTICS_UI) && defined(ARCH_ESP32) && HAS_WIFI && !MESHTASTIC_EXCLUDE_WEBSERVER
 +extern "C" void hoptics_update_tick(void); // mesh/http/ContentHandler.cpp
 +#endif
++#if defined(HOPTICS_HEADLESS)
++#include <WiFi.h>
++extern "C" uint32_t hoptics_web_pin(void); // device-ui HopticsView.cpp: the web page's sign-in PIN
++#endif
  #endif
  #if !MESHTASTIC_EXCLUDE_BLUETOOTH
  #include "nimble/NimbleBluetooth.h"
-@@ -881,6 +884,11 @@ void setup()
+@@ -187,7 +194,7 @@ PCA95X5_CLS io;
+ #include "platform/esp32/ExtensionIOMCP23017.h"
+ #endif
+ 
+-#if HAS_TFT
++#if HAS_TFT || defined(HOPTICS_HEADLESS)
+ extern void tftSetup(void);
+ #endif
+ 
+@@ -881,9 +888,18 @@ void setup()
      // Initialize transmit history to persist broadcast throttle timers across reboots
      TransmitHistory::getInstance()->loadFromDisk();
  #if HAS_TFT
@@ -151,12 +195,31 @@ index d5951c1..dba8d14 100644
      if (config.display.displaymode == meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
          tftSetup();
      }
-@@ -1465,6 +1473,9 @@ void loop()
++#elif defined(HOPTICS_HEADLESS)
++    // Hoptics MT Lite (no colour screen): the Hoptics screens run undrawn behind the web page, and Meshtastic's own
++    // screen keeps the small OLED
++    tftSetup();
+ #endif
+ 
+     router = new ReliableRouter();
+@@ -1465,6 +1481,21 @@ void loop()
  
      // The single writer of the monotonic wrap carry; every other caller only reads it.
      Time::serviceMonotonic();
 +#if defined(HOPTICS_UI) && defined(ARCH_ESP32) && HAS_WIFI && !MESHTASTIC_EXCLUDE_WEBSERVER
 +    hoptics_update_tick(); // Hoptics MT: keep a Wi-Fi update after a healthy minute; drop an unanswered one
++#endif
++#if defined(HOPTICS_HEADLESS) && HAS_SCREEN && HAS_WIFI
++    { // Hoptics MT Lite: when Wi-Fi joins, say where the web page is and its sign-in PIN, so a phone can attach
++        extern volatile bool hopticsWebBanner;
++        if (hopticsWebBanner && screen) {
++            hopticsWebBanner = false;
++            static char msg[80];
++            snprintf(msg, sizeof(msg), "Hoptics web page\n%s/hoptics\nPIN %06lu", WiFi.localIP().toString().c_str(),
++                     (unsigned long)hoptics_web_pin());
++            screen->showSimpleBanner(msg, 20000);
++        }
++    }
 +#endif
  
  #if defined(MESHTASTIC_ENCRYPTED_STORAGE) && defined(MESHTASTIC_PHONEAPI_ACCESS_CONTROL)
@@ -429,7 +492,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..f9bdb6e 100644
+index 7f9fbc4..a2be2a2 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -570,7 +633,7 @@ index 7f9fbc4..f9bdb6e 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,944 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,946 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1330,7 +1393,9 @@ index 7f9fbc4..f9bdb6e 100644
 +// healthy minute, hoptics_update_tick). GET /hoptics/update: where that stands.
 +#include "mesh/http/HopticsTag.h"
 +#include <esp_ota_ops.h>
-+#if defined(T_DECK_PLUS) || defined(T_DECK)
++#if defined(STATION_G2) && defined(HOPTICS_HEADLESS)
++#define HX_BOARD_ID "mtg2"
++#elif defined(T_DECK_PLUS) || defined(T_DECK)
 +#define HX_BOARD_ID "mttdeck"
 +#elif defined(ELECROW_ThinkNode_M9)
 +#define HX_BOARD_ID "mtm9"
@@ -1699,10 +1764,20 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..bb40632 100644
+index 8f53187..7b6b3e1 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
-@@ -240,6 +240,11 @@ static void onNetworkConnected()
+@@ -78,6 +78,9 @@ Periodic *wifiReconnect;
+ 
+ #if defined(USE_WS5500) || defined(USE_CH390D)
+ static void onNetworkConnected();
++#if defined(HOPTICS_HEADLESS)
++volatile bool hopticsWebBanner = false; // set on the network task, shown from the main loop (the screen is not thread-safe)
++#endif
+ static uint32_t lastEthIP = 0;
+ static int32_t ethNetworkConnectedPoll()
+ {
+@@ -240,6 +243,11 @@ static void onNetworkConnected()
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
              initWebServer();
          }
@@ -1714,6 +1789,16 @@ index 8f53187..bb40632 100644
  #endif
  #if !MESHTASTIC_EXCLUDE_SOCKETAPI
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
+@@ -248,6 +256,9 @@ static void onNetworkConnected()
+ #endif
+         APStartupComplete = true;
+     }
++#if defined(HOPTICS_HEADLESS)
++    hopticsWebBanner = true; // Hoptics MT Lite: main.cpp's loop puts the page's address and PIN on the small screen
++#endif
+ 
+ #if HAS_UDP_MULTICAST
+     if (udpHandler && config.network.enabled_protocols & meshtastic_Config_NetworkConfig_ProtocolFlags_UDP_BROADCAST) {
 diff --git a/src/modules/ExternalNotificationModule.cpp b/src/modules/ExternalNotificationModule.cpp
 index 704813c..13bb361 100644
 --- a/src/modules/ExternalNotificationModule.cpp
@@ -2096,6 +2181,73 @@ index a0a51a7..228275c 100644
  
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}
+diff --git a/variants/esp32s3/station-g2/platformio.ini b/variants/esp32s3/station-g2/platformio.ini
+index 2b4d849..385aa71 100755
+--- a/variants/esp32s3/station-g2/platformio.ini
++++ b/variants/esp32s3/station-g2/platformio.ini
+@@ -29,3 +29,44 @@ build_flags =
+   -DBOARD_HAS_PSRAM
+   -DSTATION_G2
+   -DARDUINO_USB_MODE=1
++
++; Hoptics MT Lite: the Hoptics web page and its data on the Station G2, Meshtastic's own screen on the 1.3" OLED.
++; The Hoptics screens run in LVGL on a display that is never drawn (device-ui HopticsNullDriver.h).
++[env:station-g2-hx]
++extends = env:station-g2
++build_flags =
++  ${env:station-g2.build_flags}
++  -D HOPTICS_HEADLESS
++  -D RAM_SIZE=4096
++  -D LV_LVGL_H_INCLUDE_SIMPLE
++  -D LV_CONF_INCLUDE_SIMPLE
++  -D LV_COMP_CONF_INCLUDE_SIMPLE
++  -D LV_USE_SYSMON=0
++  -D LV_USE_PROFILER=0
++  -D LV_USE_PERF_MONITOR=0
++  -D LV_USE_MEM_MONITOR=0
++  -D LV_USE_LOG=0
++  -D LV_BUILD_TEST=0
++  -D USE_LOG_DEBUG
++  -D LOG_DEBUG_INC=\"DebugConfiguration.h\"
++  -D USE_PACKET_API
++  -D VIEW_240x320
++  -D DISPLAY_SIZE=240x320
++lib_deps =
++  ${esp32s3_base.lib_deps}
++  ${device-ui_base.lib_deps}
++  # renovate: datasource=custom.pio depName=LovyanGFX packageName=lovyan03/library/LovyanGFX
++  lovyan03/LovyanGFX@1.2.35
++custom_sdkconfig =
++  ${esp32s3_base.custom_sdkconfig}
++  ${device-ui_base.custom_sdkconfig}
++  ; keep a crash summary (core dump) so a problem report can say what crashed
++  CONFIG_ESP_COREDUMP_ENABLE=y
++  CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
++  '# CONFIG_ESP_COREDUMP_ENABLE_TO_NONE is not set'
++  CONFIG_ESP32_ENABLE_COREDUMP=y
++  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
++  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++extra_scripts =
++  ${esp32_common.extra_scripts}
++  ${device-ui_base.extra_scripts}
+diff --git a/variants/esp32s3/station-g2/variant.h b/variants/esp32s3/station-g2/variant.h
+index fdd7c28..e79cac3 100755
+--- a/variants/esp32s3/station-g2/variant.h
++++ b/variants/esp32s3/station-g2/variant.h
+@@ -27,3 +27,13 @@ Board Information: https://wiki.uniteng.com/en/meshtastic/station-g2
+ #define CELL_TYPE_LION // same curve for liion/lipo
+ #define NUM_CELLS 2
+ */
++
++#if defined(HOPTICS_HEADLESS)
++// Hoptics MT Lite: the power amplifier's gain at each SX1262 setting (0..19), from B&Q's conduction test
++// (wiki.bqvoy.com/en/meshtastic/station-g2: settings 6..19, US915 and EU868; the higher of the two, rounded up, so a
++// requested output is never exceeded; 0..5 are not measured and take the small-signal gain). With it the TX power
++// setting means the power at the antenna socket, as on the other Meshtastic boards with an amplifier: the region's
++// limit (30 dBm in the US) gives 1 W, not the stock 4.5 W. Licensed (ham) mode sets the chip directly, up to 19.
++#define NUM_PA_POINTS 20
++#define TX_GAIN_LORA 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 20, 19, 19, 18
++#endif
 diff --git a/variants/esp32s3/t-deck/platformio.ini b/variants/esp32s3/t-deck/platformio.ini
 index 2c1a2c4..50eded7 100644
 --- a/variants/esp32s3/t-deck/platformio.ini
