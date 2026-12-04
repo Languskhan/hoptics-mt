@@ -2241,7 +2241,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..8bb2e15 100644
+index 8f53187..32551c3 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2254,7 +2254,15 @@ index 8f53187..8bb2e15 100644
  static void WiFiEvent(WiFiEvent_t event);
  #elif defined(ARCH_RP2040)
  #include <SimpleMDNS.h>
-@@ -240,6 +243,11 @@ static void onNetworkConnected()
+@@ -237,9 +240,20 @@ static void onNetworkConnected()
+         }
+ 
+ #if defined(ARCH_ESP32) && !MESHTASTIC_EXCLUDE_WEBSERVER
++#if defined(HOPTICS_HEADLESS)
++        // Hoptics MT Lite: the Hoptics dashboard with its PIN sign-in and HTTPS, as on the colour boards (the stock
++        // server has no sign-in for it). The phone app still reaches the radio over Wi-Fi through the TCP API below.
++        initHopticsWebServer();
++#else
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
              initWebServer();
          }
@@ -2263,10 +2271,11 @@ index 8f53187..8bb2e15 100644
 +            initHopticsWebServer(); // the Hoptics dashboard only (see WebServer.cpp)
 +        }
 +#endif
++#endif
  #endif
  #if !MESHTASTIC_EXCLUDE_SOCKETAPI
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
-@@ -248,6 +256,9 @@ static void onNetworkConnected()
+@@ -248,6 +262,9 @@ static void onNetworkConnected()
  #endif
          APStartupComplete = true;
      }
