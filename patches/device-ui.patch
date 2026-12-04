@@ -12336,10 +12336,10 @@ index 0000000..dc10425
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..9b360be
+index 0000000..28b2771
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1515 @@
+@@ -0,0 +1,1514 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13024,8 +13024,7 @@ index 0000000..9b360be
 +            return "-1";
 +        }
 +        default:
-+            snprintf(b, sizeof(b), "%lld", (long long)readNum(p, f.size, f.isSigned));
-+            return b;
++            return std::to_string((long long)readNum(p, f.size, f.isSigned)); // (the ESP32's printf has no %lld)
 +        }
 +    };
 +    cb.allSave = [this](int s, const std::vector<std::pair<int, std::string>> &changes) -> int {
