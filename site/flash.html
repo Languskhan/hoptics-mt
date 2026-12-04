@@ -57,7 +57,7 @@
 <section class="card step">
 <h2><span class="n mono">1</span>Pick your radio</h2>
 <div class="pick" id="pick"><p class="sub">Loading the list…</p></div>
-<p class="note">Not sure which Heltec kit you have? If the listing or the box says V4-R8, pick the V4-R8 kit. <a href="download/">The Download page has pictures.</a></p>
+<p class="note">Not sure which Heltec kit you have? If the listing or the box says V4-R8, pick the V4-R8 kit. <a href="download/">The Download page has pictures.</a> Flashing a Station G2? <a href="#g2">Read the G2 notes below</a>.</p>
 </section>
 <section class="card step">
 <h2><span class="n mono">2</span>New install or update?</h2>
@@ -96,6 +96,40 @@
 <section class="card aside"><h2>Rather do it by hand?</h2><p>Get the full or update file from the <a href="download/">Download page</a> and flash it with esptool. The <a href="https://github.com/Languskhan/hoptics-mt#flashing-by-hand">README</a> has the commands.</p></section>
 </aside>
 </div>
+<section class="card hw" id="g2" aria-labelledby="g2-h" style="margin-top:24px">
+<div class="pic"><img src="img/radios/g2.svg" width="268" height="600" loading="lazy" alt="B&amp;Q Station G2 with the Hoptics screen on its OLED"></div>
+<div>
+<h2 id="g2-h" style="font-size:22px;margin:0">B&amp;Q Station G2: Hoptics MT Lite <span class="mono" style="font-size:13px;color:var(--muted)">beta</span></h2>
+<p>The G2 has a small 1.3" OLED and no touch screen, so it gets Hoptics MT Lite: the Hoptics pages on its screen and the full Hoptics web page over Wi-Fi.</p>
+<h3 style="margin-top:20px">Flashing it</h3>
+<ol>
+<li>Plug the G2 into the computer with a USB-C cable that carries data. Plain USB power is fine for flashing.</li>
+<li>In step 1, pick <b>B&amp;Q Station G2</b>. First time on Hoptics? Tick <b>Erase device</b>.</li>
+<li>After the restart the OLED shows the Hoptics logo, then the Hoptics pages. The radio stays silent until a region is set: set it in the Meshtastic app.</li>
+<li>Turn on Wi-Fi in the app under Config &gt; Network. The first start after that takes 20 to 30 seconds longer while it makes its HTTPS keys.</li>
+<li>Press the G2's button until the <b>Web page</b> screen shows. Open <code>https://&lt;that address&gt;/hoptics</code>, trust the radio's certificate once, and sign in with the PIN on the screen.</li>
+<li>For full transmit power later, power it from a 15 V USB-C PD charger or 9 to 19 V DC.</li>
+</ol>
+<h3 style="margin-top:20px">What's on its screen</h3>
+<div class="pages">
+<div><b>Home</b><span>Your node's names, nodes online, channel use and your airtime as bars, uptime.</span></div>
+<div><b>Radio &amp; power</b><span>Region, preset and frequency, and the real power at the antenna in dBm and watts, from B&amp;Q's measurements of the G2's amplifier.</span></div>
+<div><b>Web page</b><span>The address to open and the 6-digit sign-in PIN, plus Wi-Fi signal. Tells you if Wi-Fi is off or still joining.</span></div>
+<div><b>Heard lately</b><span>The last four nodes heard, with hops or signal and how long ago.</span></div>
+<div><b>System</b><span>Free memory, PSRAM, flash, chip temperature and the Hoptics and Meshtastic versions.</span></div>
+<div><b>Meshtastic's pages</b><span>Messages, node lists, GPS and sensors follow in the usual rotation.</span></div>
+</div>
+<h3 style="margin-top:20px">What the web page and apps give you</h3>
+<ul>
+<li><b>The full Hoptics web page</b> over Wi-Fi: live map with pings, live traffic, channel load and signal charts, a sortable node table, sensors, <a href="wiki/#los">line of sight</a> and the <a href="wiki/#reachlog">Reach logger</a> with a CSV download.</li>
+<li><b>Every Meshtastic setting</b> from the browser, section by section, behind a PIN sign-in over HTTPS.</li>
+<li><b>Channel chat in the browser</b>. The G2 has no touch screen, so you turn web chat on or off from the signed-in page. Direct messages never go to the page.</li>
+<li><b>Works with the Meshtastic apps.</b> The radio side is stock Meshtastic. Turning Wi-Fi on switches Bluetooth off (Meshtastic does that on every ESP32), so once it's on Wi-Fi, connect the app over the network or USB.</li>
+<li><b>Power:</b> up to 1 W out (more for licensed hams). It needs a 15 V USB-C PD charger or 9 to 19 V DC for full power.</li>
+</ul>
+<div class="cta"><a class="btn ghost" href="wiki/#g2">Full G2 guide in the wiki</a></div>
+</div>
+</section>
 <section class="band" aria-labelledby="dc-h">
 <div><h2 id="dc-h">Stuck? Ask on the Discord.</h2><p>Tell us your board, what you clicked and what happened. A photo of the screen helps, and so does a log: the <a href="testers/#log">testers' page</a> can save one for you.</p></div>
 <a class="btn big" href="https://discord.gg/sPsYFkdVFq">Join the Discord</a>

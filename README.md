@@ -10,6 +10,7 @@ with the Meshtastic project.
 | Heltec **V4-R8 Expansion Kit V2** (touch, SD slot) | `heltec-v4-r8-tft` | 8 MB PSRAM, 120-minute graphs, more nodes |
 | LilyGO **T-Deck Plus** (keyboard, trackball, touch, GPS) | `t-deck-plus-tft` | **Beta**, new in v0.3.0: 320x240 landscape, keyboard + trackball + touch ([notes](#t-deck-plus-and-thinknode-m9-beta)) |
 | Elecrow **ThinkNode M9** (keyboard, LR1110, GPS) | `thinknode_m9-tft` | **Beta**, new in v0.3.0: 320x240 landscape, keys only (no touch) ([notes](#t-deck-plus-and-thinknode-m9-beta)) |
+| B&Q **Station G2** (1.3" OLED, up to 1 W) | `station-g2-hx` | **Beta**, new in v0.3.6: Hoptics MT Lite, the full Hoptics web page plus Hoptics pages on the OLED ([site](https://languskhan.github.io/hoptics-mt/wiki/#g2)) |
 
 It replaces both BaseUI and MUI. Everything else (radio, routing, encryption, MQTT, the phone apps)
 is upstream Meshtastic 2.8.3, unchanged.
