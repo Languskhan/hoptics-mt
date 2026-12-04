@@ -142,6 +142,7 @@ footer a:hover{text-decoration:underline}
     <div class="compose"><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
     <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
     <div class="sub">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
+    <div class="sub warn">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
     <div class="sub" id="uMsg" aria-live="polite"></div>
   </section>
   <section class="card wide">
