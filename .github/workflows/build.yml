@@ -52,7 +52,7 @@ jobs:
           # A board still in progress gets `untested: true`: built on every run, but kept out of releases (and so
           # off the website) until checked on the hardware; its site/nodes.json "status" stays "soon" until then.
           # ("-mt" in the ids: site/nodes.json also lists MeshCore builds for the T-Deck Plus and the M9.)
-          - board: station-g2-mt # B&Q Station G2: Hoptics MT Lite, the web page with Meshtastic's own OLED screen (8 MB PSRAM)
+          - board: station-g2-mt # B&Q Station G2: Hoptics MT Lite, the web page with Hoptics info on the OLED (8 MB PSRAM); tested on hardware Dec 4, 2026
             env: station-g2-hx
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           - board: lilygo-t-deck-plus-mt # keyboard, trackball, touch, GPS, 320x240 landscape (8 MB PSRAM)
