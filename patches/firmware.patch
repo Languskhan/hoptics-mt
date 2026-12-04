@@ -396,7 +396,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..0e74646 100644
+index 7f9fbc4..dc3ed27 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -537,7 +537,7 @@ index 7f9fbc4..0e74646 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,640 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,653 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -583,6 +583,22 @@ index 7f9fbc4..0e74646 100644
 +}
 +
 +bool hopticsHttpsUp(void); // WebServer.cpp: the HTTPS server is running
++
++// Over HTTPS one write() sends at most one TLS record (about 4 KB), so a bigger body has to go out in a loop
++static bool hxWriteAll(HTTPResponse *res, const uint8_t *data, size_t len)
++{
++    size_t sent = 0;
++    while (sent < len) {
++        const size_t remaining = len - sent;
++        const size_t written = res->write(data + sent, remaining);
++        if (written == 0 || written > remaining) // an mbedTLS error comes back as a huge count
++            return false;
++        sent += written;
++        if (webServerThread)
++            webServerThread->markActivity();
++    }
++    return true;
++}
 +
 +// every Hoptics handler starts here: the headers, a refusal for a request under another site's name, and once the
 +// radio's HTTPS server is up, nothing over plain HTTP (pages are sent on to https://, everything else is refused)
@@ -849,7 +865,7 @@ index 7f9fbc4..0e74646 100644
 +                                              "connect-src 'self' https://api.open-meteo.com; img-src 'self' data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    res->write((const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
++    hxWriteAll(res, (const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
 +}
 +
 +static void handleHopticsJson(HTTPRequest *req, HTTPResponse *res)
@@ -865,7 +881,7 @@ index 7f9fbc4..0e74646 100644
 +    }
 +    // deliberately no Access-Control-Allow-Origin: other websites cannot read this from your browser
 +    res->setHeader("Content-Type", "application/json");
-+    res->write((const uint8_t *)snap.data(), snap.size());
++    hxWriteAll(res, (const uint8_t *)snap.data(), snap.size());
 +}
 +
 +static void handleHopticsRoot(HTTPRequest *req, HTTPResponse *res)
@@ -985,7 +1001,7 @@ index 7f9fbc4..0e74646 100644
 +                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    res->write((const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
++    hxWriteAll(res, (const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
 +}
 +
 +static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
@@ -1026,7 +1042,7 @@ index 7f9fbc4..0e74646 100644
 +    }
 +    out += n >= 1000 ? "],\"more\":1}" : "]}";
 +    res->setHeader("Content-Type", "application/json");
-+    res->write((const uint8_t *)out.data(), out.size());
++    hxWriteAll(res, (const uint8_t *)out.data(), out.size());
 +}
 +
 +static void handleFilesGet(HTTPRequest *req, HTTPResponse *res)
@@ -1052,11 +1068,8 @@ index 7f9fbc4..0e74646 100644
 +            concurrency::LockGuard g(spiLock);
 +            n = f.read(buf, sizeof(buf));
 +        }
-+        if (!n)
++        if (!n || !hxWriteAll(res, buf, n))
 +            break;
-+        res->write(buf, n);
-+        if (webServerThread)
-+            webServerThread->markActivity();
 +    }
 +    concurrency::LockGuard g(spiLock);
 +    f.close();

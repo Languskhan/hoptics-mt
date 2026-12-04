@@ -1687,10 +1687,10 @@ index 0000000..c0d7b98
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..d17f286
+index 0000000..fab6883
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,119 @@
+@@ -0,0 +1,121 @@
 +#pragma once
 +/**
 + * HopticsView - adapts the device-ui MeshtasticView/ViewController plumbing (node DB, packets,
@@ -1769,6 +1769,8 @@ index 0000000..d17f286
 +    uint8_t nodeChannel(uint32_t num) const;
 +    void pushRadioInfo(void);
 +    uint32_t randomPin(void);
++    uint32_t loadWebPin(void);
++    void saveWebPin(uint32_t pin);
 +
 +    static HopticsView *gui;
 +    HopticsUI ui;
@@ -12332,10 +12334,10 @@ index 0000000..dc10425
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..8cbea02
+index 0000000..5bdf45b
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1271 @@
+@@ -0,0 +1,1308 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12599,6 +12601,41 @@ index 0000000..8cbea02
 +void HopticsView::storeUI(void)
 +{
 +    controller->storeUIConfig(uiCfg);
++}
++
++#if defined(ARDUINO_ARCH_ESP32)
++#include <Preferences.h>
++#endif
++uint32_t HopticsView::loadWebPin(void)
++{
++#if defined(ARDUINO_ARCH_ESP32)
++    Preferences p;
++    uint32_t pin = 0;
++    if (p.begin("hoptics", false)) {
++        pin = p.getUInt("webpin", 0);
++        if (pin < 100000 || pin > 999999) {
++            pin = randomPin();
++            p.putUInt("webpin", pin);
++        }
++        p.end();
++    }
++    return pin ? pin : randomPin();
++#else
++    return randomPin();
++#endif
++}
++
++void HopticsView::saveWebPin(uint32_t pin)
++{
++#if defined(ARDUINO_ARCH_ESP32)
++    Preferences p;
++    if (p.begin("hoptics", false)) {
++        p.putUInt("webpin", pin);
++        p.end();
++    }
++#else
++    (void)pin;
++#endif
 +}
 +
 +uint32_t HopticsView::randomPin(void)
@@ -12933,7 +12970,8 @@ index 0000000..8cbea02
 +        ui.setFilesCode(filesCode);
 +    };
 +#endif
-+    webPin = randomPin();
++    // the web PIN stays the same across restarts (kept in flash) until New PIN is pressed
++    webPin = loadWebPin();
 +    ui.setWebPin(webPin);
 +    cb.newWebPin = [this]() {
 +        uint32_t p;
@@ -12941,6 +12979,7 @@ index 0000000..8cbea02
 +            p = randomPin();
 +        while (p == webPin);
 +        webPin = p; // the web server sees the change and ends every session made with the old one
++        saveWebPin(p);
 +        ui.setWebPin(p);
 +    };
 +    cb.setWebChat = [this](bool on) {
