@@ -223,7 +223,9 @@ $("themeBtn").onclick=()=>{ document.body.classList.toggle("day"); $("themeBtn")
 document.querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f; document.querySelectorAll("button[data-f]").forEach(x=>x.classList.toggle("on",x===b)); renderLive();});
 document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{ if(sortKey===th.dataset.k) sortDir=-sortDir; else {sortKey=th.dataset.k; sortDir=(sortKey==="short"||sortKey==="long"||sortKey==="role"||sortKey==="hops")?1:-1;} renderNodes(); });
 
-function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const h=+c.getAttribute("height"); c.width=r.width*dpr; c.height=h*dpr; c.style.height=h+"px"; const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return [g,r.width,h]; }
+// a canvas is only resized when its size really changed: resizing clears and reallocates it (a flash on phones)
+function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const h=+c.getAttribute("height"); const W=Math.round(r.width*dpr), H=Math.round(h*dpr);
+  if(c.width!==W||c.height!==H){ c.width=W; c.height=H; c.style.height=h+"px"; } const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,r.width,h); return [g,r.width,h]; }
 function line(c, series, lo, hi, bars){
   const [g,w,h]=fit(c); g.clearRect(0,0,w,h); g.strokeStyle=css("--line"); g.lineWidth=1;
   for(let i=1;i<4;i++){ g.beginPath(); g.moveTo(0,h*i/4); g.lineTo(w,h*i/4); g.stroke(); }
@@ -232,7 +234,14 @@ function line(c, series, lo, hi, bars){
     g.beginPath(); let pen=false; arr.forEach((v,i)=>{ if(v===null){pen=false;return;} const x=i*w/(n-1), y=h-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*h; if(pen) g.lineTo(x,y); else {g.moveTo(x,y); pen=true;} }); g.stroke(); });
 }
 
-function render(){ if(!data) return; renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
+// Phones: while the page is being scrolled, leave it alone and catch up once it settles. Rebuilding the tables
+// under a moving finger made it jump (Safari has no scroll anchoring), and the address bar showing or hiding fires
+// "resize", which used to redraw everything mid-scroll.
+let lastScroll=0, renderLater=0;
+["scroll","touchmove","wheel"].forEach(ev=>window.addEventListener(ev,()=>{ lastScroll=Date.now(); },{passive:true}));
+function render(){ if(!data) return; const idle=Date.now()-lastScroll;
+  if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
+  renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
 const LOS={sig:"",raw:null,busy:false};
@@ -620,7 +629,8 @@ async function poll(){
   }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; }
   pollTimer=setTimeout(poll, 3000);
 }
-window.addEventListener("resize", render);
+let lastW=window.innerWidth, resizeLater=0;
+window.addEventListener("resize",()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(resizeLater); resizeLater=setTimeout(render,250); });
 poll();
 </script>
 </body>
