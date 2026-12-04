@@ -126,16 +126,25 @@ index 3ba24b2..99b8171 100644
              uint32_t sleepTime = SLEEP_TIME;
  
 diff --git a/src/graphics/draw/DebugRenderer.cpp b/src/graphics/draw/DebugRenderer.cpp
-index da03cb0..13866f0 100644
+index da03cb0..a5683e9 100644
 --- a/src/graphics/draw/DebugRenderer.cpp
 +++ b/src/graphics/draw/DebugRenderer.cpp
-@@ -168,7 +168,16 @@ void drawFrameWiFi(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, i
+@@ -114,6 +114,9 @@ static void drawWiFiStatus(OLEDDisplay *display, int16_t x, int16_t y, int &line
+ // ****************************
+ // * WiFi Screen              *
+ // ****************************
++#if defined(HOPTICS_HEADLESS)
++extern "C" uint32_t hoptics_web_pin(void); // device-ui HopticsView.cpp: the web page's sign-in PIN
++#endif
+ void drawFrameWiFi(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, int16_t y)
+ {
+ #if HAS_WIFI && !defined(ARCH_PORTDUINO)
+@@ -168,7 +171,15 @@ void drawFrameWiFi(OLEDDisplay *display, OLEDDisplayUiState *state, int16_t x, i
          drawWiFiStatus(display, x, y, line);
      }
  
 +#if defined(HOPTICS_HEADLESS)
 +    { // Hoptics MT Lite: the web page and its sign-in PIN instead of the stock address
-+        extern "C" uint32_t hoptics_web_pin(void);
 +        char webStr[40];
 +        snprintf(webStr, sizeof(webStr), "Web: /hoptics PIN %06lu", (unsigned long)hoptics_web_pin());
 +        display->drawString(x + BASEUI_BODY_LR_MARGIN, getTextPositions(display)[line++] + y, webStr);
