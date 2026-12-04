@@ -53,6 +53,7 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline;text-u
 img{max-width:100%}
 .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
 .num{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.nw{white-space:nowrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 :focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
 .skip{position:absolute;left:-999px;top:8px;z-index:50;background:var(--acc);color:var(--bg);padding:8px 14px;border-radius:8px}
@@ -317,7 +318,7 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
 .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:24px 40px;padding:36px 28px 44px;font-size:14px;color:var(--muted)}
 .foot .about{max-width:520px}.foot .about p{margin:10px 0 0}
 .foot nav{display:flex;flex-wrap:wrap;gap:10px 22px;align-content:flex-start}
-.foot nav a{color:var(--soft)}
+.foot nav a{color:var(--soft);padding:6px 0}
 .foot .themes{display:flex;gap:8px;align-items:center;flex-basis:100%;margin-top:8px}
 .foot .themes button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);cursor:pointer;padding:0;background:linear-gradient(135deg,var(--b) 50%,var(--a) 50%)}
 .foot .themes button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--acc)}
@@ -374,7 +375,7 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
   .stage{display:none}
   .beat{min-height:0;opacity:1;padding:34px 0;border-top:1px solid var(--line)}
   [data-fw="mc"] .beat .mshot[data-only="mt"],[data-fw="mt"] .beat .mshot[data-only="mc"]{display:none}
-  .beat .mshot{display:block;margin-top:20px;border-radius:16px;border:8px solid var(--panel2);filter:var(--shot-filter)}
+  .beat .mshot{display:block;margin-top:20px;border-radius:16px;border:8px solid var(--panel2);filter:var(--shot-filter);height:auto}
   .beat .mshot.port{width:min(320px,75%)}
   .layers,.link,.trybox{grid-template-columns:minmax(0,1fr)}
   .stack3d{height:380px}
@@ -390,7 +391,8 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
 }
 @media (max-width:720px){
   .wrap{padding:0 20px}
-  .links{order:3;flex-basis:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:10px}
+  .links{order:3;flex-basis:100%;gap:0 18px;padding-bottom:4px} /* wrap: every link stays visible */
+  .links a{padding:9px 0} /* bigger tap targets */
   .navend .btn{display:none}
   .hero{min-height:auto}
   .hero-in{padding-top:min(96vw,440px);padding-bottom:48px}
