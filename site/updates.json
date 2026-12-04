@@ -4,7 +4,7 @@
     {
       "date": "Dec 2026",
       "tag": "released",
-      "title": "v0.3.6: Hoptics MT on the Station G2, and a steadier web page",
+      "title": "v0.3.7: Hoptics MT on the Station G2, and a steadier web page",
       "text": "New: the B&Q Station G2 runs Hoptics MT Lite, the full Hoptics web page with Hoptics info on its small screen, and channel chat can be turned on from the page. The web page no longer shows a false 'node not reachable' while the map is out of view."
     },
     {
