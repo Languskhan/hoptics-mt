@@ -144,6 +144,11 @@ jobs:
               firmware*.bin) cp "$f" "$OUT/hoptics-mt-${{ matrix.board }}-mt$VER.update.bin" ;;
             esac
           done
+          # updates over Wi-Fi: the image must carry this board's tag (the radio takes no other) and its appended
+          # SHA-256 (what the page's "Check for updates" compares); fail here rather than on someone's radio
+          U="$OUT/hoptics-mt-${{ matrix.board }}-mt$VER.update.bin"
+          grep -aqE "HXBOARD:mt(v4|v4r8|tdeck|m9);" "$U" || { echo "::error::no HXBOARD tag in $U"; exit 1; }
+          python tools/latest_json.py "$U" "$VER" /tmp/latest-check.json
           # Wi-Fi/BLE OTA loader for the ota_1 slot - the same file Meshtastic's own CI ships
           curl -fsSL -o "$OUT/mt-esp32s3-ota.bin" https://github.com/meshtastic/esp32-unified-ota/releases/latest/download/mt-esp32s3-ota.bin
           OTA_OFFSET=$(awk -F, '$1 ~ /app1/ {gsub(/ /,"",$4); print $4}' fw/default_16MB.csv)

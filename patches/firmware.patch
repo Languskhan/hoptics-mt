@@ -1,3 +1,16 @@
+diff --git a/platformio.ini b/platformio.ini
+index 586a93e..76b9dff 100644
+--- a/platformio.ini
++++ b/platformio.ini
+@@ -151,6 +151,8 @@ custom_sdkconfig =
+ 	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
+ 	CONFIG_FATFS_FS_EXFAT=y
+ 	CONFIG_FATFS_LFN_STACK=y
++	; Hoptics MT: a firmware update over Wi-Fi that doesn't stay up goes back to the build before it
++	CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+ ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
+ extra_scripts =
+ 	pre:extra_scripts/esp32_fatfs_exfat.py
 diff --git a/src/Power.cpp b/src/Power.cpp
 index b71e579..b56c0dc 100644
 --- a/src/Power.cpp
@@ -113,10 +126,20 @@ index 3ba24b2..99b8171 100644
              uint32_t sleepTime = SLEEP_TIME;
  
 diff --git a/src/main.cpp b/src/main.cpp
-index d5951c1..8ffb9d7 100644
+index d5951c1..dba8d14 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -881,6 +881,11 @@ void setup()
+@@ -65,6 +65,9 @@
+ #include "freertosinc.h"
+ #if !MESHTASTIC_EXCLUDE_WEBSERVER
+ #include "mesh/http/WebServer.h"
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32) && HAS_WIFI && !MESHTASTIC_EXCLUDE_WEBSERVER
++extern "C" void hoptics_update_tick(void); // mesh/http/ContentHandler.cpp
++#endif
+ #endif
+ #if !MESHTASTIC_EXCLUDE_BLUETOOTH
+ #include "nimble/NimbleBluetooth.h"
+@@ -881,6 +884,11 @@ void setup()
      // Initialize transmit history to persist broadcast throttle timers across reboots
      TransmitHistory::getInstance()->loadFromDisk();
  #if HAS_TFT
@@ -128,6 +151,16 @@ index d5951c1..8ffb9d7 100644
      if (config.display.displaymode == meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
          tftSetup();
      }
+@@ -1465,6 +1473,9 @@ void loop()
+ 
+     // The single writer of the monotonic wrap carry; every other caller only reads it.
+     Time::serviceMonotonic();
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32) && HAS_WIFI && !MESHTASTIC_EXCLUDE_WEBSERVER
++    hoptics_update_tick(); // Hoptics MT: keep a Wi-Fi update after a healthy minute; drop an unanswered one
++#endif
+ 
+ #if defined(MESHTASTIC_ENCRYPTED_STORAGE) && defined(MESHTASTIC_PHONEAPI_ACCESS_CONTROL)
+     if (lockdownDisablePending) {
 diff --git a/src/mesh/MeshService.cpp b/src/mesh/MeshService.cpp
 index 8399b8e..f8aa68d 100644
 --- a/src/mesh/MeshService.cpp
@@ -396,7 +429,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..7eafe49 100644
+index 7f9fbc4..f9bdb6e 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -537,7 +570,7 @@ index 7f9fbc4..7eafe49 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,774 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,944 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -978,10 +1011,10 @@ index 7f9fbc4..7eafe49 100644
 +{
 +    if (!hopticsGuard(req, res, true))
 +        return;
-+    // the page talks to this node, and to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
-+    // else); inline code is ours and renders data with textContent only
++    // the page talks to this node, to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
++    // else), and to the Hoptics site for "Check for updates" (read only; the radio checks every image itself); inline code is ours and renders data with textContent only; img-src https: shows pictures linked in chat
 +    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-+                                              "connect-src 'self' https://api.open-meteo.com; img-src 'self' data:; base-uri 'none'; "
++                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io; img-src 'self' data: https:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
 +    hxWriteAll(res, (const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
@@ -1289,6 +1322,174 @@ index 7f9fbc4..7eafe49 100644
 +}
 +#endif
 +
++// ---- Firmware update over Wi-Fi. POST /hoptics/update with the .update.bin as the body: HTTPS only, signed in, from
++// the page (X-Hoptics). The image streams into the app slot that isn't running; it must be a whole, valid image
++// (esp_ota_end checks it) carrying this board's tag (HXBOARD:<id>, HopticsTag.h). It then waits for the owner to
++// tap Install on the radio's own screen (device-ui: hoptics_update_ask), for two minutes at most; only then is it
++// set to start, on trial: the bootloader goes back to the build before if it doesn't stay up (it is kept after a
++// healthy minute, hoptics_update_tick). GET /hoptics/update: where that stands.
++#include "mesh/http/HopticsTag.h"
++#include <esp_ota_ops.h>
++#if defined(T_DECK_PLUS) || defined(T_DECK)
++#define HX_BOARD_ID "mttdeck"
++#elif defined(ELECROW_ThinkNode_M9)
++#define HX_BOARD_ID "mtm9"
++#elif defined(HELTEC_V4_R8)
++#define HX_BOARD_ID "mtv4r8"
++#elif defined(HELTEC_V4)
++#define HX_BOARD_ID "mtv4"
++#else
++#define HX_BOARD_ID "mt"
++#endif
++extern "C" __attribute__((used)) const char hxBoardTag[] = "HXBOARD:" HX_BOARD_ID ";";
++extern "C" void hoptics_update_ask(uint32_t kb); // device-ui: show the Install / Not now question
++
++enum : uint8_t { HXU_NONE, HXU_WAITING, HXU_DECLINED, HXU_FAILED, HXU_STARTING };
++static volatile uint8_t hxuState = HXU_NONE;
++static volatile uint32_t hxuSince = 0, hxuKB = 0;
++static volatile bool hxuBusy = false; // an upload is streaming
++static const esp_partition_t *hxuPart = nullptr;
++static const uint32_t HXU_ASK_MS = 120000;
++
++static void hxuWipe() // the start of the other slot: a build written there but not installed can never be started
++{
++    if (hxuPart)
++        esp_partition_erase_range(hxuPart, 0, 4096);
++}
++
++// the screen's answer (UI task), or the question running out (any task): install = set it to start, then restart
++extern "C" void hoptics_update_decide(bool install)
++{
++    if (hxuState != HXU_WAITING)
++        return;
++    if (!install) {
++        hxuWipe();
++        hxuState = HXU_DECLINED;
++        LOG_INFO("update: turned down on the radio");
++        return;
++    }
++    if (!hxuPart || esp_ota_set_boot_partition(hxuPart) != ESP_OK) {
++        hxuWipe();
++        hxuState = HXU_FAILED;
++        LOG_WARN("update: couldn't set the new build to start");
++        return;
++    }
++    hxuState = HXU_STARTING;
++    LOG_INFO("update: accepted on the radio, restarting into it on trial");
++    delay(800); // the page sees "starting" before the radio goes quiet
++    ESP.restart();
++}
++
++// Arduino keeps a new build at start-up unless told otherwise: here it is kept after a healthy minute instead, so a
++// build that crashes or hangs before then goes back to the one before (with the bootloader's rollback on)
++extern "C" bool verifyRollbackLater()
++{
++    return true;
++}
++extern "C" void hoptics_update_tick(void) // from the UI task's loop
++{
++    static bool kept = false;
++    if (hxuState == HXU_WAITING && millis() - hxuSince > HXU_ASK_MS + 15000)
++        hoptics_update_decide(false); // the screen never answered
++    if (kept || millis() < 60000)
++        return;
++    kept = true;
++    esp_ota_img_states_t st;
++    const esp_partition_t *run = esp_ota_get_running_partition();
++    if (run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY) {
++        esp_ota_mark_app_valid_cancel_rollback();
++        LOG_INFO("update: the new build ran a healthy minute and is kept");
++    }
++}
++
++static void handleHxUpdateState(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
++        return;
++    static const char *const NAME[] = {"", "waiting", "declined", "failed", "starting"};
++    const esp_partition_t *run = esp_ota_get_running_partition();
++    esp_ota_img_states_t st = ESP_OTA_IMG_VALID;
++    const bool trial = run && esp_ota_get_state_partition(run, &st) == ESP_OK && st == ESP_OTA_IMG_PENDING_VERIFY;
++    uint8_t h[32];
++    char app[65] = "";
++    if (run && esp_partition_get_sha256(run, h) == ESP_OK)
++        for (int i = 0; i < 32; i++)
++            snprintf(app + i * 2, 3, "%02x", h[i]);
++    char b[240];
++    snprintf(b, sizeof(b), "{\"state\":\"%s\",\"kb\":%u,\"bid\":\"%s\",\"app\":\"%s\",\"slot\":\"%s\",\"trial\":%s}",
++             NAME[hxuState < 5 ? hxuState : 0], (unsigned)hxuKB, HX_BOARD_ID, app,
++             run && run->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1 ? "ota_1" : "ota_0", trial ? "true" : "false");
++    hxJson(res, 200, b);
++}
++
++static void handleHxUpdate(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
++        return;
++    if (!req->isSecure())
++        return hxJson(res, 403, "{\"error\":\"Updates only go over HTTPS: open the page by https://\"}");
++    if (hxuBusy || hxuState == HXU_WAITING || hxuState == HXU_STARTING)
++        return hxJson(res, 409, "{\"error\":\"An update is already in progress\"}");
++    hxuPart = esp_ota_get_next_update_partition(nullptr);
++    const size_t len = req->getContentLength();
++    if (!hxuPart || len < 100000 || len > hxuPart->size)
++        return hxJson(res, 400, "{\"error\":\"That isn't a firmware update for this radio (wrong size)\"}");
++    esp_ota_handle_t h = 0;
++    if (esp_ota_begin(hxuPart, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK)
++        return hxJson(res, 500, "{\"error\":\"Couldn't start the update\"}");
++    hxuBusy = true;
++    hx::BoardTagScan tag;
++    static uint8_t buf[4096];
++    size_t total = 0;
++    bool ok = true, first = true;
++    uint32_t lastData = millis();
++    while (ok && !req->requestComplete() && total < len) {
++        const size_t n = req->readBytes(buf, sizeof(buf));
++        if (!n) {
++            if (millis() - lastData > 15000) // the browser went away
++                ok = false;
++            delay(1);
++            continue;
++        }
++        lastData = millis();
++        if (webServerThread)
++            webServerThread->markActivity();
++        if (first) { // an ESP32-S3 app image: magic 0xE9, chip id 9
++            ok = n >= 16 && buf[0] == 0xE9 && buf[12] == 0x09 && buf[13] == 0x00;
++            first = false;
++            if (!ok)
++                break;
++        }
++        tag.feed(buf, n, HX_BOARD_ID);
++        if (total + n > len || esp_ota_write(h, buf, n) != ESP_OK)
++            ok = false;
++        total += n;
++    }
++    const char *err = nullptr;
++    if (!ok || total != len)
++        err = "{\"error\":\"The upload didn't arrive whole, or isn't an ESP32-S3 firmware\"}";
++    else if (!tag.ok())
++        err = tag.other ? "{\"error\":\"That firmware is for another board\"}" : "{\"error\":\"That isn't a Hoptics MT firmware for this board\"}";
++    if (err) {
++        esp_ota_abort(h);
++        hxuWipe();
++        hxuBusy = false;
++        return hxJson(res, 400, err);
++    }
++    if (esp_ota_end(h) != ESP_OK) { // checks the whole image and its hash
++        hxuWipe();
++        hxuBusy = false;
++        return hxJson(res, 400, "{\"error\":\"The image didn't check out: not installed\"}");
++    }
++    hxuKB = (uint32_t)((total + 1023) / 1024);
++    hxuSince = millis();
++    hxuState = HXU_WAITING;
++    hxuBusy = false;
++    hoptics_update_ask(hxuKB);
++    LOG_INFO("update: %u KB checked, asking on the screen", (unsigned)hxuKB);
++    hxJson(res, 202, "{\"ok\":1,\"confirm\":1}");
++}
++
 +// Dashboard server for the colour UI: the page, its JSON, sign-in and channel messages, and a redirect from "/".
 +// No /api/v1 and no reboot. Sending needs the PIN shown on the radio; Files over Wi-Fi (the SD card only, never
 +// settings) needs its own code, and only while turned on on the radio.
@@ -1302,6 +1503,8 @@ index 7f9fbc4..7eafe49 100644
 +    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "GET", &handleHxSettings));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "POST", &handleHxSettingsSave));
++    server->registerNode(new ResourceNode("/hoptics/update", "GET", &handleHxUpdateState));
++    server->registerNode(new ResourceNode("/hoptics/update", "POST", &handleHxUpdate));
 +#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
 +    server->registerNode(new ResourceNode("/hoptics/files", "GET", &handleFilesPage));
 +    server->registerNode(new ResourceNode("/hoptics/fs/ls", "GET", &handleFilesList));
@@ -1325,6 +1528,58 @@ index 700ef78..26e66a8 100644
  
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
+diff --git a/src/mesh/http/HopticsTag.h b/src/mesh/http/HopticsTag.h
+new file mode 100644
+index 0000000..3526dc8
+--- /dev/null
++++ b/src/mesh/http/HopticsTag.h
+@@ -0,0 +1,46 @@
++// Hoptics: the board a firmware image is for. Every Hoptics build carries "HXBOARD:<id>;" (hxBoardTag), and an
++// image is only taken by the dashboard when the id is this board's own: an M7 image can't land on an RC32, nor the
++// other way round. The scan runs over the upload as it streams in, a byte at a time, so a tag split across two
++// pieces is still found. MIT licence.
++#pragma once
++#include <stddef.h>
++#include <stdint.h>
++#include <string.h>
++
++namespace hx {
++struct BoardTagScan {
++  enum : uint8_t { kMaxId = 15 };
++  uint8_t matched = 0;     // bytes of "HXBOARD:" matched so far
++  bool inId = false;       // reading an id, up to its ';'
++  char id[kMaxId + 1] = {};
++  uint8_t idLen = 0;
++  bool mine = false;       // a complete tag naming this board was seen
++  bool other = false;      // a complete tag naming another board was seen
++
++  void feed(const uint8_t* d, size_t n, const char* own) {
++    static const char kNeedle[] = "HXBOARD:";
++    for (size_t i = 0; i < n; i++) {
++      const char c = (char)d[i];
++      if (inId) {
++        if (c == ';' && idLen) {
++          id[idLen] = 0;
++          (strcmp(id, own) == 0 ? mine : other) = true;
++          inId = false;
++        } else if (idLen < kMaxId && ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) {
++          id[idLen++] = c;
++          continue;
++        } else {
++          inId = false;  // not a tag after all (the scanner's own "HXBOARD:" string ends in a NUL)
++        }
++      }
++      if (c == kNeedle[matched]) {
++        if (++matched == sizeof(kNeedle) - 1) { inId = true; idLen = 0; matched = 0; }
++      } else {
++        matched = (c == kNeedle[0]) ? 1 : 0;
++      }
++    }
++  }
++  // the image is for this board: its own tag and no other
++  bool ok() const { return mine && !other; }
++};
++}  // namespace hx
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
 index fe5718a..65b9486 100644
 --- a/src/mesh/http/WebServer.cpp
