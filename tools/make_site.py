@@ -11,6 +11,7 @@ correction, map, boot picture) and Bluetooth pairings. A new install with "Erase
 Only boards whose site/nodes.json "status" is "available" are published: a board still in testing gets no
 files on the site, even if the release happens to contain its images.
 """
+import subprocess
 import glob
 import hashlib
 import json
@@ -128,6 +129,12 @@ for board, title in BOARDS.items():
     }
     with open(os.path.join(out, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
+    # "Check for updates" on the radio's own web page reads this (tools/latest_json.py: version, file, size,
+    # SHA-256 and the image's appended hash, which the radio reports for the build it runs)
+    if os.path.exists(update):
+        ver = re.sub(r"[^0-9A-Za-z.+-]", "", tag)[:32] or "0"
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "latest_json.py"),
+                        os.path.join(out, os.path.basename(update)), ver, os.path.join(out, "latest.json")], check=True)
     info["boards"][board] = {
         "meshtastic": mt_ver,
         "factory": os.path.basename(factory),

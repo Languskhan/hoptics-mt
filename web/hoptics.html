@@ -11,8 +11,16 @@ body.day{--bg:#f2f4f7;--bar:#fff;--card:#fff;--card2:#e3e8ee;--line:#b8c2ce;--te
 --cyan:#0369a1;--green:#047857;--amber:#b45309;--red:#b91c1c;--violet:#6d28d9;--pink:#be185d;--blue:#1d4ed8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bar);border-bottom:1px solid var(--line)}
-.logo{width:10px;height:10px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 16px;background:color-mix(in srgb,var(--bar) 78%,transparent);-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);border-bottom:1px solid var(--line)}
+.logo{width:64px;height:26px;flex:none;display:block}
+/* background art: hills and radios passing packets, as on the Hoptics site (drawn by HxScene below) */
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.85}
+body.day #bg{opacity:.55}
+.msg .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.msg .txt a{color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
+.hxpics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;white-space:normal}
+.hxpic{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.hxpic img{display:block;max-width:min(260px,100%);max-height:220px;width:auto;height:auto}
 h1{font-size:16px;letter-spacing:2px;margin:0}
 .sub{color:var(--muted);font-size:12px}
 .grow{flex:1}
@@ -24,7 +32,7 @@ h1{font-size:16px;letter-spacing:2px;margin:0}
 button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
 button.on{border-color:var(--cyan);color:var(--cyan)}
 main{display:grid;gap:12px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));max-width:1500px;margin:auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.card{background:color-mix(in srgb,var(--card) 76%,transparent);-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
 .card h2{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0 0 8px;font-weight:600}
 .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tile{background:var(--card2);border-radius:10px;padding:8px 10px;border-left:3px solid var(--c)}
@@ -40,6 +48,26 @@ td{padding:5px 4px;border-top:1px solid var(--line);white-space:nowrap;overflow:
 .scroll{max-height:380px;overflow:auto}
 .mq{border-left:3px solid var(--violet)}
 .msg{padding:6px 8px;border-radius:10px;background:var(--card2);margin:4px 0}
+.msg .rp{float:right;padding:1px 8px;font-size:12px;margin-left:6px}
+.compose{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.compose select,.compose input,.login input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit}
+.compose input{flex:1;min-width:160px}
+.login{max-width:360px;margin:12vh auto;text-align:center}
+.login input{font-size:28px;letter-spacing:8px;text-align:center;width:100%;margin:12px 0}
+.login button{width:100%;padding:10px}
+body.out main,body.out footer{display:none}
+.setgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
+.fl{display:block;font-size:12px;color:var(--muted);margin:6px 0}
+.fl input,.fl select{display:block;width:100%;margin-top:3px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+.ck{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;margin-top:8px}
+.sfields .changed input,.sfields .changed select{border-color:var(--amber)}
+@media (max-width:700px){.setgrid{grid-template-columns:1fr}
+  /* phones: the header wraps into two short rows instead of one tall column, and scrolls away with the page */
+  header{position:static;flex-wrap:wrap;gap:6px 8px;padding:8px 12px}
+  header>div:nth-child(2){flex:1 1 60%;min-width:0} header .grow{display:none}
+  #status{order:9;flex-basis:100%;font-size:11px} header button{padding:5px 9px}}
+.warn{color:var(--amber)}.err{color:var(--red)}
 .msg b{font-size:12px}
 .wide{grid-column:1/-1}
 #status{font-size:12px}
@@ -80,16 +108,52 @@ footer a:hover{text-decoration:underline}
   .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
 </style>
 </head>
-<body>
+<body class="out">
+<canvas id="bg" aria-hidden="true"></canvas>
 <header>
-  <div class="logo"></div>
+  <canvas class="logo" id="mark" aria-hidden="true"></canvas>
   <div><h1>HOPTICS MT</h1><div class="sub" id="radio">connecting...</div></div>
   <div class="grow"></div>
   <span id="status" class="sub"></span>
   <a class="sub" href="/hoptics/files" title="The radio's SD card (turn on Files over Wi-Fi on the radio first)" style="color:var(--cyan)">SD card</a>
   <button id="themeBtn" title="Toggle day / night">Day</button>
+  <button id="setBtn" title="Change the radio's settings" hidden>Settings</button>
+  <button id="outBtn" title="Sign this browser out" hidden>Sign out</button>
 </header>
+<section class="card login" id="login" hidden>
+  <h2>SIGN IN</h2>
+  <div class="sub">Enter the 6-digit PIN shown on the radio under Settings &gt; Connect &gt; Web page.</div>
+  <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="PIN from the radio">
+  <button id="pinGo">Sign in</button>
+  <div class="sub err" id="pinMsg" style="margin-top:8px"></div>
+  <div class="sub warn" id="plainNote" style="margin-top:8px" hidden>This connection isn't encrypted yet: the radio is still making its HTTPS certificate, or has no room for it. Try https:// in a minute.</div>
+</section>
 <main>
+  <section class="card wide" id="setCard" hidden><h2 style="display:flex;align-items:center;gap:8px">SETTINGS<span class="grow"></span><button id="setClose">Close</button></h2>
+    <div class="sub warn">Most changes restart the radio to apply them; sign in again afterwards with the same PIN. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
+    <div class="setgrid">
+      <div><h3>YOUR NODE</h3>
+        <label class="fl">Long name<input id="sLong" maxlength="24"></label>
+        <label class="fl">Short name (4 at most)<input id="sShort" maxlength="4"></label>
+        <button id="sUserGo">Save names</button></div>
+      <div><h3>MQTT ON THE PRIMARY CHANNEL</h3>
+        <label class="ck"><input type="checkbox" id="sUp"> Upload what this radio hears (uplink)</label>
+        <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
+        <button id="sChGo">Save</button></div>
+    </div>
+    <h3 style="margin-top:12px">ALL MESHTASTIC SETTINGS</h3>
+    <div class="compose"><select id="sSec" aria-label="Section"></select><button id="sReload" title="Read this section from the radio again">Reload</button></div>
+    <div id="sFields" class="sfields"></div>
+    <div class="compose"><button id="sSave">Save this section</button></div>
+    <div class="sub" id="sMsg" aria-live="polite"></div>
+    <h3 style="margin-top:12px">FIRMWARE UPDATE - over Wi-Fi</h3>
+    <div class="sub" id="uNow"></div>
+    <div class="compose"><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
+    <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
+    <div class="sub">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
+    <div class="sub warn">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
+    <div class="sub" id="uMsg" aria-live="polite"></div>
+  </section>
   <section class="card wide">
     <div class="tiles">
       <div class="tile" style="--c:var(--cyan)"><div class="k">NODES ONLINE</div><div class="v" id="tOnline">-</div><div class="s" id="tOnlineS"></div></div>
@@ -146,13 +210,366 @@ footer a:hover{text-decoration:underline}
   <section class="card wide" id="envMeshCard"><h2>SENSORS ON THE MESH - readings other nodes share</h2><div class="scroll"><table>
     <thead><tr><th>NODE</th><th>NAME</th><th>TEMP</th><th>HUMIDITY</th><th>PRESSURE</th><th>UPDATED</th></tr></thead>
     <tbody id="envMesh"></tbody></table></div></section>
-  <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (shared by the node owner; direct messages are never shown)</h2><div id="chat" class="scroll"></div></section>
+  <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (direct messages are never shown here)</h2><div id="chat" class="scroll"></div>
+    <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend">Send</button></div>
+    <div class="sub" id="chatMsg"></div></section>
+  <section class="card wide" id="chatOff" hidden><h2>CHANNEL CHAT</h2><div class="sub">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div></section>
 </main>
 <footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
+// ---- Hoptics scene: the background and header art. A 3D model of the Sacramento Valley with radios on its towns
+// and hilltops passing packets along, hop by hop, in the Hoptics wireframe style. All made-up; nothing is fetched. It draws at most
+// 30 times a second, stops while the tab is hidden, and holds still for people who ask for reduced motion.
+const HxScene = (() => {
+  "use strict";
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const jobs = new Set();
+  let raf = 0, last = 0;
+  const tick = (now) => {
+    raf = 0;
+    if (document.hidden || still.matches || !jobs.size) return;
+    if (now - last >= 33) { last = now; for (const j of jobs) if (!j.paused) j.frame(now); }
+    raf = requestAnimationFrame(tick);
+  };
+  const run = () => { if (!raf && !document.hidden && !still.matches && jobs.size) raf = requestAnimationFrame(tick); };
+  const redrawAll = () => { for (const j of jobs) j.frame(performance.now()); };
+  document.addEventListener("visibilitychange", run);
+  still.addEventListener("change", () => { redrawAll(); run(); });
+  let rz = 0;
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { for (const j of jobs) j.resize(); redrawAll(); }, 150); });
+
+  // seeded random, so the hills are the same on every visit
+  const seeded = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  const height = (x, z) => {
+    const r1 = Math.exp(-((x - .35) ** 2) / .05 - ((z - .55) ** 2) / .08);
+    const r2 = .8 * Math.exp(-((x + .5) ** 2) / .07 - ((z - .72) ** 2) / .05);
+    const r3 = .6 * Math.exp(-((x - 1.0) ** 2) / .04 - ((z - .3) ** 2) / .05);
+    const r4 = .5 * Math.exp(-((x + 1.05) ** 2) / .05 - ((z - .35) ** 2) / .06);
+    const n = .08 * Math.sin(x * 9 + z * 4) * Math.cos(z * 11 - x * 3) + .05 * Math.sin(x * 23 + z * 17);
+    return Math.max(0, r1 + r2 + r3 + r4 + n + .1);
+  };
+  const fit = (cv, w, h) => {
+    const dpr = Math.min(2, devicePixelRatio || 1); // sharp on Retina and phone screens
+    cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+    return dpr;
+  };
+  const bez = (a, m, b, k) => (1 - k) ** 2 * a + 2 * (1 - k) * k * m + k * k * b;
+  const ease = (u) => 1 - (1 - u) ** 3;
+
+  // the page background: colors() returns { line, acc, text, soft, bg, glow (0..1) } from the page's own theme
+  // ---- the Sacramento Valley in 3D, seen from the south: the Coast Range on the left, the Sutter Buttes in the
+  // middle, the Sierra foothills rising on the right, cut by their river canyons. Real heights
+  // (below), stretched 6x so the hills read. Radios sit on real towns and hilltops.
+  const LAT0 = 38.25, LAT1 = 39.45, LON0 = -122.45, LON1 = -120.35, KX = 86.6, KZ = 111; // km per degree here
+  const RIVERS = { // [lat, lon] down to the mouth, roughly
+    sac: [[39.45, -122.02], [39.21, -122.0], [39.0, -121.93], [38.8, -121.72], [38.68, -121.6], [38.58, -121.51], [38.42, -121.52], [38.25, -121.57]],
+    feather: [[39.45, -121.6], [39.14, -121.6], [38.98, -121.57], [38.79, -121.61]],
+    yuba: [[39.42, -120.8], [39.27, -121.2], [39.18, -121.45], [39.14, -121.59]],
+    bear: [[39.12, -120.75], [39.03, -121.2], [38.94, -121.5], [38.94, -121.58]],
+    american: [[38.72, -121.15], [38.64, -121.27], [38.6, -121.42], [38.6, -121.51]],
+  };
+  const RADIOS = [ // name, lat, lon, repeater? (repeaters stand on high ground), label?
+    ["Sutter Buttes", 39.206, -121.82, 1, 1], ["Mt Vaca", 38.4, -122.105, 1, 1], ["Blue Ridge", 38.75, -122.14, 1, 0],
+    ["Pine Hill", 38.716, -120.985, 1, 1], ["Auburn", 38.9, -121.07, 1, 1], ["Grass Valley", 39.22, -121.06, 1, 1],
+    ["Placerville", 38.73, -120.8, 1, 1], ["Georgetown", 38.91, -120.84, 1, 0], ["Sacramento", 38.58, -121.49, 1, 1],
+    ["Davis", 38.545, -121.74, 0, 1], ["Woodland", 38.68, -121.77, 0, 0], ["Dixon", 38.45, -121.82, 0, 0],
+    ["Vacaville", 38.36, -121.99, 0, 0], ["Elk Grove", 38.41, -121.37, 0, 0], ["Rancho Cordova", 38.59, -121.3, 0, 0],
+    ["Folsom", 38.68, -121.17, 0, 1], ["Orangevale", 38.68, -121.22, 0, 0], ["Citrus Heights", 38.71, -121.28, 0, 0],
+    ["Roseville", 38.75, -121.29, 0, 1], ["Rocklin", 38.79, -121.24, 0, 0], ["Lincoln", 38.89, -121.29, 0, 0],
+    ["Yuba City", 39.14, -121.62, 0, 1], ["Marysville", 39.15, -121.58, 0, 0], ["Natomas", 38.65, -121.52, 0, 0],
+    ["Cameron Park", 38.67, -120.99, 0, 0], ["Wheatland", 39.01, -121.42, 0, 0], ["Colusa", 39.21, -122.01, 0, 0],
+    ["Williams", 39.15, -122.15, 0, 0], ["Galt", 38.26, -121.3, 0, 0], ["Winters", 38.52, -121.97, 0, 0],
+  ];
+  // real heights: a 60 x 40 grid over the area above, south to north, west to east, in metres (Open-Meteo elevation API,
+  // 90 m Copernicus DEM; sampled Dec 2026), two base-64 characters a point
+  const DEM = (() => {
+    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", s = "AHAUBZAyAMAGDkF9AgB9AQAJAHAIAKAKAJAIAEACAAAAACAAAAAAAAAAAAACAFAJAOAQAVAWAcAjA8A9BsCOBdCnCKCtEgGJH5GJGDJJJdKdMUMwN8O8T9UlAWBJCpBqAoAMBGE0DWA-AfBRAaAMAcATAMAHAEACABAAAAAAAAABAAAAACAEANAJAPASAWAaAoApA1A8BsBjBQBQCECxCqFlEaGCE0GnKBMfM9LsN3OyRxVHB0D9DGBAAXAdBqGyHVBMBBD4CaD3AdAUAQAAAFADABAAAAAAAAAAAAACADAHAHAKANASATAWAnA3BFA9BDA8BYBqCbE2EWGbE4FtIAHcK5M2MpN1Q2RiRoTjFKE8ClAqAUATDnHCCiB1CKGDBGAxAiAXAPALAIAFADACABAAABAAAAABAEAHAKAKAOASAWAbAeAoBMBXBcBFBRCQDGFWFSGLGjIHIiFvMwM4NoNYNYP2TQX3LuGICwAaAXB0EsDfEYCaGvDrBRBWAfAZARAOAKAHAFAEAEADAAABAJADAFAHALAPASARAXAdAiA2AyBDBqBZBeDADWDmG0GqHYH1JrMZGEJZMMM3O_RPUOYGFZFyA3AZDGIbGxFMHpGBI8HfCQBSAjAaAUAQAMAJAIAHAEABAAAAABACAEAJAOASATAXAjAlAnAoBBA6BEBLCKCWDMFHGzHvH5JWLEMKMJMiNWPTQkQtUlTlIPA7AjCVG7G-IGEhEnKmFHCaCxA6AnAdAXAZAQAMALAHAEADAAAAAAADAFAGANAPAYAdAYAkAsA6AyA8BABoC7DcDaE2FVHdI6HyJmMDOjPJPORDR6UVVAXSBUAuAtGMIYJlE1EcFXHcH5CeBxBKAtAdAZAZAaAOALAHAGADABABACACAFAIANAcAXAcApAcAtAtBKA2BSCXCrDaDyFHGYH_I4JpMdOLL1OyRTRQRdUqOEOvBBBsBfCeGaHKE9B_D0EVEUDsBTAwAnAkAcAXATAQAMAJAHAEACAFADAEAHALAOAQAWAkAiAwAgA0AvA5CMCCCvDwEZEoGwH6JjK6L8N4OIQsSETbVNWPUkWSETD_GqDAGMExGHB_B_ChHREDB2AyAoAjAdAYAWARAMANAGAGADACADAHALALATASASAnAvA1AoAvBHBpCICuB5DSC2EeHZI2KmKRK2MMOTO_Q5S4U9WqZOZqHcIrE0FvFQIzDJB_E0FvHpCkBSBBAoAiAdAbATARAOAMAHAEADAEAGARALAOANASAZAkAzA9A-AxBbCdCeEHEhCxEyEYGNHuKGLkMDOUO-RrR5S-VVVVXcZgJMFqGhDcIAEWB_CmGuKqHoCCBtA6AqAjAgAZAUARAPAGAFAFADAFAGAJATANAWAbAaAjAyA6BXBJB-CKExEbFgD_FXEwHTIiJtKDLlMzQgNcRRT3VRW6ZEYaEsDODSChEQB_B_GcLfIcIWB5BhA1AvAlAgAZAUARALAIAGAEAEAJADAFAJASAYAhArAeAoA8BYBxCJCVE1E5GOEgGuIgE7HcJzJLKcJIPHRvTMUzVIX6Z5cND6DTDpFyC4B_DVI_KzGsFfBnBHA2AsAlAiAaAVAUAMAIAIADAGAEAIAHALASAaAeAsA4BHAyBSBpDeC6FkFGGWGlFxJAGEKXGIIwKlKAMaQFTPW3X-ZIZvbgGVGyDYCqETCCEiLaG5FiCEBdA4AxArAnAkAgAaAVAMAQAHABAFABAIAIANASAcAuAuA0BHBTBXBwDdE6F7F3HJGjHPH4ILKBLRMvL7MsOxRyVeVHXXWjZbanFNEWDqFfDxE4FCHZDuBkBGBCAzAwAuApAiAbAWAPALAKAHAFAGAFAEAIARAZAbAzAxA1BABfCECECiDvFTH7GHFqHBIJIWKZKOLAMTN0P0RMTaTuXdYFZJasFgC8FaG8FrDfKxFyBsBSC5BNA6A1A3BEA6AWAUAQAKAIAIAFAOAFAFALAQAYAhAmArA0BGBeCBCECiCrE2F2E-EzFmHUIVKJM7OIPaP9QfTeRiUnVDV8X2ZJFUDwJfJzEbETIsESBdEcCqBkBEBDA-A8AVARAMALAKAIAGAMAIAFAJALARAWAhAlAsA1BCClCNChD8DWCwD-GNGoHeEYF4GcIxKGO-PeRvQeS1Q6PvQ_SBWUFyE2FJHqHHJgIhCACrHbCSByBLA2AzAdALALAJAJAIAOAGAKAGAGAIAMASAXAaAjAhA8ByBpCpClCEF4GPD7GHDiE2HgKdIgMQOcNpOdRMSYVyW3XtXwaMaMIqG-HoH2J7KBF2B1E7GhC0BrBdAzAtALAHAHAHAHAHAFAFAIAHAIAJANARAYAdAnAoBLBzB3CJDUDrFyGVFBEPG4JRJUK4KULaPuRCT0TaV0SPV7XwYcZmZNK-KDKkIXGcLDDaCrHYD4C-BuBaA-AQAJAGAGAIAHAHAGAFAJAMAIALAPASAYAbAhAqBJCODADEDvFRDrG2HBHdIbKCJ9LRMsNtOtR3T-WqXGWYZ_WYXBX6Y2LdMDGVKZF4H5CeIAG9DyCbBnBQAeAQAIAGAGAJAHAFAFAGAIAKAKANAPAUAZAeAjArA7BZBrCjECFlGgHSHdIiI7KNLrMaNwO2TcTfUrU2U2WGYPZNazYDbUL8FkEBFzLuG7GDFNEkDmCCBcA6AmATAIAGALAIAHAGAGAHAKARALARARAUAaAdAkAtA-BaBrCzF0GuHeHiDAJCKkLnLLNcPGP1TpSVTeSvUkRNYHaKbGa1bwGKHpHTECJrDkEZFOETChBqBLAuAXAOAIAHAKAIAGAGAHAIAKAMAOAQATAWAZAcAfAsBICTDeEwGIGkGxH6GaJIDwDvFkLvLWPsSBIbUHS9V5YCTAViXMZvaiGjJUI7IiIkDMDxEGDKBzBPA5AfAMAIAHAHAIAIAIAIAJAJALANAMAPAVAcAZAhAoBEBJCKDZG7GTGbIIIkIyE2JwL2LXHkP5Q0L8J4Q2UET0YqY3Thb1aKa-KBJcIRHkHUDMC1DjCbBPA3ApAVAJAIAIAIAJALAJAQAKAKAOAOANAQAVAVAZAhAlBWB3CJEaDLG1G0ILH-JwJUEsMIOhPpMBLIM8IaTKP7W3UlZBYgblc-eOIHG8F8FgGACqCeBdBBA6AoAZAQAJALAJALAMAJAJAKALANAQAMAQARAWAZAeAmA0BaChEcF0FUHJG-HcJfKMKXKXI1KzOrRnSxKPPTUPVga6SIZ-YhYPgWlJLFGJGBD8DzBmB9BQAxAkAZATANAJAMALAMALAKAKALAMAOAQAUARASAVAZAeAjA1B6CnEZE0G9HmGoHEIuJWKvImM1MlMLRKTpPQT8V_YDa9WsZqb7arVtV3H8GVDDD8CxBQBJAtAnAfAXASAMALANAQALAKAKALAMANAQASAWATAVAXAYAjApBGBPBmDREMFhIDHkKiJTI_MTHsJJNsRTRUT-TTWBRxXgYzcparYwaJgKh8GzIREhCNBWA1AqAgAeAZATAPAMALAOATAMAOANANAPARARASATAWAXAZAcAsAyB7B7DaG0GhHCIkL7KcJILRLCNKNuIfR1SYT7UuXfXcXXW_ded8dacpbWgdGeHiDhIzBVAvAoAeAWATAQAOANANAPANAUBfCQBWAUARASATATAVAaAeAjA1BbCCD_EQGHHSIcK4KSK7MSMhMPNHNDOERiM0OzQsYxZlaRcLe8bofkg6afhjHiJqG4HAA7AoAfAZAVASAPAOAPASARANAcE1ELCSAhASAUAWAVAVAaAeAmAmBgC0DJE1GNHOGyJELOLbN3MnL8NuOhOPQxU3NgUbLqQxO6VWd7T1awf_d8iJG6J-FTGrBUAqAgAaAUARAPAPARARAQATAiBMC9DEAlAUAVAUAfAYAZAcAjBwBCB3CECqFLGaH8KBLZMhNWPbPVOjPASoRTV0UkVGWRaGc-WzUvdDj9cmhwdnJOIxEtDeBbAqAiAbAWARAQAQAZASAPAPASA7BTAeAUAXAWAdAZAaAeAgBLBuCQCeEaFZHkFuIVKzJ-L1MrM-QGPbPUTNS_VLUpXkZCa4a_drdKbCgmcId8fCI-EjC_CgBPAvAjAeAWATARASAUARAQAQAQAUAXAYAWAYAYAYAcAbAiAlBXBnDBETFsHyHQDvIYFEHmLZMWOPPSSlP0STVqXAXwVbYIaCbXd1clgMgrgOhElJINFwCxBnBmAxAsAbAYATARASAcATASASASATAWAYAYAbAaAdAbAaAjA2BJB2CxEmFkJGJ-EYKsJrJeMrJOL4LkO7TWSySDSpXFWKTeXzZ5bgeGghgHd1gJkXG4DbD0BgB2A3AiAaAZAUATATAXAUATATASAUAVAWAZAbAeAdAcAdAhBABlC3DMEwGcHYIuH2L1JlLTLdNBN_OuPYRCQ_OMNePBUSZ7cOZlapcJhhjgiRikmPJIF4CJB9CIAuAhAcAZAVAUAUAWAWAUAUAUAUAWAWAZAcAfApAgAiAyBXB6DaEiGlI5JMI0KuODLSHsJGJgOUTWUpSzWeWNQ8X1bbbdfDgdhri7gGgThtkQmLGJFaCUCNBgArAkAeAZAZAXAWAXAYAWAVAWAWAXAZAaAhAgAjAjAuA1B6CcDPHSEsLENSKVMTK-JMKDJaP7PVNrNBTcUxXfUjZedubgeZfrecgvinjqm-lPi2EvFYC0B8BkAtAoAjAcAcAZAYAaAYAZAXAYAYAZAbAdAhAiAkA7A1BmCdD9FwGeHfJPJ2MhMbMoKGKDNXQKSZTVU1SLVWScQFXTbcdOaZbtjKgCfdjVh4hVlj";
+    const v = new Float32Array(s.length / 2);
+    for (let i = 0; i < v.length; i++) v[i] = A.indexOf(s[2 * i]) * 64 + A.indexOf(s[2 * i + 1]);
+    return v;
+  })(), DC = 60, DR = 40;
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vnoise = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  };
+  const cr = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  const elev = (lat, lon) => { // the real grid, smooth in between (Catmull-Rom), with a little roughness that grows with height
+    const fx = Math.max(0, Math.min(DC - 1.001, (lon - LON0) / (LON1 - LON0) * (DC - 1))), fy = Math.max(0, Math.min(DR - 1.001, (lat - LAT0) / (LAT1 - LAT0) * (DR - 1)));
+    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
+    const g = (x, y) => DEM[Math.max(0, Math.min(DR - 1, y)) * DC + Math.max(0, Math.min(DC - 1, x))];
+    const row = (y) => cr(g(i - 1, y), g(i, y), g(i + 1, y), g(i + 2, y), u);
+    const h = Math.max(0, cr(row(j - 1), row(j), row(j + 1), row(j + 2), v));
+    return h + Math.min(h, 1500) * .035 * (vnoise(lat * 60, lon * 48) - .5);
+  };
+
+  function backdrop(cv, colors) {
+    const ctx = cv.getContext("2d"), NX = 210, NZ = 140;
+    const grid = new Float32Array((NX + 1) * (NZ + 1)), at = (i, j) => grid[j * (NX + 1) + i];
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) grid[j * (NX + 1) + i] = elev(LAT0 + (LAT1 - LAT0) * j / NZ, LON0 + (LON1 - LON0) * i / NX);
+    const lerpH = (lat, lon) => { // from the grid, so radios sit exactly on the drawn ground
+      const fi = Math.max(0, Math.min(NX - 1e-6, (lon - LON0) / (LON1 - LON0) * NX)), fj = Math.max(0, Math.min(NZ - 1e-6, (lat - LAT0) / (LAT1 - LAT0) * NZ));
+      const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
+      return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+    };
+    const XMID = (LON0 + LON1) / 2, XMAX = (LON1 - LON0) / 2 * KX, ZMAX = (LAT1 - LAT0) * KZ, EX = 6, CY = 62, CZ = 70;
+    const nodes = RADIOS.map(([name, lat, lon, rpt, label]) => ({ name, lat, lon, rpt: !!rpt, label: !!label, h: lerpH(lat, lon) }));
+    const near = nodes.map(() => []);
+    nodes.forEach((a, i) => nodes.forEach((b, j) => {
+      if (j <= i) return;
+      const d = Math.hypot((a.lon - b.lon) * KX, (a.lat - b.lat) * KZ), reach = a.rpt && b.rpt ? 62 : a.rpt || b.rpt ? 20 + (a.h + b.h) / 90 : 10;
+      if (d < reach) { near[i].push(j); near[j].push(i); }
+    }));
+    nodes.forEach((n, i) => { // every radio hears at least one repeater
+      if (near[i].some((j) => nodes[j].rpt)) return;
+      let b = -1, bd = 1e9;
+      nodes.forEach((m, j) => { const d = Math.hypot((n.lon - m.lon) * KX, (n.lat - m.lat) * KZ); if (m.rpt && j !== i && d < bd) { bd = d; b = j; } });
+      near[i].push(b); near[b].push(i);
+    });
+
+    let W = 0, H = 0, dpr = 1, col = {}, hills = null, F = 1, FX = 1, HZ = 0;
+    const proj = (lat, lon, hm) => {
+      const x = (lon - XMID) * KX, z = (lat - LAT0) * KZ, d = z + CZ;
+      return [W / 2 + x * FX / d, HZ + (CY - hm / 1000 * EX) * F / d, CZ / d];
+    };
+    const rgb = (c) => { const t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; t.fillRect(0, 0, 1, 1); return [...t.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    function drawHills() {
+      hills = document.createElement("canvas"); fit(hills, W, H);
+      const t = hills.getContext("2d"); t.scale(dpr, dpr);
+      const bg = rgb(col.bg), ln = rgb(col.line), tx = rgb(col.text), g = .4 + .6 * col.glow, dx = (LON1 - LON0) / NX * KX, dz = (LAT1 - LAT0) / NZ * KZ;
+      const mix = (a, b, k) => a.map((c, n) => c + (b[n] - c) * k);
+      const low = mix(bg, ln, .2), mid = ln, high = mix(ln, tx, .55); // valley floor, foothills, ridge tops
+      const P = new Array((NX + 1) * (NZ + 1)), S = new Float32Array((NX + 1) * (NZ + 1));
+      const L = [-.55, .62, .56]; // light from the north-west, above
+      for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+        P[j * (NX + 1) + i] = proj(LAT0 + (LAT1 - LAT0) * j / NZ, LON0 + (LON1 - LON0) * i / NX, at(i, j));
+        const hx = (at(Math.min(NX, i + 1), j) - at(Math.max(0, i - 1), j)) / 2000 * EX / dx, hz = (at(i, Math.min(NZ, j + 1)) - at(i, Math.max(0, j - 1))) / 2000 * EX / dz;
+        S[j * (NX + 1) + i] = Math.max(0, (-hx * L[0] + L[1] - hz * L[2]) / Math.hypot(hx, 1, hz));
+      }
+      for (let j = NZ - 1; j >= 0; j--) { // far to near, so nearer ground covers what's behind it
+        const fade = .4 + .6 * (1 - j / NZ);
+        for (let i = 0; i < NX; i++) {
+          const q = [j * (NX + 1) + i, j * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i];
+          const shade = (S[q[0]] + S[q[1]] + S[q[2]] + S[q[3]]) / 4, up = Math.min(1, (at(i, j) + at(i + 1, j + 1)) / 2 / 2000);
+          const base = up < .25 ? mix(low, mid, up / .25 * .55) : mix(mix(low, mid, .55), high, Math.min(1, (up - .25) / .75));
+          const lit = Math.max(.42, Math.min(1.3, .68 + 1.15 * (shade - .62) + .3 * up));
+          const c = mix(bg, base, Math.min(1, lit * fade * g));
+          t.fillStyle = t.strokeStyle = `rgb(${c.map(Math.round).join(",")})`;
+          const a = P[q[0]], b = P[q[1]], cc = P[q[2]], d = P[q[3]];
+          t.beginPath(); t.moveTo(a[0], a[1]); t.lineTo(b[0], b[1]); t.lineTo(cc[0], cc[1]); t.lineTo(d[0], d[1]); t.closePath(); t.fill(); t.lineWidth = .5; t.stroke();
+        }
+      }
+      t.strokeStyle = col.line; // the Hoptics wireframe over the ground
+      for (let j = NZ; j >= 0; j -= 3) {
+        t.globalAlpha = (.06 + .26 * (1 - j / NZ)) * g; t.lineWidth = .4 + .5 * (1 - j / NZ);
+        t.beginPath(); for (let i = 0; i <= NX; i++) { const p = P[j * (NX + 1) + i]; i ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1]); } t.stroke();
+      }
+      t.globalAlpha = .07 * g; t.lineWidth = .5;
+      for (let i = 0; i <= NX; i += 5) { t.beginPath(); for (let j = 0; j <= NZ; j++) { const p = P[j * (NX + 1) + i]; j ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1]); } t.stroke(); }
+      t.strokeStyle = col.acc; t.lineCap = t.lineJoin = "round"; t.shadowColor = col.acc; t.shadowBlur = 6 * col.glow; // rivers, glowing, following the ground
+      for (const r of Object.values(RIVERS)) {
+        t.globalAlpha = .7 * g; t.beginPath();
+        for (let k = 1, first = 1; k < r.length; k++) for (let s = 0; s <= 12; s++) {
+          const la = r[k - 1][0] + (r[k][0] - r[k - 1][0]) * s / 12, lo = r[k - 1][1] + (r[k][1] - r[k - 1][1]) * s / 12;
+          if (la < LAT0 || la > LAT1 || lo < LON0 || lo > LON1) { first = 1; continue; }
+          const p = proj(la, lo, lerpH(la, lo) + 15); t.lineWidth = .5 + 1.2 * p[2];
+          first ? t.moveTo(p[0], p[1]) : t.lineTo(p[0], p[1]); first = 0;
+        }
+        t.stroke();
+      }
+      const lake = proj(38.74, -121.12, 160); // Folsom Lake
+      t.globalAlpha = .35 * g; t.fillStyle = col.acc; t.beginPath(); t.ellipse(lake[0], lake[1], 16 * lake[2], 5 * lake[2], -.4, 0, 7); t.fill();
+      t.shadowBlur = 0; t.globalAlpha = 1;
+    }
+    function resize() {
+      W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
+      dpr = fit(cv, W, H); col = colors();
+      const yFar = H * (W < 720 ? .3 : .24), yNear = H * 1.02; // where the far and near edges of the flat valley fall
+      F = (yNear - yFar) / (CY / CZ - CY / (CZ + ZMAX)); HZ = yFar - CY * F / (CZ + ZMAX); FX = (W < 720 ? .95 : .62) * W * CZ / XMAX;
+      drawHills();
+      nodes.forEach((n) => { [n.gx, n.gy, n.p] = proj(n.lat, n.lon, n.h); n.sx = n.gx; n.sy = n.gy - (n.rpt ? 16 : 8) * n.p; });
+    }
+
+    // a packet leaves a radio in town; repeaters pass it on, up to three hops, as MeshCore does
+    const HOP = 650, waves = [];
+    let next = 0, from = 0;
+    function wave(now) {
+      do from = (from + 11) % nodes.length; while (nodes[from].rpt);
+      const at = new Map([[from, { t: 0, by: -1, hop: 0 }]]), q = [from];
+      while (q.length) {
+        const i = q.shift(), me = at.get(i);
+        if (me.hop >= 3 || (i !== from && !nodes[i].rpt)) continue;
+        for (const j of near[i]) if (!at.has(j)) { at.set(j, { t: me.t + HOP + ((j * 97) % 23) * 12, by: i, hop: me.hop + 1 }); q.push(j); }
+      }
+      waves.push({ at, t0: now, end: Math.max(...[...at.values()].map((v) => v.t)) + 1300 });
+    }
+    function frame(now) {
+      if (!W) resize();
+      if (still.matches) { waves.length = 0; wave(0); now = 1600; waves[0].t0 = 0; } // one packet, caught mid-way
+      else if (now >= next) { wave(now); next = now + 2800; }
+      while (waves.length && now - waves[0].t0 > waves[0].end) waves.shift();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.drawImage(hills, 0, 0, W, H);
+      ctx.lineWidth = 1; ctx.strokeStyle = col.soft; // who can hear whom
+      nodes.forEach((a, i) => near[i].forEach((j) => {
+        if (j < i) return; const b = nodes[j];
+        ctx.globalAlpha = .12 * Math.min(a.p, b.p) + .05; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      }));
+      const lit = new Map();
+      for (const w of waves) {
+        const t = now - w.t0, fade = Math.min(1, (w.end - t) / 900);
+        for (const [j, v] of w.at) {
+          if (t >= v.t) lit.set(j, Math.min(lit.get(j) ?? 1e9, t - v.t));
+          if (v.by < 0) continue;
+          const a = nodes[v.by], b = nodes[j], t0 = w.at.get(v.by).t, u = Math.min(1, Math.max(0, (t - t0) / (v.t - t0)));
+          if (u <= 0) continue;
+          const mx = (a.sx + b.sx) / 2, my = Math.min(a.sy, b.sy) - 40 * Math.min(a.p, b.p) - 6, e = ease(u), n = Math.ceil(18 * e);
+          ctx.strokeStyle = col.acc; ctx.lineWidth = 1.5; ctx.globalAlpha = .7 * fade;
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy);
+          for (let s = 1; s <= n; s++) { const k = Math.min(e, s / 18); ctx.lineTo(bez(a.sx, mx, b.sx, k), bez(a.sy, my, b.sy, k)); }
+          ctx.stroke();
+          if (u < 1) {
+            ctx.globalAlpha = fade; ctx.fillStyle = col.text; ctx.shadowColor = col.acc; ctx.shadowBlur = 14 * col.glow;
+            ctx.beginPath(); ctx.arc(bez(a.sx, mx, b.sx, e), bez(a.sy, my, b.sy, e), 2.8, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+          }
+        }
+      }
+      const font = (p) => `600 ${Math.round(9 + 4 * p)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
+      nodes.forEach((n, i) => {
+        const age = lit.has(i) ? lit.get(i) : -1, on = age >= 0 && age < 2400, r = (n.rpt ? 4.4 : 2.8) * (.55 + .7 * n.p);
+        ctx.globalAlpha = .5; ctx.strokeStyle = on ? col.acc : col.soft; ctx.lineWidth = 1; // the pin, from the ground up
+        ctx.beginPath(); ctx.moveTo(n.gx, n.gy); ctx.lineTo(n.sx, n.sy); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(n.gx, n.gy, 4 * n.p + 1, 1.6 * n.p + .5, 0, 0, 7); ctx.stroke();
+        if (age >= 0 && age < 1200) {
+          ctx.strokeStyle = col.acc; ctx.globalAlpha = (1 - age / 1200) * .85; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.ellipse(n.gx, n.gy, r + age / 1200 * 34 * n.p + 2, (r + age / 1200 * 34 * n.p + 2) * .38, 0, 0, 7); ctx.stroke();
+        }
+        ctx.globalAlpha = on ? 1 : .7; ctx.fillStyle = on ? col.acc : col.soft;
+        ctx.shadowColor = col.acc; ctx.shadowBlur = on ? 14 * col.glow : 0;
+        ctx.beginPath();
+        if (n.rpt) { ctx.moveTo(n.sx, n.sy - r * 1.3); ctx.lineTo(n.sx + r, n.sy); ctx.lineTo(n.sx, n.sy + r * 1.3); ctx.lineTo(n.sx - r, n.sy); ctx.closePath(); }
+        else ctx.arc(n.sx, n.sy, r, 0, 7);
+        ctx.fill(); ctx.shadowBlur = 0;
+        if (n.label && n.p > .36) {
+          ctx.globalAlpha = on ? .95 : .55; ctx.fillStyle = on ? col.text : col.soft; ctx.font = font(n.p);
+          ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = col.bg; ctx.strokeText(n.name, n.sx + r + 5, n.sy + 3); ctx.fillText(n.name, n.sx + r + 5, n.sy + 3);
+        }
+      });
+      ctx.globalAlpha = 1;
+    }
+    return { frame, resize };
+  }
+
+  // the header mark: a ridge line with four radios, a packet hopping along it and back
+  function badge(cv, colors) {
+    const ctx = cv.getContext("2d");
+    let W = 0, H = 0, dpr = 1, col = {};
+    const ridge = [[0, .78], [.12, .52], [.24, .66], [.38, .3], [.52, .58], [.64, .44], [.78, .2], [.9, .5], [1, .7]];
+    const radios = [1, 3, 5, 6].map((i) => ridge[i]), LEG = 620, PAUSE = 500;
+    const y = (x) => { for (let i = 1; i < ridge.length; i++) if (x <= ridge[i][0]) { const [x0, y0] = ridge[i - 1], [x1, y1] = ridge[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return ridge[ridge.length - 1][1]; };
+    function resize() { W = cv.clientWidth || 96; H = cv.clientHeight || 28; dpr = fit(cv, W, H); col = colors(); }
+    function frame(now) {
+      if (!W) resize();
+      if (still.matches) now = LEG * 1.5;
+      const P = (radios.length - 1) * 2, cyc = P * LEG + PAUSE, t = now % cyc, leg = Math.min(P - 1, Math.floor(t / LEG)), u = Math.min(1, (t - leg * LEG) / LEG);
+      const fwd = leg < radios.length - 1, a = fwd ? leg : P - leg, b = fwd ? a + 1 : a - 1;
+      const X = (v) => 3 + v * (W - 6), Y = (v) => 3 + v * (H - 8);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      ctx.strokeStyle = col.line; ctx.lineWidth = 1;
+      for (let k = 0; k < 3; k++) { // three contour lines, the nearest brightest
+        ctx.globalAlpha = .25 + k * .25; ctx.beginPath();
+        for (let i = 0; i <= 40; i++) { const x = i / 40, yy = Y(Math.min(1, y(x) + (2 - k) * .16)); i ? ctx.lineTo(X(x), yy) : ctx.moveTo(X(x), yy); }
+        ctx.stroke();
+      }
+      const A = radios[a], B = radios[b], ax = X(A[0]), ay = Y(A[1]) - 2, bx = X(B[0]), by = Y(B[1]) - 2, mx = (ax + bx) / 2, my = Math.min(ay, by) - H * .28;
+      const e = ease(Math.min(1, u * 1.15));
+      ctx.globalAlpha = .7; ctx.strokeStyle = col.acc; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(ax, ay);
+      for (let s = 1; s <= 12; s++) { const k = Math.min(e, s / 12); ctx.lineTo(bez(ax, mx, bx, k), bez(ay, my, by, k)); }
+      ctx.stroke();
+      radios.forEach(([rx, ry], i) => {
+        const cx = X(rx), cy = Y(ry) - 2, hit = i === b && e >= 1;
+        if (hit) { const g = (u - 1 / 1.15) * 1.15 / (1 - 1 / 1.15); ctx.globalAlpha = Math.max(0, .8 - g * .8); ctx.beginPath(); ctx.arc(cx, cy, 3 + g * 7, 0, 7); ctx.stroke(); }
+        ctx.globalAlpha = 1; ctx.fillStyle = i === a || hit ? col.acc : col.soft; ctx.shadowColor = col.acc; ctx.shadowBlur = i === a || hit ? 8 * col.glow : 0;
+        ctx.beginPath(); ctx.arc(cx, cy, 2.3, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+      });
+      if (e < 1 && t < P * LEG) { ctx.fillStyle = col.text; ctx.shadowColor = col.acc; ctx.shadowBlur = 8 * col.glow; ctx.beginPath(); ctx.arc(bez(ax, mx, bx, e), bez(ay, my, by, e), 2, 0, 7); ctx.fill(); ctx.shadowBlur = 0; }
+      ctx.globalAlpha = 1;
+    }
+    return { frame, resize };
+  }
+
+  const start = (job) => { jobs.add(job); job.resize(); job.frame(performance.now()); run(); return job; };
+  return {
+    backdrop: (cv, colors) => cv && cv.getContext ? start(backdrop(cv, colors)) : null,
+    badge: (cv, colors) => cv && cv.getContext ? start(badge(cv, colors)) : null,
+    recolor() { for (const j of jobs) j.resize(); redrawAll(); }, // after a day / night switch
+    pause(on) { for (const j of jobs) j.paused = !!on; }, // e.g. while a map fills the screen
+  };
+})();
+
+// ---- links and pictures in a chat message, built from DOM nodes and textContent only (never HTML).
+// A link opens in a new tab with no referrer. A link to a picture (GIF, PNG, JPEG or WebP over https, or a GIPHY page)
+// also shows the picture under the message; at most three per message.
+const HxRich = (() => {
+  "use strict";
+  const FIND = /\bhttps?:\/\/[^\s<>"'`]+/gi, PIC = /\.(gif|png|jpe?g|webp)$/i;
+  const trim = (s) => { // punctuation that ends the sentence, not the link
+    while (/[.,;:!?'"*>\]}]$/.test(s) || (s.endsWith(")") && (s.match(/\(/g) || []).length < (s.match(/\)/g) || []).length)) s = s.slice(0, -1);
+    return s;
+  };
+  const parse = (s) => {
+    let u; try { u = new URL(s); } catch (e) { return null; }
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (u.username || u.password) return null; // name@host links hide where they really go
+    return u;
+  };
+  const picture = (u) => {
+    if (u.protocol !== "https:") return ""; // the page itself is https: a plain-http picture would be blocked anyway
+    if (PIC.test(u.pathname)) return u.href;
+    const h = u.hostname.toLowerCase(), m = u.pathname.match(/^\/gifs\/(?:[^/]*-)?([A-Za-z0-9]{5,40})\/?$/);
+    if ((h === "giphy.com" || h === "www.giphy.com") && m) return "https://media.giphy.com/media/" + m[1] + "/giphy.gif";
+    return "";
+  };
+  const link = (href, text) => {
+    const a = document.createElement("a");
+    a.href = href; a.textContent = text; a.target = "_blank"; a.rel = "noopener noreferrer nofollow"; a.referrerPolicy = "no-referrer";
+    return a;
+  };
+  // text -> a fragment of text, links and (after them) pictures
+  function render(text) {
+    const f = document.createDocumentFragment(), pics = [];
+    const s = String(text ?? "");
+    let at = 0;
+    for (const m of s.matchAll(FIND)) {
+      const raw = trim(m[0]), u = parse(raw);
+      if (!u) continue;
+      if (m.index > at) f.append(document.createTextNode(s.slice(at, m.index)));
+      f.append(link(u.href, raw));
+      at = m.index + raw.length;
+      const p = picture(u);
+      if (p && pics.length < 3 && !pics.some((x) => x.src === p)) pics.push({ src: p, href: u.href, host: u.hostname });
+    }
+    if (at < s.length) f.append(document.createTextNode(s.slice(at)));
+    if (pics.length) {
+      const box = document.createElement("div"); box.className = "hxpics";
+      for (const p of pics) {
+        const a = link(p.href, ""), im = document.createElement("img");
+        im.alt = "Picture from " + p.host; im.loading = "lazy"; im.decoding = "async"; im.referrerPolicy = "no-referrer";
+        im.addEventListener("error", () => a.remove());
+        im.src = p.src; a.append(im); a.className = "hxpic"; box.append(a);
+      }
+      f.append(box);
+    }
+    return f;
+  }
+  return { render, picture: (s) => { const u = parse(s); return u ? picture(u) : ""; } };
+})();
+// the art in this page's colours
+const sceneColors=()=>{const c=getComputedStyle(document.body),v=k=>c.getPropertyValue(k).trim();return {line:v("--cyan"),acc:v("--cyan"),text:v("--text"),soft:v("--muted"),bg:v("--bg"),glow:document.body.classList.contains("day")?.35:1};};
 "use strict";
-// Hoptics MT web dashboard. Read-only: polls /json/hoptics on this node. All data is rendered with
-// textContent / canvas, never innerHTML, so names and messages cannot inject markup or script.
+// Hoptics MT web dashboard: polls /json/hoptics on this node after signing in with the PIN shown on the radio, and
+// sends channel messages when the owner has turned chat on. All data is rendered with textContent / canvas (links and
+// pictures in chat as DOM nodes too, HxRich), never innerHTML, so names and messages cannot inject markup or script.
 const $ = id => document.getElementById(id);
 let data = null, filter = "all", sortKey = "last", sortDir = -1, seen = new Set(), pings = [];
 function el(tag, text, cls){const e=document.createElement(tag); if(text!==undefined&&text!==null) e.textContent=String(text); if(cls) e.className=cls; return e;}
@@ -171,11 +588,13 @@ function byId(id){ return data && data.nodes.find(n=>n.id===id); }
 try{ if(localStorage.getItem("hopticsDay")==="1") document.body.classList.add("day"); }catch(e){}
 if(/[?&]day\b/.test(location.search)) document.body.classList.add("day");  // bookmarkable: /hoptics?day
 $("themeBtn").textContent=document.body.classList.contains("day")?"Night":"Day";
-$("themeBtn").onclick=()=>{ document.body.classList.toggle("day"); $("themeBtn").textContent=document.body.classList.contains("day")?"Night":"Day"; try{localStorage.setItem("hopticsDay",document.body.classList.contains("day")?"1":"0");}catch(e){} render(); };
+$("themeBtn").onclick=()=>{ document.body.classList.toggle("day"); $("themeBtn").textContent=document.body.classList.contains("day")?"Night":"Day"; try{localStorage.setItem("hopticsDay",document.body.classList.contains("day")?"1":"0");}catch(e){} HxScene.recolor(); render(); };
 document.querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.dataset.f; document.querySelectorAll("button[data-f]").forEach(x=>x.classList.toggle("on",x===b)); renderLive();});
 document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{ if(sortKey===th.dataset.k) sortDir=-sortDir; else {sortKey=th.dataset.k; sortDir=(sortKey==="short"||sortKey==="long"||sortKey==="role"||sortKey==="hops")?1:-1;} renderNodes(); });
 
-function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const h=+c.getAttribute("height"); c.width=r.width*dpr; c.height=h*dpr; c.style.height=h+"px"; const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); return [g,r.width,h]; }
+// a canvas is only resized when its size really changed: resizing clears and reallocates it (a flash on phones)
+function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const h=+c.getAttribute("height"); const W=Math.round(r.width*dpr), H=Math.round(h*dpr);
+  if(c.width!==W||c.height!==H){ c.width=W; c.height=H; c.style.height=h+"px"; } const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,r.width,h); return [g,r.width,h]; }
 function line(c, series, lo, hi, bars){
   const [g,w,h]=fit(c); g.clearRect(0,0,w,h); g.strokeStyle=css("--line"); g.lineWidth=1;
   for(let i=1;i<4;i++){ g.beginPath(); g.moveTo(0,h*i/4); g.lineTo(w,h*i/4); g.stroke(); }
@@ -184,7 +603,14 @@ function line(c, series, lo, hi, bars){
     g.beginPath(); let pen=false; arr.forEach((v,i)=>{ if(v===null){pen=false;return;} const x=i*w/(n-1), y=h-(Math.max(lo,Math.min(hi,v))-lo)/(hi-lo)*h; if(pen) g.lineTo(x,y); else {g.moveTo(x,y); pen=true;} }); g.stroke(); });
 }
 
-function render(){ if(!data) return; renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
+// Phones: while the page is being scrolled, leave it alone and catch up once it settles. Rebuilding the tables
+// under a moving finger made it jump (Safari has no scroll anchoring), and the address bar showing or hiding fires
+// "resize", which used to redraw everything mid-scroll.
+let lastScroll=0, renderLater=0;
+["scroll","touchmove","wheel"].forEach(ev=>window.addEventListener(ev,()=>{ lastScroll=Date.now(); },{passive:true}));
+function render(){ if(!data) return; const idle=Date.now()-lastScroll;
+  if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
+  renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
 const LOS={sig:"",raw:null,busy:false};
@@ -310,7 +736,7 @@ function renderReach(){
   L.slice(0,100).forEach(m=>{
     const row=el("div",null,"rrow"); row.title="Click for details";
     row.append(el("div",ago(m.t),"when"));
-    const tx=el("div",null,"txt"); tx.append(el("small",m.ch? "#"+m.ch : "DM"), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Web chat on the radio to show it)" : "(direct message - text never shown)"));
+    const tx=el("div",null,"txt"); tx.append(el("small",(m.ch? "#"+m.ch : "DM")+"  "), document.createTextNode(m.text!==null? m.text : m.ch? "(text hidden - turn on Chat on the web page on the radio to show it)" : "(direct message - text never shown)"));
     row.append(tx);
     const n=el("div",m.gw,"n"); n.append(el("small","gw")); row.append(n);
     const rp=el("div",m.rf||0,"n"); rp.append(el("small","rpt")); rp.title=m.rf?"This radio heard it passed on "+m.rf+" time"+(m.rf===1?"":"s")+" over LoRa, the farthest copy "+hopName(m.rfh||0)+" out":"No repeater heard passing it on yet"; row.append(rp);
@@ -394,7 +820,7 @@ function renderTiles(){
   $("tPk").textContent=s.pkts; $("tPkS").textContent="direct "+s.direct+" - MQTT "+s.mqtt;
   const me=data.nodes.find(n=>n.me);
   $("radio").textContent=(me?me.long+" ("+me.short+")  -  ":"")+r.region+"  -  "+r.preset+(r.mhz?"  -  "+r.mhz.toFixed(3)+" MHz":"")+"  -  "+data.fw;
-  $("status").textContent=(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString();
+  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString();
 }
 function renderLive(){
   const tb=$("live"); tb.replaceChildren();
@@ -438,10 +864,151 @@ function chatReach(m){
   return p.join("  ·  ");
 }
 function renderChat(){
-  const card=$("chatCard"); if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat"); box.replaceChildren();
-  data.chat.slice().sort((a,b)=>a.t-b.t).forEach(m=>{ const n=byId(m.from); const d=el("div",null,"msg"); const who=el("b",(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):"")); who.style.color=nodeColor(m.from); d.append(who, el("div", m.text)); const rch=chatReach(m); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
-  box.scrollTop=box.scrollHeight;
+  const card=$("chatCard"); $("chatOff").hidden=!!data.chat; if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat");
+  // rows: redrawn only when one changes, so a GIF doesn't start over on every update
+  const rows=data.chat.slice().sort((a,b)=>a.t-b.t).map(m=>{ const n=byId(m.from); return {m,n,who:(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):""),rch:chatReach(m)}; });
+  const sig=JSON.stringify(rows.map(r=>[r.who,r.m.text,r.rch,r.m.from,r.m.ci]));
+  if(sig!==box.dataset.sig){ box.dataset.sig=sig;
+  const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-20; box.replaceChildren();
+  rows.forEach(({m,n,who:w,rch})=>{ const d=el("div",null,"msg");
+    if(m.from!==data.me&&Number.isInteger(m.ci)){ const rp=el("button","Reply","rp"); rp.title="Reply on #"+m.ch; rp.onclick=()=>replyTo(m,n); d.append(rp); }
+    const who=el("b",w); who.style.color=nodeColor(m.from);
+    const tx=el("div",null,"txt"); tx.append(HxRich.render(m.text)); // links open in a new tab; a picture link shows the picture
+    d.append(who, tx); if(rch) d.append(el("div", rch, "sub")); box.append(d); });
+  if(atEnd) box.scrollTop=box.scrollHeight; }
+  const sel=$("chatCh"), cur=sel.value, list=(data.chans||[]).filter(c=>Number.isInteger(c.i)&&c.i>=0&&c.i<8);
+  if(sel.options.length!==list.length||list.some((c,i)=>sel.options[i].value!==String(c.i)||sel.options[i].textContent!=="#"+c.name)){
+    sel.replaceChildren(...list.map(c=>{const o=el("option","#"+c.name); o.value=String(c.i); return o;})); if(list.some(c=>String(c.i)===cur)) sel.value=cur; }
 }
+function replyTo(m,n){ const sel=$("chatCh"), inp=$("chatIn"); if([...sel.options].some(o=>o.value===String(m.ci))) sel.value=String(m.ci);
+  const tag="@"+(n&&n.short?n.short:m.from)+" "; if(!inp.value.startsWith(tag)) inp.value=tag+inp.value.replace(/^@\S+ /,""); inp.focus(); }
+const bytes=t=>new TextEncoder().encode(t).length;
+async function sendChat(){
+  const inp=$("chatIn"), t=inp.value.trim(), ch=$("chatCh").value, msg=$("chatMsg");
+  if(!t||ch==="") return; if(bytes(t)>200){ msg.textContent="Too long: 200 bytes at most."; return; }
+  $("chatSend").disabled=true; msg.textContent="Sending...";
+  try{ const r=await fetch("/hoptics/send",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body:ch+"\n"+t});
+    if(r.status===401){ showLogin(); return; }
+    const j=await r.json().catch(()=>({})); if(r.ok){ inp.value=""; msg.textContent="Sent. It shows here in a few seconds."; } else msg.textContent=j.error||("Not sent ("+r.status+")"); }
+  catch(e){ msg.textContent="Couldn't reach the radio."; }
+  finally{ setTimeout(()=>{$("chatSend").disabled=false;},2000); }
+}
+$("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
+
+// settings: the same table as the radio's Settings > All Meshtastic settings. Values come and go as text; the
+// radio checks every one before applying it. Passwords are never sent here: a blank password box keeps the saved one.
+let schema=null, sv=null;
+const KIND=["bool","num","float","str","secret","enum","ip"];
+async function getJSON(u){ for(let i=0;i<8;i++){ const r=await fetch(u,{cache:"no-store"}); if(r.status===401){ showLogin(); throw new Error("signed out"); }
+  if(r.status===503){ await new Promise(x=>setTimeout(x,1000)); continue; } if(!r.ok) throw new Error(r.status); return r.json(); } throw new Error("the radio is busy"); }
+async function loadVals(){ sv=await getJSON("/hoptics/settings?part=values"); }
+async function openSettings(){
+  $("setCard").hidden=false; $("setCard").scrollIntoView({behavior:"smooth"}); $("sMsg").textContent="Loading...";
+  try{ if(!schema) schema=await getJSON("/hoptics/settings?part=schema"); await loadVals(); }
+  catch(e){ $("sMsg").textContent="Couldn't load the settings: "+e.message; return; }
+  const sel=$("sSec"); if(!sel.options.length) sel.replaceChildren(...schema.sections.map((n,i)=>{ const o=el("option",n); o.value=String(i); return o; }));
+  $("sLong").value=sv.user.long; $("sShort").value=sv.user.short;
+  $("sUp").checked=!!(sv.ch0&&sv.ch0.up); $("sDown").checked=!!(sv.ch0&&sv.ch0.down); $("sChGo").disabled=!sv.ch0;
+  renderSection(); $("sMsg").textContent="";
+}
+function renderSection(){
+  const sec=+$("sSec").value, box=$("sFields"); box.replaceChildren();
+  if(!sv.loaded[sec]){ box.append(el("div","This section hasn't come from the radio yet. Press Reload.","sub")); return; }
+  schema.fields.forEach((f,i)=>{ if(f[0]!==sec) return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
+    if(kind==="bool"){ inp=el("input"); inp.type="checkbox"; inp.checked=v==="1"; lab.append(inp, el("span",f[1])); }
+    else{ lab.append(el("span",f[1]));
+      if(kind==="enum"){ inp=el("select"); f[3].split("\n").forEach((o,k)=>{ const op=el("option",o); op.value=String(k); inp.append(op); }); inp.value=v; }
+      else{ inp=el("input"); if(kind==="secret"){ inp.type="password"; inp.placeholder="saved - blank keeps it"; inp.autocomplete="new-password"; } else inp.value=v;
+        if(f[4]) inp.maxLength=f[4]; if(kind==="num") inp.inputMode="numeric"; }
+      lab.append(inp); }
+    inp.dataset.orig=kind==="bool"?(v==="1"?"1":"0"):kind==="secret"?"":v;
+    inp.addEventListener("input",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
+    inp.addEventListener("change",()=>lab.classList.toggle("changed",val(inp,kind)!==inp.dataset.orig));
+    box.append(lab); });
+}
+function val(inp,kind){ return kind==="bool"?(inp.checked?"1":"0"):inp.value; }
+async function saveLines(body, what){
+  const m=$("sMsg"); if(/[\x00-\x08\x0b-\x1f\x7f]/.test(body)){ m.textContent="Remove the special characters and try again."; return; }
+  m.textContent="Saving "+what+"...";
+  try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
+    for(let k=0;k<12;k++){ await new Promise(x=>setTimeout(x,1000)); await loadVals(); if(sv.save.id>=j.id) break; }
+    const rc=sv.save.id>=j.id?sv.save.rc:null;
+    if(rc===0){ m.textContent="Saved "+what+". If the radio restarts to apply it, sign in again with the same PIN."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
+    else if(rc===-1) m.textContent="Not saved: that part hasn't come from the radio yet. Press Reload and try again.";
+    else if(rc>0) m.textContent="Not saved: \""+schema.fields[rc-1][1]+"\" isn't a value the radio takes.";
+    else m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute.";
+  }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
+}
+$("setBtn").onclick=()=>{ openSettings(); upState(); }; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
+$("sSec").onchange=renderSection;
+$("sReload").onclick=async()=>{ $("sMsg").textContent="Reading..."; try{ await loadVals(); renderSection(); $("sMsg").textContent=""; }catch(e){ $("sMsg").textContent="Couldn't load: "+e.message; } };
+$("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
+  $("sFields").querySelectorAll("label[data-i]").forEach(l=>{ const inp=l.querySelector("input,select"), kind=KIND[schema.fields[+l.dataset.i][2]], v=val(inp,kind);
+    if(v!==inp.dataset.orig && !(kind==="secret"&&v==="")) lines.push(l.dataset.i+"\t"+v); });
+  if(!lines.length){ $("sMsg").textContent="Nothing changed."; return; }
+  if(lines.some(x=>x.includes("\n",1))){ $("sMsg").textContent="A value can't have line breaks."; return; }
+  saveLines("S\t"+sec+"\n"+lines.join("\n"), schema.sections[+sec]); };
+$("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value.trim();
+  if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
+  if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
+$("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown").checked?"1":"0"), "the MQTT switches");
+
+// firmware update over Wi-Fi: this board's newest release from the Hoptics site (checked against its SHA-256 here),
+// or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen
+const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
+const MT_SITE="https://languskhan.github.io/hoptics-mt/firmware/";
+let upInfo=null, upWatch=0;
+async function upState(){ try{ const r=await fetch("/hoptics/update",{cache:"no-store"}); if(!r.ok) return null; upInfo=await r.json();
+  $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; return upInfo; }catch(e){ return null; } }
+function upSay(t){ $("uMsg").textContent=t; }
+async function upFollow(){ clearTimeout(upWatch); const u=await upState(); if(!u) { upWatch=setTimeout(upFollow,3000); return; }
+  if(u.state==="waiting") { upSay("Checked: tap Install on the radio's screen within two minutes."); upWatch=setTimeout(upFollow,2000); }
+  else if(u.state==="starting") upSay("Installing: the radio is restarting into the update. Sign in again in a minute.");
+  else if(u.state==="declined") upSay("Not installed: it was turned down on the radio, or nobody answered in time.");
+  else if(u.state==="failed") upSay("Not installed: the radio couldn't select the update to start.");
+}
+function upSend(blob){ if(location.protocol!=="https:"){ upSay("Updates only go over HTTPS: open this page by https://."); return; }
+  const x=new XMLHttpRequest(); x.open("POST","/hoptics/update"); x.setRequestHeader("X-Hoptics","1"); x.setRequestHeader("Content-Type","application/octet-stream");
+  x.upload.onprogress=e=>{ if(e.lengthComputable) upSay("Sending "+Math.round(e.loaded/e.total*100)+"%"); };
+  x.onload=()=>{ let j={}; try{ j=JSON.parse(x.responseText); }catch(e){} if(x.status===202) upFollow(); else upSay("Not installed: "+(j.error||("the radio answered "+x.status))); $("uSend").disabled=false; };
+  x.onerror=()=>{ upSay("The connection dropped."); $("uSend").disabled=false; };
+  $("uSend").disabled=true; x.send(blob); }
+$("uSend").onclick=()=>{ const f=$("uFile").files[0]; if(!f) { upSay("Choose the .update.bin file first."); return; }
+  if(/factory|merged/i.test(f.name)) { upSay("That is the full image for a USB install: choose the .update.bin."); return; } upSend(f); };
+$("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking..."; const u=upInfo||await upState();
+  try{ if(!u||!MT_BOARDS[u.bid]) throw new Error("no published builds for this board yet");
+    const dir=MT_SITE+MT_BOARDS[u.bid]+"/", r=await fetch(dir+"latest.json",{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!r.ok) throw new Error("the Hoptics site answered "+r.status);
+    const j=await r.json(), hex=/^[0-9a-f]{64}$/;
+    if(!j||typeof j.file!=="string"||!/^[A-Za-z0-9._-]{1,120}\.update\.bin$/.test(j.file)||!hex.test(j.sha256)||!hex.test(j.app)||!(j.size>100000&&j.size<=6553600)||!/^[0-9A-Za-z.+-]{1,32}$/.test(j.version||""))
+      throw new Error("the published description isn't valid");
+    if(u.app&&j.app===u.app){ box.textContent="Up to date: this radio runs the newest release ("+j.version+")."; return; }
+    box.textContent=j.version+" is available. "; const b=document.createElement("button"); b.textContent="Install "+j.version; box.append(b);
+    b.onclick=async()=>{ b.disabled=true;
+      try{ if(!crypto.subtle) throw new Error("open this page by https:// to install updates");
+        upSay("Downloading "+j.version+"..."); const d=await fetch(dir+j.file,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}); if(!d.ok) throw new Error("download failed ("+d.status+")");
+        const buf=await d.arrayBuffer(); if(buf.byteLength!==j.size) throw new Error("the download is the wrong size");
+        const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(x=>x.toString(16).padStart(2,"0")).join("");
+        if(h!==j.sha256) throw new Error("the checksum doesn't match: not sending it");
+        upSend(new Blob([buf],{type:"application/octet-stream"})); }
+      catch(e){ upSay("Not installed: "+e.message); b.disabled=false; } }; }
+  catch(e){ box.textContent="Couldn't check: "+e.message; } };
+
+// sign-in with the PIN on the radio's screen; the session lives in an HttpOnly cookie this script never sees
+let signedIn=false;
+function showLogin(){ signedIn=false; document.body.classList.add("out"); $("outBtn").hidden=true; $("setBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
+async function login(){
+  const pin=$("pin").value.trim(), m=$("pinMsg"); if(!/^\d{6}$/.test(pin)){ m.textContent="The PIN is 6 digits."; return; }
+  $("pinGo").disabled=true; m.textContent="Signing in...";
+  try{ const r=await fetch("/hoptics/login",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body:pin}); const j=await r.json().catch(()=>({}));
+    if(r.ok){ $("pin").value=""; m.textContent=""; $("login").hidden=true; signedIn=true; poll(); }
+    else{ m.textContent=(j.error||("Sign-in failed ("+r.status+")"))+(j.wait?" Try again in "+j.wait+" s.":""); $("pin").value=""; } }
+  catch(e){ m.textContent="Couldn't reach the radio."; }
+  $("pinGo").disabled=false;
+}
+$("pinGo").onclick=login; $("pin").onkeydown=e=>{ if(e.key==="Enter") login(); };
+$("outBtn").onclick=async()=>{ await fetch("/hoptics/logout",{method:"POST",headers:{"X-Hoptics":"1"}}).catch(()=>0); data=null; showLogin(); };
 
 // radar map: same projection as the device - centred on us, range rings, direct links coloured by SNR
 function drawMap(){
@@ -466,18 +1033,22 @@ function drawMap(){
   if(pings.length) requestAnimationFrame(drawMap);
 }
 
+let pollTimer=0;
 async function poll(){
+  clearTimeout(pollTimer);
   try{
-    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(!r.ok) throw new Error(r.status);
-    const d=await r.json(); const first=!data; data=d;
+    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
+    const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first) pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
     render();
   }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; }
-  setTimeout(poll, 3000);
+  pollTimer=setTimeout(poll, 3000);
 }
-window.addEventListener("resize", render);
+let lastW=window.innerWidth, resizeLater=0;
+window.addEventListener("resize",()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(resizeLater); resizeLater=setTimeout(render,250); });
 poll();
+HxScene.backdrop($("bg"),sceneColors); HxScene.badge($("mark"),sceneColors);
 </script>
 </body>
 </html>

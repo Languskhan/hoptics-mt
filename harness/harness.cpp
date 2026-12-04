@@ -549,6 +549,16 @@ int main(int argc, char **argv)
     ui.wizardStep(1);
     pump(50);
     shot("33_wizard_name");
+    // typing the long name on the on-screen keyboard: the field must stay in sight above the keyboard
+    ui.showKeyboard(ui.wizLong);
+    lv_textarea_set_text(ui.wizLong, "Bluffs Hilltop Kit");
+    pump(50);
+    shot("33b_wizard_name_typing");
+    ui.showKeyboard(ui.wizShort);
+    pump(50);
+    shot("33c_wizard_short_typing");
+    ui.hideKeyboard();
+    pump(20);
     ui.wizardStep(2);
     pump(50);
     shot("34_wizard_theme");
@@ -819,6 +829,22 @@ int main(int argc, char **argv)
     setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
     pump(20);
     shot("44_settings_wifi");
+    // web page card: the sign-in PIN, and channel chat on (the snapshot then carries channel messages and channels)
+    ui.setWebPin(482913);
+    ui.setWebChat(true);
+    setView(ui, ui.setWebPinLbl, LV_ANIM_OFF);
+    pump(20);
+    shot("44b_settings_web_page");
+    {
+        std::string js;
+        ui.buildSnapshotJson(js);
+        FILE *jf = fopen((outDir + "/snapshot_chat.json").c_str(), "w");
+        if (jf) {
+            fwrite(js.data(), 1, js.size(), jf);
+            fclose(jf);
+        }
+    }
+    ui.setWebChat(false);
     // MQTT + reach check: connected to a regional server, uploads allowed, but not listening on the channel yet
     ui.setMqttConfig(true, "mqtt.bayme.sh", "meshdev", true, "msh/US/bayarea");
     ui.setOkToMqtt(true);

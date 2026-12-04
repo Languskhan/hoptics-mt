@@ -74,10 +74,13 @@ is upstream Meshtastic 2.8.3, unchanged.
 - **Themes**: Midnight (dark), **Daylight** (high-contrast dark-on-white for direct sun), **Night Red**
   (red-only, keeps night vision) and Amber terminal.
 
-**On your network** (when the node is on Wi-Fi): open `http://<node-ip>/hoptics` for a live dashboard
+**On your network** (when the node is on Wi-Fi): open `https://<node-ip>/hoptics` and sign in with the PIN from
+Settings → Connect → Web page for a live dashboard
 in the same style: tiles, **environment readings and 24-hour sensor graphs** (with a °F/°C switch),
 sensors shared by other nodes, live map with pings, traffic feed with the MQTT filter, charts, sortable
-node table, and day/night toggle (`/hoptics?day` to bookmark day mode). It's read-only.
+node table, and day/night toggle (`/hoptics?day` to bookmark day mode). With "Chat on the web page" on, you can
+read and send channel messages there too. **Settings** on the page changes the radio: every Meshtastic setting
+(the same list as All Meshtastic settings on the radio), the names, and the primary channel's MQTT uplink/downlink.
 The **Reach logger** card lists your messages with their gateway count, a hops histogram and how far out
 they got; click one for the breakdown and (V4-R8) the gateways by hops. It keeps a longer history in your
 browser than the radio does (up to 300 messages per radio) and exports it as CSV.
@@ -189,15 +192,21 @@ Short version (details and sources in [docs/SECURITY.md](docs/SECURITY.md)):
   browser has open (`Access-Control-Allow-Origin: *`). Hoptics MT keeps the API for the official web
   client, but only lets `client.meshtastic.org` talk to it from a browser. It also makes **reboot,
   file upload and file delete HTTPS-only**.
-- The `/hoptics` page and `/json/hoptics` are read-only and send strict browser security headers. All
+- The `/hoptics` page needs the **6-digit PIN shown on the radio** (Settings → Connect → Web page). The session is
+  a random token in an HttpOnly, SameSite=Strict cookie, ended after 20 minutes unused or by New PIN. Five wrong
+  PINs lock out the device that sent them for 30 s, doubling up to about an hour; 50 in an hour from anywhere lock
+  sign-in for 15 minutes. Settings changes are applied by the radio's own settings code, which checks every
+  value; passwords and keys are never sent to the page. Sending needs the session, an `X-Hoptics` header and
+  the page's own Origin. The page sends strict browser security headers. All
   names and messages are rendered as plain text; a hostile node name or message can't inject script
   (tested).
 - The dashboard and Files over Wi-Fi answer only when the browser asks for the radio by its own address (an IP,
   a `.local` name or a one-word name), so a website can't point its own name at your radio (DNS rebinding) to
   read the dashboard from your browser. The Files code must be exactly the six digits on the screen.
-- The dashboard is plain HTTP: anyone on the same Wi-Fi can read it, and the Files code while you use it.
+- The dashboard runs on **HTTPS** with the radio's own certificate (made once, kept in flash); plain HTTP then only
+  redirects. Until the certificate is ready, or without the memory for TLS, it stays on HTTP behind the PIN.
 - **Direct messages are never exported** to the web page or bridge. Channel chat is only shared if you
-  switch on Settings → Web page → "Show channel chat on web".
+  switch on Settings → Connect → Web page → "Chat on the web page".
 - Bluetooth pairing uses a **new random 6-digit PIN** each time you enable it, shown in Settings.
 - The Discord webhook stays on the computer running the bridge, never on the radio. The bridge
   blocks `@everyone` / role pings and escapes Discord markdown.
@@ -246,6 +255,8 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 - **Adapter**: compiles against the real device-ui sources (Linux build).
 
 ## Status
+
+v0.3.5: **Firmware updates over Wi-Fi**: Check for updates on the web page, then tap **Install** on the radio's screen; every update is checked first and rolled back if it doesn't start. The web page signs in with a **PIN over HTTPS** and can **send channel messages**. In chat, **links open** and **GIFs and pictures show**. A new look: a **3D model of the Sacramento Valley** with radios passing packets behind **frosted-glass** cards.
 
 v0.3.4: built on **Meshtastic 2.8.3**. **Reach in chat**: a message you send shows how many repeats this radio heard and the farthest hops, a received one its hop count, on the screen and the web page. The **look of Hoptics-MC** with MT's own accent; **Settings** open on a category list, each category its own page. **Faster, lighter screen updates.** A **line-of-sight tool** on the web page. A **low-battery warning** on the screen. Fixed: the web page timing out on the Heltec V4 kit when Wi-Fi came on later.
 
