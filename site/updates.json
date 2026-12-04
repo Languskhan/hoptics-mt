@@ -4,7 +4,13 @@
     {
       "date": "Dec 2026",
       "tag": "released",
-      "title": "v0.3.7: Hoptics MT on the Station G2, and a steadier web page",
+      "title": "v0.3.7: Station G2 on the flasher",
+      "text": "The B&Q Station G2 is tested on hardware and can now be installed from the browser flasher. New G2 guides on the flasher, the home page and the wiki: setting it up, what its screen shows and what the web page gives you."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.6: Hoptics MT on the Station G2, and a steadier web page",
       "text": "New: the B&Q Station G2 runs Hoptics MT Lite, the full Hoptics web page with Hoptics info on its small screen, and channel chat can be turned on from the page. The web page no longer shows a false 'node not reachable' while the map is out of view."
     },
     {
