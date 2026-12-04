@@ -12336,10 +12336,10 @@ index 0000000..dc10425
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..28b2771
+index 0000000..f4378cf
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1514 @@
+@@ -0,0 +1,1515 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12669,6 +12669,7 @@ index 0000000..28b2771
 +                    c.settings.downlink_enabled = w.b == "1";
 +                    channel0 = c;
 +                    controller->sendConfig(c, ownNode);
++                    ui.setDownlink(c.settings.downlink_enabled); // the screen and the reach check follow at once
 +                } else
 +                    rc = -1;
 +            }
