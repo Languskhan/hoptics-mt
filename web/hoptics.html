@@ -212,8 +212,9 @@ footer a:hover{text-decoration:underline}
     <tbody id="envMesh"></tbody></table></div></section>
   <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (direct messages are never shown here)</h2><div id="chat" class="scroll"></div>
     <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend">Send</button></div>
-    <div class="sub" id="chatMsg"></div></section>
-  <section class="card wide" id="chatOff" hidden><h2>CHANNEL CHAT</h2><div class="sub">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div></section>
+    <div class="sub" id="chatMsg"></div><div class="compose" id="chatOffRow" hidden><button id="chatOffBtn">Turn chat off on this page</button></div></section>
+  <section class="card wide" id="chatOff" hidden><h2>CHANNEL CHAT</h2><div class="sub" id="chatOffTxt">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div>
+    <div class="compose" id="chatOnRow" hidden><button id="chatOnBtn">Turn on web chat</button></div><div class="sub" id="chatSwMsg"></div></section>
 </main>
 <footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
@@ -866,7 +867,9 @@ function chatReach(m){
   return p.join("  ·  ");
 }
 function renderChat(){
-  const card=$("chatCard"); $("chatOff").hidden=!!data.chat; if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat");
+  const card=$("chatCard"); $("chatOff").hidden=!!data.chat; $("chatOnRow").hidden=$("chatOffRow").hidden=!data.chatSwitch;
+  if(data.chatSwitch) $("chatOffTxt").textContent="Off. This radio has no touch screen, so turn channel chat on here. Anyone signed in to this page with the PIN can then read and send channel messages (direct messages are never shown).";
+  if(!data.chat){ card.hidden=true; return; } card.hidden=false; const box=$("chat");
   // rows: redrawn only when one changes, so a GIF doesn't start over on every update
   const rows=data.chat.slice().sort((a,b)=>a.t-b.t).map(m=>{ const n=byId(m.from); return {m,n,who:(n?n.long:m.from)+"  #"+m.ch+"  "+ago(m.t)+(m.mqtt?"  ·  via MQTT":typeof m.hops==="number"?"  ·  "+hopName(m.hops):""),rch:chatReach(m)}; });
   const sig=JSON.stringify(rows.map(r=>[r.who,r.m.text,r.rch,r.m.from,r.m.ci]));
@@ -895,6 +898,17 @@ async function sendChat(){
   catch(e){ msg.textContent="Couldn't reach the radio."; }
   finally{ setTimeout(()=>{$("chatSend").disabled=false;},2000); }
 }
+// radios with no touch screen (Station G2): the signed-in page turns web chat on or off ("W" settings line)
+async function setWebChat(on){
+  const msg=data&&data.chat?$("chatMsg"):$("chatSwMsg"); $("chatOnBtn").disabled=$("chatOffBtn").disabled=true; msg.textContent=on?"Turning chat on...":"Turning chat off...";
+  try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body:"W\t"+(on?"1":"0")});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||r.status);
+    for(let k=0;k<8;k++){ await new Promise(x=>setTimeout(x,1000)); await poll(); if(!!data.chat===on) break; }
+    msg.textContent=!!data.chat===on?"":"Sent, but the radio hasn't switched yet. Give it a few seconds."; }
+  catch(e){ msg.textContent="Not changed: "+e.message; }
+  finally{ $("chatOnBtn").disabled=$("chatOffBtn").disabled=false; }
+}
+$("chatOnBtn").onclick=()=>setWebChat(true); $("chatOffBtn").onclick=()=>setWebChat(false);
 $("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") sendChat(); };
 
 // settings: the same table as the radio's Settings > All Meshtastic settings. Values come and go as text; the
