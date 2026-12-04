@@ -10,7 +10,23 @@ async function openPort(say){
 }
 // Wi-Fi over USB (Hoptics-MC Lite's "hx" commands). Only lines the board starts with "hx:" are shown, as text
 const out=$("wfout");
-async function hx(cmds){
+// the node's page and PIN, from "hx status": a link only to the board's own address on this network (an IPv4
+// address or its hoptics-xxxx.local name), never to anything else the serial line might say
+const lk=$("wflink");
+function showLink(lines){
+  let addr="",pin="";
+  for(const l of lines){
+    const a=l.match(/^address https:\/\/((?:\d{1,3}\.){3}\d{1,3}|hoptics-[0-9a-f]{4,12}\.local)(?:\s|$)/);
+    if(a&&(!/^\d/.test(a[1])||a[1].split(".").every(n=>+n<=255)))addr="https://"+a[1];
+    const p=l.match(/^web pin (\d{6})$/);if(p)pin=p[1];
+  }
+  if(!addr)return false;
+  const go=el("a","btn","Open the node's page");go.href=addr;go.target="_blank";go.rel="noopener noreferrer";
+  const note=el("span","mono",(pin?"PIN "+pin+"  \u00b7  ":"")+addr);note.style.alignSelf="center";
+  lk.replaceChildren(go,note);lk.hidden=false;return true;
+}
+async function hx(cmds,follow){
+  lk.hidden=true;
   const port=await openPort(t=>out.textContent=t);if(!port)return;
   const dec=new TextDecoderStream(),closed=port.readable.pipeTo(dec.writable).catch(()=>{}),rd=dec.readable.getReader(),w=port.writable.getWriter(),enc=new TextEncoder();
   let buf="";const got=[];
@@ -23,7 +39,8 @@ async function hx(cmds){
     let there=false;
     for(let i=0;i<10&&!there;i++)there=await send("hx help",1500); // it may still be starting
     if(!there)out.textContent="The board didn't answer. Is it running Hoptics-MC Lite from this page?";
-    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");}
+    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");
+      if(!showLink(got)&&follow)for(let t=0;t<40&&!showLink(got);t++){await sleep(1500);if(t%4===3){got.length=0;await send("hx status",2500);out.textContent=got.join("\n");}}}
   }finally{try{await rd.cancel();}catch(e){}await closed;try{w.releaseLock();await port.close();}catch(e){}}
 }
 // this computer's time zone as minutes east of UTC, for the board's clock (the board checks the range itself)
@@ -33,7 +50,8 @@ $("wfsave").onclick=async()=>{
   const s=$("wfssid").value,pe=$("wfpass"),p=pe.value;
   if(!s||bytes(s)>32||ctl(s)){out.textContent="Enter the Wi-Fi name (up to 32 characters).";return;}
   if(ctl(p)||(p&&(bytes(p)<8||bytes(p)>63))){out.textContent="A Wi-Fi password is 8 to 63 characters (leave it empty for an open network).";return;}
-  await hx(["hx tz "+tzNow(),"hx ssid "+s,"hx pass"+(p?" "+p:"")]);pe.value="";
+  pe.value="";
+  await hx(["hx tz "+tzNow(),"hx ssid "+s,"hx pass"+(p?" "+p:""),"hx web on","hx status"],true);
 };
 $("wfstat").onclick=()=>hx(["hx status"]);
 $("wftz").onclick=()=>hx(["hx tz "+tzNow()]);

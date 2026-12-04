@@ -62,12 +62,14 @@ Chrome or Edge on a computer, with a USB data cable. Hold BOOT while plugging in
 
 <h2 id="wifi">Wi-Fi over USB</h2>
 <p class="sub">For the Bluetooth companion (Hoptics-MC Lite) only, which has no keyboard on these boards: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
-Install first, leave the board plugged in, then fill this in. Saving also sets the board's clock to this computer's time zone.</p>
+Install first, leave the board plugged in, then fill this in. Saving also sets the board's clock to this computer's time zone,
+waits for the board to join your Wi-Fi, and then gives you a link to its page and the PIN to sign in with: no need to look up its address.</p>
 <div class="infobox">
 <div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
 <label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label></div>
 <div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button><button class="btn ghost" id="wftz">Set the clock's time zone</button></div>
 <pre id="wfout" class="out mono" aria-live="polite"></pre>
+<div id="wflink" class="acts" hidden></div>
 </div>
 
 <h2 id="log">Save a log</h2>
