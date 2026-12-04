@@ -149,7 +149,7 @@ def branch_group(g):
                     v = raw(commit, vf).strip()
                     ver = v if re.fullmatch(r"[0-9A-Za-z.+-]{1,32}", v) else None
             version = version or ver
-            roles.append({k: r[k] for k in ("key", "name", "note", "status", "try") if k in r}
+            roles.append({k: r[k] for k in ("key", "name", "note", "status", "try", "guide") if k in r}
                          | {"factory": pinned(commit, files, fpath, sumfile),
                             "update": pinned(commit, files, upath, sumfile)})
         except Exception as e:
@@ -192,7 +192,7 @@ def mt_groups(g):
         if not n or n.get("status") != "available" or not safe(bid):
             continue
         d = os.path.join(site, "firmware", bid)
-        role = {"key": "mt", "name": "Hoptics MT (Meshtastic " + str(r.get("meshtastic", "")) + ")",
+        role = {"key": "mt", "guide": "mt", "name": "Hoptics MT (Meshtastic " + str(r.get("meshtastic", "")) + ")",
                 "manifest": f"../firmware/{bid}/manifest.json"}
         for kind in ("factory", "update"):
             f = r.get(kind)

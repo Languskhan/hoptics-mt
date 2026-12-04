@@ -126,3 +126,5 @@
   .info{padding:20px}
 }
 @media (prefers-reduced-motion:reduce){.hero-dev{animation:none}}
+.guide{margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.guide summary{cursor:pointer;font-weight:600}.guide .gh{margin-top:8px;font-weight:600;color:var(--text,inherit)}
