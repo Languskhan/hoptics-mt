@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.6: Hoptics MT on the Station G2, and a steadier web page",
+      "text": "New: the B&Q Station G2 runs Hoptics MT Lite, the full Hoptics web page with Hoptics info on its small screen, and channel chat can be turned on from the page. The web page no longer shows a false 'node not reachable' while the map is out of view."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.5: updates over Wi-Fi, links and GIFs in chat",
       "text": "Hoptics MT updates over Wi-Fi: Check for updates on the web page, then tap Install on the radio's screen. Every update is checked first and rolled back if it doesn't start. The web page signs in with a PIN over HTTPS and sends channel messages. In chat, links open and GIFs show. A new look on the web page: the Sacramento Valley in 3D, with radios passing packets behind frosted-glass cards."
     },
