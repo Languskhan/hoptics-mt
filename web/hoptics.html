@@ -610,7 +610,9 @@ let lastScroll=0, renderLater=0;
 ["scroll","touchmove","wheel"].forEach(ev=>window.addEventListener(ev,()=>{ lastScroll=Date.now(); },{passive:true}));
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
-  renderTiles(); renderReach(); renderEnv(); renderLive(); renderNodes(); renderCharts(); renderChat(); drawMap(); losFill(); }
+  // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
+  for(const f of [renderTiles,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill])
+    try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
 const LOS={sig:"",raw:null,busy:false};
@@ -1026,12 +1028,13 @@ $("outBtn").onclick=async()=>{ await fetch("/hoptics/logout",{method:"POST",head
 // radar map: same projection as the device - centred on us, range rings, direct links coloured by SNR
 function drawMap(){
   const c=$("map"); const [g,w,h]=fit(c); g.clearRect(0,0,w,h);
-  const pos=data.nodes.filter(n=>n.lat!==undefined); const me=pos.find(n=>n.me);
+  const pos=data.nodes.filter(n=>Number.isFinite(n.lat)&&Number.isFinite(n.lon)); const me=pos.find(n=>n.me);
   if(!pos.length){ g.fillStyle=css("--muted"); g.fillText("No positions yet - nodes appear once they share GPS.",12,24); $("mapInfo").textContent=""; return; }
   const clat= me?me.lat: pos.reduce((a,n)=>a+n.lat,0)/pos.length, clon= me?me.lon: pos.reduce((a,n)=>a+n.lon,0)/pos.length;
   const kx=111.32*Math.cos(clat*Math.PI/180), ky=110.574;
   let maxKm=.5; pos.forEach(n=>{ if(n.me) return; if(data.clock && (!n.last||data.now-n.last>86400)) return; const d=Math.hypot((n.lon-clon)*kx,(n.lat-clat)*ky); if(d<400) maxKm=Math.max(maxKm,d); });
-  const R=Math.min(w,h)/2-16, kmpp=maxKm*1.08/R, P=n=>[w/2+(n.lon-clon)*kx/kmpp, h/2-(n.lat-clat)*ky/kmpp];
+  const R=Math.min(w,h)/2-16; if(!(R>8)) return; // canvas not laid out (hidden or zero width): a negative radius throws
+  const kmpp=maxKm*1.08/R, P=n=>[w/2+(n.lon-clon)*kx/kmpp, h/2-(n.lat-clat)*ky/kmpp];
   const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/3)||1000;
   g.strokeStyle=css("--line"); g.fillStyle=css("--dim"); g.font="11px system-ui";
   for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.beginPath(); g.arc(w/2,h/2,r,0,7); g.stroke(); g.fillText((st*i<1?st*i*1000+" m":st*i+" km"),w/2+4,h/2-r+12); }
@@ -1040,7 +1043,7 @@ function drawMap(){
   pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
   if(mp){ g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=12; g.beginPath(); g.arc(...mp,7,0,7); g.fill(); g.shadowBlur=0; }
   const now=performance.now(); pings=pings.filter(p=>now-p.t0<1400);
-  pings.forEach(p=>{ const n=byId(p.id); if(!n||n.lat===undefined) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
+  pings.forEach(p=>{ const n=byId(p.id); if(!n||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
     if(mp&&p.hops===0&&!p.mqtt){ g.beginPath(); g.moveTo(x,y); g.lineTo(...mp); g.stroke(); } g.globalAlpha=1; });
   $("mapInfo").textContent=(me?"":"no GPS fix on this node - centred on the mesh  -  ")+pos.filter(n=>!n.me).length+" nodes with GPS";
   if(pings.length) requestAnimationFrame(drawMap);
