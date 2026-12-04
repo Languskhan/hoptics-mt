@@ -15,6 +15,7 @@ fetches it at a pinned commit and applies our patches.
 - Heltec V4-R8 Expansion Kit V2: `heltec-v4-r8-tft` (bigger history flags, see build.yml)
 - LilyGO T-Deck Plus: `t-deck-plus-tft` (beta, landscape)
 - Elecrow ThinkNode M9: `thinknode_m9-tft` (beta, landscape)
+- B&Q Station G2: `station-g2-hx` (beta, Hoptics MT Lite: web page + OLED pages, no touch UI)
 
 ## Build
 - Default: let GitHub Actions build (push a branch or run the workflow), then download artifacts with

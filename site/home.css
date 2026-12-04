@@ -428,3 +428,19 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .beat{opacity:1}
 }
+
+/* Station G2 (Hoptics MT Lite) blocks: home page, flasher, wiki */
+.hw{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:40px;align-items:start;margin-top:36px}
+.hw .pic img{display:block;width:100%;height:auto}
+.hw h3{margin:0;font-size:22px;letter-spacing:-.4px}
+.hw p,.hw li{color:var(--soft)}
+.hw p{margin:10px 0 0;max-width:64ch}
+.hw ol,.hw ul{margin:10px 0 0;padding-left:20px;max-width:64ch}
+.hw li+li{margin-top:6px}
+.hw b{color:var(--text)}
+.hw .pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:16px}
+.hw .pages div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.hw .pages b{display:block;font-size:15px}
+.hw .pages span{display:block;margin-top:4px;color:var(--soft);font-size:14px}
+.hw .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+@media (max-width:720px){.hw{grid-template-columns:minmax(0,1fr);gap:20px}.hw .pic{max-width:160px}}

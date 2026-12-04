@@ -85,6 +85,9 @@
 <a href="#los">Line of sight</a>
 <a href="#reachlog" data-only="mt">Reach logger</a>
 <a href="#files">SD card and files</a>
+<h2 data-only="mt">Station G2</h2>
+<a href="#g2" data-only="mt">Hoptics MT Lite on the G2</a>
+<a href="#g2-screen" data-only="mt">The G2's screen</a>
 <h2>ThinkNode M7</h2>
 <a href="#m7">Hoptics M7 dashboard</a>
 <a href="#m7-tabs">What each tab shows</a>
@@ -129,7 +132,7 @@
 <p data-only="mt">Erasing also makes the radio generate new encryption keys. Some vendors shipped radios with duplicate key pairs (CVE-2025-52464), so a full erase once is worth doing. A radio coming from MeshCore needs the erase option.</p>
 <p data-only="mc">Erasing removes the radio's MeshCore identity (its keys), contacts, channels and settings, so it starts as a new node. To keep your identity, export the private key in the MeshCore app first and import it afterwards.</p>
 <h4>If the browser can't see the radio</h4>
-<p>Put it in download mode. <span data-only="mt">Heltec: hold USER, tap RST, release USER.</span><span data-only="mc">T-Deck: hold the trackball down while you plug it in. Heltec: hold BOOT while you plug it in.</span> The T-Deck sometimes stays dark after the installer restarts it: slide the power switch off and on.</p>
+<p>Put it in download mode. <span data-only="mt">Heltec: hold USER, tap RST, release USER. Station G2: try another USB-C cable and port first.</span><span data-only="mc">T-Deck: hold the trackball down while you plug it in. Heltec: hold BOOT while you plug it in.</span> The T-Deck sometimes stays dark after the installer restarts it: slide the power switch off and on.</p>
 </article>
 
 <article class="entry" id="first-start">
@@ -405,6 +408,44 @@
 </article>
 
 <p class="part">ThinkNode M7</p>
+
+<article class="entry" id="g2" data-only="mt">
+<h3>Hoptics MT Lite on the Station G2</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>Station G2</span><span>Wi-Fi</span></div>
+<h4>What it is</h4>
+<p>The B&amp;Q Station G2 has a 1.3" OLED and no touch screen, so instead of the touch screens it runs <b>Hoptics MT Lite</b>: Hoptics pages on the OLED, and the full <a href="#web">Hoptics web page</a> over Wi-Fi. The radio, routing, encryption and phone apps are stock Meshtastic. Beta.</p>
+<h4>Getting it going</h4>
+<ol>
+<li>Install it from the <a href="../flash.html?node=station-g2-mt">flasher</a> with a USB-C data cable. First time on Hoptics, let it erase.</li>
+<li>Set your region in the Meshtastic app. The radio stays silent until a region is set.</li>
+<li>Turn on Wi-Fi in the app under Config &gt; Network. The first start after that takes 20 to 30 seconds longer while it makes its HTTPS keys.</li>
+<li>Go to the <b>Web page</b> screen on the OLED. Open <code>https://&lt;that address&gt;/hoptics</code>, trust the certificate once and sign in with the PIN shown there.</li>
+</ol>
+<h4>What you get</h4>
+<ul>
+<li><b>The full Hoptics web page</b> over Wi-Fi: live map with pings, live traffic, channel load and signal charts, a sortable node table, sensors, <a href="#los">line of sight</a> and the <a href="#reachlog">Reach logger</a> with a CSV download.</li>
+<li><b>Every Meshtastic setting</b> from the browser, section by section, behind a PIN sign-in over HTTPS.</li>
+<li><b>Channel chat in the browser</b>. The G2 has no touch screen, so you turn web chat on or off from the signed-in page. Direct messages never go to the page.</li>
+<li><b>Works with the Meshtastic apps.</b> The radio side is stock Meshtastic. Turning Wi-Fi on switches Bluetooth off (Meshtastic does that on every ESP32), so once it's on Wi-Fi, connect the app over the network or USB.</li>
+<li><b>Power:</b> up to 1 W out (more for licensed hams). It needs a 15 V USB-C PD charger or 9 to 19 V DC for full power.</li>
+</ul>
+<h4>Good to know</h4>
+<p>Turning Wi-Fi on switches Bluetooth off. That is how Meshtastic works on every ESP32 radio, so after Wi-Fi is on, use the web page, or connect the app over the network or USB. The G2 has no touch screen, so the "Chat on the web page" switch lives on the signed-in web page instead of the radio.</p>
+</article>
+
+<article class="entry" id="g2-screen" data-only="mt">
+<h3>The G2's screen</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>Station G2</span></div>
+<p>The OLED starts with the Hoptics logo, then shows these pages. Press the G2's button to step through them.</p>
+<ul>
+<li><b>Home</b>: your node's short and long names, nodes online out of all heard, channel use and your own airtime as bars, and uptime.</li>
+<li><b>Radio &amp; power</b>: region, preset and frequency, then the power at the antenna socket in dBm and watts. The G2's amplifier turns the chip setting into much more than the setting says, so this uses B&amp;Q's own measurements for the US and EU bands. Licensed hams see "Licensed".</li>
+<li><b>Web page</b>: the address and the 6-digit PIN for the web page, and your Wi-Fi signal. If Wi-Fi is off it tells you where to turn it on; while it joins it says so.</li>
+<li><b>Heard lately</b>: the four nodes heard most recently, with hops away (or signal if direct) and how long ago.</li>
+<li><b>System</b>: free memory and PSRAM, free flash, chip temperature, and the Hoptics and Meshtastic versions.</li>
+</ul>
+<p>Meshtastic's own pages (messages, node lists, GPS, sensors) follow in the same rotation.</p>
+</article>
 
 <article class="entry" id="m7">
 <h3>Hoptics M7 dashboard</h3>
