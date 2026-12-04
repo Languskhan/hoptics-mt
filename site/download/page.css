@@ -5,7 +5,7 @@
 .dstage .rings path{stroke:color-mix(in srgb,var(--acc) 10%,transparent)}
 .dstage .rings circle[fill]{display:none}
 .dstage .sweep{display:none}
-.hero-dev{position:absolute;left:50%;top:50%;width:44%;transform:translate(-50%,-50%) rotate(-4deg);
+.hero-dev{position:absolute;left:50%;top:50%;width:44%;height:auto;transform:translate(-50%,-50%) rotate(-4deg);
   filter:drop-shadow(0 40px 50px rgba(0,0,0,.55)) drop-shadow(0 0 36px color-mix(in srgb,var(--acc) calc(var(--glow)*30%),transparent));animation:float 6s ease-in-out infinite}
 @keyframes float{50%{transform:translate(-50%,-52%) rotate(-3deg)}}
 .callout{position:absolute;display:flex;align-items:center;gap:9px;padding:9px 13px;border-radius:12px;background:color-mix(in srgb,var(--panel) 88%,transparent);
