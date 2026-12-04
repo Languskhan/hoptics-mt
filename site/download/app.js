@@ -31,6 +31,7 @@ const RADIOS = [
   { id: "crowpanel", name: 'CrowPanel 10.1"', full: 'Elecrow CrowPanel Advanced 10.1"', mk: "ELECROW", wide: true, soon: true,
     specs: ['10.1" 1024×600 touch', "ESP32-P4", "Wi-Fi 6", "Plug-in LoRa module"],
     soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
+  { id: "g2", tall: true, name: "Station G2", full: "B&Q Station G2", mk: "B&Q", specs: ['1.3" OLED', "Up to 1 W (4.5 W licensed)", "GPS and sensor port", "Hoptics web page"] },
   { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
@@ -42,6 +43,7 @@ function radioOf(g) {
   const n = String(g.name || "") + " " + String(g.id || "");
   if (/t-deck/i.test(n)) return "tdeck";
   if (/m9/i.test(n)) return "m9";
+  if (/station[- ]?g2/i.test(n)) return "g2";
   if (/m7/i.test(n)) return "m7";
   if (/crowpanel/i.test(n)) return "crowpanel";
   if (/v4-?r8/i.test(n)) return /kit|expansion/i.test(n) ? "v4r8kit" : "v4r8";
