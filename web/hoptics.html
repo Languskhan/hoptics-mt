@@ -137,6 +137,12 @@ footer a:hover{text-decoration:underline}
     <div id="sFields" class="sfields"></div>
     <div class="compose"><button id="sSave">Save this section</button></div>
     <div class="sub" id="sMsg" aria-live="polite"></div>
+    <h3 style="margin-top:12px">FIRMWARE UPDATE - over Wi-Fi</h3>
+    <div class="sub" id="uNow"></div>
+    <div class="compose"><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
+    <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
+    <div class="sub">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
+    <div class="sub" id="uMsg" aria-live="polite"></div>
   </section>
   <section class="card wide">
     <div class="tiles">
@@ -569,7 +575,7 @@ async function saveLines(body, what){
     else m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute.";
   }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
 }
-$("setBtn").onclick=openSettings; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
+$("setBtn").onclick=()=>{ openSettings(); upState(); }; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
 $("sSec").onchange=renderSection;
 $("sReload").onclick=async()=>{ $("sMsg").textContent="Reading..."; try{ await loadVals(); renderSection(); $("sMsg").textContent=""; }catch(e){ $("sMsg").textContent="Couldn't load: "+e.message; } };
 $("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
@@ -582,6 +588,47 @@ $("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value
   if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
   if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
 $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown").checked?"1":"0"), "the MQTT switches");
+
+// firmware update over Wi-Fi: this board's newest release from the Hoptics site (checked against its SHA-256 here),
+// or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen
+const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
+const MT_SITE="https://languskhan.github.io/hoptics-mt/firmware/";
+let upInfo=null, upWatch=0;
+async function upState(){ try{ const r=await fetch("/hoptics/update",{cache:"no-store"}); if(!r.ok) return null; upInfo=await r.json();
+  $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; return upInfo; }catch(e){ return null; } }
+function upSay(t){ $("uMsg").textContent=t; }
+async function upFollow(){ clearTimeout(upWatch); const u=await upState(); if(!u) { upWatch=setTimeout(upFollow,3000); return; }
+  if(u.state==="waiting") { upSay("Checked: tap Install on the radio's screen within two minutes."); upWatch=setTimeout(upFollow,2000); }
+  else if(u.state==="starting") upSay("Installing: the radio is restarting into the update. Sign in again in a minute.");
+  else if(u.state==="declined") upSay("Not installed: it was turned down on the radio, or nobody answered in time.");
+  else if(u.state==="failed") upSay("Not installed: the radio couldn't select the update to start.");
+}
+function upSend(blob){ if(location.protocol!=="https:"){ upSay("Updates only go over HTTPS: open this page by https://."); return; }
+  const x=new XMLHttpRequest(); x.open("POST","/hoptics/update"); x.setRequestHeader("X-Hoptics","1"); x.setRequestHeader("Content-Type","application/octet-stream");
+  x.upload.onprogress=e=>{ if(e.lengthComputable) upSay("Sending "+Math.round(e.loaded/e.total*100)+"%"); };
+  x.onload=()=>{ let j={}; try{ j=JSON.parse(x.responseText); }catch(e){} if(x.status===202) upFollow(); else upSay("Not installed: "+(j.error||("the radio answered "+x.status))); $("uSend").disabled=false; };
+  x.onerror=()=>{ upSay("The connection dropped."); $("uSend").disabled=false; };
+  $("uSend").disabled=true; x.send(blob); }
+$("uSend").onclick=()=>{ const f=$("uFile").files[0]; if(!f) { upSay("Choose the .update.bin file first."); return; }
+  if(/factory|merged/i.test(f.name)) { upSay("That is the full image for a USB install: choose the .update.bin."); return; } upSend(f); };
+$("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking..."; const u=upInfo||await upState();
+  try{ if(!u||!MT_BOARDS[u.bid]) throw new Error("no published builds for this board yet");
+    const dir=MT_SITE+MT_BOARDS[u.bid]+"/", r=await fetch(dir+"latest.json",{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!r.ok) throw new Error("the Hoptics site answered "+r.status);
+    const j=await r.json(), hex=/^[0-9a-f]{64}$/;
+    if(!j||typeof j.file!=="string"||!/^[A-Za-z0-9._-]{1,120}\.update\.bin$/.test(j.file)||!hex.test(j.sha256)||!hex.test(j.app)||!(j.size>100000&&j.size<=6553600)||!/^[0-9A-Za-z.+-]{1,32}$/.test(j.version||""))
+      throw new Error("the published description isn't valid");
+    if(u.app&&j.app===u.app){ box.textContent="Up to date: this radio runs the newest release ("+j.version+")."; return; }
+    box.textContent=j.version+" is available. "; const b=document.createElement("button"); b.textContent="Install "+j.version; box.append(b);
+    b.onclick=async()=>{ b.disabled=true;
+      try{ if(!crypto.subtle) throw new Error("open this page by https:// to install updates");
+        upSay("Downloading "+j.version+"..."); const d=await fetch(dir+j.file,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}); if(!d.ok) throw new Error("download failed ("+d.status+")");
+        const buf=await d.arrayBuffer(); if(buf.byteLength!==j.size) throw new Error("the download is the wrong size");
+        const h=[...new Uint8Array(await crypto.subtle.digest("SHA-256",buf))].map(x=>x.toString(16).padStart(2,"0")).join("");
+        if(h!==j.sha256) throw new Error("the checksum doesn't match: not sending it");
+        upSend(new Blob([buf],{type:"application/octet-stream"})); }
+      catch(e){ upSay("Not installed: "+e.message); b.disabled=false; } }; }
+  catch(e){ box.textContent="Couldn't check: "+e.message; } };
 
 // sign-in with the PIN on the radio's screen; the session lives in an HttpOnly cookie this script never sees
 let signedIn=false;

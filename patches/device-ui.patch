@@ -941,10 +941,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..c0d7b98
+index 0000000..536ddc1
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,740 @@
+@@ -0,0 +1,749 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1253,6 +1253,9 @@ index 0000000..c0d7b98
 +    void setConnected(bool connected);
 +    void showTraceRoute(uint32_t target, const std::string &text);
 +    void showToast(const char *text, uint32_t ms = 2500);
++    // a firmware update sent over Wi-Fi, checked and waiting: "Install / Not now" over everything, for two minutes
++    // (then Not now). done(true) installs it. Touch, trackball and keys all work; Not now has the focus at first
++    void askUpdate(uint32_t kb, void (*done)(bool install));
 +    void maybeShowWizard(void);
 +    bool hasCityData(void) const;
 +    // "Springfield, IL" / "near Springfield, IL - 6 km NE"; false if no position or no city data
@@ -1668,6 +1671,12 @@ index 0000000..c0d7b98
 +
 +    // keys
 +    lv_group_t *keyGroup = nullptr;
++    lv_obj_t *updBox = nullptr, *updLeft = nullptr; // the update question, while it is up
++    lv_group_t *updGroup = nullptr, *updPrevGroup = nullptr;
++    lv_timer_t *updTimer = nullptr;
++    uint32_t updUntil = 0;
++    void (*updDone)(bool) = nullptr;
++    void closeUpdate(bool install);
 +    bool keysOn = false;    // a keypad or encoder is attached: the focus group is managed
 +    bool touchInput = true; // a touch screen too ("Tap" or "Press" in hints)
 +    bool mapPan = false;    // map focused and taking the arrow keys / trackball
@@ -3905,10 +3914,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..dc10425
+index 0000000..cf6ff12
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8425 @@
+@@ -0,0 +1,8529 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -9253,6 +9262,110 @@ index 0000000..dc10425
 +    lv_timer_set_repeat_count(toastTimer, 1);
 +}
 +
++// ================================================================= FIRMWARE UPDATE QUESTION
++void HopticsUI::askUpdate(uint32_t kb, void (*done)(bool install))
++{
++    if (updBox)
++        closeUpdate(false); // a second upload replaces the first question (the firmware took only the newest)
++    updDone = done;
++    updUntil = lv_tick_get() + 120000;
++    updPrevGroup = lv_group_get_default(); // whatever had the keys (none on a touch-only kit)
++    lv_group_set_default(nullptr);         // nothing built below joins it by itself
++    lv_display_trigger_activity(NULL); // wake the screen
++
++    updBox = lv_obj_create(lv_layer_top()); // dims everything and takes every tap
++    lv_obj_remove_style_all(updBox);
++    lv_obj_set_size(updBox, LV_PCT(100), LV_PCT(100));
++    lv_obj_set_style_bg_color(updBox, lv_color_black(), 0);
++    lv_obj_set_style_bg_opa(updBox, LV_OPA_60, 0);
++    lv_obj_add_flag(updBox, LV_OBJ_FLAG_CLICKABLE);
++
++    lv_obj_t *card = lv_obj_create(updBox);
++    lv_obj_remove_style_all(card);
++    lv_obj_set_size(card, LV_MIN(W() - 24, 300), LV_SIZE_CONTENT);
++    lv_obj_center(card);
++    lv_obj_set_style_bg_color(card, C_CARD2, 0);
++    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
++    lv_obj_set_style_border_color(card, C_CYAN, 0);
++    lv_obj_set_style_border_width(card, 1, 0);
++    lv_obj_set_style_radius(card, 12, 0);
++    lv_obj_set_style_pad_all(card, 12, 0);
++    lv_obj_set_style_shadow_width(card, 24, 0);
++    lv_obj_set_style_shadow_opa(card, LV_OPA_50, 0);
++    column(card, 8);
++
++    lv_obj_t *t = label(card, &F16, C_TEXT, "Install firmware update?");
++    lv_obj_set_width(t, LV_PCT(100));
++    char b[200];
++    snprintf(b, sizeof(b),
++             "%u KB sent from the web page, checked and ready. The radio restarts into it, and goes back to this build "
++             "if the new one doesn't start properly.",
++             (unsigned)kb);
++    lv_obj_t *d = label(card, &F14, C_MUTED, b);
++    lv_obj_set_width(d, LV_PCT(100));
++    lv_label_set_long_mode(d, LV_LABEL_LONG_WRAP);
++    updLeft = label(card, &F12, C_DIM, "");
++    lv_obj_set_width(updLeft, LV_PCT(100));
++
++    lv_obj_t *btns = plain(card);
++    lv_obj_set_size(btns, LV_PCT(100), LV_SIZE_CONTENT);
++    row(btns, 8);
++    lv_obj_t *no = flatButton(btns, "Not now", C_MUTED, 0, 40);
++    lv_obj_t *yes = flatButton(btns, "Install", C_CYAN, 0, 40);
++    lv_obj_set_flex_grow(no, 1);
++    lv_obj_set_flex_grow(yes, 1);
++    lv_obj_add_event_cb(no, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->closeUpdate(false); }, LV_EVENT_CLICKED, this);
++    lv_obj_add_event_cb(yes, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->closeUpdate(true); }, LV_EVENT_CLICKED, this);
++
++    // keys and trackball: a group of its own while the question is up (Input follows the default group)
++    updGroup = lv_group_create();
++    lv_group_add_obj(updGroup, no);
++    lv_group_add_obj(updGroup, yes);
++    lv_group_set_wrap(updGroup, true);
++    lv_group_focus_obj(no);
++    lv_group_set_default(updGroup);
++
++    updTimer = lv_timer_create(
++        [](lv_timer_t *tm) {
++            HopticsUI *ui = (HopticsUI *)lv_timer_get_user_data(tm);
++            const int32_t left = (int32_t)(ui->updUntil - lv_tick_get());
++            if (left <= 0) {
++                ui->closeUpdate(false); // nobody answered: not installed
++                return;
++            }
++            char s[48];
++            snprintf(s, sizeof(s), "Not installed unless you tap Install (%d:%02d)", (int)(left / 60000), (int)(left / 1000 % 60));
++            hxSetText(ui->updLeft, s);
++            lv_display_trigger_activity(NULL); // the screen stays on while it asks
++        },
++        1000, this);
++    lv_timer_ready(updTimer);
++}
++
++void HopticsUI::closeUpdate(bool install)
++{
++    if (!updBox)
++        return;
++    if (updTimer)
++        lv_timer_delete(updTimer);
++    updTimer = nullptr;
++    if (updGroup) {
++        lv_group_set_default(updPrevGroup); // back to the screen's own focus
++        lv_group_delete(updGroup);
++    }
++    updGroup = nullptr;
++    lv_obj_delete(updBox);
++    updBox = updLeft = nullptr;
++    void (*done)(bool) = updDone;
++    updDone = nullptr;
++    if (!install)
++        showToast("Update not installed");
++    else
++        showToast("Installing: restarting...", 5000);
++    if (done)
++        done(install);
++}
++
 +// ================================================================= MODEL UPDATES
 +void HopticsUI::setMyNode(uint32_t num)
 +{
@@ -12336,10 +12449,10 @@ index 0000000..dc10425
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..f4378cf
+index 0000000..3e17cc5
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1515 @@
+@@ -0,0 +1,1534 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12402,6 +12515,21 @@ index 0000000..f4378cf
 +    return webPin;
 +}
 +// 0: queued, 1: busy (try again in a moment), 2: channel chat is off on the radio
++// a firmware update over Wi-Fi, checked by the web server (firmware: mesh/http/ContentHandler.cpp) and waiting for
++// the owner's answer on this screen: set from the web server's task, shown by the UI task
++static volatile uint32_t updAskKB = 0;
++static volatile bool updAsk = false;
++extern "C" void hoptics_update_ask(uint32_t kb)
++{
++    updAskKB = kb;
++    updAsk = true;
++}
++// the answer, back to the firmware (weak: the PC harness has no updates)
++extern "C" __attribute__((weak)) void hoptics_update_decide(bool install)
++{
++    (void)install;
++}
++
 +extern "C" int hoptics_web_send(uint8_t ch, const char *text, size_t len)
 +{
 +    std::lock_guard<std::mutex> lk(webMtx);
@@ -12627,6 +12755,10 @@ index 0000000..f4378cf
 +    if (mainShown && haveNetwork && (network.wifi_enabled || mqttEnabled) && now - lastConnPoll >= 10) {
 +        lastConnPoll = now;
 +        controller->requestDeviceConnectionStatus();
++    }
++    if (updAsk && mainShown) { // a firmware update is waiting for the owner's answer
++        updAsk = false;
++        ui.askUpdate(updAskKB, [](bool install) { hoptics_update_decide(install); });
 +    }
 +    // messages typed on the web page: one per pass, only while channel chat is on for the page
 +    if (mainShown) {
