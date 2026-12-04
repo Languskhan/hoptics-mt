@@ -28,7 +28,8 @@
        "factory": "Hoptics_M7_repeater_observer.factory.bin",
        "update": "Hoptics_M7_repeater_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-m7"
       },
       {
        "key": "Hoptics_M7_room_observer",
@@ -38,7 +39,8 @@
        "factory": "Hoptics_M7_room_observer.factory.bin",
        "update": "Hoptics_M7_room_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-m7"
       },
       {
        "key": "ThinkNode_M7_companion_radio_ethernet",
@@ -48,7 +50,8 @@
        "factory": "ThinkNode_M7_companion_radio_ethernet.factory.bin",
        "update": "ThinkNode_M7_companion_radio_ethernet.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "eth-companion"
       },
       {
        "key": "ThinkNode_M7_companion_radio_ble",
@@ -58,7 +61,8 @@
        "factory": "ThinkNode_M7_companion_radio_ble.factory.bin",
        "update": "ThinkNode_M7_companion_radio_ble.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "ble-companion"
       },
       {
        "key": "ThinkNode_M7_companion_radio_usb",
@@ -68,7 +72,8 @@
        "factory": "ThinkNode_M7_companion_radio_usb.factory.bin",
        "update": "ThinkNode_M7_companion_radio_usb.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       },
       {
        "key": "ThinkNode_M7_kiss_modem",
@@ -78,7 +83,8 @@
        "factory": "ThinkNode_M7_kiss_modem.factory.bin",
        "update": "ThinkNode_M7_kiss_modem.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       }
      ]
     }
@@ -112,7 +118,8 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-lilygo-t-deck-plus-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-lilygo-t-deck-plus-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
-       "sums": "SHA256SUMS.txt"
+       "sums": "SHA256SUMS.txt",
+       "guide": "mc-kit"
       }
      ]
     },
@@ -133,7 +140,8 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-elecrow-thinknode-m9-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-elecrow-thinknode-m9-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
-       "sums": "SHA256SUMS.txt"
+       "sums": "SHA256SUMS.txt",
+       "guide": "mc-kit"
       }
      ]
     },
@@ -154,7 +162,8 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-heltec-v4-expansion-kit-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-heltec-v4-expansion-kit-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
-       "sums": "SHA256SUMS.txt"
+       "sums": "SHA256SUMS.txt",
+       "guide": "mc-kit"
       }
      ]
     },
@@ -175,7 +184,8 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
-       "sums": "SHA256SUMS.txt"
+       "sums": "SHA256SUMS.txt",
+       "guide": "mc-kit"
       }
      ]
     },
@@ -197,7 +207,8 @@
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
-       "sums": "SHA256SUMS-companion-ble.txt"
+       "sums": "SHA256SUMS-companion-ble.txt",
+       "guide": "mc-lite"
       },
       {
        "name": "Companion, USB",
@@ -205,7 +216,8 @@
        "key": "companion-usb",
        "factory": "companion-usb.factory.bin",
        "update": "companion-usb.update.bin",
-       "sums": "SHA256SUMS-companion-usb.txt"
+       "sums": "SHA256SUMS-companion-usb.txt",
+       "guide": "usb-only"
       },
       {
        "name": "Repeater",
@@ -213,7 +225,8 @@
        "key": "repeater",
        "factory": "repeater.factory.bin",
        "update": "repeater.update.bin",
-       "sums": "SHA256SUMS-repeater.txt"
+       "sums": "SHA256SUMS-repeater.txt",
+       "guide": "stock-node"
       },
       {
        "name": "Observer + repeater (MQTT)",
@@ -221,7 +234,8 @@
        "key": "observer",
        "factory": "observer.factory.bin",
        "update": "observer.update.bin",
-       "sums": "SHA256SUMS-observer.txt"
+       "sums": "SHA256SUMS-observer.txt",
+       "guide": "observer"
       },
       {
        "name": "KISS modem",
@@ -229,7 +243,8 @@
        "key": "kiss",
        "factory": "kiss.factory.bin",
        "update": "kiss.update.bin",
-       "sums": "SHA256SUMS-kiss.txt"
+       "sums": "SHA256SUMS-kiss.txt",
+       "guide": "usb-only"
       }
      ]
     },
@@ -251,7 +266,8 @@
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
-       "sums": "SHA256SUMS-companion-ble.txt"
+       "sums": "SHA256SUMS-companion-ble.txt",
+       "guide": "mc-lite"
       },
       {
        "name": "Companion, USB",
@@ -259,7 +275,8 @@
        "key": "companion-usb",
        "factory": "companion-usb.factory.bin",
        "update": "companion-usb.update.bin",
-       "sums": "SHA256SUMS-companion-usb.txt"
+       "sums": "SHA256SUMS-companion-usb.txt",
+       "guide": "usb-only"
       },
       {
        "name": "Repeater",
@@ -267,7 +284,8 @@
        "key": "repeater",
        "factory": "repeater.factory.bin",
        "update": "repeater.update.bin",
-       "sums": "SHA256SUMS-repeater.txt"
+       "sums": "SHA256SUMS-repeater.txt",
+       "guide": "stock-node"
       },
       {
        "name": "Observer + repeater (MQTT)",
@@ -275,7 +293,8 @@
        "key": "observer",
        "factory": "observer.factory.bin",
        "update": "observer.update.bin",
-       "sums": "SHA256SUMS-observer.txt"
+       "sums": "SHA256SUMS-observer.txt",
+       "guide": "observer"
       },
       {
        "name": "KISS modem",
@@ -283,7 +302,8 @@
        "key": "kiss",
        "factory": "kiss.factory.bin",
        "update": "kiss.update.bin",
-       "sums": "SHA256SUMS-kiss.txt"
+       "sums": "SHA256SUMS-kiss.txt",
+       "guide": "usb-only"
       }
      ]
     },
@@ -307,7 +327,8 @@
        "factory": "Hoptics_M7_repeater_observer.factory.bin",
        "update": "Hoptics_M7_repeater_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-m7"
       },
       {
        "key": "Hoptics_M7_room_observer",
@@ -317,7 +338,8 @@
        "factory": "Hoptics_M7_room_observer.factory.bin",
        "update": "Hoptics_M7_room_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-m7"
       },
       {
        "key": "ThinkNode_M7_companion_radio_ethernet",
@@ -327,7 +349,8 @@
        "factory": "ThinkNode_M7_companion_radio_ethernet.factory.bin",
        "update": "ThinkNode_M7_companion_radio_ethernet.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "eth-companion"
       },
       {
        "key": "ThinkNode_M7_companion_radio_ble",
@@ -337,7 +360,8 @@
        "factory": "ThinkNode_M7_companion_radio_ble.factory.bin",
        "update": "ThinkNode_M7_companion_radio_ble.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "ble-companion"
       },
       {
        "key": "ThinkNode_M7_companion_radio_usb",
@@ -347,7 +371,8 @@
        "factory": "ThinkNode_M7_companion_radio_usb.factory.bin",
        "update": "ThinkNode_M7_companion_radio_usb.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       },
       {
        "key": "ThinkNode_M7_kiss_modem",
@@ -357,7 +382,8 @@
        "factory": "ThinkNode_M7_kiss_modem.factory.bin",
        "update": "ThinkNode_M7_kiss_modem.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       }
      ]
     }
@@ -401,7 +427,8 @@
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
-       "sums": "SHA256SUMS-companion-ble.txt"
+       "sums": "SHA256SUMS-companion-ble.txt",
+       "guide": "mc-lite"
       },
       {
        "name": "Companion, USB",
@@ -415,7 +442,8 @@
        "key": "companion-usb",
        "factory": "companion-usb.factory.bin",
        "update": "companion-usb.update.bin",
-       "sums": "SHA256SUMS-companion-usb.txt"
+       "sums": "SHA256SUMS-companion-usb.txt",
+       "guide": "usb-only"
       },
       {
        "name": "Repeater",
@@ -429,7 +457,8 @@
        "key": "repeater",
        "factory": "repeater.factory.bin",
        "update": "repeater.update.bin",
-       "sums": "SHA256SUMS-repeater.txt"
+       "sums": "SHA256SUMS-repeater.txt",
+       "guide": "stock-node"
       },
       {
        "name": "Observer + repeater (MQTT)",
@@ -443,7 +472,8 @@
        "key": "observer",
        "factory": "observer.factory.bin",
        "update": "observer.update.bin",
-       "sums": "SHA256SUMS-observer.txt"
+       "sums": "SHA256SUMS-observer.txt",
+       "guide": "observer"
       },
       {
        "name": "KISS modem",
@@ -455,7 +485,8 @@
        "key": "kiss",
        "factory": "kiss.factory.bin",
        "update": "kiss.update.bin",
-       "sums": "SHA256SUMS-kiss.txt"
+       "sums": "SHA256SUMS-kiss.txt",
+       "guide": "usb-only"
       }
      ]
     },
@@ -491,7 +522,8 @@
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
-       "sums": "SHA256SUMS-companion-ble.txt"
+       "sums": "SHA256SUMS-companion-ble.txt",
+       "guide": "mc-lite"
       },
       {
        "name": "Companion, USB",
@@ -505,7 +537,8 @@
        "key": "companion-usb",
        "factory": "companion-usb.factory.bin",
        "update": "companion-usb.update.bin",
-       "sums": "SHA256SUMS-companion-usb.txt"
+       "sums": "SHA256SUMS-companion-usb.txt",
+       "guide": "usb-only"
       },
       {
        "name": "Repeater",
@@ -519,7 +552,8 @@
        "key": "repeater",
        "factory": "repeater.factory.bin",
        "update": "repeater.update.bin",
-       "sums": "SHA256SUMS-repeater.txt"
+       "sums": "SHA256SUMS-repeater.txt",
+       "guide": "stock-node"
       },
       {
        "name": "Observer + repeater (MQTT)",
@@ -533,7 +567,8 @@
        "key": "observer",
        "factory": "observer.factory.bin",
        "update": "observer.update.bin",
-       "sums": "SHA256SUMS-observer.txt"
+       "sums": "SHA256SUMS-observer.txt",
+       "guide": "observer"
       },
       {
        "name": "KISS modem",
@@ -545,7 +580,8 @@
        "key": "kiss",
        "factory": "kiss.factory.bin",
        "update": "kiss.update.bin",
-       "sums": "SHA256SUMS-kiss.txt"
+       "sums": "SHA256SUMS-kiss.txt",
+       "guide": "usb-only"
       }
      ]
     },
@@ -569,7 +605,8 @@
        "factory": "Hoptics_RC32_repeater_observer.factory.bin",
        "update": "Hoptics_RC32_repeater_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-rc32"
       },
       {
        "key": "Hoptics_RC32_room_observer",
@@ -579,7 +616,8 @@
        "factory": "Hoptics_RC32_room_observer.factory.bin",
        "update": "Hoptics_RC32_room_observer.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "dash-rc32"
       },
       {
        "key": "Hoptics_RC32_companion",
@@ -589,7 +627,8 @@
        "factory": "Hoptics_RC32_companion.factory.bin",
        "update": "Hoptics_RC32_companion.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "mc-lite"
       },
       {
        "key": "heltec_rc32_companion_radio_usb",
@@ -599,7 +638,8 @@
        "factory": "heltec_rc32_companion_radio_usb.factory.bin",
        "update": "heltec_rc32_companion_radio_usb.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       },
       {
        "key": "heltec_rc32_repeater",
@@ -609,7 +649,8 @@
        "factory": "heltec_rc32_repeater.factory.bin",
        "update": "heltec_rc32_repeater.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "stock-node"
       },
       {
        "key": "heltec_rc32_room_server",
@@ -619,7 +660,8 @@
        "factory": "heltec_rc32_room_server.factory.bin",
        "update": "heltec_rc32_room_server.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "stock-node"
       },
       {
        "key": "heltec_rc32_repeater_bridge_espnow",
@@ -629,7 +671,8 @@
        "factory": "heltec_rc32_repeater_bridge_espnow.factory.bin",
        "update": "heltec_rc32_repeater_bridge_espnow.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "stock-node"
       },
       {
        "key": "heltec_rc32_sensor",
@@ -639,7 +682,8 @@
        "factory": "heltec_rc32_sensor.factory.bin",
        "update": "heltec_rc32_sensor.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "stock-node"
       },
       {
        "key": "heltec_rc32_kiss_modem",
@@ -649,7 +693,8 @@
        "factory": "heltec_rc32_kiss_modem.factory.bin",
        "update": "heltec_rc32_kiss_modem.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       },
       {
        "key": "heltec_rc32_terminal_chat",
@@ -659,7 +704,8 @@
        "factory": "heltec_rc32_terminal_chat.factory.bin",
        "update": "heltec_rc32_terminal_chat.update.bin",
        "sums": "SHA256SUMS.txt",
-       "version": "version.txt"
+       "version": "version.txt",
+       "guide": "usb-only"
       }
      ]
     }

@@ -175,6 +175,61 @@ function panel(c, r) {
 
 const verLine = (g) => [g.version, g.commit ? g.commit.slice(0, 7) : "", g.date].filter(Boolean).join(" · ");
 
+// Setup guides: how to install, what to do right after, and how updates work later, one per kind of firmware (each
+// role names its own in channels.src.json as "guide"). Text only, put on the page with textContent.
+const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries data (some only charge).",
+  "Press Install, then Connect and install, and pick the board's port. Installing erases the radio.",
+  "If the board's port doesn't show up, unplug it, hold its BOOT button while plugging it back in, then try again."];
+const GUIDES = {
+  "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
+      "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
+      "Web page: More > Web page turns it on and shows the address and PIN."],
+    update: ["Over Wi-Fi: on the web page, Device > Check for updates (or choose an .update.bin file), then tap Install on the radio's screen within two minutes.",
+      "Every update is checked first, and the radio goes back to the build before if the new one doesn't start properly."] },
+  "mc-lite": { after: ["With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
+      "With no screen, the Bluetooth PIN for the MeshCore app is 123456.",
+      "Wi-Fi goes in over USB: the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN), or hx ssid / hx pass in a serial terminal. hx status shows the address and PINs.",
+      "Name, radio preset (SMF included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
+    update: ["Over Wi-Fi: on the web page, Device > Check for updates (or choose an .update.bin file).",
+      "When it has arrived and checked out, the LED blinks fast: double-click the button (USER, not RST) within two minutes to install. A hold turns it down; so does waiting. With a screen, the question shows there too.",
+      "A slow blink is something else: the node is still joining Wi-Fi.",
+      "The node goes back to the build before if the new one doesn't start properly."] },
+  "dash-m7": { after: ["Plug in Ethernet (PoE powers it). With no Ethernet, hold the button 5 s for the setup hotspot and join it from a phone.",
+      "Open http://<the node's address>/hoptics and set a new admin password before anything else."],
+    update: ["Over the network: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
+      "Builds are checked against their published SHA-256 and this board's own tag; a build that doesn't stay up is rolled back by itself. No button press needed: these nodes go on roofs and poles.",
+      "System > Role switches it to another role over the network."] },
+  "dash-rc32": { after: ["On its first start it makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page (if it doesn't open, go to http://192.168.4.1). Set your Wi-Fi and a new admin password.",
+      "Then open http://<the node's address>/hoptics on your own network.",
+      "Change the radio to your mesh's settings (SMF: 909.875 MHz, 62.5 kHz, SF9, CR5) and the name on the dashboard."],
+    update: ["Over Wi-Fi: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
+      "Builds are checked against their published SHA-256 and the RC32's own tag; a build that doesn't stay up is rolled back by itself. No button press needed, so it can live out of reach.",
+      "System > Role switches the RC32 to another role, the Hoptics-MC companion included, over Wi-Fi."] },
+  "observer": { after: ["On its first start it makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page to add your Wi-Fi, MQTT servers and a new admin password."],
+    update: ["Install a new build from this page over USB."] },
+  "stock-node": { after: ["Set it up over USB with MeshCore's config tool (config.meshcore.dev), or from the MeshCore app's remote admin once it is on the air.",
+      "The admin password starts as \"password\": change it before the node goes up."],
+    update: ["Over USB from this page. Or over Wi-Fi with MeshCore's own update: send start ota (USB or the app's remote admin), join the Wi-Fi network the node makes, and open the page it names."] },
+  "usb-only": { after: ["Plug it into the computer or phone that uses it: the MeshCore web app (app.meshcore.nz), a serial terminal, or the program it serves."],
+    update: ["This build has no Wi-Fi: install new builds from this page over USB."] },
+  "ble-companion": { after: ["Pair the MeshCore app over Bluetooth with the PIN shown in the app's instructions (123456 on boards with no screen)."],
+    update: ["Install new builds from this page over USB."] },
+  "eth-companion": { after: ["Plug in Ethernet, then connect the MeshCore app to the node's address on port 5000."],
+    update: ["Install new builds from this page over USB."] },
+  "mt": { after: ["The radio starts on its own setup screens: pick your region and preset.",
+      "Pair the Meshtastic app over Bluetooth with the PIN on the screen. Settings > Connect turns on the web page."],
+    update: ["Install new builds from this page over USB (updates over Wi-Fi are coming to Hoptics MT)."] },
+};
+function guideBox(id) {
+  const g = GUIDES[id];
+  const d = el("details", "guide"); d.open = true;
+  d.append(el("summary", null, "How to set it up"));
+  const part = (title, lines) => { d.append(el("p", "desc gh", title)); const ol = el("ol", "try"); for (const t of lines) ol.append(el("li", null, t)); d.append(ol); };
+  part("Install", INSTALL);
+  if (g) { part("After installing", g.after); part("Updates later", g.update); }
+  return d;
+}
+
 function link(href, text) { const a = el("a", null, text); a.href = href; return a; }
 
 function roleBody(box, g, r) {
@@ -214,6 +269,7 @@ function roleBody(box, g, r) {
     };
   }
   box.append(acts, msg);
+  box.append(guideBox(r.guide));
   const dl = el("p", "dl");
   if (okFile(r.factory)) dl.append(link(r.factory.url, "Full file (.factory.bin)"));
   if (okFile(r.update)) dl.append(document.createTextNode("  ·  "), link(r.update.url, "Update file (.update.bin)"));
