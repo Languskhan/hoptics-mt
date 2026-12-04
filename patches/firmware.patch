@@ -1773,19 +1773,19 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..7b6b3e1 100644
+index 8f53187..8bb2e15 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
-@@ -78,6 +78,9 @@ Periodic *wifiReconnect;
- 
- #if defined(USE_WS5500) || defined(USE_CH390D)
- static void onNetworkConnected();
+@@ -33,6 +33,9 @@
+ #endif
+ #include <ESPmDNS.h>
+ #include <esp_wifi.h>
 +#if defined(HOPTICS_HEADLESS)
 +volatile bool hopticsWebBanner = false; // set on the network task, shown from the main loop (the screen is not thread-safe)
 +#endif
- static uint32_t lastEthIP = 0;
- static int32_t ethNetworkConnectedPoll()
- {
+ static void WiFiEvent(WiFiEvent_t event);
+ #elif defined(ARCH_RP2040)
+ #include <SimpleMDNS.h>
 @@ -240,6 +243,11 @@ static void onNetworkConnected()
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
              initWebServer();
