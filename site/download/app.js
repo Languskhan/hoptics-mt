@@ -213,7 +213,7 @@ function roleBody(box, g, r) {
       }
     };
   }
-  box.append(acts, msg);
+  box.append(acts, msg, howTo(g, r));
   const dl = el("p", "dl");
   if (okFile(r.factory)) dl.append(link(r.factory.url, "Full file (.factory.bin)"));
   if (okFile(r.update)) dl.append(document.createTextNode("  ·  "), link(r.update.url, "Update file (.update.bin)"));
@@ -224,6 +224,52 @@ function roleBody(box, g, r) {
     if (okFile(r.update)) d.append(el("code", null, "update  " + r.update.sha256));
     box.append(d);
   }
+}
+
+// Step-by-step install, and how this build updates itself over Wi-Fi afterwards: for every radio and role
+function howTo(g, r) {
+  const id = radioOf(g), proj = String(g.project || ""), key = String(r.key || "");
+  const mt = g.platform === "meshtastic", lite = /Lite/.test(proj), m7 = id === "m7";
+  const dash = m7 && /^Hoptics_M7/.test(key), hopticsLite = lite && key === "companion-ble";
+  const boot = {
+    tdeck: "If Chrome doesn't list it: switch it off, hold the trackball down and plug it in.",
+    m9: "If Chrome doesn't list it: try another cable or USB port, then see Elecrow's guide for its download mode.",
+    v4kit: "If Chrome doesn't list it: hold PRG, tap RST, then let go of PRG.",
+    v4r8kit: "If Chrome doesn't list it: hold PRG, tap RST, then let go of PRG.",
+    v4: "If Chrome doesn't list it: hold PRG, tap RST, then let go of PRG.",
+    v4r8: "If Chrome doesn't list it: hold PRG, tap RST, then let go of PRG.",
+    m7: "If Chrome doesn't list it: try another cable or USB port, then see Elecrow's guide for its download mode.",
+  }[id];
+  const first = mt ? "Then on the radio: Settings → Radio, pick your region and your mesh's preset (the setup guide walks you through it)."
+    : m7 ? "Then plug it into your network (PoE or Ethernet) and open http://<its IP>/hoptics. No network yet? Hold its button 5 s for the setup hotspot."
+    : lite ? (key === "companion-ble" ? "Then pair it with the MeshCore app (Bluetooth PIN 123456 on a board with no screen, until you change it)." : "Then set it up from the MeshCore app or its own setup page, as for stock MeshCore.")
+    : "Then on the radio: More → Radio, pick your country's band and your mesh's preset.";
+  const steps = [
+    "Use Chrome or Edge on a computer, and a USB cable that carries data.",
+    "Plug the radio in, press Install here, then Connect, and pick its port." + (boot ? " " + boot : ""),
+    "First install: say yes to erasing. Updating the same firmware: say no, and your settings, contacts and messages stay.",
+    "Wait for Done (about a minute); the radio restarts by itself. " + first,
+  ];
+  let wifi;
+  if (mt) wifi = ["On the radio: Settings → System → Check for updates (needs Wi-Fi with internet).",
+    "It downloads the newest Beta build for this radio and checks its SHA-256, then asks: tap Install (Not now keeps what you have; no answer in two minutes means no).",
+    "It restarts into the update on trial. If the new build doesn't start properly, it goes back to the one it had by itself.",
+    "The first Wi-Fi update replaces Meshtastic's own OTA loader, so the Meshtastic app's update button stops working until your next USB install."];
+  else if (dash) wifi = ["On its dashboard: System → Updates → Check for updates (or Update with a .update.bin file).",
+    "The M7 checks the file, then waits for you: its green LED double-blinks. Press its button twice, quickly, within two minutes to install. Hold it for 2 s to refuse.",
+    "It restarts into the update, and goes back to the last build by itself if the new one can't stay up."];
+  else if (hopticsLite) wifi = ["Turn on its web page and sign in, then Device → Firmware update → Check for updates (pick Stable, Beta or Testing there).",
+    "The board downloads the build and checks its SHA-256, then waits for you: its LED blinks fast (and the small screen, if it has one, asks Install?). Click the button twice to install; hold it to refuse. No answer in two minutes means no.",
+    "It restarts into the update on trial, and goes back to the build it had if the new one doesn't start properly."];
+  else if (lite || m7) wifi = ["This role is stock MeshCore, without the Hoptics web page: update it here over USB (say no to erasing)."];
+  else wifi = ["On the radio: More → System → Check for updates, or on its web page: Device → Firmware update → Check for updates (needs Wi-Fi with internet; pick Stable, Beta or Testing on the page).",
+    "It downloads the newest build for this radio and checks its SHA-256, then asks on the screen: tap Install (Not now keeps what you have; no answer in two minutes means no).",
+    "It restarts into the update on trial, and goes back to the build it had by itself if the new one doesn't start properly."];
+  const d = el("details", "howto"), sum = el("summary", null, "How to install, and update over Wi-Fi later");
+  const ol = el("ol", "try"); for (const t of steps) ol.append(el("li", null, t));
+  const ol2 = el("ol", "try"); for (const t of wifi) ol2.append(el("li", null, t));
+  d.append(sum, el("p", "desc", "Install over USB"), ol, el("p", "desc", "Update over Wi-Fi"), ol2);
+  return d;
 }
 
 // the file, read in full, then held to its published size and SHA-256: anything else is refused

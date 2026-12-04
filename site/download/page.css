@@ -85,6 +85,7 @@
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
 .msg{min-height:18px;margin:8px 0 0;font-size:12.5px;color:var(--muted)}.msg.ok{color:var(--mint)}.msg.bad{color:var(--red)}
 .dl{margin:6px 0 0;font-size:14px;color:var(--muted)}
+.howto{margin-top:12px;font-size:14px;color:var(--soft)}.howto summary{cursor:pointer;color:var(--cyan);font-weight:600}
 .sums{margin-top:8px;font-size:12.5px;color:var(--muted)}.sums summary{cursor:pointer}
 .sums code{display:block;word-break:break-all;margin-top:4px;font-size:11.5px}
 

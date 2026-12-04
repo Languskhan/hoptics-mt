@@ -941,10 +941,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..cb03aad
+index 0000000..04998bd
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,734 @@
+@@ -0,0 +1,740 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1269,6 +1269,12 @@ index 0000000..cb03aad
 +    void allSectionArrived(int section); // the radio sent this section: show it if it is on screen
 +    void allShowSection(int section);
 +    void openReport(bool forCrash);
++    // Check for updates (firmware: src/platform/esp32/HopticsUpdate.cpp): Settings > System, and the Install question
++    lv_obj_t *setUpdText = nullptr, *setUpdBtn = nullptr, *updOv = nullptr;
++    uint8_t updShown = 255, updPctShown = 255;
++    void updRefresh(void);
++    void updAsk(unsigned kb, const char *from);
++    void updAskClose(void);
 +    void closeReport(void);
 +    void showCrashReportIfAny(void); // after a crash restart: shows the report once
 +
@@ -3895,10 +3901,10 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..8f4470a
+index 0000000..52fbaa9
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8359 @@
+@@ -0,0 +1,8546 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4082,6 +4088,36 @@ index 0000000..8f4470a
 +// each time a screen is built, so one firmware works either way round.
 +bool LAND = false;
 +int32_t RAIL_W = 0; // landscape tab rail
++// Check for updates lives in the firmware (src/platform/esp32/HopticsUpdate.cpp); these stand in where it doesn't
++// (the PC harness, boards without Wi-Fi). The struct is the firmware's hoptics_upd_info, field for field.
++struct hoptics_upd_info {
++    uint8_t state; // 0 idle, 1 checking, 2 up to date, 3 available, 4 none published, 5 downloading, 6 asking, 7 failed
++    uint8_t pct;
++    uint32_t sizeKB;
++    char version[33];
++    char channel[8];
++    char err[96];
++};
++extern "C" __attribute__((weak)) bool hoptics_upd_info_get(hoptics_upd_info *)
++{
++    return false;
++}
++extern "C" __attribute__((weak)) bool hoptics_upd_check(const char **err)
++{
++    *err = "Not on this board";
++    return false;
++}
++extern "C" __attribute__((weak)) bool hoptics_upd_install(const char **err)
++{
++    *err = "Not on this board";
++    return false;
++}
++extern "C" __attribute__((weak)) bool hoptics_upd_waiting(unsigned *, const char **)
++{
++    return false;
++}
++extern "C" __attribute__((weak)) void hoptics_upd_answer(bool) {}
++
 +int32_t HDR_H = 36; // overlay header with the back button
 +void applyLayout(void)
 +{
@@ -8852,6 +8888,28 @@ index 0000000..8f4470a
 +    lv_obj_add_event_cb(
 +        repBtn, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->openReport(false); }, LV_EVENT_CLICKED, this);
 +
++    // firmware updates over Wi-Fi: the radio checks the Hoptics website, downloads, checks the SHA-256, then asks
++    lv_obj_t *cup = card(body, "FIRMWARE UPDATE");
++    setUpdText = label(cup, &F12, C_MUTED, "");
++    lv_obj_set_width(setUpdText, LV_PCT(100));
++    lv_label_set_long_mode(setUpdText, LV_LABEL_LONG_MODE_WRAP);
++    setUpdBtn = flatButton(cup, LV_SYMBOL_REFRESH " Check for updates", C_CYAN, W() - 2 * PAD - 16, 36);
++    stop(setUpdBtn);
++    lv_obj_add_event_cb(
++        setUpdBtn,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            hoptics_upd_info u = {};
++            const char *err = nullptr;
++            const bool ok = hoptics_upd_info_get(&u) && u.state == 3 ? hoptics_upd_install(&err) : hoptics_upd_check(&err);
++            if (!ok && err)
++                ui->showToast(err, 4000);
++            ui->updShown = 255;
++            ui->updRefresh();
++        },
++        LV_EVENT_CLICKED, this);
++    updShown = 255;
++
 +    // support the project: scan with a phone (the radio has no browser)
 +    lv_obj_t *csu = nullptr;
 +    {
@@ -8882,7 +8940,7 @@ index 0000000..8f4470a
 +
 +    // each category's page holds its cards, in this order
 +    const std::vector<lv_obj_t *> pageCards[SI_COUNT] = {
-+        {cr}, {cwf, cw, cp}, {cmq}, {cd}, {cs}, {setSdCard, cm}, {ci, cdv, csu}, {allCard}};
++        {cr}, {cwf, cw, cp}, {cmq}, {cd}, {cs}, {setSdCard, cm}, {ci, cdv, cup, csu}, {allCard}};
 +    for (int i = 0; i < SI_COUNT; i++) {
 +        setPage[i] = plain(body);
 +        lv_obj_set_size(setPage[i], LV_PCT(100), LV_SIZE_CONTENT);
@@ -9797,6 +9855,7 @@ index 0000000..8f4470a
 +    if (!mainScreen)
 +        return;
 +    refreshStatusBar();
++    updRefresh();
 +    if (!keysOn)
 +        inputDevicesChanged(); // a keyboard or trackball that came up after the screen was built
 +
@@ -11816,7 +11875,8 @@ index 0000000..8f4470a
 +        lv_obj_t *c = lv_obj_get_child(mainScreen, i);
 +        if (lv_obj_has_flag(c, LV_OBJ_FLAG_HIDDEN))
 +            continue;
-+        if (c == chatOv || c == nodeOv || c == reachOv || c == envOv || c == setOv || c == repOv || c == wizOv || c == locOv || c == allOv)
++        if (c == chatOv || c == nodeOv || c == reachOv || c == envOv || c == setOv || c == repOv || c == wizOv || c == locOv || c == allOv ||
++            c == updOv)
 +            return c;
 +    }
 +    return nullptr;
@@ -12257,6 +12317,139 @@ index 0000000..8f4470a
 +    default:
 +        break;
 +    }
++}
++
++// ================================================================= CHECK FOR UPDATES
++// Settings > System > FIRMWARE UPDATE: what the check found, and what the button does next; and the Install question
++// once a build is downloaded and checked (the firmware writes it to the other slot, but only Install starts it)
++void HopticsUI::updRefresh(void)
++{
++    unsigned kb = 0;
++    const char *from = nullptr;
++    if (hoptics_upd_waiting(&kb, &from)) {
++        if (!updOv)
++            updAsk(kb, from);
++    } else if (updOv) {
++        updAskClose(); // answered, or nobody answered in two minutes
++    }
++    if (!setUpdText || !setUpdBtn)
++        return;
++    hoptics_upd_info u = {};
++    if (!hoptics_upd_info_get(&u)) {
++        if (updShown != 254) {
++            updShown = 254;
++            hxSetText(setUpdText, "Updates over Wi-Fi aren't available on this board.");
++            lv_obj_add_flag(setUpdBtn, LV_OBJ_FLAG_HIDDEN);
++        }
++        return;
++    }
++    if (u.state == updShown && (u.state != 5 || u.pct == updPctShown))
++        return;
++    updShown = u.state;
++    updPctShown = u.pct;
++    u.version[sizeof(u.version) - 1] = u.channel[sizeof(u.channel) - 1] = u.err[sizeof(u.err) - 1] = 0;
++    char b[200];
++    const char *btn = LV_SYMBOL_REFRESH " Check for updates";
++    bool busy = false;
++    switch (u.state) {
++    case 1:
++        snprintf(b, sizeof(b), "Asking the Hoptics website (%s channel)...", u.channel);
++        busy = true;
++        break;
++    case 2:
++        snprintf(b, sizeof(b), "Up to date: %s is the newest on the %s channel.", u.version, u.channel);
++        break;
++    case 3:
++        snprintf(b, sizeof(b), "Hoptics MT %s is out (%u KB). It's downloaded and SHA-256 checked, then you're asked before it installs.",
++                 u.version, (unsigned)u.sizeKB);
++        btn = LV_SYMBOL_DOWNLOAD " Download and install";
++        break;
++    case 4:
++        snprintf(b, sizeof(b), "Nothing is published for this board on the %s channel yet.", u.channel);
++        break;
++    case 5:
++        snprintf(b, sizeof(b), "Downloading %s: %u%%", u.version, (unsigned)u.pct);
++        busy = true;
++        break;
++    case 6:
++        snprintf(b, sizeof(b), "Downloaded and checked: answer Install or Not now.");
++        busy = true;
++        break;
++    case 7:
++        snprintf(b, sizeof(b), "Not updated: %s", u.err);
++        break;
++    default:
++        snprintf(b, sizeof(b), "Over Wi-Fi from the Hoptics website (%s channel). You're asked before it installs, and a build that "
++                               "won't start is undone by itself. Settings are kept.",
++                 u.channel[0] ? u.channel : "beta");
++    }
++    hxSetText(setUpdText, b);
++    setButtonText(setUpdBtn, btn);
++    lv_obj_remove_flag(setUpdBtn, LV_OBJ_FLAG_HIDDEN);
++    if (busy)
++        lv_obj_add_state(setUpdBtn, LV_STATE_DISABLED);
++    else
++        lv_obj_remove_state(setUpdBtn, LV_STATE_DISABLED);
++}
++
++void HopticsUI::updAsk(unsigned kb, const char *from)
++{
++    if (!mainScreen || updOv)
++        return;
++    hideKeyboard();
++    updOv = plain(mainScreen);
++    lv_obj_set_size(updOv, W(), H());
++    lv_obj_set_style_bg_color(updOv, lv_color_black(), 0);
++    lv_obj_set_style_bg_opa(updOv, LV_OPA_60, 0);
++    lv_obj_add_flag(updOv, LV_OBJ_FLAG_CLICKABLE); // nothing behind it can be tapped
++    lv_obj_t *box = card(updOv, "INSTALL UPDATE?");
++    lv_obj_set_width(box, W() - 2 * PAD - 8);
++    lv_obj_center(box);
++    char b[200];
++    snprintf(b, sizeof(b), "%s (%u KB) came from the Hoptics website and its SHA-256 was checked. Install it? The radio restarts "
++                           "into it; a build that won't start is undone by itself.",
++             from ? from : "New firmware", kb);
++    lv_obj_t *t = label(box, &F14, C_TEXT, b);
++    lv_obj_set_width(t, LV_PCT(100));
++    lv_label_set_long_mode(t, LV_LABEL_LONG_MODE_WRAP);
++    lv_obj_t *acts = plain(box);
++    lv_obj_set_size(acts, LV_PCT(100), LV_SIZE_CONTENT);
++    row(acts, PAD);
++    const int32_t bw = (W() - 2 * PAD - 8 - 16 - PAD) / 2;
++    lv_obj_t *no = flatButton(acts, LV_SYMBOL_CLOSE " Not now", C_MUTED, bw, 36);
++    lv_obj_t *yes = flatButton(acts, LV_SYMBOL_DOWNLOAD " Install", C_AMBER, bw, 36);
++    stop(no);
++    stop(yes);
++    lv_obj_add_event_cb(
++        no,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            hoptics_upd_answer(false);
++            ui->updAskClose();
++            ui->showToast("Update not installed");
++        },
++        LV_EVENT_CLICKED, this);
++    lv_obj_add_event_cb(
++        yes,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            hoptics_upd_answer(true);
++            ui->updAskClose();
++            ui->showToast(LV_SYMBOL_DOWNLOAD " Restarting into the update...", 8000);
++        },
++        LV_EVENT_CLICKED, this);
++    lv_obj_move_foreground(updOv);
++    keyScope(no); // with keys the cursor starts on Not now
++}
++
++void HopticsUI::updAskClose(void)
++{
++    if (!updOv)
++        return;
++    lv_obj_delete(updOv);
++    updOv = nullptr;
++    updShown = 255;
++    keyScope();
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644

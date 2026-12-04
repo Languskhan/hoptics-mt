@@ -215,3 +215,39 @@ for ch in src["channels"]:
 
 with open(os.path.join(site, "channels.json"), "w", encoding="utf-8") as f:
     json.dump(page, f, indent=1, ensure_ascii=False)
+
+# The lists the firmware's own "Check for updates" reads: one small text file per channel, board and role, at
+# update/<channel>/<device>/<role>.txt (hoptics-mc hoptics/net/hx_update.h reads them strictly). A group's "device"
+# names its board the same way on every channel (the firmware is built with it); it defaults to the group's id.
+SITE_URL = "https://languskhan.github.io/hoptics-mt/"
+WORD = re.compile(r"[a-z0-9-]{1,39}")
+ROLE = re.compile(r"[A-Za-z0-9_-]{1,39}")
+VERSION = re.compile(r"[0-9A-Za-z.+ -]{1,32}")
+src_groups = {g["id"]: g for ch in src["channels"] for g in ch["groups"]}
+written = 0
+for ch in page["channels"]:
+    for g in ch["groups"]:
+        dev = src_groups.get(g["id"], {}).get("device") or g["id"]
+        if not WORD.fullmatch(dev):
+            continue
+        for r in g.get("roles", []):
+            u = r.get("update")
+            if not u or not ROLE.fullmatch(r.get("key", "")):
+                continue
+            url = u["url"]
+            if url.startswith("../"):
+                url = SITE_URL + url[3:]
+            ver = str(g.get("version") or "").lstrip("v") or "unknown"
+            if not VERSION.fullmatch(ver) or not SHA256.fullmatch(u["sha256"]) or not (65536 <= u["size"] <= MAX_IMAGE):
+                print(f"  update list {ch['id']}/{dev}/{r['key']}: left out (odd version, hash or size)")
+                continue
+            if not (url.startswith(SITE_URL) or url.startswith(f"https://raw.githubusercontent.com/{REPO}/")
+                    or url.startswith("https://raw.githubusercontent.com/Languskhan/hoptics-mt/")):
+                continue
+            d = os.path.join(site, "update", ch["id"], dev)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, r["key"] + ".txt"), "w", encoding="ascii", newline="\n") as f:
+                f.write(f"hoptics-update 1\ndevice={dev}\nrole={r['key']}\nversion={ver}\nsize={u['size']}\n"
+                        f"sha256={u['sha256']}\nurl={url}\n")
+            written += 1
+print(f"update lists: {written}")

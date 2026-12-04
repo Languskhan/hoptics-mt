@@ -1,5 +1,5 @@
 {
- "_help": "What each tab of the Download page offers. tools/make_channels.py reads this when the site is published and pins every file to the exact commit it found, with its SHA-256 (site/channels.json). To move a firmware to another tab, move its entry. 'mt' entries are Hoptics MT from this repository's latest release (nodes.json decides which boards); the others are branches of Languskhan/hoptics-mc. A role's 're:' names are patterns, with the version in (?P<ver>...).",
+ "_help": "What each tab of the Download page offers. tools/make_channels.py reads this when the site is published and pins every file to the exact commit it found, with its SHA-256 (site/channels.json). To move a firmware to another tab, move its entry. 'mt' entries are Hoptics MT from this repository's latest release (nodes.json decides which boards); the others are branches of Languskhan/hoptics-mc. A role's 're:' names are patterns, with the version in (?P<ver>...). 'device' (optional) names the board for the firmware's own Check for updates, the same on every tab (update/<channel>/<device>/<role>.txt).",
  "repo": "Languskhan/hoptics-mc",
  "channels": [
   {
@@ -80,7 +80,8 @@
        "sums": "SHA256SUMS.txt",
        "version": "version.txt"
       }
-     ]
+     ],
+     "device": "m7"
     }
    ]
   },
@@ -231,7 +232,8 @@
        "update": "kiss.update.bin",
        "sums": "SHA256SUMS-kiss.txt"
       }
-     ]
+     ],
+     "device": "lite-v4"
     },
     {
      "id": "lite-v4r8",
@@ -285,7 +287,8 @@
        "update": "kiss.update.bin",
        "sums": "SHA256SUMS-kiss.txt"
       }
-     ]
+     ],
+     "device": "lite-v4r8"
     },
     {
      "id": "m7-beta",
@@ -359,7 +362,8 @@
        "sums": "SHA256SUMS.txt",
        "version": "version.txt"
       }
-     ]
+     ],
+     "device": "m7"
     }
    ]
   },
@@ -457,7 +461,8 @@
        "update": "kiss.update.bin",
        "sums": "SHA256SUMS-kiss.txt"
       }
-     ]
+     ],
+     "device": "lite-v4"
     },
     {
      "id": "test-lite-v4r8",
@@ -547,7 +552,8 @@
        "update": "kiss.update.bin",
        "sums": "SHA256SUMS-kiss.txt"
       }
-     ]
+     ],
+     "device": "lite-v4r8"
     }
    ]
   }
