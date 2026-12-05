@@ -97,9 +97,6 @@
 <a href="#m7">Hoptics M7 dashboard</a>
 <a href="#m7-tabs">What each tab shows</a>
 <a href="#m7-more">Alerts, chat and admin</a>
-<h2>Cardputer Zero</h2>
-<a href="#zero">Hoptics Zero</a>
-<a href="#zero-more">Meshtastic, TV, app and tools</a>
 <h2>Radios</h2>
 <a href="#keys">Keys and controls</a>
 <a href="#battery">Battery and power</a>
@@ -509,42 +506,6 @@
 </ul>
 <h4>Security</h4>
 <p>Every data page and the firmware upload need the admin session, which ends after 20 minutes unused. Wrong passwords lock sign-in for longer each time. Backups leave out passwords, tokens and keys.</p>
-</article>
-
-<article class="entry" id="zero">
-<h3>Hoptics Zero on the Cardputer Zero</h3>
-<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>Linux</span></div>
-<img class="port" src="../img/radios/cardputer-zero.svg" width="640" height="712" loading="lazy" alt="M5Stack Cardputer Zero with the Cap LoRa-1262, running Hoptics Zero">
-<h4>What it is</h4>
-<p>Hoptics-MC for the M5Stack Cardputer Zero, the Cardputer with a Raspberry Pi CM0 inside, and its Cap LoRa-1262 (LoRa and GNSS). The same Hoptics screens as the other radios, on its 1.9" screen and keyboard. Because the Zero runs Linux, it also does things the ESP32 radios can't: two radios at once, a dashboard on a TV, the MeshCore app over Wi-Fi, a camera and USB. Beta.</p>
-<h4>Getting it going</h4>
-<ol>
-<li>The Zero needs MeshCore running for the cap first: the MeshCoreRPI companion, on port 5000 (as for WADAMESH).</li>
-<li>On the <a href="../download/#beta">Download page</a> pick the Cardputer Zero and press Download. The page checks the file before it saves it.</li>
-<li>Copy it to the Zero (<code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code>), check <code>sha256sum hoptics-zero.tar.gz</code> matches the page, then run <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code>.</li>
-</ol>
-<h4>Keys</h4>
-<ul>
-<li><b>fn + F, X, Z, C</b>: up, down, left, right. <b>OK</b> selects or sends, <b>ESC</b> goes back, <b>TAB</b> moves to the next item.</li>
-<li><b>fn + 1 to 6</b>: Home, Map, Live, Nodes, Chats, More. <b>fn + U / I</b>: screen dimmer or brighter.</li>
-<li><b>ctrl + P</b>: the Public channel, ready to type. <b>ctrl + A</b>: advert (with shift: flood advert).</li>
-<li><b>ctrl + R</b>: your contact as a QR code. <b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher.</li>
-</ul>
-<p>To go back to WADAMESH: <code>sudo systemctl disable --now hoptics-zero &amp;&amp; sudo systemctl enable --now wadamesh-zero</code>.</p>
-</article>
-
-<article class="entry" id="zero-more">
-<h3>Meshtastic, the TV, the app and the tools</h3>
-<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span></div>
-<p>Settings live in <code>/etc/hoptics-zero/hoptics-zero.env</code>. After a change: <code>sudo systemctl restart hoptics-zero</code>.</p>
-<ul>
-<li><b>Meshtastic at the same time</b>: plug a Meshtastic radio into USB and add <code>--radio mt0=mt-serial:/dev/ttyACM0</code> (or <code>mt-tcp:&lt;its address&gt;:4403</code> over Wi-Fi). Its nodes join Nodes and the Map marked MT, each with a direct chat, and its primary channel is the Meshtastic chat.</li>
-<li><b>TV dashboard</b>: add <code>--hdmi auto</code> and plug in HDMI. Packets per minute, the noise floor over 24 hours, the most-heard nodes, the repeaters you hear through and a live list, with MeshCore and Meshtastic side by side when both are plugged in. If the Pi desktop is on the TV, <code>sudo systemctl stop lightdm</code> hands it to Hoptics.</li>
-<li><b>The MeshCore app</b>: connect it to the Zero's address on port 5001 (not 5000). The app and the screens share the radio.</li>
-<li><b>QR codes</b>: needs the camera and <code>sudo apt install rpicam-apps zbar-tools</code>. Nothing is added until you press OK.</li>
-<li><b>Field flasher</b>: copy Hoptics <code>.factory.bin</code> builds to <code>/var/lib/hoptics-firmware/</code>, plug a board into the Zero's USB and press ctrl + F. The radios Hoptics is using are never offered. Needs <code>sudo apt install esptool</code>.</li>
-<li><b>Map and log</b>: on Wi-Fi the map downloads street tiles and keeps them for offline use. Every packet heard is logged, one line each, for 30 days.</li>
-</ul>
 </article>
 
 <p class="part">Radios</p>

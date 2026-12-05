@@ -33,8 +33,6 @@ const RADIOS = [
     soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
   { id: "g2", tall: true, name: "Station G2", full: "B&Q Station G2", mk: "B&Q", specs: ['1.3" OLED', "Up to 1 W (4.5 W licensed)", "GPS and sensor port", "Hoptics web page"] },
   { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
-  { id: "cardputer-zero", wide: true, name: "Cardputer Zero", full: "M5Stack Cardputer Zero", mk: "M5STACK",
-    specs: ['1.9" screen', "Keyboard", "Linux (Pi CM0)", "HDMI and USB", "Cap LoRa-1262 with GNSS", "Camera"] },
   { id: "rc32", tall: true, name: "RadioCore RC32", full: "Heltec RadioCore RC32", mk: "HELTEC", thumb: true,
     specs: ["ESP32-S3, 8 MB PSRAM", '1.08" screen or none', "USB-C power", "Hoptics web dashboard", "Switch roles over Wi-Fi"] },
 ];
@@ -50,7 +48,6 @@ function radioOf(g) {
   if (/station[- ]?g2/i.test(n)) return "g2";
   if (/m7/i.test(n)) return "m7";
   if (/crowpanel/i.test(n)) return "crowpanel";
-  if (/cardputer/i.test(n)) return "cardputer-zero";
   if (/rc32|radiocore/i.test(n)) return "rc32";
   if (/v4-?r8/i.test(n)) return /kit|expansion/i.test(n) ? "v4r8kit" : "v4r8";
   if (/v4/i.test(n)) return /kit|expansion/i.test(n) ? "v4kit" : "v4";
@@ -192,15 +189,6 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
-  "zero": { install: ["The Zero needs MeshCore running for the cap first (the MeshCoreRPI companion on port 5000), as for WADAMESH.",
-      "Press Download: the page checks the file's SHA-256 before saving it.",
-      "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
-      "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
-      "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh"],
-    after: ["Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
-      "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
-      "Back to WADAMESH: sudo systemctl disable --now hoptics-zero && sudo systemctl enable --now wadamesh-zero"],
-    update: ["Download the new file here and install it the same way. Your settings, messages, map tiles and packet log stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Web page turns it on and shows the address and PIN."],

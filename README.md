@@ -69,7 +69,7 @@ is upstream Meshtastic 2.8.3, unchanged.
   (each plays a sample), sensor units and sharing, names, region, preset, role, Wi-Fi, Bluetooth (with a fresh random PIN shown
   on screen), street map, web chat sharing, reboot and power off (two-tap confirm), and
   **Report a problem** (see below).
-- **City locator** (offline, like WADAMESH): a "Now in <town>" pop-up when you arrive somewhere new,
+- **City locator** (offline): a "Now in <town>" pop-up when you arrive somewhere new,
   your town on Home, and "Near: 13 km NE of <town>" for other nodes. Uses GeoNames towns of 5,000+
   people built into the firmware, so it needs no internet. It's also shown on the web page.
 - **Themes**: Midnight (dark), **Daylight** (high-contrast dark-on-white for direct sun), **Night Red**
