@@ -33,6 +33,8 @@ const RADIOS = [
     soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
   { id: "g2", tall: true, name: "Station G2", full: "B&Q Station G2", mk: "B&Q", specs: ['1.3" OLED', "Up to 1 W (4.5 W licensed)", "GPS and sensor port", "Hoptics web page"] },
   { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
+  { id: "cardputer-zero", wide: true, name: "Cardputer Zero", full: "M5Stack Cardputer Zero", mk: "M5STACK",
+    specs: ['1.9" screen', "Keyboard", "Linux (Pi CM0)", "HDMI and USB", "Cap LoRa-1262 with GNSS", "Camera"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
@@ -46,6 +48,7 @@ function radioOf(g) {
   if (/station[- ]?g2/i.test(n)) return "g2";
   if (/m7/i.test(n)) return "m7";
   if (/crowpanel/i.test(n)) return "crowpanel";
+  if (/cardputer/i.test(n)) return "cardputer-zero";
   if (/v4-?r8/i.test(n)) return /kit|expansion/i.test(n) ? "v4r8kit" : "v4r8";
   if (/v4/i.test(n)) return /kit|expansion/i.test(n) ? "v4kit" : "v4";
   return null;
@@ -158,7 +161,7 @@ function panel(c, r) {
     t.append(o); info.append(t);
   }
   if (g.note) info.append(el("div", "tipbox", g.note));
-  const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.factory));
+  const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.package) || okFile(x.factory));
   if (!roles.length) { info.append(el("p", "miss", "No files for this build right now.")); return p; }
   let sel = null;
   if (roles.length > 1) {
@@ -186,6 +189,15 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
+  "zero": { install: ["The Zero needs MeshCore running for the cap first (the MeshCoreRPI companion on port 5000), as for WADAMESH.",
+      "Press Download: the page checks the file's SHA-256 before saving it.",
+      "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
+      "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
+      "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh"],
+    after: ["Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
+      "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
+      "Back to WADAMESH: sudo systemctl disable --now hoptics-zero && sudo systemctl enable --now wadamesh-zero"],
+    update: ["Download the new file here and install it the same way. Your settings, messages, map tiles and packet log stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Web page turns it on and shows the address and PIN."],
@@ -250,7 +262,7 @@ function guideBox(id) {
   const d = el("details", "guide"); d.open = true;
   d.append(el("summary", null, "How to install and update"));
   const part = (title, lines) => { d.append(el("p", "desc gh", title)); const ol = el("ol", "try"); for (const t of lines) ol.append(el("li", null, t)); d.append(ol); };
-  part("First-time install", g ? INSTALL.concat(g.after) : INSTALL);
+  part("First-time install", g && g.install ? g.install.concat(g.after) : g ? INSTALL.concat(g.after) : INSTALL);
   if (g) part("Updating", g.update);
   return d;
 }
@@ -266,6 +278,7 @@ function roleBody(box, g, r) {
     const ul = el("ul", "try"); for (const t of r.try) ul.append(el("li", null, t)); box.append(ul);
   }
   const acts = el("div", "acts"), msg = el("p", "msg mono");
+  if (okFile(r.package)) { packageBody(box, g, r, acts, msg); return; }
   const ins = document.createElement("esp-web-install-button");
   const go = el("button", "btn", "Connect and install"); go.slot = "activate"; ins.append(go);
   if (r.manifest) { // Hoptics MT: served from this site, with the release's own checks done when it was published
@@ -305,6 +318,33 @@ function roleBody(box, g, r) {
     if (okFile(r.update)) d.append(el("code", null, "update  " + r.update.sha256));
     box.append(d);
   }
+}
+
+// a Linux package (the Cardputer Zero): no USB install, the page downloads it, checks its SHA-256 and saves it
+function packageBody(box, g, r, acts, msg) {
+  const name = r.package.url.slice(r.package.url.lastIndexOf("/") + 1);
+  const get = el("button", "btn", "Download " + name);
+  get.type = "button";
+  acts.append(get);
+  get.onclick = async () => {
+    get.disabled = true;
+    try {
+      const buf = await fetchChecked(r.package, (t) => { msg.textContent = t; });
+      const u = URL.createObjectURL(new Blob([buf], { type: "application/gzip" }));
+      blobs.add(u);
+      const a = link(u, name); a.download = name; a.click();
+      msg.textContent = "✓ Checked: the file matches its SHA-256. Saved as " + name + ".";
+      msg.className = "msg mono ok";
+    } catch (e) {
+      msg.textContent = "Not downloaded: " + e.message;
+      msg.className = "msg mono bad";
+    }
+    get.disabled = false;
+  };
+  box.append(acts, msg, guideBox(r.guide));
+  const d = el("details", "sums");
+  d.append(el("summary", null, "SHA-256"), el("code", null, r.package.sha256 + "  " + name));
+  box.append(d);
 }
 
 // the file, read in full, then held to its published size and SHA-256: anything else is refused

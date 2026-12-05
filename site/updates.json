@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero beta: the Cardputer Zero",
+      "text": "Hoptics-MC on the M5Stack Cardputer Zero, now on the Download page as a beta. Besides the Hoptics screens it runs a Meshtastic radio on USB at the same time, puts a live dashboard on a TV, shares its radio with the MeshCore app over Wi-Fi, and scans QR codes with the camera. Guide in the wiki."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.7: Station G2 on the flasher",
       "text": "The B&Q Station G2 is tested on hardware and can now be installed from the browser flasher. New G2 guides on the flasher, the home page and the wiki: setting it up, what its screen shows and what the web page gives you."
     },
