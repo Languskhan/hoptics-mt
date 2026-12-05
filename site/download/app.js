@@ -199,7 +199,7 @@ const GUIDES = {
       "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh"],
     after: ["Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
-      "To stop Hoptics: sudo systemctl disable --now hoptics-zero, then start whatever you ran before."],
+      "To stop Hoptics and get the stock M5Stack launcher back: sudo systemctl disable --now hoptics-zero"],
     update: ["Download the new file here and install it the same way. Your settings, messages, map tiles and packet log stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
