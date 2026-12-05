@@ -138,20 +138,24 @@ def branch_group(g):
     for r in g["roles"]:
         folder = "/".join(x for x in (g["source"]["dir"], r.get("dir", "")) if x)
         try:
-            fpath, ver = find(files, folder, r["factory"])
-            upath, _ = find(files, folder, r["update"])
+            # a board build has a factory and an update image; a Linux package (the Cardputer Zero) has one file
+            fpath, ver = find(files, folder, r["package"] if "package" in r else r["factory"])
+            upath = None if "package" in r else find(files, folder, r["update"])[0]
             sumfile = f"{folder}/{r['sums']}" if folder else r["sums"]
             if not safe(sumfile) or sumfile not in files:
                 raise ValueError(f"{sumfile} is missing")
             if not ver and r.get("version"):
-                vf = f"{folder}/{r['version']}"
+                vf = f"{folder}/{r['version']}" if folder else r["version"]
                 if vf in files:
                     v = raw(commit, vf).strip()
                     ver = v if re.fullmatch(r"[0-9A-Za-z.+-]{1,32}", v) else None
             version = version or ver
-            roles.append({k: r[k] for k in ("key", "name", "note", "status", "try", "guide") if k in r}
-                         | {"factory": pinned(commit, files, fpath, sumfile),
-                            "update": pinned(commit, files, upath, sumfile)})
+            role = {k: r[k] for k in ("key", "name", "note", "status", "try", "guide") if k in r}
+            if upath is None:
+                role["package"] = pinned(commit, files, fpath, sumfile)
+            else:
+                role |= {"factory": pinned(commit, files, fpath, sumfile), "update": pinned(commit, files, upath, sumfile)}
+            roles.append(role)
         except Exception as e:
             print(f"  {g['id']}/{r['key']}: left out ({e})")
     if not version and "version.txt" in files:  # the bare boards' branches: the hoptics-mc commit they were built from
@@ -164,7 +168,7 @@ def branch_group(g):
 
 
 def meta(g):
-    return {k: g[k] for k in ("id", "project", "platform", "name", "img", "note") if k in g}
+    return {k: g[k] for k in ("id", "project", "platform", "radio", "name", "img", "note") if k in g}
 
 
 def sha_file(p):
