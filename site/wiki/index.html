@@ -522,7 +522,7 @@
 <ul>
 <li>A Cardputer Zero on M5Stack's stock Linux, with the Cap LoRa-1262 fitted. Power it off before you fit or remove the cap.</li>
 <li>The Zero on your Wi-Fi, and its address (you copy the file over the network).</li>
-<li>A MeshCore companion for the cap running on the Zero and listening on port 5000 (the <code>raspberrypimc-companion</code> service). Hoptics talks to the cap's radio through it.</li>
+<li>A MeshCore companion running on the Zero, listening on <code>127.0.0.1:5000</code>. The Cap LoRa-1262 is a bare radio chip with no MeshCore firmware of its own, so a program on the Zero's Linux has to run MeshCore and drive it. Hoptics talks to that program over the standard MeshCore companion protocol, the same way the MeshCore phone app does. Any companion that drives the cap and serves port 5000 works, for example <a href="https://github.com/narcolo/meshcore-cardputer-zero">MeshCore for M5 CardputerZero</a> (made for the Zero, installs as a .deb) or <a href="https://github.com/engperini/MeshCoreRPI">MeshCoreRPI</a> (MeshCore for Raspberry Pi, service <code>raspberrypimc-companion</code>). Install one, set your region's radio settings in it, then install Hoptics.</li>
 </ul>
 <h4>Install</h4>
 <ol>

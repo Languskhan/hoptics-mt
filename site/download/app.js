@@ -192,7 +192,7 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
-  "zero": { install: ["The Zero needs MeshCore running for the cap first (the MeshCoreRPI companion on port 5000).",
+  "zero": { install: ["First install a MeshCore companion that drives the cap on 127.0.0.1:5000 (the cap has no MeshCore of its own): see the Cardputer Zero guide in the wiki.",
       "Press Download: the page checks the file's SHA-256 before saving it.",
       "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
       "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
