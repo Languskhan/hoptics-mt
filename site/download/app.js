@@ -35,6 +35,8 @@ const RADIOS = [
   { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
   { id: "cardputer-zero", wide: true, name: "Cardputer Zero", full: "M5Stack Cardputer Zero", mk: "M5STACK",
     specs: ['1.9" screen', "Keyboard", "Linux (Pi CM0)", "HDMI and USB", "Cap LoRa-1262 with GNSS", "Camera"] },
+  { id: "rc32", tall: true, name: "RadioCore RC32", full: "Heltec RadioCore RC32", mk: "HELTEC", thumb: true,
+    specs: ["ESP32-S3, 8 MB PSRAM", '1.08" screen or none', "USB-C power", "Hoptics web dashboard", "Switch roles over Wi-Fi"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
@@ -49,6 +51,7 @@ function radioOf(g) {
   if (/m7/i.test(n)) return "m7";
   if (/crowpanel/i.test(n)) return "crowpanel";
   if (/cardputer/i.test(n)) return "cardputer-zero";
+  if (/rc32|radiocore/i.test(n)) return "rc32";
   if (/v4-?r8/i.test(n)) return /kit|expansion/i.test(n) ? "v4r8kit" : "v4r8";
   if (/v4/i.test(n)) return /kit|expansion/i.test(n) ? "v4kit" : "v4";
   return null;
