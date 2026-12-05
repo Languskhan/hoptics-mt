@@ -519,7 +519,7 @@
 <p>Hoptics-MC for the M5Stack Cardputer Zero, the Cardputer with a Raspberry Pi CM0 inside, and its Cap LoRa-1262 (LoRa and GNSS). The same Hoptics screens as the other radios, on its 1.9" screen and keyboard. Because the Zero runs Linux, it also does things the ESP32 radios can't: two radios at once, a dashboard on a TV, the MeshCore app over Wi-Fi, a camera and USB. Beta.</p>
 <h4>Getting it going</h4>
 <ol>
-<li>The Zero needs MeshCore running for the cap first: the MeshCoreRPI companion, on port 5000 (as for WADAMESH).</li>
+<li>The Zero needs MeshCore running for the cap first: the MeshCoreRPI companion, on port 5000.</li>
 <li>On the <a href="../download/#beta">Download page</a> pick the Cardputer Zero and press Download. The page checks the file before it saves it.</li>
 <li>Copy it to the Zero (<code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code>), check <code>sha256sum hoptics-zero.tar.gz</code> matches the page, then run <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code>.</li>
 </ol>
@@ -530,7 +530,7 @@
 <li><b>ctrl + P</b>: the Public channel, ready to type. <b>ctrl + A</b>: advert (with shift: flood advert).</li>
 <li><b>ctrl + R</b>: your contact as a QR code. <b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher.</li>
 </ul>
-<p>To go back to WADAMESH: <code>sudo systemctl disable --now hoptics-zero &amp;&amp; sudo systemctl enable --now wadamesh-zero</code>.</p>
+<p>To stop Hoptics: <code>sudo systemctl disable --now hoptics-zero</code>, then start whatever you ran before.</p>
 </article>
 
 <article class="entry" id="zero-more">

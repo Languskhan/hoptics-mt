@@ -192,14 +192,14 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
-  "zero": { install: ["The Zero needs MeshCore running for the cap first (the MeshCoreRPI companion on port 5000), as for WADAMESH.",
+  "zero": { install: ["The Zero needs MeshCore running for the cap first (the MeshCoreRPI companion on port 5000).",
       "Press Download: the page checks the file's SHA-256 before saving it.",
       "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
       "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
       "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh"],
     after: ["Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
-      "Back to WADAMESH: sudo systemctl disable --now hoptics-zero && sudo systemctl enable --now wadamesh-zero"],
+      "To stop Hoptics: sudo systemctl disable --now hoptics-zero, then start whatever you ran before."],
     update: ["Download the new file here and install it the same way. Your settings, messages, map tiles and packet log stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",

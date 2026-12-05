@@ -20,7 +20,6 @@ I ran it. Where I couldn't find something, I say so rather than claiming it does
 |---|---|
 | SnowGlobeio/Heltec-V4-tft | Community builds tracking upstream firmware + MUI, adds a portrait MUI. Last documented 2.7.22 (April 2026). https://github.com/SnowGlobeio/Heltec-V4-tft |
 | meshtacore / Jentastic | Meshtastic soft fork with infrastructure tools; no screen changes and no V4 TFT target listed. https://github.com/xejarque/meshtacore-firmware |
-| wadamesh-meshtastic (nukes1810) | Despite the name, MeshCore firmware, not Meshtastic. https://github.com/nukes1810/wadamesh-meshtastic |
 
 ## Features and why
 

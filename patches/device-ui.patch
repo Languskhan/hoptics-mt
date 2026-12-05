@@ -3439,7 +3439,7 @@ index 0000000..0b0be17
 +        }
 +        if (!packDir[0] && SD.exists("/map"))
 +            strcpy(packDir, "/map");
-+        if (!packDir[0] && SD.exists("/tiles")) // MeshCore's layout (its T-Deck UI, Ripple, WADAMESH): same z/x/y.png
++        if (!packDir[0] && SD.exists("/tiles")) // MeshCore's layout (its T-Deck UI, Ripple): same z/x/y.png
 +            strcpy(packDir, "/tiles");
 +    }
 +    ILOG_INFO("Hoptics map: SD card, %u MB free, map pack %s", (unsigned)(sdFreeAtStart >> 20), packDir[0] ? packDir : "none");
@@ -9494,7 +9494,7 @@ index 0000000..5651433
 +            myFixTime = nowTs;
 +        if (sats)
 +            mySats = (uint16_t)std::min<uint32_t>(sats, 99);
-+        // WADAMESH-style arrival pop-up when we move into a different town
++        // Arrival pop-up when we move into a different town
 +        if (n.cityIdx >= 0 && n.cityKm < IN_CITY_KM && n.cityIdx != myCityIdx) {
 +            char t[96];
 +            snprintf(t, sizeof(t), LV_SYMBOL_GPS "  Now in %s", cityName(n.cityIdx));
