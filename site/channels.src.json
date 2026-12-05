@@ -410,6 +410,30 @@
      ]
     },
     {
+     "id": "zero-beta",
+     "project": "Hoptics Zero",
+     "platform": "meshcore",
+     "radio": "cardputer-zero",
+     "name": "M5Stack Cardputer Zero",
+     "img": "../img/radios/cardputer-zero.svg",
+     "note": "The Linux Cardputer with the Cap LoRa-1262. Hoptics-MC on its screen and keyboard, plus what the ESP32 radios can't do: a Meshtastic radio on USB at the same time, a live dashboard on a TV over HDMI, the MeshCore app on Wi-Fi, QR codes with the camera, and a field flasher for other boards. Installs from a file, not over USB from this page.",
+     "source": {
+      "branch": "zero-builds",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "zero",
+       "name": "Hoptics Zero (MeshCore, with Meshtastic over USB)",
+       "note": "Runs on the Zero's own Linux, with its own MeshCore radio program driving the cap's LoRa radio.",
+       "package": "hoptics-zero.tar.gz",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "zero"
+      }
+     ]
+    },
+    {
      "id": "m7-beta",
      "project": "Hoptics M7",
      "platform": "meshcore",

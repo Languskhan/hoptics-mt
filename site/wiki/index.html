@@ -97,6 +97,10 @@
 <a href="#m7">Hoptics M7 dashboard</a>
 <a href="#m7-tabs">What each tab shows</a>
 <a href="#m7-more">Alerts, chat and admin</a>
+<h2>Cardputer Zero</h2>
+<a href="#zero">Hoptics Zero</a>
+<a href="#zero-keys">Keys and screens</a>
+<a href="#zero-more">Meshtastic, TV, app and tools</a>
 <h2>Radios</h2>
 <a href="#keys">Keys and controls</a>
 <a href="#battery">Battery and power</a>
@@ -506,6 +510,69 @@
 </ul>
 <h4>Security</h4>
 <p>Every data page and the firmware upload need the admin session, which ends after 20 minutes unused. Wrong passwords lock sign-in for longer each time. Backups leave out passwords, tokens and keys.</p>
+</article>
+
+<article class="entry" id="zero">
+<h3>Hoptics Zero on the Cardputer Zero</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>Linux</span></div>
+<img class="port" src="../img/radios/cardputer-zero.svg" width="640" height="712" loading="lazy" alt="M5Stack Cardputer Zero with the Cap LoRa-1262, running Hoptics Zero">
+<h4>What it is</h4>
+<p>Hoptics-MC for the M5Stack Cardputer Zero (the Cardputer with a Raspberry Pi CM0 inside) and its Cap LoRa-1262 (LoRa and GNSS). You get the same Hoptics screens as the other radios on its 1.9" screen and keyboard. Because the Zero runs Linux, it can also do things the ESP32 radios can't: run two radios at once (MeshCore and Meshtastic), show a dashboard on a TV, share its radio with the MeshCore phone app over Wi-Fi, scan QR codes with the camera, flash other radios over USB and show a live RTL-SDR waterfall. Beta.</p>
+<h4>Before you start</h4>
+<ul>
+<li>A Cardputer Zero on M5Stack's stock Linux, with the Cap LoRa-1262 fitted. Power it off before you fit or remove the cap.</li>
+<li>The Zero on your Wi-Fi, and its address (you copy the file over the network).</li>
+<li>Nothing else. Hoptics brings its own radio program, <b>Hoptics Radio</b>: MeshCore itself, driving the cap's LoRa chip directly from the Zero's Linux (the cap has no firmware of its own). The installer sets everything up, including SPI and I2C if they are off.</li>
+</ul>
+<h4>Install</h4>
+<ol>
+<li>On the <a href="../download/#beta">Download page</a>, pick the Cardputer Zero and press Download. The page checks the file before it saves it.</li>
+<li>Copy it to the Zero: <code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code></li>
+<li>On the Zero, check <code>sha256sum hoptics-zero.tar.gz</code> matches the SHA-256 on the Download page.</li>
+<li>Install: <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code>. If it says to reboot (it had to turn SPI or I2C on), run <code>sudo reboot</code>: Hoptics starts by itself afterwards.</li>
+<li>Set your region before you send anything: <b>More &gt; Radio &gt; Preset</b> (in the US, "USA / Canada"). A new radio sends no adverts by itself.</li>
+</ol>
+<h4>Coming from another MeshCore companion</h4>
+<p>Only one program can drive the cap. If MeshCoreRPI is running, the installer stops it and carries its identity, contacts and channels over, so you stay the same node on the mesh (it says how to switch back). For another companion, stop it first and point the installer at its data folder: <code>sudo ./install.sh --import-from &lt;its data folder&gt;</code>.</p>
+<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero hoptics-radio</code>. To update, download the new file and install it the same way: your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
+<p>Both programs run as their own locked-down users. Hoptics Zero can reach only the screen, keyboard, USB radios and its own data folder. Hoptics Radio can reach only the cap (its SPI bus, its three GPIO pins, the antenna switch and the cap's power switch) and 127.0.0.1: it never talks to the network, and the radio's private key never leaves the Zero. Logs: <code>journalctl -u hoptics-radio -u hoptics-zero -f</code>.</p>
+</article>
+
+<article class="entry" id="zero-keys">
+<h3>Keys and screens</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span></div>
+<p>The keys follow the legends printed on the Zero's keyboard.</p>
+<ul>
+<li><b>fn + F, X, Z, C</b>: up, down, left, right. <b>OK</b> (Enter) selects or sends. <b>ESC</b> goes back. <b>TAB</b> moves to the next item.</li>
+<li><b>fn + 1 to 6</b>: the tabs (Home, Map, Live, Nodes, Chats, More). <b>fn + K</b>: back to Home. <b>fn + L / M</b>: page up and down.</li>
+<li><b>fn + U / I</b>: screen dimmer or brighter. Any key wakes the screen.</li>
+<li><b>ctrl + P</b>: the Public channel, ready to type.</li>
+<li><b>ctrl + A</b>: send a zero-hop advert. <b>ctrl + shift + A</b>: send a flood advert across the mesh.</li>
+<li><b>ctrl + R</b>: your contact as a QR code. Scan it with the MeshCore app to add this radio.</li>
+<li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall.</li>
+</ul>
+<p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (join channels here, like <code>#alerts</code>). <b>More</b> holds the rest of the pages.</p>
+</article>
+
+<article class="entry" id="zero-more">
+<h3>Meshtastic, the TV, the app and the tools</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span></div>
+<p>Most features are turned on in one settings line, <code>HOPTICS_ARGS</code>, in <code>/etc/hoptics-zero/hoptics-zero.env</code>. Edit it with <code>sudo nano /etc/hoptics-zero/hoptics-zero.env</code>, then run <code>sudo systemctl restart hoptics-zero</code>. The file lists every option with an example. The default line is <code>--radio cap=tcp:127.0.0.1:5000 --app-port 5001 --app-lan</code>: add options to the end of it.</p>
+<ul>
+<li><b>Meshtastic at the same time</b>: plug a Meshtastic radio into USB and add <code>--radio mt0=mt-serial:/dev/ttyACM0</code>, or use one on Wi-Fi with its network API on: <code>--radio mt0=mt-tcp:&lt;its address&gt;:4403</code>. Its nodes join Nodes and the Map marked MT, each with its own direct chat (with delivery ticks). Its packets show in Live marked MT. Its primary channel is the Meshtastic chat, where you can read and reply.</li>
+<li><b>A second MeshCore radio</b>: plug a MeshCore companion board into USB and add <code>--radio usb0=serial:/dev/ttyACM0</code>. Its packets show in Live next to the cap's.</li>
+<li><b>TV dashboard</b>: add <code>--hdmi auto</code>, plug in HDMI and restart. The TV shows packets per minute (MeshCore and Meshtastic side by side), the noise floor over 24 hours, the most-heard nodes, the repeaters you hear through and a live list. It starts from the packet log, so the last 24 hours are there straight away. Tabs show unread messages (who from, never the text), new nodes and any radio that's offline. Add <code>--hdmi-mirror</code> to show the Zero's own screens on the TV instead. If the Pi desktop is on the TV, <code>sudo systemctl stop lightdm</code> hands it to Hoptics.</li>
+<li><b>The MeshCore phone app</b>: on by default. Connect the app to the Zero's address on port <b>5001</b> (not 5000). The app and the screens share the radio, and messages the app fetches show on the screen too. Only devices on your home network can connect, and the radio's private key and factory reset are refused there. To turn it off, remove <code>--app-port 5001 --app-lan</code>.</li>
+<li><b>Map</b>: on Wi-Fi the street map downloads OpenStreetMap tiles for the areas you look at and keeps them, so they work offline later (up to 500 MB). Tiles you copy to <code>/var/lib/hoptics-zero/tiles/&lt;z&gt;/&lt;x&gt;/&lt;y&gt;.png</code> are used first. <code>--no-map-download</code> keeps the map offline.</li>
+<li><b>GPS</b>: read from the cap's GNSS. Your position shows on the map once it has a fix. <code>--gps off</code> turns it off.</li>
+<li><b>Packet log</b>: every packet heard, one line each, in <code>/var/lib/hoptics-zero/packets/</code> (one file a day, 30 days kept). <code>--no-log</code> turns it off.</li>
+<li><b>QR codes</b>: ctrl + S scans a MeshCore contact or channel QR with the camera. Nothing is added until you press OK. Needs <code>sudo apt install rpicam-apps zbar-tools</code>.</li>
+<li><b>Field flasher</b>: copy Hoptics <code>.factory.bin</code> builds from the Download page to the Zero (<code>scp hoptics-*.factory.bin pi@&lt;the Zero's address&gt;:/var/lib/hoptics-firmware/</code>). Plug a board into the Zero's USB, press ctrl + F, pick the build, press OK, then OK again to flash. The radios Hoptics is using are never offered. Needs <code>sudo apt install esptool</code>.</li>
+<li><b>RTL-SDR waterfall</b>: run <code>sudo apt install rtl-sdr</code>, then unplug the stick and plug it in again. With an RTL-SDR (RTL2832U) on USB, within a few seconds the TV's noise panel becomes a live waterfall 1 MHz wide around the MeshCore radio's frequency, with each decoded packet marked. Press ctrl + W to see it on the Zero's screen. Options: <code>--sdr-freq</code> (MHz), <code>--sdr-gain</code> (dB, default 40), <code>--sdr off</code>.</li>
+<li><b>#alerts bot</b>: posts US National Weather Service alerts and USGS earthquakes to a channel you've joined. It's off until you add it. Join the channel first (Chats, join <code>#alerts</code>), then add for example <code>--alerts --alerts-channel '#alerts'</code>. It uses the GPS fix, or a fixed spot with <code>--alerts-at &lt;lat&gt;,&lt;lon&gt;</code>. It posts one at a time, at most 6 an hour, and never the same alert twice. Needs python3.</li>
+<li><b>Screen upside down</b>: <code>--rotate 180</code>.</li>
+</ul>
+<p>Something not working? <code>journalctl -u hoptics-zero -f</code> shows the live log. Problem reports go to the Hoptics Discord.</p>
 </article>
 
 <p class="part">Radios</p>
