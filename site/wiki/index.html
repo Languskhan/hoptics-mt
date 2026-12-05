@@ -522,17 +522,20 @@
 <ul>
 <li>A Cardputer Zero on M5Stack's stock Linux, with the Cap LoRa-1262 fitted. Power it off before you fit or remove the cap.</li>
 <li>The Zero on your Wi-Fi, and its address (you copy the file over the network).</li>
-<li>A MeshCore companion running on the Zero, listening on <code>127.0.0.1:5000</code>. The Cap LoRa-1262 is a bare radio chip with no MeshCore firmware of its own, so a program on the Zero's Linux has to run MeshCore and drive it. Hoptics talks to that program over the standard MeshCore companion protocol, the same way the MeshCore phone app does. Any companion that drives the cap and serves port 5000 works, for example <a href="https://github.com/narcolo/meshcore-cardputer-zero">MeshCore for M5 CardputerZero</a> (made for the Zero, installs as a .deb) or <a href="https://github.com/engperini/MeshCoreRPI">MeshCoreRPI</a> (MeshCore for Raspberry Pi, service <code>raspberrypimc-companion</code>). Install one, set your region's radio settings in it, then install Hoptics.</li>
+<li>Nothing else. Hoptics brings its own radio program, <b>Hoptics Radio</b>: MeshCore itself, driving the cap's LoRa chip directly from the Zero's Linux (the cap has no firmware of its own). The installer sets everything up, including SPI and I2C if they are off.</li>
 </ul>
 <h4>Install</h4>
 <ol>
 <li>On the <a href="../download/#beta">Download page</a>, pick the Cardputer Zero and press Download. The page checks the file before it saves it.</li>
 <li>Copy it to the Zero: <code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code></li>
 <li>On the Zero, check <code>sha256sum hoptics-zero.tar.gz</code> matches the SHA-256 on the Download page.</li>
-<li>Install: <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code></li>
+<li>Install: <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code>. If it says to reboot (it had to turn SPI or I2C on), run <code>sudo reboot</code>: Hoptics starts by itself afterwards.</li>
+<li>Set your region before you send anything: <b>More &gt; Radio &gt; Preset</b> (in the US, "USA / Canada"). A new radio sends no adverts by itself.</li>
 </ol>
-<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero</code>. To update, download the new file and install it the same way: your settings, messages, map tiles and packet log are kept.</p>
-<p>Hoptics runs as its own locked-down user with access only to the screen, keyboard, USB radios and its own data folder.</p>
+<h4>Coming from another MeshCore companion</h4>
+<p>Only one program can drive the cap. If MeshCoreRPI is running, the installer stops it and carries its identity, contacts and channels over, so you stay the same node on the mesh (it says how to switch back). For another companion, stop it first and point the installer at its data folder: <code>sudo ./install.sh --import-from &lt;its data folder&gt;</code>.</p>
+<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero hoptics-radio</code>. To update, download the new file and install it the same way: your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
+<p>Both programs run as their own locked-down users. Hoptics Zero can reach only the screen, keyboard, USB radios and its own data folder. Hoptics Radio can reach only the cap (its SPI bus, its three GPIO pins, the antenna switch and the cap's power switch) and 127.0.0.1: it never talks to the network, and the radio's private key never leaves the Zero. Logs: <code>journalctl -u hoptics-radio -u hoptics-zero -f</code>.</p>
 </article>
 
 <article class="entry" id="zero-keys">

@@ -192,15 +192,16 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
-  "zero": { install: ["First install a MeshCore companion that drives the cap on 127.0.0.1:5000 (the cap has no MeshCore of its own): see the Cardputer Zero guide in the wiki.",
+  "zero": { install: ["Nothing else is needed: Hoptics brings its own MeshCore radio program for the cap.",
       "Press Download: the page checks the file's SHA-256 before saving it.",
       "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
       "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
-      "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh"],
-    after: ["Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
+      "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh (if it asks, sudo reboot once)"],
+    after: ["Set your region first: More > Radio > Preset. A new radio sends no adverts by itself.",
+      "Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
-      "To stop Hoptics and get the stock M5Stack launcher back: sudo systemctl disable --now hoptics-zero"],
-    update: ["Download the new file here and install it the same way. Your settings, messages, map tiles and packet log stay."] },
+      "To stop Hoptics and get the stock M5Stack launcher back: sudo systemctl disable --now hoptics-zero hoptics-radio"],
+    update: ["Download the new file here and install it the same way. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset in Settings (SMF has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Web page turns it on and shows the address and PIN."],

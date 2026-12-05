@@ -425,7 +425,7 @@
       {
        "key": "zero",
        "name": "Hoptics Zero (MeshCore, with Meshtastic over USB)",
-       "note": "Runs on the Zero's own Linux, on top of the MeshCoreRPI companion that drives the cap's LoRa radio.",
+       "note": "Runs on the Zero's own Linux, with its own MeshCore radio program driving the cap's LoRa radio.",
        "package": "hoptics-zero.tar.gz",
        "sums": "SHA256SUMS.txt",
        "version": "version.txt",
