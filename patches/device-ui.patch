@@ -1120,10 +1120,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..1b6219e
+index 0000000..31a6efe
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,771 @@
+@@ -0,0 +1,774 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1435,6 +1435,7 @@ index 0000000..1b6219e
 +    void showPhoneMode(uint32_t pin, bool restarting);
 +    bool inPhoneMode(void) const { return phoneScreen != nullptr; }
 +    void setNetwork(bool wifiOn, bool wifiUp, uint32_t ip, bool mqttUp, int32_t wifiRssi);
++    void refreshWebUrl(void);
 +    void setTheme(int theme); // rebuilds the main screen if it exists
 +    int theme(void) const { return themeIdx; }
 +    void setWebChat(bool on) { webChat = on; }
@@ -1657,6 +1658,8 @@ index 0000000..1b6219e
 +    int pendingTheme = 0;
 +    bool wifiOn = false, wifiUp = false, mqttUp = false;
 +    uint32_t ipAddr = 0;
++    lv_obj_t *setWebUrlLbl = nullptr; // the web page's address, live (Settings > Connect)
++    uint32_t ipToasted = 0;           // the address last announced on screen
 +    int32_t wifiRssi = 0;
 +    uint32_t btPin = 0;
 +    int32_t sigRssi[HOPTICS_SIGNAL_HISTORY];
@@ -4119,10 +4122,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..76bd6aa
+index 0000000..f4b1dd2
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8605 @@
+@@ -0,0 +1,8632 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -8986,7 +8989,7 @@ index 0000000..76bd6aa
 +    lv_obj_set_width(bth, LV_PCT(100));
 +    lv_label_set_long_mode(bth, LV_LABEL_LONG_MODE_WRAP);
 +
-+    lv_obj_t *cw = card(body, "WEB PAGE  -  https://<node IP>/hoptics");
++    lv_obj_t *cw = card(body, "WEB PAGE");
 +    lv_obj_t *wr = plain(cw);
 +    lv_obj_set_size(wr, LV_PCT(100), 30);
 +    row(wr, 6);
@@ -9006,6 +9009,10 @@ index 0000000..76bd6aa
 +                ui->cbs.setWebChat(ui->webChat);
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
++    setWebUrlLbl = label(cw, &F16, C_TEXT, "Waiting for Wi-Fi...");
++    lv_label_set_long_mode(setWebUrlLbl, LV_LABEL_LONG_MODE_WRAP);
++    lv_obj_set_width(setWebUrlLbl, LV_PCT(100));
++    refreshWebUrl();
 +    lv_obj_t *pr = plain(cw);
 +    lv_obj_set_size(pr, LV_PCT(100), 36);
 +    row(pr, 6);
@@ -10130,6 +10137,29 @@ index 0000000..76bd6aa
 +    wifiRssi = rssi;
 +    refreshStatusBar();
 +    refreshMqttChecklist();
++    refreshWebUrl();
++    // say where the web page is once Wi-Fi has an address (and again if the address changes)
++    if (on && up && ip && ip != ipToasted && mainScreen) {
++        ipToasted = ip;
++        char b[96];
++        snprintf(b, sizeof(b), LV_SYMBOL_WIFI "  Web page: https://%u.%u.%u.%u/hoptics", (unsigned)(ip & 0xff),
++                 (unsigned)((ip >> 8) & 0xff), (unsigned)((ip >> 16) & 0xff), (unsigned)(ip >> 24));
++        showToast(b, 10000);
++    }
++}
++
++void HopticsUI::refreshWebUrl(void)
++{
++    if (!setWebUrlLbl)
++        return;
++    char b[96];
++    if (wifiOn && wifiUp && ipAddr)
++        snprintf(b, sizeof(b), "https://%u.%u.%u.%u/hoptics", (unsigned)(ipAddr & 0xff), (unsigned)((ipAddr >> 8) & 0xff),
++                 (unsigned)((ipAddr >> 16) & 0xff), (unsigned)(ipAddr >> 24));
++    else
++        snprintf(b, sizeof(b), "%s", wifiOn ? "Wi-Fi connecting... the address shows here once it joins"
++                                           : "Turn Wi-Fi on (above) to use the web page");
++    hxSetText(setWebUrlLbl, b);
 +}
 +void HopticsUI::setUiConfig(uint8_t b, uint16_t timeout, bool banner)
 +{
