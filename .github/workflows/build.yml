@@ -151,7 +151,9 @@ jobs:
           # SHA-256 (what the page's "Check for updates" compares); fail here rather than on someone's radio
           U="$OUT/hoptics-mt-${{ matrix.board }}-mt$VER.update.bin"
           grep -aqE "HXBOARD:mt(v4|v4r8|tdeck|m9|g2);" "$U" || { echo "::error::no HXBOARD tag in $U"; exit 1; }
-          python tools/latest_json.py "$U" "$VER" /tmp/latest-check.json
+          # also what "Check for updates" reads on the testing channel (mt-test): the Hoptics version, which the radio reports
+          HXV=$(grep -oE 'define HOPTICS_VERSION "[0-9]+\.[0-9]+\.[0-9]+[^"]*"' patches/device-ui.patch | head -1 | sed -E 's/.*"(.*)"/\1/')
+          python tools/latest_json.py "$U" "${HXV:-$VER}" "$OUT/latest.json"
           # Wi-Fi/BLE OTA loader for the ota_1 slot - the same file Meshtastic's own CI ships
           curl -fsSL -o "$OUT/mt-esp32s3-ota.bin" https://github.com/meshtastic/esp32-unified-ota/releases/latest/download/mt-esp32s3-ota.bin
           OTA_OFFSET=$(awk -F, '$1 ~ /app1/ {gsub(/ /,"",$4); print $4}' fw/default_16MB.csv)

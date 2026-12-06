@@ -78,6 +78,10 @@ footer a:hover{text-decoration:underline}
 .envgrid .cap{font-size:11px;color:var(--muted);margin-top:2px}
 .envgrid h3{font-size:10px;letter-spacing:1px;color:var(--muted);margin:0 0 4px;font-weight:600}
 .envnote{color:var(--muted);font-size:12px;margin-top:8px}
+.kvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;margin-top:8px}
+.kvg div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--card2);padding:3px 0;font-size:12.5px}
+.kvg b{font-weight:600;color:var(--text,inherit)}.kvg span{color:var(--muted)}
+.sgrp{margin-top:10px;font-size:11px;letter-spacing:.08em;color:var(--muted)}
 /* reach logger */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chk{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
@@ -148,7 +152,7 @@ footer a:hover{text-decoration:underline}
     <div class="sub" id="sMsg" aria-live="polite"></div>
     <h3 style="margin-top:12px">FIRMWARE UPDATE - over Wi-Fi</h3>
     <div class="sub" id="uNow"></div>
-    <div class="compose"><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
+    <div class="compose"><select id="uChan" aria-label="Update channel"><option value="release">Releases</option><option value="test">Testing builds</option></select><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
     <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
     <div class="sub">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
     <div class="sub warn">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
@@ -162,6 +166,8 @@ footer a:hover{text-decoration:underline}
       <div class="tile" style="--c:var(--green)"><div class="k">PACKETS</div><div class="v" id="tPk">-</div><div class="s" id="tPkS"></div></div>
     </div>
   </section>
+  <section class="card wide" id="devCard"><h2>THIS RADIO - device and radio counters</h2>
+    <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
   <section class="card wide" id="envCard"><h2 style="display:flex;align-items:center;gap:8px">ENVIRONMENT - this radio's sensors<span class="grow"></span><button id="envUnits" title="Switch units on this page">&deg;F / inHg</button></h2>
     <div class="tiles">
       <div class="tile" style="--c:var(--amber)"><div class="k">TEMPERATURE</div><div class="v" id="eT">-</div><div class="s" id="eTS"></div></div>
@@ -175,6 +181,7 @@ footer a:hover{text-decoration:underline}
       <div><h3>PRESSURE</h3><canvas id="ecP" height="110"></canvas><div class="cap" id="ecPc"></div></div>
     </div>
     <div class="envnote" id="envNote"></div>
+    <div id="envAll"></div>
   </section>
   <section class="card wide" id="reachCard"><h2 style="display:flex;align-items:center;gap:8px">REACH LOGGER - how far your messages got<span class="grow"></span>
       <button id="reachCsv" title="Download this log as a spreadsheet file">Export CSV</button> <button id="reachClear" title="Forget the history kept in this browser">Clear history</button></h2>
@@ -205,10 +212,10 @@ footer a:hover{text-decoration:underline}
     <div class="sub" id="losNote"></div><div id="losOut"></div><canvas id="losCv" height="170" hidden></canvas>
     <div class="sub">The terrain comes from Open-Meteo (Copernicus 90 m elevation): the two positions are sent there, and nothing else. Earth curvature at k = 4/3; a clear path keeps 60% of the first Fresnel zone free.</div></section>
   <section class="card wide"><h2>NODES - click a column to sort</h2><div class="scroll"><table>
-    <thead><tr><th data-k="short">NODE</th><th data-k="long">NAME</th><th data-k="role">ROLE</th><th data-k="hops">HOPS</th><th data-k="snr">SNR</th><th data-k="batt">BATT</th><th data-k="pk">PKTS</th><th data-k="last">HEARD</th></tr></thead>
+    <thead><tr><th data-k="short">NODE</th><th data-k="long">NAME</th><th data-k="role">ROLE</th><th data-k="hops">HOPS</th><th data-k="snr">SNR</th><th data-k="batt">BATT</th><th data-k="volt">VOLTS</th><th data-k="up">UPTIME</th><th data-k="pk">PKTS</th><th data-k="last">HEARD</th></tr></thead>
     <tbody id="nodes"></tbody></table></div></section>
   <section class="card wide" id="envMeshCard"><h2>SENSORS ON THE MESH - readings other nodes share</h2><div class="scroll"><table>
-    <thead><tr><th>NODE</th><th>NAME</th><th>TEMP</th><th>HUMIDITY</th><th>PRESSURE</th><th>UPDATED</th></tr></thead>
+    <thead><tr><th>NODE</th><th>NAME</th><th>TEMP</th><th>HUMIDITY</th><th>PRESSURE</th><th>OTHER SENSORS</th><th>UPDATED</th></tr></thead>
     <tbody id="envMesh"></tbody></table></div></section>
   <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (direct messages are never shown here)</h2><div id="chat" class="scroll"></div>
     <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend">Send</button></div>
@@ -612,7 +619,7 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderTiles,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill])
+  for(const f of [renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill])
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
@@ -788,6 +795,49 @@ function envChart(c, cap, hist, conv, col, digits, minSpan, suffix, step){
   const hrs=Math.max(1,Math.round(vals.length*step/3600));
   cap.textContent="low "+lo.toFixed(digits)+suffix+"   high "+hi.toFixed(digits)+suffix+"   -   last "+(vals.length*step<3600? Math.round(vals.length*step/60)+" min" : hrs+" h");
 }
+// every sensor value Meshtastic can carry beyond the basics: key (as the radio sends it, HopticsSensors.h) ->
+// [group, label, unit, decimals, kind]. kind "t" = a temperature in deg C (shown in the page's units)
+const SENSORS={gas:["Environment","Gas resistance"," M\u03a9",2],volt:["Environment","Voltage"," V",2],curr:["Environment","Current"," mA",1],dist:["Environment","Distance"," mm",0],
+  wlux:["Environment","White light"," lx",0],irlux:["Environment","Infrared light"," lx",0],uvlux:["Environment","UV light"," lx",0],
+  wdir:["Environment","Wind direction","\u00b0",0,"dir"],wspd:["Environment","Wind speed"," m/s",1],wgust:["Environment","Wind gust"," m/s",1],wlull:["Environment","Wind lull"," m/s",1],
+  wt:["Environment","Weight"," kg",2],rad:["Environment","Radiation"," \u00b5R/h",1],rain1h:["Environment","Rain, last hour"," mm",1],rain24h:["Environment","Rain, last 24 h"," mm",1],
+  soilm:["Environment","Soil moisture","%",0],soilt:["Environment","Soil temperature","",1,"t"],lcnt:["Environment","Lightning strikes (1 h)","",0],ldist:["Environment","Lightning distance"," km",1],
+  pm10:["Air quality","PM1.0"," \u00b5g/m\u00b3",0],pm25:["Air quality","PM2.5"," \u00b5g/m\u00b3",0],pm40:["Air quality","PM4.0"," \u00b5g/m\u00b3",0],pm100:["Air quality","PM10"," \u00b5g/m\u00b3",0],
+  pm10e:["Air quality","PM1.0 (environmental)"," \u00b5g/m\u00b3",0],pm25e:["Air quality","PM2.5 (environmental)"," \u00b5g/m\u00b3",0],pm100e:["Air quality","PM10 (environmental)"," \u00b5g/m\u00b3",0],
+  p03:["Air quality","Particles >0.3 \u00b5m","/0.1 L",0],p05:["Air quality","Particles >0.5 \u00b5m","/0.1 L",0],p10:["Air quality","Particles >1.0 \u00b5m","/0.1 L",0],p25:["Air quality","Particles >2.5 \u00b5m","/0.1 L",0],
+  p40:["Air quality","Particles >4.0 \u00b5m","/0.1 L",0],p50:["Air quality","Particles >5.0 \u00b5m","/0.1 L",0],p100:["Air quality","Particles >10 \u00b5m","/0.1 L",0],tps:["Air quality","Typical particle size"," \u00b5m",2],
+  co2:["Air quality","CO\u2082"," ppm",0],co2t:["Air quality","CO\u2082 sensor temp","",1,"t"],co2h:["Air quality","CO\u2082 sensor humidity","%",0],
+  hcho:["Air quality","Formaldehyde"," ppb",0],hchot:["Air quality","Formaldehyde sensor temp","",1,"t"],hchoh:["Air quality","Formaldehyde sensor humidity","%",0],
+  pmt:["Air quality","PM sensor temp","",1,"t"],pmh:["Air quality","PM sensor humidity","%",0],voc:["Air quality","VOC index","",0],nox:["Air quality","NOx index","",0],
+  hr:["Health","Heart rate"," bpm",0],spo2:["Health","SpO\u2082","%",0],bt:["Health","Body temperature","",1,"t"]};
+for(let i=0;i<8;i++){ SENSORS["adc"+i]=["Environment","ADC "+i," V",3]; SENSORS["ow"+i]=["Environment","1-Wire temp "+(i+1),"",1,"t"]; SENSORS["v"+(i+1)]=["Power","Channel "+(i+1)+" voltage"," V",2]; SENSORS["i"+(i+1)]=["Power","Channel "+(i+1)+" current"," mA",1]; }
+const DIRS=["N","NE","E","SE","S","SW","W","NW"];
+// [group, label, shown value] for each known key with a real number, in the table's order
+function sensList(x,e){ if(!x||typeof x!=="object") return []; const out=[];
+  for(const k of Object.keys(SENSORS)){ const v=x[k]; if(typeof v!=="number"||!isFinite(v)) continue; const [g,l,u,d,kind]=SENSORS[k];
+    out.push([g,l, kind==="t"? fmtT(v,e) : kind==="dir"? Math.round(v)+"\u00b0 "+DIRS[Math.round(((v%360)+360)%360/45)%8] : v.toFixed(d)+u]); }
+  return out; }
+function fmtUp(s){ if(!s) return "-"; const d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return d? d+"d "+h+"h" : h? h+"h "+m+"m" : m+"m"; }
+function renderDev(){
+  const box=$("devKv"); box.replaceChildren(); const l=data.local, me=data.nodes.find(x=>x.me)||{}, s=data.stats;
+  const rows=[];
+  const add=(k,v)=>{ if(v!==undefined&&v!==null&&v!=="") rows.push([k,v]); };
+  add("Uptime", fmtUp((l&&l.up)||me.up));
+  add("Battery", s.battery===null||s.battery===undefined? null : s.battery>100? "on USB power" : s.battery+"%");
+  add("Voltage", me.volt? me.volt.toFixed(2)+" V" : null);
+  add("Channel use", l&&isFinite(l.ch)? l.ch.toFixed(1)+"%" : s.chutil>=0? Math.round(s.chutil)+"%" : null);
+  add("Airtime TX (1 h)", l&&isFinite(l.air)? l.air.toFixed(2)+"%" : s.airtx>=0? s.airtx.toFixed(1)+"%" : null);
+  if(l){ add("Packets sent", l.tx); add("Packets received", l.rx); add("Received bad", l.bad);
+    add("Duplicates heard", l.dupe); add("Relayed for others", l.relay); add("Relays cancelled", l.relayCx); add("Send queue drops", l.dropped);
+    add("Nodes online / known", l.online+" / "+l.total); add("Noise floor", l.noise!==null&&l.noise!==undefined? l.noise+" dBm" : null);
+    add("Memory free", l.heap? Math.round(l.heapFree/1024)+" of "+Math.round(l.heap/1024)+" KB" : null); }
+  add("Radio", data.radio.region+"  -  "+data.radio.preset); add("Frequency", data.radio.mhz? data.radio.mhz.toFixed(3)+" MHz" : null);
+  add("Hop limit", data.radio.hops); add("TX power", data.radio.txdbm? data.radio.txdbm+" dBm" : null);
+  add("Firmware", data.fw); add("Hoptics", data.ui); add("Board", data.board); add("MQTT", s.mqttUp? "connected" : "not connected");
+  rows.forEach(([k,v])=>{ const r=el("div"); r.append(el("span",k), el("b",v)); box.append(r); });
+  $("devNote").textContent= l? "Counters since the radio started, as Meshtastic reports them every few minutes (updated "+ago(l.at)+" ago)."
+    : "Packet counters arrive from Meshtastic every few minutes after the radio starts.";
+}
 function renderEnv(){
   const e=data.env; $("envUnits").textContent=(unitF(e)?"\u00b0F / inHg":"\u00b0C / hPa");
   if(!e){ $("envNote").textContent="This firmware does not report sensors."; return; }
@@ -808,11 +858,20 @@ function renderEnv(){
   $("envNote").textContent= n? (n.lux!==null&&n.lux!==undefined? "Light "+Math.round(n.lux)+" lux.  ":"")+(n.iaq!==null&&n.iaq!==undefined? "Air quality (IAQ) "+n.iaq+".  ":"")+"Graphs are 5-minute averages since the radio started (up to 24 h)."
     : "No sensor readings yet - the sensors are read about once a minute. If this stays empty, check that the sensor board is seated.";
   const tb=$("envMesh"); tb.replaceChildren();
-  const list=data.nodes.filter(x=>!x.me&&x.env).sort((a,b)=>b.env.at-a.env.at);
-  if(!list.length){ const tr=el("tr"); const td=el("td","No other node has shared readings yet."); td.colSpan=6; td.style.color=css("--muted"); tr.append(td); tb.append(tr); }
-  list.forEach(x=>{ const tr=el("tr"); const td=el("td"); td.append(badge(x.id));
-    tr.append(td, el("td",x.long||x.id), el("td",fmtT(x.env.t,e)), el("td",x.env.h===null?"-":Math.round(x.env.h)+"%"), el("td",fmtP(x.env.p,e)), el("td",ago(x.env.at)));
+  const seen=x=>Math.max(x.env?x.env.at:0, x.xt||0);
+  const list=data.nodes.filter(x=>!x.me&&(x.env||x.x)).sort((a,b)=>seen(b)-seen(a));
+  if(!list.length){ const tr=el("tr"); const td=el("td","No other node has shared readings yet."); td.colSpan=7; td.style.color=css("--muted"); tr.append(td); tb.append(tr); }
+  list.forEach(x=>{ const tr=el("tr"); const td=el("td"); td.append(badge(x.id)); const v=x.env||{};
+    const more=sensList(x.x,e).map(([,l,val])=>l+" "+val).join("  \u00b7  ");
+    const tm=el("td",more||"-"); tm.style.whiteSpace="normal"; tm.style.minWidth="220px";
+    tr.append(td, el("td",x.long||x.id), el("td",fmtT(v.t,e)), el("td",v.h===null||v.h===undefined?"-":Math.round(v.h)+"%"), el("td",fmtP(v.p,e)), tm, el("td",ago(seen(x))));
     tb.append(tr); });
+  // every other sensor on this radio, grouped
+  const all=$("envAll"); all.replaceChildren(); const me=data.nodes.find(x=>x.me);
+  const mine=sensList(me&&me.x,e);
+  if(mine.length){ const byG={}; mine.forEach(r=>(byG[r[0]]=byG[r[0]]||[]).push(r));
+    for(const g of ["Environment","Air quality","Power","Health"]){ if(!byG[g]) continue; all.append(el("div",g.toUpperCase()+(me.xt?"  -  "+ago(me.xt)+" ago":""),"sgrp")); const box=el("div",null,"kvg");
+      byG[g].forEach(([,l,val])=>{ const r=el("div"); r.append(el("span",l), el("b",val)); box.append(r); }); all.append(box); } }
 }
 function renderTiles(){
   const s=data.stats, r=data.radio, others=data.nodes.filter(n=>!n.me);
@@ -841,7 +900,7 @@ function renderNodes(){
   const list=data.nodes.filter(n=>!n.me).slice().sort((a,b)=>{ let x=a[sortKey], y=b[sortKey]; if(x===null||x===undefined) return 1; if(y===null||y===undefined) return -1; return (x>y?1:x<y?-1:0)*sortDir; });
   list.forEach(n=>{ const tr=el("tr"); const td=el("td"); td.append(badge(n.id)); tr.append(td, el("td",n.long||n.id), el("td",n.role),
     el("td", n.mqtt?"MQTT":n.hops===null?"-":n.hops===0?"direct":n.hops), el("td", n.snr===null?"-":(n.snr>0?"+":"")+n.snr.toFixed(1)),
-    el("td", n.batt===null?"-":n.batt>100?"USB":n.batt+"%"), el("td",n.pk), el("td",ago(n.last)));
+    el("td", n.batt===null?"-":n.batt>100?"USB":n.batt+"%"), el("td", n.volt? n.volt.toFixed(2)+" V" : "-"), el("td", fmtUp(n.up)), el("td",n.pk), el("td",ago(n.last)));
     if(!(n.last&&data.now-n.last<=7200)) tr.style.opacity=.5; tb.append(tr); });
 }
 function renderCharts(){
@@ -987,6 +1046,10 @@ $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown
 // or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen
 const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtg2:"station-g2-mt",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
 const MT_SITE="https://languskhan.github.io/hoptics-mt/firmware/";
+// testing builds: the newest pull request's firmware, on the mt-test branch (tools/latest_json.py beside each image)
+const MT_TEST="https://raw.githubusercontent.com/Languskhan/hoptics-mt/mt-test/hoptics-mt-";
+try{ if(localStorage.getItem("hxUpdChan")==="test") $("uChan").value="test"; }catch(e){}
+$("uChan").onchange=()=>{ try{ localStorage.setItem("hxUpdChan",$("uChan").value); }catch(e){} $("uFound").textContent=""; };
 // versions as Hoptics writes them (0.3.7, 0.3.8-beta.2): like a sort, or null when either isn't one; a release is newer
 // than its own pre-releases. hxVer takes the version out of "Hoptics MT 0.3.7"
 function hxVerCmp(a,b){ const re=/^(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-([0-9A-Za-z.]{1,24}))?$/;
@@ -1019,16 +1082,20 @@ $("uSend").onclick=()=>{ const f=$("uFile").files[0]; if(!f) { upSay("Choose the
   if(/factory|merged/i.test(f.name)) { upSay("That is the full image for a USB install: choose the .update.bin."); return; } upSend(f); };
 $("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking..."; const u=upInfo||await upState();
   try{ if(!u||!MT_BOARDS[u.bid]) throw new Error("no published builds for this board yet");
-    const dir=MT_SITE+MT_BOARDS[u.bid]+"/", r=await fetch(dir+"latest.json",{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
-    if(!r.ok) throw new Error("the Hoptics site answered "+r.status);
+    const test=$("uChan").value==="test", which=test?"testing build":"release";
+    const nm=MT_BOARDS[u.bid], dir=test? MT_TEST+nm+"/hoptics-mt-"+nm+"/" : MT_SITE+nm+"/", r=await fetch(dir+"latest.json",{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"});
+    if(!r.ok) throw new Error(r.status===404?"no "+which+" published for this radio yet":"the server answered "+r.status);
     const j=await r.json(), hex=/^[0-9a-f]{64}$/;
     if(!j||typeof j.file!=="string"||!/^[A-Za-z0-9._-]{1,120}\.update\.bin$/.test(j.file)||!hex.test(j.sha256)||!hex.test(j.app)||!(j.size>100000&&j.size<=6553600)||!/^[0-9A-Za-z.+-]{1,32}$/.test(j.version||""))
       throw new Error("the published description isn't valid");
     // the versions decide (a newer release = an update; the same release = up to date; an older one only on purpose)
     const run=hxVer(data&&data.ui), c=hxVerCmp(j.version.replace(/^v/,""),run);
-    if((u.app&&j.app===u.app)||c===0){ box.textContent="Up to date: this radio runs the newest release ("+j.version+")."; return; }
-    box.textContent=c>0?"Update available: "+j.version+". ":c<0?"Up to date: this radio runs "+run+", newer than the newest release ("+j.version+"). ":"The newest release is "+j.version+". ";
-    const b=document.createElement("button"); b.textContent=(c>0?"Install ":"Install anyway: ")+j.version; box.append(b);
+    if((u.app&&j.app===u.app)||(c===0&&!test)){ box.textContent="Up to date: this radio runs the newest "+which+" ("+j.version+")."; return; }
+    // a testing build keeps the release's version number: same version, different image = a newer test build
+    const newer=c>0||(test&&c===0);
+    box.textContent=newer?"Update available: "+j.version+(test?" (testing, built "+(isNaN(Date.parse(j.built))?"?":new Date(j.built).toLocaleDateString())+")":"")+". "
+      :c<0?"Up to date: this radio runs "+run+", newer than the newest "+which+" ("+j.version+"). ":"The newest "+which+" is "+j.version+". ";
+    const b=document.createElement("button"); b.textContent=(newer?"Install ":"Install anyway: ")+j.version; box.append(b);
     b.onclick=async()=>{ b.disabled=true;
       try{ if(!crypto.subtle) throw new Error("open this page by https:// to install updates");
         upSay("Downloading "+j.version+"..."); const d=await fetch(dir+j.file,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}); if(!d.ok) throw new Error("download failed ("+d.status+")");
