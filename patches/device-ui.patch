@@ -1120,10 +1120,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..31a6efe
+index 0000000..6789a82
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,774 @@
+@@ -0,0 +1,782 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1263,9 +1263,6 @@ index 0000000..31a6efe
 +        int16_t envIaq = -1;
 +        uint32_t envTime = 0;
 +        uint32_t uptime = 0; // seconds, from its device metrics (0 = not reported)
-+        // every other telemetry value it reports (HopticsSensors.h), and when the last one came
-+        std::vector<SensorVal> sens;
-+        uint32_t sensTime = 0;
 +    };
 +
 +    // one environment sensor reading; any field may be missing (NAN / -1)
@@ -1690,6 +1687,17 @@ index 0000000..31a6efe
 +    // environment: this radio's own sensors. History rows are 5-minute means, oldest first,
 +    // temperature in 0.1 C, humidity in 0.1 %, pressure in 0.1 hPa; INT16_MIN = no reading.
 +    EnvReading envNow;
++    // every other telemetry value (HopticsSensors.h), for the 64 nodes that reported most recently: one block,
++    // allocated once in PSRAM, so a busy mesh can't eat the internal RAM the radio needs
++    struct SensorSlot {
++        uint32_t num;
++        uint32_t time;
++        uint8_t n;
++        SensorVal v[48];
++    };
++    static constexpr uint8_t kSensorSlots = 64;
++    SensorSlot *sensPool = nullptr;
++    const SensorSlot *sensorsOf(uint32_t num) const;
 +    LocalStats localStats;
 +    uint32_t localStatsTime = 0;
 +    uint32_t envNowTime = 0;
@@ -4122,10 +4130,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..f4b1dd2
+index 0000000..80580d8
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8632 @@
+@@ -0,0 +1,8666 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -9658,20 +9666,54 @@ index 0000000..f4b1dd2
 +
 +void HopticsUI::updateSensors(uint32_t num, uint8_t group, const SensorVal *v, size_t n)
 +{
-+    if (num == 0 || (!n && !nodePtr(num)))
++    static_assert(sizeof(((SensorSlot *)nullptr)->v) / sizeof(SensorVal) == hoptics::sensors::kMaxPerNode, "slot size");
++    if (num == 0 || n == 0)
 +        return;
-+    Node &nd = nodeRef(num);
-+    auto &s = nd.sens;
-+    s.erase(std::remove_if(s.begin(), s.end(),
-+                           [&](const SensorVal &x) {
-+                               return x.id >= hoptics::sensors::kCount || hoptics::sensors::kKeys[x.id].group == group;
-+                           }),
-+            s.end());
-+    for (size_t i = 0; i < n && s.size() < hoptics::sensors::kMaxPerNode; i++)
++    if (!sensPool) {
++        const size_t bytes = sizeof(SensorSlot) * kSensorSlots;
++#if defined(ARDUINO_ARCH_ESP32)
++        sensPool = (SensorSlot *)heap_caps_calloc(1, bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++#else
++        sensPool = (SensorSlot *)calloc(1, bytes);
++#endif
++        if (!sensPool)
++            return; // no PSRAM to spare: the extra readings are left out, nothing else changes
++    }
++    // this node's slot, else an empty one, else the one that reported longest ago
++    SensorSlot *slot = nullptr, *spare = nullptr;
++    for (uint8_t i = 0; i < kSensorSlots; i++) {
++        SensorSlot &s = sensPool[i];
++        if (s.num == num) {
++            slot = &s;
++            break;
++        }
++        if (!spare || (spare->num != 0 && (s.num == 0 || s.time < spare->time)))
++            spare = &s;
++    }
++    if (!slot) {
++        slot = spare;
++        slot->num = num;
++        slot->n = 0;
++    }
++    uint8_t k = 0; // keep the other groups' values
++    for (uint8_t i = 0; i < slot->n && i < hoptics::sensors::kMaxPerNode; i++)
++        if (slot->v[i].id < hoptics::sensors::kCount && hoptics::sensors::kKeys[slot->v[i].id].group != group)
++            slot->v[k++] = slot->v[i];
++    for (size_t i = 0; i < n && k < hoptics::sensors::kMaxPerNode; i++)
 +        if (v[i].id < hoptics::sensors::kCount && hoptics::sensors::kKeys[v[i].id].group == group && std::isfinite(v[i].v))
-+            s.push_back(v[i]);
-+    if (n)
-+        nd.sensTime = nowTs;
++            slot->v[k++] = v[i];
++    slot->n = k;
++    slot->time = nowTs ? nowTs : 1;
++}
++
++const HopticsUI::SensorSlot *HopticsUI::sensorsOf(uint32_t num) const
++{
++    if (!sensPool || num == 0)
++        return nullptr;
++    for (uint8_t i = 0; i < kSensorSlots; i++)
++        if (sensPool[i].num == num)
++            return sensPool[i].n ? &sensPool[i] : nullptr;
++    return nullptr;
 +}
 +
 +void HopticsUI::updateUptime(uint32_t num, uint32_t seconds)
@@ -11065,7 +11107,7 @@ index 0000000..f4b1dd2
 +void HopticsUI::buildSnapshotJson(std::string &o) const
 +{
 +    o.clear();
-+    o.reserve(8192 + 4800 + nodes.size() * 220);
++    o.reserve(8192 + 4800 + nodes.size() * 180);
 +    char b[64];
 +    o += "{\"v\":1,\"ui\":";
 +    jsonStr(o, HOPTICS_NAME " " HOPTICS_VERSION);
@@ -11233,12 +11275,12 @@ index 0000000..f4b1dd2
 +            jsonNum(o, "ch", n.chUtil);
 +        if (n.airUtil >= 0)
 +            jsonNum(o, "air", n.airUtil);
-+        if (!n.sens.empty()) { // every other sensor value, by the name the page knows it by
++        if (const SensorSlot *ss = sensorsOf(n.num)) { // every other sensor value, by the name the page knows it by
 +            o += ",\"x\":{";
-+            for (size_t i = 0; i < n.sens.size(); i++)
-+                jsonNum(o, hoptics::sensors::kKeys[n.sens[i].id].json, n.sens[i].v, i > 0);
++            for (uint8_t i = 0; i < ss->n; i++)
++                jsonNum(o, hoptics::sensors::kKeys[ss->v[i].id].json, ss->v[i].v, i > 0);
 +            o += '}';
-+            jsonNum(o, "xt", n.sensTime);
++            jsonNum(o, "xt", ss->time);
 +        }
 +        o += ",\"mqtt\":";
 +        o += n.viaMqtt ? "true" : "false";
