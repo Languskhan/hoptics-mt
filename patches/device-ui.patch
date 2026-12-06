@@ -1,8 +1,17 @@
 diff --git a/include/graphics/common/MeshtasticView.h b/include/graphics/common/MeshtasticView.h
-index 15806b2..597a359 100644
+index 15806b2..48fbc17 100644
 --- a/include/graphics/common/MeshtasticView.h
 +++ b/include/graphics/common/MeshtasticView.h
-@@ -120,6 +120,9 @@ class MeshtasticView : public DeviceGUI
+@@ -90,6 +90,8 @@ class MeshtasticView : public DeviceGUI
+     virtual void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) {}
+     virtual void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) {}
+     virtual void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) {}
++    virtual void updateHealthMetrics(uint32_t nodeNum, const meshtastic_HealthMetrics &metrics) {} // Hoptics
++    virtual void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) {}          // Hoptics
+     virtual void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr);
+     virtual void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) {}
+     virtual void updateConnectionStatus(const meshtastic_DeviceConnectionStatus &status) {}
+@@ -120,6 +122,9 @@ class MeshtasticView : public DeviceGUI
      virtual void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) {}
      virtual void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) {}
      virtual void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) {}
@@ -792,6 +801,112 @@ index 0000000..3ee18db
 +std::string urlEncode(const std::string &s);
 +
 +} // namespace hoptics
+diff --git a/include/graphics/view/TFT/HopticsSensors.h b/include/graphics/view/TFT/HopticsSensors.h
+new file mode 100644
+index 0000000..33f32f7
+--- /dev/null
++++ b/include/graphics/view/TFT/HopticsSensors.h
+@@ -0,0 +1,100 @@
++// Hoptics MT: every telemetry value Meshtastic carries beyond the basics (temperature, humidity, pressure, light, IAQ),
++// kept per node as (id, value) pairs: id is the place in kKeys, json the name the web page knows it by (web/hoptics.html,
++// SENSORS). Generated with the field list of telemetry.proto; keep the two in step. GPL-3.0, as Meshtastic.
++#pragma once
++#include <stdint.h>
++
++namespace hoptics
++{
++namespace sensors
++{
++enum Group : uint8_t { ENV = 0, AIR = 1, POWER = 2, HEALTH = 3 };
++struct Key {
++    const char *json;
++    Group group;
++};
++static constexpr Key kKeys[] = {
++    {"gas", ENV}, // gas_resistance
++    {"volt", ENV}, // voltage
++    {"curr", ENV}, // current
++    {"dist", ENV}, // distance
++    {"wlux", ENV}, // white_lux
++    {"irlux", ENV}, // ir_lux
++    {"uvlux", ENV}, // uv_lux
++    {"wdir", ENV}, // wind_direction
++    {"wspd", ENV}, // wind_speed
++    {"wgust", ENV}, // wind_gust
++    {"wlull", ENV}, // wind_lull
++    {"wt", ENV}, // weight
++    {"rad", ENV}, // radiation
++    {"rain1h", ENV}, // rainfall_1h
++    {"rain24h", ENV}, // rainfall_24h
++    {"soilm", ENV}, // soil_moisture
++    {"soilt", ENV}, // soil_temperature
++    {"adc0", ENV}, // adc_voltage_ch0
++    {"adc1", ENV}, // adc_voltage_ch1
++    {"adc2", ENV}, // adc_voltage_ch2
++    {"adc3", ENV}, // adc_voltage_ch3
++    {"adc4", ENV}, // adc_voltage_ch4
++    {"adc5", ENV}, // adc_voltage_ch5
++    {"adc6", ENV}, // adc_voltage_ch6
++    {"adc7", ENV}, // adc_voltage_ch7
++    {"ow0", ENV}, // one_wire_temperature_ch0
++    {"ow1", ENV}, // one_wire_temperature_ch1
++    {"ow2", ENV}, // one_wire_temperature_ch2
++    {"ow3", ENV}, // one_wire_temperature_ch3
++    {"ow4", ENV}, // one_wire_temperature_ch4
++    {"ow5", ENV}, // one_wire_temperature_ch5
++    {"ow6", ENV}, // one_wire_temperature_ch6
++    {"ow7", ENV}, // one_wire_temperature_ch7
++    {"lcnt", ENV}, // lightning_strike_count_1h
++    {"ldist", ENV}, // lightning_distance_km
++    {"pm10", AIR}, // pm10_standard
++    {"pm25", AIR}, // pm25_standard
++    {"pm100", AIR}, // pm100_standard
++    {"pm10e", AIR}, // pm10_environmental
++    {"pm25e", AIR}, // pm25_environmental
++    {"pm100e", AIR}, // pm100_environmental
++    {"p03", AIR}, // particles_03um
++    {"p05", AIR}, // particles_05um
++    {"p10", AIR}, // particles_10um
++    {"p25", AIR}, // particles_25um
++    {"p50", AIR}, // particles_50um
++    {"p100", AIR}, // particles_100um
++    {"co2", AIR}, // co2
++    {"co2t", AIR}, // co2_temperature
++    {"co2h", AIR}, // co2_humidity
++    {"hcho", AIR}, // form_formaldehyde
++    {"hchoh", AIR}, // form_humidity
++    {"hchot", AIR}, // form_temperature
++    {"pm40", AIR}, // pm40_standard
++    {"p40", AIR}, // particles_40um
++    {"pmt", AIR}, // pm_temperature
++    {"pmh", AIR}, // pm_humidity
++    {"voc", AIR}, // pm_voc_idx
++    {"nox", AIR}, // pm_nox_idx
++    {"tps", AIR}, // particles_tps
++    {"v1", POWER}, // ch1_voltage
++    {"i1", POWER}, // ch1_current
++    {"v2", POWER}, // ch2_voltage
++    {"i2", POWER}, // ch2_current
++    {"v3", POWER}, // ch3_voltage
++    {"i3", POWER}, // ch3_current
++    {"v4", POWER}, // ch4_voltage
++    {"i4", POWER}, // ch4_current
++    {"v5", POWER}, // ch5_voltage
++    {"i5", POWER}, // ch5_current
++    {"v6", POWER}, // ch6_voltage
++    {"i6", POWER}, // ch6_current
++    {"v7", POWER}, // ch7_voltage
++    {"i7", POWER}, // ch7_current
++    {"v8", POWER}, // ch8_voltage
++    {"i8", POWER}, // ch8_current
++    {"hr", HEALTH}, // heart_bpm
++    {"spo2", HEALTH}, // spO2
++    {"bt", HEALTH}, // temperature
++};
++static constexpr uint8_t kCount = sizeof(kKeys) / sizeof(kKeys[0]);
++static constexpr uint8_t kMaxPerNode = 48; // a node that reports more keeps the first 48 (no real node does)
++} // namespace sensors
++} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsTiles.h b/include/graphics/view/TFT/HopticsTiles.h
 new file mode 100644
 index 0000000..579a414
@@ -1005,10 +1120,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..21b0e5f
+index 0000000..1b6219e
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,749 @@
+@@ -0,0 +1,771 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1066,7 +1181,7 @@ index 0000000..21b0e5f
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.7"
++#define HOPTICS_VERSION "0.3.8"
 +#endif
 +
 +class HopticsUI
@@ -1104,6 +1219,19 @@ index 0000000..21b0e5f
 +        P_MAP = 73,
 +    };
 +
++    // one telemetry value beyond the basics: id = place in hoptics::sensors::kKeys
++    struct SensorVal {
++        uint8_t id;
++        float v;
++    };
++    // this radio's own counters (Meshtastic LocalStats)
++    struct LocalStats {
++        uint32_t uptime = 0, tx = 0, rx = 0, rxBad = 0, rxDupe = 0, relayed = 0, relayCanceled = 0, heapTotal = 0, heapFree = 0;
++        float chUtil = NAN, airTx = NAN;
++        uint16_t txDropped = 0, online = 0, total = 0;
++        int32_t noiseFloor = 0;
++    };
++
 +    struct Node {
 +        uint32_t num = 0;
 +        char shortName[10] = {0};
@@ -1134,6 +1262,10 @@ index 0000000..21b0e5f
 +        float envTemp = NAN, envHum = NAN, envPress = NAN, envLux = NAN;
 +        int16_t envIaq = -1;
 +        uint32_t envTime = 0;
++        uint32_t uptime = 0; // seconds, from its device metrics (0 = not reported)
++        // every other telemetry value it reports (HopticsSensors.h), and when the last one came
++        std::vector<SensorVal> sens;
++        uint32_t sensTime = 0;
 +    };
 +
 +    // one environment sensor reading; any field may be missing (NAN / -1)
@@ -1262,6 +1394,9 @@ index 0000000..21b0e5f
 +    void updateSignal(uint32_t num, int16_t rssi, float snr);
 +    void updateHops(uint32_t num, int8_t hops);
 +    void updateEnvironment(uint32_t num, const EnvReading &r);
++    void updateSensors(uint32_t num, uint8_t group, const SensorVal *v, size_t n); // replaces that group's values
++    void updateUptime(uint32_t num, uint32_t seconds);
++    void updateLocalStats(const LocalStats &s);
 +    // telemetry settings from the radio (share = environment readings go out on the mesh)
 +    void setEnvConfig(bool share, uint32_t intervalSecs, bool fahrenheit);
 +    void onPacket(uint32_t from, uint32_t to, uint16_t port, int8_t hops, int16_t rssi, float snr, uint32_t time, bool viaMqtt);
@@ -1552,6 +1687,8 @@ index 0000000..21b0e5f
 +    // environment: this radio's own sensors. History rows are 5-minute means, oldest first,
 +    // temperature in 0.1 C, humidity in 0.1 %, pressure in 0.1 hPa; INT16_MIN = no reading.
 +    EnvReading envNow;
++    LocalStats localStats;
++    uint32_t localStatsTime = 0;
 +    uint32_t envNowTime = 0;
 +    int16_t *envHist = nullptr; // 3 x HOPTICS_ENV_HISTORY (PSRAM when there is some)
 +    uint16_t envHistCount = 0;
@@ -1760,10 +1897,10 @@ index 0000000..21b0e5f
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..d9909d9
+index 0000000..da659b7
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,127 @@
 +#pragma once
 +/**
 + * HopticsView - adapts the device-ui MeshtasticView/ViewController plumbing (node DB, packets,
@@ -1795,6 +1932,10 @@ index 0000000..d9909d9
 +    void updatePosition(uint32_t nodeNum, int32_t lat, int32_t lon, int32_t alt, uint32_t sats, uint32_t precision) override;
 +    void updateMetrics(uint32_t nodeNum, const meshtastic_DeviceMetrics &metrics) override;
 +    void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) override;
++    void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) override;
++    void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) override;
++    void updateHealthMetrics(uint32_t nodeNum, const meshtastic_HealthMetrics &metrics) override;
++    void updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &stats) override;
 +    void updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr) override;
 +    void updateHopsAway(uint32_t nodeNum, uint8_t hopsAway) override;
 +    void updateConnectionStatus(const meshtastic_DeviceConnectionStatus &status) override;
@@ -2700,7 +2841,7 @@ index 0000000..4e86df6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsTiles.cpp b/source/graphics/TFT/HopticsTiles.cpp
 new file mode 100644
-index 0000000..0b0be17
+index 0000000..a0e483a
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsTiles.cpp
 @@ -0,0 +1,1272 @@
@@ -3978,14 +4119,15 @@ index 0000000..0b0be17
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..5651433
+index 0000000..76bd6aa
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8537 @@
+@@ -0,0 +1,8605 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
 + */
++#include "graphics/view/TFT/HopticsSensors.h"
 +#include "graphics/view/TFT/HopticsUI.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsReport.h"
@@ -9507,6 +9649,36 @@ index 0000000..5651433
 +        dirtyNodeOv = true;
 +}
 +
++void HopticsUI::updateSensors(uint32_t num, uint8_t group, const SensorVal *v, size_t n)
++{
++    if (num == 0 || (!n && !nodePtr(num)))
++        return;
++    Node &nd = nodeRef(num);
++    auto &s = nd.sens;
++    s.erase(std::remove_if(s.begin(), s.end(),
++                           [&](const SensorVal &x) {
++                               return x.id >= hoptics::sensors::kCount || hoptics::sensors::kKeys[x.id].group == group;
++                           }),
++            s.end());
++    for (size_t i = 0; i < n && s.size() < hoptics::sensors::kMaxPerNode; i++)
++        if (v[i].id < hoptics::sensors::kCount && hoptics::sensors::kKeys[v[i].id].group == group && std::isfinite(v[i].v))
++            s.push_back(v[i]);
++    if (n)
++        nd.sensTime = nowTs;
++}
++
++void HopticsUI::updateUptime(uint32_t num, uint32_t seconds)
++{
++    if (num && seconds)
++        nodeRef(num).uptime = seconds;
++}
++
++void HopticsUI::updateLocalStats(const LocalStats &s)
++{
++    localStats = s;
++    localStatsTime = nowTs;
++}
++
 +void HopticsUI::updateMetrics(uint32_t num, uint8_t battery, float voltage, float chUtil, float airUtil)
 +{
 +    Node &n = nodeRef(num);
@@ -10863,7 +11035,7 @@ index 0000000..5651433
 +void HopticsUI::buildSnapshotJson(std::string &o) const
 +{
 +    o.clear();
-+    o.reserve(8192 + 4800 + nodes.size() * 180);
++    o.reserve(8192 + 4800 + nodes.size() * 220);
 +    char b[64];
 +    o += "{\"v\":1,\"ui\":";
 +    jsonStr(o, HOPTICS_NAME " " HOPTICS_VERSION);
@@ -10922,6 +11094,28 @@ index 0000000..5651433
 +    for (int i = 0; i < 8; i++)
 +        jsonNum(o, portNames[i], portCounts[i], i > 0);
 +    o += "}}";
++    // this radio's own counters, when Meshtastic has sent them (LocalStats)
++    if (localStatsTime) {
++        const LocalStats &l = localStats;
++        o += ",\"local\":{";
++        jsonNum(o, "at", localStatsTime, false);
++        jsonNum(o, "up", l.uptime);
++        jsonNum(o, "ch", l.chUtil);
++        jsonNum(o, "air", l.airTx);
++        jsonNum(o, "tx", l.tx);
++        jsonNum(o, "rx", l.rx);
++        jsonNum(o, "bad", l.rxBad);
++        jsonNum(o, "dupe", l.rxDupe);
++        jsonNum(o, "relay", l.relayed);
++        jsonNum(o, "relayCx", l.relayCanceled);
++        jsonNum(o, "dropped", l.txDropped);
++        jsonNum(o, "online", l.online);
++        jsonNum(o, "total", l.total);
++        jsonNum(o, "heap", l.heapTotal);
++        jsonNum(o, "heapFree", l.heapFree);
++        jsonNum(o, "noise", l.noiseFloor ? (double)l.noiseFloor : NAN);
++        o += '}';
++    }
 +    // this radio's sensors: units picked on the screen, sharing, the last reading and the 5-minute history
 +    // (history in tenths: deg C, % RH, hPa; null = no reading in that slot)
 +    o += ",\"env\":{\"f\":";
@@ -11000,6 +11194,21 @@ index 0000000..5651433
 +            jsonNum(o, "iaq", n.envIaq >= 0 ? n.envIaq : NAN);
 +            jsonNum(o, "at", n.envTime);
 +            o += '}';
++        }
++        if (n.voltage > 0)
++            jsonNum(o, "volt", n.voltage);
++        if (n.uptime)
++            jsonNum(o, "up", n.uptime);
++        if (n.chUtil >= 0)
++            jsonNum(o, "ch", n.chUtil);
++        if (n.airUtil >= 0)
++            jsonNum(o, "air", n.airUtil);
++        if (!n.sens.empty()) { // every other sensor value, by the name the page knows it by
++            o += ",\"x\":{";
++            for (size_t i = 0; i < n.sens.size(); i++)
++                jsonNum(o, hoptics::sensors::kKeys[n.sens[i].id].json, n.sens[i].v, i > 0);
++            o += '}';
++            jsonNum(o, "xt", n.sensTime);
 +        }
 +        o += ",\"mqtt\":";
 +        o += n.viaMqtt ? "true" : "false";
@@ -12521,16 +12730,18 @@ index 0000000..5651433
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..66d7975
+index 0000000..2401ffb
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1551 @@
+@@ -0,0 +1,1693 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
 +#include "graphics/view/TFT/HopticsView.h"
++#include <cmath>
 +#include "graphics/view/TFT/HopticsInput.h"
 +#include "graphics/view/TFT/HopticsReport.h"
++#include "graphics/view/TFT/HopticsSensors.h"
 +#include "graphics/view/TFT/HopticsAllSettings.h" // generated: tools/make_all_settings.py
 +#include "graphics/common/LoRaPresets.h"
 +#include "graphics/common/Ringtones.h"
@@ -13747,7 +13958,23 @@ index 0000000..66d7975
 +    uint8_t batt = m.has_battery_level ? (uint8_t)std::min<uint32_t>(m.battery_level, 101) : 255;
 +    ui.updateMetrics(nodeNum, batt, m.has_voltage ? m.voltage : 0, m.has_channel_utilization ? m.channel_utilization : -1,
 +                     m.has_air_util_tx ? m.air_util_tx : -1);
++    if (m.has_uptime_seconds)
++        ui.updateUptime(nodeNum ? nodeNum : ownNode, m.uptime_seconds);
 +}
++
++// ---- every other telemetry value: (id, value) pairs, finite values only (whatever comes over the air is checked)
++namespace
++{
++struct SensorBuf {
++    HopticsUI::SensorVal v[hoptics::sensors::kMaxPerNode];
++    size_t n = 0;
++    void add(uint8_t id, bool has, float x)
++    {
++        if (has && std::isfinite(x) && n < hoptics::sensors::kMaxPerNode)
++            v[n++] = {id, x};
++    }
++};
++} // namespace
 +
 +void HopticsView::updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &m)
 +{
@@ -13762,7 +13989,131 @@ index 0000000..66d7975
 +        r.lux = m.lux;
 +    if (m.has_iaq)
 +        r.iaq = m.iaq;
-+    ui.updateEnvironment(nodeNum ? nodeNum : ownNode, r); // local readings may come without a sender
++    const uint32_t from = nodeNum ? nodeNum : ownNode; // local readings may come without a sender
++    ui.updateEnvironment(from, r);
++    SensorBuf s; // the rest of what an environment sensor can report
++    s.add(0, m.has_gas_resistance, (float)m.gas_resistance);
++    s.add(1, m.has_voltage, (float)m.voltage);
++    s.add(2, m.has_current, (float)m.current);
++    s.add(3, m.has_distance, (float)m.distance);
++    s.add(4, m.has_white_lux, (float)m.white_lux);
++    s.add(5, m.has_ir_lux, (float)m.ir_lux);
++    s.add(6, m.has_uv_lux, (float)m.uv_lux);
++    s.add(7, m.has_wind_direction, (float)m.wind_direction);
++    s.add(8, m.has_wind_speed, (float)m.wind_speed);
++    s.add(9, m.has_wind_gust, (float)m.wind_gust);
++    s.add(10, m.has_wind_lull, (float)m.wind_lull);
++    s.add(11, m.has_weight, (float)m.weight);
++    s.add(12, m.has_radiation, (float)m.radiation);
++    s.add(13, m.has_rainfall_1h, (float)m.rainfall_1h);
++    s.add(14, m.has_rainfall_24h, (float)m.rainfall_24h);
++    s.add(15, m.has_soil_moisture, (float)m.soil_moisture);
++    s.add(16, m.has_soil_temperature, (float)m.soil_temperature);
++    s.add(17, m.has_adc_voltage_ch0, (float)m.adc_voltage_ch0);
++    s.add(18, m.has_adc_voltage_ch1, (float)m.adc_voltage_ch1);
++    s.add(19, m.has_adc_voltage_ch2, (float)m.adc_voltage_ch2);
++    s.add(20, m.has_adc_voltage_ch3, (float)m.adc_voltage_ch3);
++    s.add(21, m.has_adc_voltage_ch4, (float)m.adc_voltage_ch4);
++    s.add(22, m.has_adc_voltage_ch5, (float)m.adc_voltage_ch5);
++    s.add(23, m.has_adc_voltage_ch6, (float)m.adc_voltage_ch6);
++    s.add(24, m.has_adc_voltage_ch7, (float)m.adc_voltage_ch7);
++    s.add(25, m.has_one_wire_temperature_ch0, (float)m.one_wire_temperature_ch0);
++    s.add(26, m.has_one_wire_temperature_ch1, (float)m.one_wire_temperature_ch1);
++    s.add(27, m.has_one_wire_temperature_ch2, (float)m.one_wire_temperature_ch2);
++    s.add(28, m.has_one_wire_temperature_ch3, (float)m.one_wire_temperature_ch3);
++    s.add(29, m.has_one_wire_temperature_ch4, (float)m.one_wire_temperature_ch4);
++    s.add(30, m.has_one_wire_temperature_ch5, (float)m.one_wire_temperature_ch5);
++    s.add(31, m.has_one_wire_temperature_ch6, (float)m.one_wire_temperature_ch6);
++    s.add(32, m.has_one_wire_temperature_ch7, (float)m.one_wire_temperature_ch7);
++    s.add(33, m.has_lightning_strike_count_1h, (float)m.lightning_strike_count_1h);
++    s.add(34, m.has_lightning_distance_km, (float)m.lightning_distance_km);
++    ui.updateSensors(from, hoptics::sensors::ENV, s.v, s.n);
++}
++
++void HopticsView::updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &m)
++{
++    SensorBuf s;
++    s.add(35, m.has_pm10_standard, (float)m.pm10_standard);
++    s.add(36, m.has_pm25_standard, (float)m.pm25_standard);
++    s.add(37, m.has_pm100_standard, (float)m.pm100_standard);
++    s.add(38, m.has_pm10_environmental, (float)m.pm10_environmental);
++    s.add(39, m.has_pm25_environmental, (float)m.pm25_environmental);
++    s.add(40, m.has_pm100_environmental, (float)m.pm100_environmental);
++    s.add(41, m.has_particles_03um, (float)m.particles_03um);
++    s.add(42, m.has_particles_05um, (float)m.particles_05um);
++    s.add(43, m.has_particles_10um, (float)m.particles_10um);
++    s.add(44, m.has_particles_25um, (float)m.particles_25um);
++    s.add(45, m.has_particles_50um, (float)m.particles_50um);
++    s.add(46, m.has_particles_100um, (float)m.particles_100um);
++    s.add(47, m.has_co2, (float)m.co2);
++    s.add(48, m.has_co2_temperature, (float)m.co2_temperature);
++    s.add(49, m.has_co2_humidity, (float)m.co2_humidity);
++    s.add(50, m.has_form_formaldehyde, (float)m.form_formaldehyde);
++    s.add(51, m.has_form_humidity, (float)m.form_humidity);
++    s.add(52, m.has_form_temperature, (float)m.form_temperature);
++    s.add(53, m.has_pm40_standard, (float)m.pm40_standard);
++    s.add(54, m.has_particles_40um, (float)m.particles_40um);
++    s.add(55, m.has_pm_temperature, (float)m.pm_temperature);
++    s.add(56, m.has_pm_humidity, (float)m.pm_humidity);
++    s.add(57, m.has_pm_voc_idx, (float)m.pm_voc_idx);
++    s.add(58, m.has_pm_nox_idx, (float)m.pm_nox_idx);
++    s.add(59, m.has_particles_tps, (float)m.particles_tps);
++    ui.updateSensors(nodeNum ? nodeNum : ownNode, hoptics::sensors::AIR, s.v, s.n);
++}
++
++void HopticsView::updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &m)
++{
++    SensorBuf s;
++    s.add(60, m.has_ch1_voltage, (float)m.ch1_voltage);
++    s.add(61, m.has_ch1_current, (float)m.ch1_current);
++    s.add(62, m.has_ch2_voltage, (float)m.ch2_voltage);
++    s.add(63, m.has_ch2_current, (float)m.ch2_current);
++    s.add(64, m.has_ch3_voltage, (float)m.ch3_voltage);
++    s.add(65, m.has_ch3_current, (float)m.ch3_current);
++    s.add(66, m.has_ch4_voltage, (float)m.ch4_voltage);
++    s.add(67, m.has_ch4_current, (float)m.ch4_current);
++    s.add(68, m.has_ch5_voltage, (float)m.ch5_voltage);
++    s.add(69, m.has_ch5_current, (float)m.ch5_current);
++    s.add(70, m.has_ch6_voltage, (float)m.ch6_voltage);
++    s.add(71, m.has_ch6_current, (float)m.ch6_current);
++    s.add(72, m.has_ch7_voltage, (float)m.ch7_voltage);
++    s.add(73, m.has_ch7_current, (float)m.ch7_current);
++    s.add(74, m.has_ch8_voltage, (float)m.ch8_voltage);
++    s.add(75, m.has_ch8_current, (float)m.ch8_current);
++    ui.updateSensors(nodeNum ? nodeNum : ownNode, hoptics::sensors::POWER, s.v, s.n);
++}
++
++void HopticsView::updateHealthMetrics(uint32_t nodeNum, const meshtastic_HealthMetrics &m)
++{
++    SensorBuf s;
++    s.add(76, m.has_heart_bpm, (float)m.heart_bpm);
++    s.add(77, m.has_spO2, (float)m.spO2);
++    s.add(78, m.has_temperature, (float)m.temperature);
++    ui.updateSensors(nodeNum ? nodeNum : ownNode, hoptics::sensors::HEALTH, s.v, s.n);
++}
++
++// this radio's own counters (Meshtastic sends them to the attached client now and then); another node's are ignored
++void HopticsView::updateLocalStats(uint32_t nodeNum, const meshtastic_LocalStats &m)
++{
++    if (nodeNum && nodeNum != ownNode)
++        return;
++    HopticsUI::LocalStats l;
++    l.uptime = m.uptime_seconds;
++    l.chUtil = m.channel_utilization;
++    l.airTx = m.air_util_tx;
++    l.tx = m.num_packets_tx;
++    l.rx = m.num_packets_rx;
++    l.rxBad = m.num_packets_rx_bad;
++    l.rxDupe = m.num_rx_dupe;
++    l.relayed = m.num_tx_relay;
++    l.relayCanceled = m.num_tx_relay_canceled;
++    l.txDropped = m.num_tx_dropped;
++    l.online = m.num_online_nodes;
++    l.total = m.num_total_nodes;
++    l.heapTotal = m.heap_total_bytes;
++    l.heapFree = m.heap_free_bytes;
++    l.noiseFloor = m.noise_floor;
++    ui.updateLocalStats(l);
 +}
 +
 +void HopticsView::updateSignalStrength(uint32_t nodeNum, int32_t rssi, float snr)
@@ -14077,7 +14428,7 @@ index 0000000..66d7975
 +    return HopticsView::copySnapshot(out);
 +}
 diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
-index 98541c7..e9c7aca 100644
+index 98541c7..ddf050d 100644
 --- a/source/graphics/common/ViewController.cpp
 +++ b/source/graphics/common/ViewController.cpp
 @@ -770,6 +770,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
@@ -14096,7 +14447,20 @@ index 98541c7..e9c7aca 100644
                  ILOG_DEBUG("handleFromRadio module subtype=%u", module.which_payload_variant);
                  delay(5);
                  switch (module.which_payload_variant) {
-@@ -1140,6 +1142,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1056,7 +1058,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+                 return false;
+             }
+             case meshtastic_Telemetry_local_stats_tag: {
+-                ILOG_DEBUG("meshtastic_Telemetry_local_stats_tag not implemented!");
++                view->updateLocalStats(p.from, telemetry.variant.local_stats); // Hoptics: the radio's own counters
++                return false;
++            }
++            case meshtastic_Telemetry_health_metrics_tag: {
++                view->updateHealthMetrics(p.from, telemetry.variant.health_metrics); // Hoptics
+                 return false;
+             }
+             default:
+@@ -1140,6 +1146,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_config_response_tag: {
                  meshtastic_Config &config = admin.get_config_response;
@@ -14104,7 +14468,7 @@ index 98541c7..e9c7aca 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_Config_device_tag: {
                      const meshtastic_Config_DeviceConfig &cfg = config.payload_variant.device;
-@@ -1184,6 +1187,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1184,6 +1191,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_module_config_response_tag: {
                  meshtastic_ModuleConfig &config = admin.get_module_config_response;
