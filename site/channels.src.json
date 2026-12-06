@@ -534,6 +534,40 @@
      },
      "roles": [
       {
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page. Turn repeating off on its page for observer only.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
+        "Packets it hears show up on the dashboard and your region's analyzer",
+        "System > Updates > Check for updates finds the testing build",
+        "System > Role can switch it to the Lite companion and back"
+       ],
+       "key": "dash-repeater",
+       "factory": "dash-repeater.factory.bin",
+       "update": "dash-repeater.update.bin",
+       "sums": "SHA256SUMS-dash-repeater.txt",
+       "guide": "dash-v4"
+      },
+      {
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
+        "Packets it hears show up on the dashboard and your region's analyzer",
+        "System > Updates > Check for updates finds the testing build",
+        "System > Role can switch it to the Lite companion and back"
+       ],
+       "key": "dash-room",
+       "factory": "dash-room.factory.bin",
+       "update": "dash-room.update.bin",
+       "sums": "SHA256SUMS-dash-room.txt",
+       "guide": "dash-v4"
+      },
+      {
        "name": "Companion, Bluetooth (with the Hoptics web page)",
        "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
        "status": "New code. Builds, never run on a board. You may be the first.",
@@ -628,6 +662,40 @@
       "dir": "v4r8"
      },
      "roles": [
+      {
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page. Turn repeating off on its page for observer only.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
+        "Packets it hears show up on the dashboard and your region's analyzer",
+        "System > Updates > Check for updates finds the testing build",
+        "System > Role can switch it to the Lite companion and back"
+       ],
+       "key": "dash-repeater",
+       "factory": "dash-repeater.factory.bin",
+       "update": "dash-repeater.update.bin",
+       "sums": "SHA256SUMS-dash-repeater.txt",
+       "guide": "dash-v4"
+      },
+      {
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
+        "Packets it hears show up on the dashboard and your region's analyzer",
+        "System > Updates > Check for updates finds the testing build",
+        "System > Role can switch it to the Lite companion and back"
+       ],
+       "key": "dash-room",
+       "factory": "dash-room.factory.bin",
+       "update": "dash-room.update.bin",
+       "sums": "SHA256SUMS-dash-room.txt",
+       "guide": "dash-v4"
+      },
       {
        "name": "Companion, Bluetooth (with the Hoptics web page)",
        "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
