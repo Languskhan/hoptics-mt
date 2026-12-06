@@ -987,6 +987,18 @@ $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown
 // or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen
 const MT_BOARDS={mtv4:"heltec-v4-expansion-kit",mtg2:"station-g2-mt",mtv4r8:"heltec-v4-r8-expansion-kit-v2",mttdeck:"lilygo-t-deck-plus-mt",mtm9:"elecrow-thinknode-m9-mt"};
 const MT_SITE="https://languskhan.github.io/hoptics-mt/firmware/";
+// versions as Hoptics writes them (0.3.7, 0.3.8-beta.2): like a sort, or null when either isn't one; a release is newer
+// than its own pre-releases. hxVer takes the version out of "Hoptics MT 0.3.7"
+function hxVerCmp(a,b){ const re=/^(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-([0-9A-Za-z.]{1,24}))?$/;
+  const x=typeof a==="string"&&a.match(re), y=typeof b==="string"&&b.match(re); if(!x||!y) return null;
+  for(let i=1;i<=3;i++) if(+x[i]!==+y[i]) return +x[i]-+y[i];
+  if(!x[4]||!y[4]) return (x[4]?-1:0)-(y[4]?-1:0);
+  const p=x[4].split("."), q=y[4].split(".");
+  for(let i=0;i<Math.max(p.length,q.length);i++){ if(p[i]===undefined) return -1; if(q[i]===undefined) return 1;
+    const pn=/^\d+$/.test(p[i]), qn=/^\d+$/.test(q[i]); if(pn&&qn&&+p[i]!==+q[i]) return +p[i]-+q[i];
+    if(pn!==qn) return pn?-1:1; if(p[i]!==q[i]) return p[i]<q[i]?-1:1; }
+  return 0; }
+function hxVer(ui){ const m=typeof ui==="string"&&ui.match(/(?:^|\s)v?(\d{1,6}\.\d{1,6}\.\d{1,6}(?:-[0-9A-Za-z.]{1,24})?)(?:\s|$)/); return m?m[1]:""; }
 let upInfo=null, upWatch=0;
 async function upState(){ try{ const r=await fetch("/hoptics/update",{cache:"no-store"}); if(!r.ok) return null; upInfo=await r.json();
   $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; return upInfo; }catch(e){ return null; } }
@@ -1012,8 +1024,11 @@ $("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking.
     const j=await r.json(), hex=/^[0-9a-f]{64}$/;
     if(!j||typeof j.file!=="string"||!/^[A-Za-z0-9._-]{1,120}\.update\.bin$/.test(j.file)||!hex.test(j.sha256)||!hex.test(j.app)||!(j.size>100000&&j.size<=6553600)||!/^[0-9A-Za-z.+-]{1,32}$/.test(j.version||""))
       throw new Error("the published description isn't valid");
-    if(u.app&&j.app===u.app){ box.textContent="Up to date: this radio runs the newest release ("+j.version+")."; return; }
-    box.textContent=j.version+" is available. "; const b=document.createElement("button"); b.textContent="Install "+j.version; box.append(b);
+    // the versions decide (a newer release = an update; the same release = up to date; an older one only on purpose)
+    const run=hxVer(data&&data.ui), c=hxVerCmp(j.version.replace(/^v/,""),run);
+    if((u.app&&j.app===u.app)||c===0){ box.textContent="Up to date: this radio runs the newest release ("+j.version+")."; return; }
+    box.textContent=c>0?"Update available: "+j.version+". ":c<0?"Up to date: this radio runs "+run+", newer than the newest release ("+j.version+"). ":"The newest release is "+j.version+". ";
+    const b=document.createElement("button"); b.textContent=(c>0?"Install ":"Install anyway: ")+j.version; box.append(b);
     b.onclick=async()=>{ b.disabled=true;
       try{ if(!crypto.subtle) throw new Error("open this page by https:// to install updates");
         upSay("Downloading "+j.version+"..."); const d=await fetch(dir+j.file,{cache:"no-store",credentials:"omit",referrerPolicy:"no-referrer"}); if(!d.ok) throw new Error("download failed ("+d.status+")");
