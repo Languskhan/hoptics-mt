@@ -128,3 +128,10 @@
 @media (prefers-reduced-motion:reduce){.hero-dev{animation:none}}
 .guide{margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
 .guide summary{cursor:pointer;font-weight:600}.guide .gh{margin-top:8px;font-weight:600;color:var(--text,inherit)}
+/* Set up this radio over USB (setup.js) */
+.setup{display:block;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02)}
+.setup summary{cursor:pointer;font-weight:600}
+.setup [hidden]{display:none!important}
+.setup .wf{margin:12px 0}
+.setup .wf select{display:block;width:100%;margin-top:6px;min-height:46px;padding:0 10px;font:inherit;color:var(--text);background:var(--bg2);border:1px solid var(--line2);border-radius:12px}
+.setup .acts .mono{align-self:center;word-break:break-all}
