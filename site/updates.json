@@ -5,7 +5,7 @@
       "date": "Dec 2026",
       "tag": "released",
       "title": "Hoptics Scope 0.6.0: Meshtastic, both chats, your own dashboard",
-      "text": "Hoptics Scope now works with a Meshtastic node on the Pi (USB or Wi-Fi): its health, nodes, map and chat. MeshCore and Meshtastic chat sit side by side, and the Command Deck is yours to arrange: move, resize, hide and add widgets, or turn it into a wall display."
+      "text": "Hoptics Scope now works with a Meshtastic node on the Pi's USB, on its own Wi-Fi, or plugged into your computer with the new Hoptics Link: its health, nodes, map and chat. MeshCore and Meshtastic chat sit side by side, and the Command Deck is yours to arrange: move, resize, hide and add widgets, or turn it into a wall display."
     },
     {
       "date": "Dec 2026",
