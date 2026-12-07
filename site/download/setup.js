@@ -45,7 +45,8 @@
         for (;;) {
           const { value, done } = await rd.read(); if (done) break;
           buf += value; let i;
-          while ((i = buf.indexOf("\n")) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (isReply(l)) got.push(l.slice(cut).trim().slice(0, 200)); }
+          // the firmware echoes what it's sent and ends that echo with \r only, so \r ends a line too
+          while ((i = buf.search(/[\r\n]/)) >= 0) { const l = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (isReply(l)) got.push(l.slice(cut).trim().slice(0, 200)); }
           if (buf.length > 4096) buf = "";
         }
       } catch (e) {} dead = true;
