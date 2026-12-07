@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Scope: a plugin for openHop repeaters",
+      "text": "A command deck for openHop MeshCore repeaters, now with its own page: health, a Doppler map, chat, an alerts desk, and new in 0.4.0, Hoptics Network."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero beta: the Cardputer Zero",
       "text": "Hoptics-MC on the M5Stack Cardputer Zero, now on the Download page as a beta. Besides the Hoptics screens it runs a Meshtastic radio on USB at the same time, puts a live dashboard on a TV, shares its radio with the MeshCore app over Wi-Fi, and scans QR codes with the camera. Guide in the wiki."
     },
