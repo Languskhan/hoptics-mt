@@ -410,6 +410,42 @@
      ]
     },
     {
+     "id": "mc-rc32",
+     "project": "Hoptics RC32",
+     "platform": "meshcore",
+     "name": "Heltec RadioCore RC32",
+     "img": "../mc-test/img/devices/rc32.svg",
+     "note": "The small ESP32-S3 RadioCore, with Heltec's 1.08\" screen or without. Both roles have the Hoptics web dashboard (as on the M7): set it up over USB right here (Wi-Fi, radio preset, passwords) and its address shows when it joins, then update and switch roles over Wi-Fi from its page. Room posts are kept through restarts. Other roles (companion, stock MeshCore) are on the Testing tab.",
+     "source": {
+      "branch": "rc32-builds",
+      "dir": ""
+     },
+     "roles": [
+      {
+       "key": "Hoptics_RC32_repeater_observer",
+       "name": "Observer + repeater (Hoptics dashboard)",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "dir": "Hoptics_RC32_repeater_observer",
+       "factory": "Hoptics_RC32_repeater_observer.factory.bin",
+       "update": "Hoptics_RC32_repeater_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "dash-rc32"
+      },
+      {
+       "key": "Hoptics_RC32_room_observer",
+       "name": "Observer + room server (Hoptics dashboard)",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "dir": "Hoptics_RC32_room_observer",
+       "factory": "Hoptics_RC32_room_observer.factory.bin",
+       "update": "Hoptics_RC32_room_observer.update.bin",
+       "sums": "SHA256SUMS.txt",
+       "version": "version.txt",
+       "guide": "dash-rc32"
+      }
+     ]
+    },
+    {
      "id": "zero-beta",
      "project": "Hoptics Zero",
      "platform": "meshcore",
@@ -538,7 +574,7 @@
        "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page. Turn repeating off on its page for observer only.",
        "status": "New code. Builds, never run on a board. You may be the first.",
        "try": [
-        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "The Hoptics-Setup-… Wi-Fi appears and its setup page opens",
         "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
         "Packets it hears show up on the dashboard and your region's analyzer",
         "System > Updates > Check for updates finds the testing build",
@@ -555,7 +591,7 @@
        "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page.",
        "status": "New code. Builds, never run on a board. You may be the first.",
        "try": [
-        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "The Hoptics-Setup-… Wi-Fi appears and its setup page opens",
         "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
         "Packets it hears show up on the dashboard and your region's analyzer",
         "System > Updates > Check for updates finds the testing build",
@@ -667,7 +703,7 @@
        "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page. Turn repeating off on its page for observer only.",
        "status": "New code. Builds, never run on a board. You may be the first.",
        "try": [
-        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "The Hoptics-Setup-… Wi-Fi appears and its setup page opens",
         "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
         "Packets it hears show up on the dashboard and your region's analyzer",
         "System > Updates > Check for updates finds the testing build",
@@ -684,7 +720,7 @@
        "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard: updates over Wi-Fi and role switching from its page.",
        "status": "New code. Builds, never run on a board. You may be the first.",
        "try": [
-        "The MeshCore-Setup-… Wi-Fi appears and its setup page opens",
+        "The Hoptics-Setup-… Wi-Fi appears and its setup page opens",
         "After setup, http://<its address>/hoptics opens the dashboard and asks for the admin password",
         "Packets it hears show up on the dashboard and your region's analyzer",
         "System > Updates > Check for updates finds the testing build",
