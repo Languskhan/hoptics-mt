@@ -227,14 +227,14 @@ const GUIDES = {
     update: ["Over the network: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
       "Builds are checked against their published SHA-256 and this board's own tag; a build that doesn't stay up is rolled back by itself. No button press needed: these nodes go on roofs and poles.",
       "System > Role switches it to another role over the network."] },
-  "dash-rc32": { after: ["On its first start it makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page (if it doesn't open, go to http://192.168.4.1). Set your Wi-Fi and a new admin password.",
-      "Then open http://<the node's address>/hoptics on your own network.",
-      "Change the radio to your mesh's settings (SMF: 909.875 MHz, 62.5 kHz, SF9, CR5) and the name on the dashboard."],
+  "dash-rc32": { after: ["Leave it plugged in and use Set up this radio over USB above: name, Wi-Fi, admin password, radio preset (SMF included) and path hash size in one go. When it has joined your Wi-Fi, its address shows there with a button to open the dashboard.",
+      "Lost the address later? Plug it in and press Find its address.",
+      "No computer? On its first start it also makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page (http://192.168.4.1)."],
     update: ["Over Wi-Fi: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
       "Builds are checked against their published SHA-256 and the RC32's own tag; a build that doesn't stay up is rolled back by itself. No button press needed, so it can live out of reach.",
       "System > Role switches the RC32 to another role, the Hoptics-MC companion included, over Wi-Fi."] },
   "dash-g2": { after: ["To install, put the G2 in download mode if its port doesn't show up: hold Firmware Download, tap Restart, let go.",
-      "On its first start it makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page (if it doesn't open, go to http://192.168.4.1). Set your Wi-Fi and a new admin password. Or over USB in a serial terminal: set wifi.ssid, set wifi.pwd, reboot.",
+      "Leave it plugged in and use Set up this radio over USB above: name, Wi-Fi, admin password, radio preset and path hash size in one go; its address then shows there. Or join the MeshCore-Setup-XXXX Wi-Fi it makes from a phone (http://192.168.4.1).",
       "Then open http://<the node's address>/hoptics on your own network; the address shows on the G2's screen.",
       "Set the name, location and radio for your mesh on the dashboard. System > Transmit power shows what each setting puts out (B&Q's measured table) and asks before going over the licence-free limit; 19 is the most the amplifier takes.",
       "Power it from a 15 V USB-C PD charger (20 W or more, C-to-C cable) or 9-19 V DC: red, green and blue lit means the amplifier is on. Never transmit without the antenna."],
@@ -261,6 +261,8 @@ const GUIDES = {
       "The first update over Wi-Fi replaces Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on that radio. Updates from the web page and installs from this page keep working, and a USB install from this page puts the loader back.",
       "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
+// builds the page can set up over USB right after installing (setup.js): their serial command set
+const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx" };
 function guideBox(id) {
   const g = GUIDES[id];
   const d = el("details", "guide"); d.open = true;
@@ -311,6 +313,8 @@ function roleBody(box, g, r) {
     };
   }
   box.append(acts, msg);
+  const sk = SETUP[r.guide];
+  if (sk && canFlash && window.hopticsSetupBox) box.append(window.hopticsSetupBox(sk, r.guide === "dash-m7"));
   box.append(guideBox(r.guide));
   const dl = el("p", "dl");
   if (okFile(r.factory)) dl.append(link(r.factory.url, "Full file (.factory.bin)"));
