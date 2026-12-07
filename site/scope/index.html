@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-fw="mc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics Scope: a command deck for your openHop repeater</title>
+<meta name="description" content="Hoptics Scope is a free plugin for openHop MeshCore repeaters: a command deck, a Doppler map, live traffic, chat with Message Detective, your region's observers and a weather and earthquake alerts desk.">
+<meta name="theme-color" content="#070b10">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<script src="../js/site.js" defer></script>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics Scope is in beta. Expect rough edges and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="../wiki/">Wiki</a>
+<a href="../download/">Download</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../scope/" aria-current="page">Scope</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-scope">GitHub</a>
+</div>
+<div class="navend">
+<a class="btn" href="https://github.com/Languskhan/hoptics-scope/releases/latest">Get Scope</a>
+</div>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="xhero">
+<div class="wrap xhero-in">
+<div>
+<h1>Hoptics Scope. <span>Your repeater, at a glance.</span></h1>
+<p class="lead">A free plugin for <a href="https://github.com/openhop-dev/openhop_repeater">openHop</a> MeshCore repeaters. It puts a Hoptics command deck on the repeater's own dashboard: health, a live map, every packet it hears, chat, your region's observers and a weather and earthquake alerts desk. The repeater stays on the roof; you stay on the couch.</p>
+<div class="cta"><a class="btn big" href="#install">Install it</a><a class="btn big ghost" href="#tour">See what it does</a></div>
+</div>
+<figure class="shot web"><img src="../img/shots/scope/deck.webp" width="2400" height="1500" alt="Hoptics Scope Command Deck: the repeater's name, packets heard and forwarded, neighbours, a radar of nearby nodes, and tiles for drop rate, signal and noise floor"></figure>
+</div>
+</section>
+<div class="wrap">
+<div class="readfirst"><b>What you need.</b> An openHop repeater with the Plugins page (System, then Plugins), its location set in openHop, and a companion set up in openHop if you want Chat. Weather, earthquakes and Hoptics Network need internet on the Pi. Scope does not change your radio or its settings, and it is not part of openHop or MeshCore.</div>
+<section class="sec" id="tour">
+<h2>Everything your repeater knows, explained.</h2>
+<p class="sub">Every tile, chart and row opens a deeper view. The pictures are the real plugin, running on sample data.</p>
+<div class="tour">
+<article class="feat" style="--c:var(--cyan)">
+<div class="vis stack">
+<figure class="shot web"><img src="../img/shots/scope/nodes.webp" width="2400" height="1500" loading="lazy" alt="Doppler map: neighbours as coloured dots and diamonds around the repeater, with a radar sweep and the radio's LoRa settings"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">openHop plugin</span></div>
+<h3>A Doppler map of your neighbours</h3>
+<p class="what">Every node your repeater hears, on a map you can zoom and drag, with a radar sweep. Live packets travel their real paths as LoRa chirps drawn from your radio's own settings.</p>
+<ul class="pts"><li>Colour is signal: green is strong, red is weak. A ring means heard directly.</li><li>Tap a node for link quality, distance and a Message button.</li><li>Street map is off until you turn it on, so nothing loads from the internet by default.</li></ul>
+<div class="eg"><b>On your mesh</b><p>A new repeater went up across town. Open the map and you can see whether yours hears it directly, how strong, and which way your packets go to reach it.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--violet)">
+<div class="vis stack">
+<figure class="shot web"><img src="../img/shots/scope/live.webp" width="2400" height="1500" loading="lazy" alt="Live Traffic: each packet with type, route, signal, airtime and outcome such as Forwarded, Duplicate or Past the hop limit"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">openHop plugin</span></div>
+<h3>Live traffic, in plain words</h3>
+<p class="what">Every packet your repeater hears, with what it did about it: forwarded, already sent, or past the hop limit. Tap one for its story, its path and its raw bytes.</p>
+<ul class="pts"><li>Filter by type or outcome, search by hash, pause the stream.</li><li>Chat with <b>Message Detective</b>: each message you send shows whether it went out, how many repeaters passed it on and whether it was delivered, with Retry as flood.</li></ul>
+<div class="eg"><b>On your mesh</b><p>Your message to a friend didn't arrive. Message Detective shows it left, two repeaters passed it on, and no delivery came back. Retry as flood and watch it go.</p></div>
+</div>
+</article>
+<article class="feat" style="--c:var(--mint)">
+<div class="vis stack">
+<figure class="shot web"><img src="../img/shots/scope/network.webp" width="2400" height="1500" loading="lazy" alt="Hoptics Network: the region's observers with their signal, your own Hoptics boards pinned, and the latest packets with how many observers heard each"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">openHop plugin</span></div>
+<h3>Hoptics Network: hear the whole region</h3>
+<p class="what">See what your region's observers hear next to what your repeater hears. Scope reads a CoreScope live feed (one tap for SacMesh) or an MQTT broker you choose.</p>
+<ul class="pts"><li>Mark which observers are your own Hoptics boards and pin them at the top.</li><li>Tap a packet to see who heard it, and whether your repeater heard it too.</li><li>Read-only, off until you pick a source, and encrypted with the certificate checked.</li></ul>
+</div>
+</article>
+<article class="feat" style="--c:var(--amber)">
+<div class="vis stack">
+<figure class="shot web"><img src="../img/shots/scope/alerts.webp" width="2400" height="1500" loading="lazy" alt="Alerts desk: a fog advisory and an earthquake ready to send to the alert channel, with the alert area settings"></figure>
+</div>
+<div class="txt">
+<div class="fwtags2"><span class="fw-mc">openHop plugin</span></div>
+<h3>An alerts desk you send by hand</h3>
+<p class="what">National Weather Service alerts for your spot and USGS earthquakes within your radius. New ones pop up ready to go to your alert channel, already trimmed to fit a mesh message.</p>
+<ul class="pts"><li>Nothing is ever sent on its own: you read it, you press Send.</li><li>Sending goes through openHop, so your phone keeps its chat link.</li></ul>
+</div>
+</article>
+</div>
+</section>
+<section class="sec" id="security">
+<h2>Built to be trusted on your roof.</h2>
+<div class="steps4">
+<div class="stp" style="--c:var(--mint)"><h3>Your openHop login</h3><p>The page shows nothing and can do nothing until you sign in to the openHop dashboard. There is no second password.</p></div>
+<div class="stp" style="--c:var(--cyan)"><h3>No new port</h3><p>The background service listens on nothing. It writes its results where only signed-in openHop users can read them.</p></div>
+<div class="stp" style="--c:var(--violet)"><h3>Nothing from the internet</h3><p>No outside scripts, fonts or trackers, under a strict content policy. Names and messages are always shown as plain text.</p></div>
+<div class="stp" style="--c:var(--amber)"><h3>Allow-listed commands</h3><p>Chat, contacts, channels, adverts and traces only. Scope can't export keys, reboot or change radio settings.</p></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:none">Tip: in openHop, set your companion's <span class="mono">bind_address</span> to <span class="mono">127.0.0.1</span> so devices on your Wi-Fi can't reach its unprotected port. Scope keeps working. The full notes are in the <a href="https://github.com/Languskhan/hoptics-scope#security">security section</a>, and the <a href="https://github.com/Languskhan/hoptics-scope">source is on GitHub</a> (MIT).</p>
+</section>
+<section class="sec" id="install">
+<h2>Install it.</h2>
+<p class="sub">From the openHop dashboard, over your own Wi-Fi. The repeater keeps running the whole time.</p>
+<div class="steps4">
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">Step 1</p><h3>Download the wheel</h3><p>Get the newest <span class="mono">hoptics_scope-*.whl</span> from <a href="https://github.com/Languskhan/hoptics-scope/releases/latest">GitHub Releases</a>. Its SHA-256 is listed next to it.</p></div>
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">Step 2</p><h3>Install it in openHop</h3><p>System, then Plugins, then <b>Install wheel</b>, and pick the file. Then <b>Enable</b> and <b>Start</b>.</p></div>
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">Step 3</p><h3>Open Scope</h3><p>Go to <span class="mono" style="overflow-wrap:anywhere">http://your-repeater:8000/plugins/hoptics.scope/</span>, signed in to openHop.</p></div>
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">Step 4</p><h3>Turn on alerts</h3><p>Alerts, then <b>Use repeater location</b>, then <b>Save</b>. For the region view: Network, pick a source, Save.</p></div>
+</div>
+<p class="sub" style="margin-top:16px;max-width:none">Updating: install the new wheel over the old one. Your settings are kept. Questions and problems go to the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</p>
+</section>
+</div>
+</main>
+<footer class="site">
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, openHop, LilyGO, Heltec or Elecrow. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-scope">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
+</div>
+</footer>
+</body>
+</html>
