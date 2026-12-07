@@ -42,8 +42,9 @@
 <div>
 <h1>Hoptics Scope. <span>Your repeater, at a glance.</span></h1>
 <p class="lead">A plugin for the <a href="https://github.com/openhop-dev/openhop_repeater">openHop</a> MeshCore repeater, in the Hoptics look.
-Health and traffic, a Doppler map of your neighbours, chat that tells you whether your message got through,
-what the whole region's observers hear, and a weather and earthquake alerts desk. Everything opens up when you tap it.</p>
+Health and traffic, a Doppler map of your neighbours, a Meshtastic node alongside (USB or Wi-Fi), MeshCore and Meshtastic chat
+side by side that tell you whether your message got through, what the whole region's observers hear, and a weather and earthquake alerts desk,
+on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="cta">
 <a class="btn big" href="https://github.com/Languskhan/hoptics-scope/releases/latest">Download the plugin</a>
 <a class="btn big ghost" href="#install">How to install it</a>
@@ -59,6 +60,42 @@ what the whole region's observers hear, and a weather and earthquake alerts desk
 <h2>What it does</h2>
 <p class="sub">Screens show sample data.</p>
 <div class="tour">
+<div class="feat">
+<div class="vis"><figure class="shot web"><img src="../img/shots/scope/mt.webp" width="1200" height="750" loading="lazy" alt="The Meshtastic page: the node's name, hardware, firmware and preset, rings for battery, channel use and airtime, and tiles for packets, noise floor, uptime and channels."></figure></div>
+<div>
+<h3>Meshtastic, right next to MeshCore <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
+<p class="what">Plug a Meshtastic node into the Pi's USB, or point Scope at one on your Wi-Fi. Scope shows its battery, channel use and airtime, a 24-hour health chart, a map, and every node it knows, with hardware, role, signal, hops and battery.</p>
+<ul class="pts">
+<li>Tap a node for its details and sensors, and a Message button</li>
+<li>Meshtastic nodes show as triangles on the Scope map, next to your MeshCore neighbours</li>
+<li>Scope only sends the messages you type. It never changes the node's settings, and won't touch a USB port another program uses</li>
+</ul>
+</div>
+</div>
+<div class="feat">
+<div class="vis"><figure class="shot web"><img src="../img/shots/scope/chat2.webp" width="1200" height="750" loading="lazy" alt="Chat with both meshes side by side: MeshCore on the left, Meshtastic on the right, each with its own conversation picker and message box."></figure></div>
+<div>
+<h3>Both chats on one screen <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
+<p class="what">MeshCore and Meshtastic side by side, or one at a time. Each box sends on its own mesh, and every message you send says what happened to it.</p>
+<ul class="pts">
+<li>Meshtastic: Sent, Heard relayed, Delivered, or why it failed, with Send again</li>
+<li>MeshCore: Message Detective shows the repeaters that passed it on and the receipt</li>
+<li>Unread counts on the menu, and an optional chime for new messages</li>
+</ul>
+</div>
+</div>
+<div class="feat">
+<div class="vis"><figure class="shot web"><img src="../img/shots/scope/deck-edit.webp" width="1200" height="750" loading="lazy" alt="The Command Deck being customised: each widget has a toolbar with size buttons, move arrows and a close button."></figure></div>
+<div>
+<h3>A dashboard you arrange yourself <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
+<p class="what">Press Customize: drag widgets around, pick their size, hide what you don't need, and add new ones: your Meshtastic node, both chats, a big clock, latest packets, a mini map, alerts and Hoptics Network.</p>
+<ul class="pts">
+<li>Make your layout the default for everyone who opens Scope</li>
+<li>Wall display mode for a spare monitor or tablet</li>
+<li>Accent colours (including night red), compact spacing, large text, 24-hour clock and °F</li>
+</ul>
+</div>
+</div>
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/nodes.webp" width="1200" height="750" loading="lazy" alt="The Doppler map: neighbours as coloured dots on a dark grid, with a radar sweep from the repeater."></figure></div>
 <div>
@@ -98,7 +135,7 @@ what the whole region's observers hear, and a weather and earthquake alerts desk
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/live.webp" width="1200" height="750" loading="lazy" alt="Live Traffic: a list of packets with type, route, signal, airtime and whether the repeater forwarded or dropped each one."></figure></div>
 <div>
-<h3>Live traffic, and chat with Message Detective</h3>
+<h3>Live traffic, with every packet explained</h3>
 <p class="what">Every packet your repeater hears, with filters and a plain-English story for each one. Chat uses your repeater's companion, and each message you send shows whether it went out, how many repeaters passed it on and whether it was delivered.</p>
 <ul class="pts">
 <li>Tap a packet for its story, path and raw bytes</li>
@@ -115,7 +152,7 @@ what the whole region's observers hear, and a weather and earthquake alerts desk
 <div class="steps4">
 <div class="stp"><p class="num">01</p><h3>Download</h3><p>Get the latest <span class="mono">hoptics_scope-*.whl</span> from the <a href="https://github.com/Languskhan/hoptics-scope/releases/latest">GitHub releases</a>.</p></div>
 <div class="stp"><p class="num">02</p><h3>Install the wheel</h3><p>In the openHop dashboard: <b>System &rarr; Plugins &rarr; Install wheel</b>, then pick the file.</p></div>
-<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts and Hoptics Network. The repeater keeps running throughout.</p></div>
+<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts, Hoptics Network and Meshtastic. The repeater keeps running throughout. Updating? Install over the old one; your settings are kept.</p></div>
 <div class="stp"><p class="num">04</p><h3>Open Scope</h3><p>Go to <span class="mono" style="overflow-wrap:anywhere">http://&lt;your-repeater&gt;:8000/plugins/hoptics.scope/</span>, signed in to openHop as usual.</p></div>
 </div>
 <p class="sub">Then: <b>Alerts &rarr; Use repeater location &rarr; Save</b> for alerts, and <b>Network &rarr; Source</b> to pick a feed. Full how-to in the <a href="https://github.com/Languskhan/hoptics-scope#how-to-use-it">README</a>.</p>

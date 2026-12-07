@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Scope 0.6.0: Meshtastic, both chats, your own dashboard",
+      "text": "Hoptics Scope now works with a Meshtastic node on the Pi (USB or Wi-Fi): its health, nodes, map and chat. MeshCore and Meshtastic chat sit side by side, and the Command Deck is yours to arrange: move, resize, hide and add widgets, or turn it into a wall display."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Set up a board over USB, and the bare Heltec V4 and V4-R8",
       "text": "The Download page can now set a radio up over USB: node name, Wi-Fi, passwords and radio preset in one go, then it finds the board and opens its dashboard. New in testing: the bare Heltec V4 and V4-R8 with the full Hoptics dashboard as observer, repeater or room server, with updates over Wi-Fi. Hoptics-MC 0.3.1-beta also fixes Check for updates, which could offer a build that was not newer."
     },
