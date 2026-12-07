@@ -26,7 +26,7 @@
 
   // the radio's address from its own reply: a real private-looking IPv4 address, nothing else
   function ipOf(line) {
-    const m = line.match(/\bIP: ((?:\d{1,3}\.){3}\d{1,3})\b/) || line.match(/^address https:\/\/((?:\d{1,3}\.){3}\d{1,3})(?:\s|$)/);
+    const m = line.match(/\bIP: ((?:\d{1,3}\.){3}\d{1,3})\b/) || line.match(/^address (?:https:\/\/)?((?:\d{1,3}\.){3}\d{1,3})(?:[\s\/:]|$)/);
     if (!m) return "";
     const p = m[1].split(".").map(Number);
     if (p.some((n) => n > 255) || p[0] === 0 || p[0] === 127 || p[0] >= 224) return "";
@@ -67,7 +67,7 @@
     const f = el("div", "wf");
     const field = (label, input) => { const l = el("label", null, label); l.append(input); f.append(l); return input; };
     const inp = (type, max, ph) => { const i = el("input"); i.type = type; i.maxLength = max; i.autocomplete = "off"; i.spellcheck = false; if (ph) i.placeholder = ph; return i; };
-    const name = kind === "cli" ? field("Node name", inp("text", 31, "e.g. BLUFFS RADIOCORE RC32")) : null;
+    const name = kind === "cli" ? field("Node name", inp("text", 31, "e.g. Ridge Repeater")) : null;
     const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
     const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
@@ -108,7 +108,7 @@
     // what to send, checked first: every value fits the firmware's buffers and carries no line breaks
     function plan() {
       const c = [];
-      if (name && name.value) { if (ctl(name.value) || bytes(name.value) > 31) throw new Error("The name is up to 31 characters, letters and symbols only."); c.push(["set name " + name.value, "Name"]); }
+      if (name && name.value) { if (ctl(name.value) || bytes(name.value) > 31 || name.value.trim() !== name.value) throw new Error("The name is up to 31 characters, with no spaces at the start or end."); c.push(["set name " + name.value, "Name"]); }
       const s = ssid.value, p = wpass.value;
       if (s) {
         if (ctl(s) || bytes(s) > 31) throw new Error("The Wi-Fi name is up to 31 characters.");
@@ -118,11 +118,9 @@
         c.push(["hx tz " + String(-new Date().getTimezoneOffset()), "Clock"], ["hx ssid " + s, "Wi-Fi name"], ["hx pass" + (p ? " " + p : ""), "Wi-Fi password", true], ["hx web on", "Web page"]);
         return c;
       }
-      if (s) c.push(["set wifi.ssid " + s, "Wi-Fi name"], ["set wifi.pwd " + p, "Wi-Fi password", true]);
       const a = admin.value;
       if (!a) throw new Error("Set a new admin password: it guards the dashboard and remote admin.");
-      if (ctl(a) || bytes(a) > 15 || a === "password") throw new Error("The admin password is 1 to 15 characters and can't be \"password\".");
-      c.push(["password " + a, "Admin password", true]);
+      if (ctl(a) || bytes(a) > 15 || a === "password" || a.trim() !== a) throw new Error("The admin password is 1 to 15 characters, no spaces at the ends, and can't be \"password\".");
       let r = null;
       if (preset.value === "custom") {
         const fr = Number(cust.freq.value);
@@ -131,6 +129,9 @@
       } else if (preset.value !== "keep") r = PRESETS[+preset.value].slice(1);
       if (r) c.push(["set radio " + r.join(","), "Radio"]);
       if (hash.value !== "keep") c.push(["set path.hash.mode " + hash.value, "Path hash size"]);
+      // the ones the radio might turn down go first, the passwords last
+      if (s) c.push(["set wifi.ssid " + s, "Wi-Fi name"], ["set wifi.pwd " + p, "Wi-Fi password", true]);
+      c.push(["password " + a, "Admin password", true]);
       return c;
     }
 
@@ -176,6 +177,7 @@
           for (const [cmd, what, secret] of cmds) {
             say(what + "…");
             const r = await s.send(cmd, 3000);
+            if (secret) s.got.length = 0; // a password's echo-back reply is never kept
             if (r === null || /^(error|err\b|unknown)/i.test(r)) { say(what + ": the radio said no" + (secret || r === null ? "." : " (" + r + ").") + " Nothing after this was sent.", "bad"); return; }
           }
           if (kind === "hx") { say("Saved. Waiting for it to join Wi-Fi…"); if (!(await waitAddr(s, 25))) say("Saved, but it hasn't joined Wi-Fi yet. Check the name and password, then press Find its address.", "bad"); return; }
