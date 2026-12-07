@@ -72,6 +72,8 @@
     const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
     const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
+    // a room server's (or repeater's) guest password: the factory one is "hello" on every board, so offer to change it here
+    const guest = kind === "cli" ? field("Room / guest password (optional, up to 15)", inp("password", 15, "leave empty to keep")) : null;
     let preset = null, cust = null, hash = null, iata = null;
     if (kind === "cli") {
       preset = el("select");
@@ -137,6 +139,12 @@
       if (code) { if (!/^[A-Z0-9]{3}$/.test(code)) throw new Error("The region code is 3 letters or digits, like SMF."); c.push(["set mqtt.iata " + code, "MQTT region code"]); }
       // the ones the radio might turn down go first, the passwords last
       if (s) c.push(["set wifi.ssid " + s, "Wi-Fi name"], ["set wifi.pwd " + p, "Wi-Fi password", true]);
+      const gp = guest.value;
+      if (gp) {
+        if (ctl(gp) || bytes(gp) > 15 || gp.trim() !== gp || gp === "hello") throw new Error("The room password is 1 to 15 characters, no spaces at the ends, and can't be the factory \"hello\".");
+        if (gp === a) throw new Error("Use a different room password from the admin password: everyone in the room will know it.");
+        c.push(["set guest.password " + gp, "Room password", true]);
+      }
       c.push(["password " + a, "Admin password", true]);
       return c;
     }
@@ -173,7 +181,7 @@
       if (busy) return; busy = true; link.hidden = true;
       let cmds = [];
       if (doSetup) { try { cmds = plan(); } catch (e) { say(e.message, "bad"); busy = false; return; } }
-      if (wpass) wpass.value = ""; if (admin) admin.value = ""; // typed once, sent once, never kept
+      if (wpass) wpass.value = ""; if (admin) admin.value = ""; if (guest) guest.value = ""; // typed once, sent once, never kept
       let port = await openPort(); if (!port) { busy = false; return; }
       let s = await session(port, kind);
       try {
