@@ -4,8 +4,20 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Set up a board over USB, and the bare Heltec V4 and V4-R8",
+      "text": "The Download page can now set a radio up over USB: node name, Wi-Fi, passwords and radio preset in one go, then it finds the board and opens its dashboard. New in testing: the bare Heltec V4 and V4-R8 with the full Hoptics dashboard as observer, repeater or room server, with updates over Wi-Fi. Hoptics-MC 0.3.1-beta also fixes Check for updates, which could offer a build that was not newer."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Scope: a plugin for openHop repeaters",
       "text": "A command deck for openHop MeshCore repeaters, now with its own page: health, a Doppler map, chat, an alerts desk, and new in 0.4.1, Hoptics Network."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.8: every Meshtastic sensor on the web page",
+      "text": "Hoptics MT 0.3.8 shows every sensor Meshtastic can send on the radio's own web page — weather, air quality, power monitors and more — for your node and the nodes around you, plus a card with uptime, airtime, channel use, packet counts and noise floor. The web page address now shows on the screen, and Check for updates lets you pick releases or testing builds."
     },
     {
       "date": "Dec 2026",
