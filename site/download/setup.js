@@ -72,7 +72,7 @@
     const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
     const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
-    let preset = null, cust = null, hash = null;
+    let preset = null, cust = null, hash = null, iata = null;
     if (kind === "cli") {
       preset = el("select");
       preset.append(new Option("Keep what it has", "keep"));
@@ -90,6 +90,8 @@
       hash = el("select");
       [["Keep what it has", "keep"], ["1 byte", "0"], ["2 bytes (SMF)", "1"], ["3 bytes", "2"]].forEach((o) => hash.append(new Option(o[0], o[1])));
       field("Path hash size", hash);
+      iata = field("MQTT region code (airport, e.g. SMF)", inp("text", 3, "3 letters, empty to keep"));
+      iata.autocapitalize = "characters";
     }
     d.append(f); if (cust) d.append(cust);
     const acts = el("div", "acts"), go = el("button", "btn", "Set up"), find = el("button", "btn ghost", "Find its address");
@@ -130,6 +132,9 @@
       } else if (preset.value !== "keep") r = PRESETS[+preset.value].slice(1);
       if (r) c.push(["set radio " + r.join(","), "Radio"]);
       if (hash.value !== "keep") c.push(["set path.hash.mode " + hash.value, "Path hash size"]);
+      // the observer's MQTT servers wait until the node has a region code (letters and digits only, like the firmware checks)
+      const code = iata.value.trim().toUpperCase();
+      if (code) { if (!/^[A-Z0-9]{3}$/.test(code)) throw new Error("The region code is 3 letters or digits, like SMF."); c.push(["set mqtt.iata " + code, "MQTT region code"]); }
       // the ones the radio might turn down go first, the passwords last
       if (s) c.push(["set wifi.ssid " + s, "Wi-Fi name"], ["set wifi.pwd " + p, "Wi-Fi password", true]);
       c.push(["password " + a, "Admin password", true]);
