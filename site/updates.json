@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Learn: how the mesh works",
+      "text": "A new Learn page explains LoRa, Meshtastic and MeshCore from the first chirp to the last hop, with hands-on tools: an airtime calculator, a line-of-sight checker, a mesh simulator, a cable calculator and a fix-it guide. Every fact links to its source."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Scope 0.6.0: Meshtastic, both chats, your own dashboard",
       "text": "Hoptics Scope now works with a Meshtastic node on the Pi's USB, on its own Wi-Fi, or plugged into your computer with the new Hoptics Link: its health, nodes, map and chat. MeshCore and Meshtastic chat sit side by side, and the Command Deck is yours to arrange: move, resize, hide and add widgets, or turn it into a wall display."
     },
