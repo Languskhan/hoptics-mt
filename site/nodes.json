@@ -60,16 +60,6 @@
       "status": "soon",
       "beta": true,
       "flash": "esp"
-    },
-    {
-      "id": "lilygo-t-deck-plus",
-      "name": "LilyGO T-Deck Plus",
-      "detail": "Keyboard handheld with trackball and GPS.",
-      "firmware": "Hoptics",
-      "platform": "meshcore",
-      "status": "soon",
-      "beta": true,
-      "flash": "esp"
     }
   ]
 }
