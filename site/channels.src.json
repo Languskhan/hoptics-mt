@@ -195,7 +195,7 @@
      "platform": "meshcore",
      "name": "Heltec V4 (the board alone)",
      "img": "../mc-test/img/devices/v4.svg",
-     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action.",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Not yet confirmed on a real board: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
       "dir": "v4"
@@ -254,7 +254,7 @@
      "platform": "meshcore",
      "name": "Heltec V4-R8 (the board alone)",
      "img": "../mc-test/img/devices/v4r8.svg",
-     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action.",
+     "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Not yet confirmed on a real board: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
       "dir": "v4r8"

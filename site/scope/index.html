@@ -83,6 +83,7 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <li>Meshtastic: Sent, Heard relayed, Delivered, or why it failed, with Send again</li>
 <li>MeshCore: Message Detective shows the repeaters that passed it on and the receipt</li>
 <li>Unread counts on the menu, and an optional chime for new messages</li>
+<li><b>New in 0.6.7:</b> a Reply button under each message. On Meshtastic it is a real threaded reply; on a MeshCore channel it starts your message with @[Name]</li>
 </ul>
 </div>
 </div>
@@ -95,6 +96,7 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <li>Make your layout the default for everyone who opens Scope</li>
 <li>Wall display mode for a spare monitor or tablet</li>
 <li>Accent colours (including night red), compact spacing, large text, 24-hour clock and °F</li>
+<li><b>New in 0.7.0:</b> pick how each chart is drawn: stacked area, lines, week heatmap, flow, honeycomb or radar. The deck also updates in place instead of redrawing</li>
 </ul>
 </div>
 </div>
@@ -127,7 +129,7 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/alerts.webp" width="1200" height="750" loading="lazy" alt="The alerts desk: a fog advisory and an earthquake, each with a Send to #alert button, and the alert area settings."></figure></div>
 <div>
 <h3>An alerts desk you send from by hand</h3>
-<p class="what">National Weather Service alerts for your spot and USGS earthquakes within your radius. A new one pops up ready to send to your alert channel.</p>
+<p class="what">National Weather Service alerts for your spot and USGS earthquakes within your radius. A new one pops up ready to send to your alert channel. Sending has not been confirmed with a live alert yet: tell us how it goes.</p>
 <ul class="pts">
 <li>Nothing is ever sent automatically: you press Send</li>
 <li>Details and what-to-do instructions before you send</li>
@@ -154,7 +156,7 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="steps4">
 <div class="stp"><p class="num">01</p><h3>Download</h3><p>Get the latest <span class="mono">hoptics_scope-*.whl</span> from the <a href="https://github.com/Languskhan/hoptics-scope/releases/latest">GitHub releases</a>.</p></div>
 <div class="stp"><p class="num">02</p><h3>Install the wheel</h3><p>In the openHop dashboard: <b>System &rarr; Plugins &rarr; Install wheel</b>, then pick the file.</p></div>
-<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts, Hoptics Network and Meshtastic. The repeater keeps running throughout. Updating? Install over the old one; your settings are kept.</p></div>
+<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts, Hoptics Network and Meshtastic. The repeater keeps running throughout. Updating? Install the new wheel the same way, then press Restart on Hoptics Scope in the Plugins list: until you do, the old version keeps running. Your settings are kept.</p></div>
 <div class="stp"><p class="num">04</p><h3>Open Scope</h3><p>Go to <span class="mono" style="overflow-wrap:anywhere">http://&lt;your-repeater&gt;:8000/plugins/hoptics.scope/</span>, signed in to openHop as usual.</p></div>
 </div>
 <p class="sub">Then: <b>Alerts &rarr; Use repeater location &rarr; Save</b> for alerts, and <b>Network &rarr; Source</b> to pick a feed. Full how-to in the <a href="https://github.com/Languskhan/hoptics-scope#how-to-use-it">README</a>.</p>
@@ -177,7 +179,7 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 </main>
 <footer class="site">
 <div class="wrap foot">
-<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with openHop, Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source.</p></div>
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by openHop, the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source.</p></div>
 <nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-scope">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
 <div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>

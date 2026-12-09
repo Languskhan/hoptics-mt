@@ -64,6 +64,7 @@
 <a href="#which">Which Hoptics is mine?</a>
 <a href="#install">Installing</a>
 <a href="#first-start">First start</a>
+<a href="#usb-setup" data-only="mc">Setting up over USB</a>
 <a href="#update">Updating and going back</a>
 <h2>On the radio</h2>
 <a href="#home">Home</a>
@@ -95,10 +96,11 @@
 <h2 data-only="mt">Station G2</h2>
 <a href="#g2" data-only="mt">Hoptics MT Lite on the G2</a>
 <a href="#g2-screen" data-only="mt">The G2's screen</a>
-<h2>ThinkNode M7</h2>
+<h2>Web dashboard</h2>
 <a href="#m7">Hoptics M7 dashboard</a>
 <a href="#m7-tabs">What each tab shows</a>
 <a href="#m7-more">Alerts, chat and admin</a>
+<a href="#dash">Station G2, RC32 and bare Heltec</a>
 <h2>Cardputer Zero</h2>
 <a href="#zero">Hoptics Zero</a>
 <a href="#zero-keys">Keys and screens</a>
@@ -108,6 +110,7 @@
 <a href="#battery">Battery and power</a>
 <h2>Help</h2>
 <a href="#troubleshoot">Troubleshooting</a>
+<a href="#known">Known issues</a>
 <a href="#report">Reporting a problem</a>
 <a href="#security">Security and privacy</a>
 <a href="#glossary">Glossary</a>
@@ -143,7 +146,7 @@
 <p data-only="mt">Erasing also makes the radio generate new encryption keys. Some vendors shipped radios with duplicate key pairs (CVE-2025-52464), so a full erase once is worth doing. A radio coming from MeshCore needs the erase option.</p>
 <p data-only="mc">Erasing removes the radio's MeshCore identity (its keys), contacts, channels and settings, so it starts as a new node. To keep your identity, export the private key in the MeshCore app first and import it afterwards.</p>
 <h4>If the browser can't see the radio</h4>
-<p>Put it in download mode. <span data-only="mt">Heltec: hold USER, tap RST, release USER. Station G2: try another USB-C cable and port first.</span><span data-only="mc">T-Deck: hold the trackball down while you plug it in. Heltec: hold BOOT while you plug it in.</span> The T-Deck sometimes stays dark after the installer restarts it: slide the power switch off and on.</p>
+<p>Put it in download mode. <span data-only="mt">Heltec: hold USER, tap RST, release USER. Station G2: try another USB-C cable and port first.</span><span data-only="mc">T-Deck: hold the trackball down while you plug it in. Heltec: hold USER (marked PRG on some boards) while you plug it in.</span> The T-Deck sometimes stays dark after the installer restarts it: slide the power switch off and on.</p>
 </article>
 
 <article class="entry" id="first-start">
@@ -166,11 +169,24 @@
 <p>Hand a freshly flashed radio to a friend: a few screens later they're on the air, on the right band for their country.</p>
 </article>
 
+<article class="entry" id="usb-setup" data-only="mc">
+<h3>Setting a radio up over USB</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>Download page</span></div>
+<h4>What it is</h4>
+<p>A board with a small screen or none can be set up from the <a href="../download/">Download page</a> straight after installing, with no hunting for its address. When the installer says "Installation complete", close it, leave the radio plugged in and press <b>Set up this radio over USB</b>. It needs Chrome or Edge on a computer, and everything goes down the cable only.</p>
+<h4>What it sets</h4>
+<ul>
+<li><b>Dashboard and observer builds</b> (ThinkNode M7, Station G2, Heltec RC32, and the stock observer on a bare Heltec board): node name, Wi-Fi, a new admin password, an optional room or guest password, a radio preset or your own settings, path hash size and the MQTT region code.</li>
+<li><b>Hoptics-MC Lite</b>: your Wi-Fi name and password, which also turns the web page on.</li>
+</ul>
+<p>When the radio has joined your Wi-Fi, its address shows on the page with a button to open it (and the sign-in PIN on Lite). <b>Find its address</b> looks it up again later.</p>
+</article>
+
 <article class="entry" id="update">
 <h3>Updating and going back</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <h4>Updating</h4>
-<p>On the Download page choose update and leave erase off: your settings are kept. <span data-only="mt">You can also push an update over Wi-Fi or Bluetooth from the Meshtastic Android app or Python CLI, since the installer writes Meshtastic's OTA loader.</span><span data-only="mc">With the web page on, Device → Firmware update installs it from the browser. It starts on trial and goes back to the old build by itself if it doesn't start properly. Your keys, contacts, channels, chats and saved repeater passwords stay.</span></p>
+<p>On the Download page choose update and leave erase off: your settings are kept. <span data-only="mt">Or update over Wi-Fi: open the radio's web page, sign in, and under Settings → Firmware update press Check for updates, then confirm Install on the radio within two minutes. Every update is checked first, and the radio goes back to the build before if the new one doesn't start properly. The first update over Wi-Fi replaces Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on that radio until a USB install from the Download page puts the loader back.</span><span data-only="mc">With the web page on, Device → Firmware update installs it from the browser. It starts on trial and goes back to the old build by itself if it doesn't start properly. Your keys, contacts, channels, chats and saved repeater passwords stay.</span></p>
 <h4>Going back to stock</h4>
 <p><span data-only="mt">Flash stock Meshtastic with its web flasher as usual.</span><span data-only="mc">Flash any firmware from flasher.meshcore.io, and let it erase so the radio starts clean.</span> Hoptics leaves nothing behind that stops you.</p>
 </article>
@@ -286,7 +302,7 @@
 <p>MQTT links your radio to an internet server that carries your region's mesh traffic. Hoptics MT sets it up on the radio, with a checklist that turns green as each part works.</p>
 <h4>How to set it up</h4>
 <ol>
-<li><b>Wi-Fi on</b> (Settings → Wi-Fi): MQTT needs the internet.</li>
+<li><b>Wi-Fi on</b> (Settings → Connect): MQTT needs the internet.</li>
 <li><b>Server, username, password, root topic</b>: ask your local mesh group. Leave them blank for the public Meshtastic server.</li>
 <li><b>Others may upload my messages</b> on. This is Meshtastic's "OK to MQTT": gateways on public servers drop messages that don't allow it.</li>
 <li><b>Receive MQTT on the primary channel</b> on (downlink). This is how copies of your messages come back for the <a href="#reach">reach check</a>. Your radio doesn't need to upload itself.</li>
@@ -367,7 +383,7 @@
 <div class="where"><span class="mc">Hoptics-MC</span><span>new, untested on hardware</span></div>
 <p>The board on its own, with the small 0.96" screen or none, runs the same companion and web page. Use it with the MeshCore apps over Bluetooth as usual; the web page is extra and off until you turn it on.</p>
 <ul>
-<li><b>Wi-Fi</b> goes in over USB: the Wi-Fi box on the flasher page, or <code>hx ssid</code> and <code>hx pass</code> in a serial terminal. <code>hx status</code> shows the address and PINs; <code>hx help</code> lists the rest.</li>
+<li><b>Wi-Fi</b> goes in over USB: <a href="#usb-setup">Set up this radio over USB</a> on the Download page, the Wi-Fi box on the <a href="../testers/#wifi">Testers page</a>, or <code>hx ssid</code> and <code>hx pass</code> in a serial terminal. <code>hx status</code> shows the address and PINs; <code>hx help</code> lists the rest.</li>
 <li><b>With the screen</b>: click to change page; on the Web page, hold a second to turn Wi-Fi and the page on or off.</li>
 <li><b>Without a screen</b>: hold the button a second to turn the page on (two LED flashes) or off (one long flash). The Bluetooth PIN is 123456 until you set your own.</li>
 <li>A firmware update sent from the web page waits two minutes for the button: click twice to install, hold to turn it down.</li>
@@ -418,7 +434,7 @@
 <p data-only="mc">The web page gets a <b>Files</b> tab and a <b>Backup</b> of settings, channels and contacts (kept on the card, or downloaded). Backups leave private channel keys out unless you tick "Include private channel keys". The device log is kept on the card too.</p>
 </article>
 
-<p class="part">ThinkNode M7</p>
+<p class="part" data-only="mt">Station G2</p>
 
 <article class="entry" id="g2" data-only="mt">
 <h3>Hoptics MT Lite on the Station G2</h3>
@@ -457,6 +473,8 @@
 </ul>
 <p>Meshtastic's own pages (messages, node lists, GPS, sensors) follow in the same rotation.</p>
 </article>
+
+<p class="part">Web dashboard</p>
 
 <article class="entry" id="m7">
 <h3>Hoptics M7 dashboard</h3>
@@ -514,6 +532,28 @@
 <p>Every data page and the firmware upload need the admin session, which ends after 20 minutes unused. Wrong passwords lock sign-in for longer each time. Backups leave out passwords, tokens and keys.</p>
 </article>
 
+<article class="entry" id="dash">
+<h3>The dashboard on the Station G2, RC32 and bare Heltec boards</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Station G2</span><span>Heltec RC32</span><span>Wi-Fi</span></div>
+<h4>What it is</h4>
+<p>The same web dashboard as the <a href="#m7">ThinkNode M7</a>, on boards that join your Wi-Fi. On the Download page pick <b>Observer + repeater (Hoptics dashboard)</b> or <b>Observer + room server (Hoptics dashboard)</b>. The B&amp;Q Station G2 and the Heltec RadioCore RC32 are on the Beta tab. The same two roles for a bare Heltec V4 or V4-R8 are on the Testing tab and have not run on a real board yet.</p>
+<h4>Getting it going</h4>
+<ol>
+<li>Install it from the <a href="../download/">Download page</a> and leave the radio plugged in.</li>
+<li>Station G2 and RC32: press <b>Set up this radio over USB</b> there: name, Wi-Fi, a new admin password, radio preset and path hash size in one go. When the radio has joined your Wi-Fi, its address shows with a button to open the dashboard. See <a href="#usb-setup">setting up over USB</a>.</li>
+<li>A bare Heltec board, or no computer: on its first start the radio makes its own setup Wi-Fi (Hoptics-Setup-XXXX, or MeshCore-Setup-XXXX on some builds). Join it from a phone and follow the setup page, at http://192.168.4.1 if it doesn't open by itself.</li>
+<li>Open http://&lt;the radio's address&gt;/hoptics and sign in with the admin password.</li>
+</ol>
+<p>The address also shows on the G2's screen, and on a bare Heltec board's 0.96" screen if it has one. Lost it? Plug the radio in and press <b>Find its address</b> on the Download page.</p>
+<h4>Station G2: power</h4>
+<p>The G2's transmit power setting is what the radio feeds its amplifier, not what comes out of the antenna socket. System → Transmit power shows what each setting puts out, from B&amp;Q's own measurements, and asks before going over the licence-free limit. Every Hoptics G2 build caps the setting at 19, the most the amplifier takes. The amplifier needs a 15 V USB-C PD charger (20 W or more) or 9 to 19 V DC; on plain 5 V USB it stays off, which is fine for installing. Never transmit without an antenna. If the G2's port doesn't show up when installing, hold Firmware Download, tap Restart, then let go.</p>
+<h4>Updates and roles</h4>
+<p>System → Updates → Check for updates installs the newest build over Wi-Fi, or upload an .update.bin there. Builds are checked against their published SHA-256 and the board's own tag, and a build that doesn't stay up is rolled back by itself. No button press is needed, so the radio can live out of reach. System → Role switches it to another role, the Hoptics-MC companion included.</p>
+<p>The G2 also has MeshCore's own roles on the Download page (USB companion, repeater, room server, repeater with an ESP-NOW bridge and KISS modem), and the Hoptics-MC Lite companion on its 1.3" screen.</p>
+</article>
+
+<p class="part">Cardputer Zero</p>
+
 <article class="entry" id="zero">
 <h3>Hoptics Zero on the Cardputer Zero</h3>
 <div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>Linux</span></div>
@@ -536,7 +576,7 @@
 </ol>
 <h4>Coming from another MeshCore companion</h4>
 <p>Only one program can drive the cap. If MeshCoreRPI is running, the installer stops it and carries its identity, contacts and channels over, so you stay the same node on the mesh (it says how to switch back). For another companion, stop it first and point the installer at its data folder: <code>sudo ./install.sh --import-from &lt;its data folder&gt;</code>.</p>
-<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero hoptics-radio</code>. To update, download the new file and install it the same way: your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
+<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero hoptics-radio</code>. To update, press ctrl + U on the Zero (from 0.11.0-beta: C checks for a newer build, I installs it after you confirm with OK), or download the new file and install it the same way. Either way your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
 <p>Both programs run as their own locked-down users. Hoptics Zero can reach only the screen, keyboard, USB radios and its own data folder. Hoptics Radio can reach only the cap (its SPI bus, its three GPIO pins, the antenna switch and the cap's power switch) and 127.0.0.1: it never talks to the network, and the radio's private key never leaves the Zero. Logs: <code>journalctl -u hoptics-radio -u hoptics-zero -f</code>.</p>
 </article>
 
@@ -551,7 +591,7 @@
 <li><b>ctrl + P</b>: the Public channel, ready to type.</li>
 <li><b>ctrl + A</b>: send a zero-hop advert. <b>ctrl + shift + A</b>: send a flood advert across the mesh.</li>
 <li><b>ctrl + R</b>: your contact as a QR code. Scan it with the MeshCore app to add this radio.</li>
-<li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall.</li>
+<li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall. <b>ctrl + U</b>: software update.</li>
 </ul>
 <p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (join channels here, like <code>#alerts</code>). <b>More</b> holds the rest of the pages.</p>
 </article>
@@ -568,7 +608,7 @@
 <li><b>Map</b>: on Wi-Fi the street map downloads OpenStreetMap tiles for the areas you look at and keeps them, so they work offline later (up to 500 MB). Tiles you copy to <code>/var/lib/hoptics-zero/tiles/&lt;z&gt;/&lt;x&gt;/&lt;y&gt;.png</code> are used first. <code>--no-map-download</code> keeps the map offline.</li>
 <li><b>GPS</b>: read from the cap's GNSS. Your position shows on the map once it has a fix. <code>--gps off</code> turns it off.</li>
 <li><b>Packet log</b>: every packet heard, one line each, in <code>/var/lib/hoptics-zero/packets/</code> (one file a day, 30 days kept). <code>--no-log</code> turns it off.</li>
-<li><b>QR codes</b>: ctrl + S scans a MeshCore contact or channel QR with the camera. Nothing is added until you press OK. Needs <code>sudo apt install rpicam-apps zbar-tools</code>.</li>
+<li><b>QR codes</b>: ctrl + S scans a MeshCore contact or channel QR with the camera. Nothing is added until you press OK. It needs the Cardputer Zero with the camera (the Lite model has none) and <code>sudo apt install rpicam-apps zbar-tools</code>.</li>
 <li><b>Field flasher</b>: copy Hoptics <code>.factory.bin</code> builds from the Download page to the Zero (<code>scp hoptics-*.factory.bin pi@&lt;the Zero's address&gt;:/var/lib/hoptics-firmware/</code>). Plug a board into the Zero's USB, press ctrl + F, pick the build, press OK, then OK again to flash. The radios Hoptics is using are never offered. Needs <code>sudo apt install esptool</code>.</li>
 <li><b>RTL-SDR waterfall</b>: run <code>sudo apt install rtl-sdr</code>, then unplug the stick and plug it in again. With an RTL-SDR (RTL2832U) on USB, within a few seconds the TV's noise panel becomes a live waterfall 1 MHz wide around the MeshCore radio's frequency, with each decoded packet marked. Press ctrl + W to see it on the Zero's screen. Options: <code>--sdr-freq</code> (MHz), <code>--sdr-gain</code> (dB, default 40), <code>--sdr off</code>.</li>
 <li><b>#alerts bot</b>: posts US National Weather Service alerts and USGS earthquakes to a channel you've joined. It's off until you add it. Join the channel first (Chats, join <code>#alerts</code>), then add for example <code>--alerts --alerts-channel '#alerts'</code>. It uses the GPS fix, or a fixed spot with <code>--alerts-at &lt;lat&gt;,&lt;lon&gt;</code>. It posts one at a time, at most 6 an hour, and never the same alert twice. Needs python3.</li>
@@ -613,19 +653,46 @@
 <h4>My messages don't get out</h4>
 <p>Look at the <a href="#reach">reach</a> count. No repeats means no radio near you passed it on: try higher ground or a window.</p>
 <h4>Reception got worse</h4>
-<p>Check the signal of the same nodes on Live, and the noise floor<span data-only="mt"> of recent packets in Stats</span><span data-only="mc"> in Stats</span>. Switch nearby electronics off one at a time and watch it. <span data-only="mc">Run <a href="#sitecheck">Site check</a>.</span></p>
+<p>Check the signal of the same nodes on Live, and <span data-only="mt">the signal of recent packets in Stats</span><span data-only="mc">the noise floor in Stats</span>. Switch nearby electronics off one at a time and watch it. <span data-only="mc">Run <a href="#sitecheck">Site check</a>.</span></p>
 <h4>A repeater keeps restarting</h4>
 <p>Usually power: battery too small for the panel, a long thin cable, shade or heat. <span data-only="mc">Uptime in <a href="#manage">Manage</a> resetting to zero confirms restarts.</span></p>
 <h4>The browser won't flash the radio</h4>
 <p>Use Chrome or Edge, a data cable, and download mode (see <a href="#install">installing</a>).</p>
-<p>The <a href="../#fix">home page</a> has an interactive version of this.</p>
+<h4>The web page won't open</h4>
+<p>The phone or computer must be on the same Wi-Fi as the radio, and the address must start with https:// (http:// on the dashboard builds). The browser warns the first time because the certificate is the radio's own: continue past the warning, or trust the certificate once. <span data-only="mt">The first start after Wi-Fi is turned on takes longer while the radio makes its HTTPS keys (20 to 30 seconds on the Station G2).</span> Too many wrong PINs lock sign-in for a while: a new PIN made on the radio clears every lock. See <a href="#security">security</a>.</p>
+<h4 data-only="mt">The phone app stopped connecting after I turned Wi-Fi on</h4>
+<p data-only="mt">Meshtastic switches Bluetooth off while Wi-Fi is on, on every ESP32 radio. Connect the app over the network or USB, use the web page, or turn Wi-Fi off to get Bluetooth back.</p>
+<h4>An update didn't install</h4>
+<p>An update sent from the web page waits two minutes for you to confirm it on the radio: tap Install on its screen<span data-only="mc">, or click the button twice on a board with a small screen or none</span>. If nobody answers, the update is thrown away: send it again. If the new build doesn't start properly, the radio goes back to the old one by itself. With no Wi-Fi, install the new build over USB from the Download page and say no to erasing.</p>
+<h4>The SD card isn't seen</h4>
+<p>The card must be FAT32, and go in or out with the radio switched off. The Heltec V4 Expansion Kit has no card slot.</p>
+<h4 data-only="mc">The clock is wrong</h4>
+<p data-only="mc">Set your time zone under More → System. A board has no time until the app, GPS or Wi-Fi gives it one, and a bare Heltec board shows UTC until you set a time zone from the <a href="../testers/#wifi">Testers page</a>.</p>
+<h4>The screen stays dark</h4>
+<p>Press a key or the user button first: the screen rests to save power. <span data-only="mt">On the Heltec V4 Expansion Kit a tap does not wake the screen (see <a href="#known">known issues</a>).</span> A T-Deck that stays dark right after installing needs its power switch slid off and on.</p>
+<p>The <a href="../#fix">home page</a> has an interactive version of the first few.</p>
+</article>
+
+<article class="entry" id="known">
+<h3>Known issues</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>beta</span></div>
+<p>Hoptics is in beta. These are known and not fixed yet.</p>
+<ul>
+<li data-only="mt"><b>Heltec V4 Expansion Kit: a tap doesn't wake the screen.</b> Press the user button to wake it.</li>
+<li data-only="mt"><b>The Meshtastic app's firmware update stops working after the first update over Wi-Fi</b>, because that update replaces Meshtastic's own update loader. Updates from the web page keep working, and a USB install from the Download page puts the loader back.</li>
+<li data-only="mt"><b>The TCP API on port 4403 has no login when Wi-Fi is on.</b> This is upstream Meshtastic: keep a radio with Wi-Fi on a network you trust.</li>
+<li data-only="mc"><b>The bare Heltec V4 and V4-R8 builds have not been confirmed on a real board.</b> They are new: if you try one, tell us how it goes.</li>
+<li data-only="mc"><b>Hoptics Scope: sending an alert to the channel has not been confirmed with a live alert yet.</b></li>
+<li><b>Hoptics Zero: scanning QR codes needs the Cardputer Zero with the camera.</b> The Lite model has none.</li>
+</ul>
+<p>Found another? See <a href="#report">reporting a problem</a>.</p>
 </article>
 
 <article class="entry" id="report">
 <h3>Reporting a problem</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <p>Post in <b>#bug-reports</b> on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>, one post per problem: which radio and build, what you did, what happened, and a photo of the screen if you can.</p>
-<p data-only="mt">On the radio, Settings → Device → <b>Report a problem</b> shows a QR code that opens a bug report with the version, board, uptime and free memory filled in. No GitHub account? Photograph the screen: the same details are printed under the code.</p>
+<p data-only="mt">On the radio, Settings → System → <b>Report a problem</b> shows a QR code that opens a bug report with the version, board, uptime and free memory filled in. No GitHub account? Photograph the screen: the same details are printed under the code.</p>
 <p data-only="mc">Attach the device log: on the install page press Connect, then Logs &amp; Console; on the radio, More → System → Device log → Send the log to USB; then Download logs. With the web page on, Device → Download the device log does it without a cable. The radio keeps its last three sessions, and the log has no messages, names, positions, network names or passwords in it.</p>
 </article>
 
@@ -641,7 +708,7 @@
 <li>Not fixed (it's upstream Meshtastic): the TCP API on port 4403 has no login when Wi-Fi is on.</li>
 </ul>
 <ul data-only="mc">
-<li>The web page is HTTPS only, with the radio's own certificate. Check its fingerprint against More → Web page.</li>
+<li>The web page is HTTPS only, with the radio's own certificate. Check its fingerprint against More → Connect → Web page.</li>
 <li>Wrong PINs lock out only the device that sent them: five tries, then a minute, doubling up to 15. Fifty wrong PINs in an hour lock sign-in for everyone for 15 minutes. A new PIN on the radio clears every lock and signs everyone out.</li>
 <li>A firmware update from the page installs only after a tap on the radio's own screen.</li>
 <li>Direct messages and private channel keys never go to the page.</li>
@@ -674,7 +741,7 @@
 </main>
 <footer class="site">
 <div class="wrap foot">
-<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source. City data from GeoNames (CC BY 4.0).</p></div>
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source. City data from GeoNames (CC BY 4.0). Map data © OpenStreetMap contributors.</p></div>
 <nav aria-label="Footer"><a href="../">Home</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
 <div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>
