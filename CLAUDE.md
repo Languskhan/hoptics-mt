@@ -28,6 +28,7 @@ fetches it at a pinned commit and applies our patches.
 Use the `build-and-flash` skill. Never flash without asking first.
 
 ## Rules
-- Firmware is beta; keep every board marked beta on the site.
+- Firmware is beta; keep every board marked beta on the site, except the ThinkNode M7 dashboard, which has a
+  Stable build as well as a Beta one.
 - Most code only runs on the board: don't demand tests first. The user tests on hardware.
 - Keep changes small and inside the patches; don't edit upstream files outside them.
