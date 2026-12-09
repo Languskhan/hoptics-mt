@@ -85,7 +85,7 @@
 
 <section class="sec" id="features">
 <h2>What it shows you, and why you'd care.</h2>
-<p class="sub">Every screen here is real, drawn by the firmware itself with sample data. <span data-only="mt">These are Hoptics MT on a Heltec touch kit.</span><span data-only="mc">These are Hoptics-MC on a T-Deck Plus.</span> Both firmwares run on all four radios.</p>
+<p class="sub">Every screen here is real, drawn by the firmware itself with sample data. <span data-only="mt">These are Hoptics MT on a Heltec touch kit.</span><span data-only="mc">These are Hoptics-MC on a T-Deck Plus.</span> Both firmwares have these screens on the T-Deck Plus, the ThinkNode M9 and both Heltec touch kits.</p>
 <div class="story">
 <div class="stage" aria-hidden="true"><div class="halo"></div><div class="device port" id="story-device"><div class="scr"><img id="story-a" src="img/shots/mt/home.png" alt=""><img id="story-b" src="img/shots/mt/home.png" alt="" style="opacity:0"></div><div class="meter"><i id="story-meter"></i></div></div></div>
 <div class="beats" id="beats">
@@ -157,7 +157,7 @@
 <li><b>Hoptics</b><p>The screens, map, charts and reach counts. Everything you see and touch.</p></li>
 <li data-only="mt"><b>Meshtastic, unchanged</b><p>Radio, routing, encryption, MQTT and the phone apps are upstream Meshtastic. Your radio talks to every node on the mesh.</p></li>
 <li data-only="mc"><b>MeshCore's own mesh code</b><p>MeshCore's routing and encryption, with a few small hooks so Hoptics can show what the radio hears. The MeshCore apps keep working.</p></li>
-<li><b>Your radio</b><p>The LoRa chip, GPS and any sensors. Hoptics runs on seven radios today.</p></li>
+<li><b>Your radio</b><p>The LoRa chip, GPS and any sensors. The radios Hoptics runs on are <a href="#radios">listed below</a>.</p></li>
 </ul>
 </div>
 </section>
@@ -198,7 +198,7 @@
 <label for="lc-noise">Noise floor <span class="num" id="lc-noise-v"></span></label>
 <input id="lc-noise" type="range" min="-125" max="-85" value="-110">
 <label for="lc-sf">Spreading factor of your preset</label>
-<select id="lc-sf"><option value="7">SF7 (Meshtastic ShortFast)</option><option value="8">SF8</option><option value="9">SF9 (Meshtastic MediumFast)</option><option value="10">SF10</option><option value="11" selected>SF11 (Meshtastic LongFast)</option><option value="12">SF12</option></select>
+<select id="lc-sf"><option value="7">SF7 (Meshtastic ShortFast, MeshCore USA/Canada)</option><option value="8">SF8</option><option value="9">SF9 (Meshtastic MediumFast)</option><option value="10">SF10</option><option value="11" selected>SF11 (Meshtastic LongFast)</option><option value="12">SF12</option></select>
 </div>
 <div class="gauge" aria-live="polite">
 <div class="big num"><span id="lc-snr"></span><small>dB SNR</small></div>
@@ -262,7 +262,7 @@
 
 <section class="sec" id="g2">
 <h2>Station G2: a base station you watch from the couch.</h2>
-<p class="sub"><b>Hoptics MT Lite</b> runs on the B&amp;Q Station G2. Its 1.3" screen shows the Hoptics pages, and the radio serves the full Hoptics web page to any phone or computer on your Wi-Fi. Beta.</p>
+<p class="sub"><b>Hoptics MT Lite</b> runs on the B&amp;Q Station G2. Its 1.3" screen shows the Hoptics pages, and the radio serves the full Hoptics web page to any phone or computer on your Wi-Fi. Beta. On MeshCore, the G2 gets the Hoptics dashboard and every MeshCore role: <a href="wiki/#dash">see the wiki</a>.</p>
 <div class="hw">
 <div class="pic"><img src="img/radios/g2.svg" width="268" height="600" loading="lazy" alt="B&amp;Q Station G2 with the Hoptics screen on its OLED"></div>
 <div>
@@ -290,7 +290,7 @@
 
 <section class="sec" id="radios">
 <h2>Runs on these radios.</h2>
-<p class="sub">Seven today, one more on the way. Every one is beta. Tap yours to see its firmware.</p>
+<p class="sub">The ThinkNode M7 has a stable build. The rest are beta, and one more is on the way. Tap yours to see its firmware.</p>
 <div class="radios">
 <a class="radio" href="download/#install"><img src="img/radios/tdeck-thumb.svg" width="304" height="760" loading="lazy" alt=""><span class="nm">T-Deck Plus</span><span class="st">beta</span></a>
 <a class="radio" href="download/#install"><img src="img/radios/m9.svg" width="320" height="640" loading="lazy" alt=""><span class="nm">ThinkNode M9</span><span class="st">beta</span></a>
@@ -298,8 +298,9 @@
 <a class="radio" href="download/#install"><img src="img/radios/v4r8kit-thumb.svg" width="300" height="640" loading="lazy" alt=""><span class="nm">V4-R8 Kit V2</span><span class="st">beta</span></a>
 <a class="radio" href="download/#install"><img src="img/radios/board.svg" width="240" height="640" loading="lazy" alt=""><span class="nm">V4 / V4-R8 alone</span><span class="st">beta</span></a>
 <a class="radio" href="#g2"><img src="img/radios/g2.svg" width="286" height="640" loading="lazy" alt=""><span class="nm">Station G2</span><span class="st">beta</span></a>
-<a class="radio" href="download/#install"><img src="img/radios/m7-thumb.svg" width="320" height="400" loading="lazy" alt=""><span class="nm">ThinkNode M7</span><span class="st">beta</span></a>
-<a class="radio" href="download/#install"><img src="img/radios/rc32-thumb.svg" width="228" height="526" loading="lazy" alt=""><span class="nm">Heltec RC32</span><span class="st">testing</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/m7-thumb.svg" width="320" height="400" loading="lazy" alt=""><span class="nm">ThinkNode M7</span><span class="st ok">stable</span></a>
+<a class="radio" href="download/#install"><img src="img/radios/rc32-thumb.svg" width="228" height="526" loading="lazy" alt=""><span class="nm">Heltec RC32</span><span class="st">beta</span></a>
+<a class="radio" href="wiki/#zero"><img src="img/radios/cardputer-zero.svg" width="640" height="712" loading="lazy" alt=""><span class="nm">Cardputer Zero</span><span class="st">beta</span></a>
 <a class="radio" href="download/#install"><img src="img/radios/crowpanel.svg" width="640" height="420" loading="lazy" alt=""><span class="nm">CrowPanel 10.1"</span><span class="st soon">coming soon</span></a>
 </div>
 </section>
@@ -327,7 +328,7 @@
 </main>
 <footer class="site">
 <div class="wrap foot">
-<div class="about"><a class="brand" href="./"><img src="img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. Not affiliated with Meshtastic, MeshCore, LilyGO, Heltec or Elecrow. Free and open source. City data from GeoNames (CC BY 4.0).</p></div>
+<div class="about"><a class="brand" href="./"><img src="img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source. City data from GeoNames (CC BY 4.0). Map data © OpenStreetMap contributors.</p></div>
 <nav aria-label="Footer"><a href="wiki/">Wiki</a><a href="learn/">Learn</a><a href="download/">Download</a><a href="mc-test/">MeshCore</a><a href="scope/">Scope</a><a href="testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
 <div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>

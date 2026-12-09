@@ -180,11 +180,13 @@ Flashing back to stock Meshtastic works as usual (web flasher, "Heltec V4 TFT", 
   stable (2.7.x) and alpha (2.8.2) releases. When a newer Meshtastic release comes out, Hoptics moves to it
   after the patches are rebuilt and tested on both kits. (`build.yml` can also be run by hand from the
   Actions tab with any Meshtastic tag, to try one early.)
-- **Over Wi-Fi**: the installer also writes Meshtastic's unified OTA loader (same file and slot as
-  upstream), so ESP32 Wi-Fi/BLE OTA works. Push an `...update.bin` from the Meshtastic Android app's
-  firmware update screen or the Meshtastic Python CLI's ESP32 Wi-Fi OTA (meshtastic/python PR #898).
-  The node can't safely download and flash itself: the 16 MB layout has one app slot plus the loader, so
-  there's nowhere to stage a self-download while running.
+- **Over Wi-Fi** (since v0.3.5): on the radio's web page, Settings → Firmware update, press **Check for
+  updates**, then confirm **Install** on the radio within two minutes. Every update is checked first (size,
+  SHA-256, the board's tag), and the radio goes back to the build before if the new one doesn't start properly.
+  The first update over Wi-Fi replaces Meshtastic's unified OTA loader, so the Meshtastic app's firmware update
+  stops working on that radio; a USB install from the website puts the loader back. Until then, the loader the
+  installer writes (same file and slot as upstream) also lets the Meshtastic Android app or the Python CLI push
+  an `...update.bin`.
 
 ## Security
 
@@ -261,7 +263,7 @@ v0.3.5: **Firmware updates over Wi-Fi**: Check for updates on the web page, then
 
 v0.3.4: built on **Meshtastic 2.8.3**. **Reach in chat**: a message you send shows how many repeats this radio heard and the farthest hops, a received one its hop count, on the screen and the web page. The **look of Hoptics-MC** with MT's own accent; **Settings** open on a category list, each category its own page. **Faster, lighter screen updates.** A **line-of-sight tool** on the web page. A **low-battery warning** on the screen. Fixed: the web page timing out on the Heltec V4 kit when Wi-Fi came on later.
 
-v0.3.3: **SD card**: map tiles are kept on the card, and ready-made map packs show (Meshtastic's /maps/<style>, /map, or MeshCore's /tiles). **Files over Wi-Fi** (Settings > Storage): browse, upload (files or whole folders), download and delete on the card from a browser, with a code shown on the radio; off by itself after 15 minutes unused or a restart. **Tap to wake** on the Heltec V4 kits.
+v0.3.3: **SD card**: map tiles are kept on the card, and ready-made map packs show (Meshtastic's /maps/<style>, /map, or MeshCore's /tiles). **Files over Wi-Fi** (Settings > Storage): browse, upload (files or whole folders), download and delete on the card from a browser, with a code shown on the radio; off by itself after 15 minutes unused or a restart.
 
 v0.3.2: on the **ThinkNode M9** the arrow keys move the focus freely by screen position, all four ways
 (the map's zoom buttons, the tab bar, the Settings gear).
@@ -270,7 +272,7 @@ v0.3.1: **every Meshtastic 2.8 preset and region**, each region with exactly the
 the ham 70 cm and 1.25 m bands (licensed mode). A **country picker** sets a legal region, and **local mesh**
 presets set region, preset and slot for community meshes in one tap. **Full MQTT set-up** (uplink, downlink,
 encryption, TLS, JSON, map report, proxy, OK to MQTT) and **all Meshtastic settings** on one page. Steadier
-touch on the Heltec V4 kits and T-Deck, and **tap to wake** on the V4 kits. Receive-only mode, signed-packet
+touch on the Heltec V4 kits and T-Deck. Receive-only mode, signed-packet
 policy and the 24-byte long-name limit.
 
 v0.3.0: the **LilyGO T-Deck Plus** and the **Elecrow ThinkNode M9** (beta): a 320x240 landscape layout, full
@@ -311,8 +313,8 @@ Both install from the [web installer](https://languskhan.github.io/hoptics-mt/) 
 Feedback welcome: use **Report a problem** on the radio, or
 [open an issue](https://github.com/Languskhan/hoptics-mt/issues/new?template=bug.yml).
 
-**Next (planned)**: Wi-Fi file manager for the V4-R8's SD card (logs, map tiles), and optional offline
-map tiles on the R8.
+**Known issue**: on the Heltec V4 Expansion Kit a tap does not wake a dark screen. Press the user button to wake
+it. More in the [wiki's known issues](https://languskhan.github.io/hoptics-mt/wiki/#known).
 
 ## Support the project
 

@@ -4,8 +4,26 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Scope 0.7.1: chart styles and replies",
+      "text": "Pick how each Command Deck chart is drawn, reply to a message from the chat, and watch the deck update in place instead of redrawing. Also fixed: MeshCore hop counts in chat, and typing no longer stalls while repeats come in. After installing an update, press Restart on Scope in openHop's Plugins list."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Wiki: more troubleshooting, a known-issues list and new guides",
+      "text": "The wiki has new troubleshooting for the web page, updates, SD cards and the clock, a known-issues list, and guides for the Station G2 on MeshCore, the Heltec RC32 and setting a radio up over USB. On the Learn page, MeshCore airtime now uses its longer preamble at SF8 and below."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "MeshCore round-up: RC32 in beta, the Station G2 and Hoptics Zero 0.11",
+      "text": "The Heltec RC32 moved to the Beta tab with the Hoptics dashboard, and its room posts now survive a restart. The Station G2 has MeshCore builds for every role, with a transmit power guide from B&Q's measurements. Hoptics Zero 0.11.0-beta can update itself from the Cardputer Zero with ctrl + U."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Learn: how the mesh works",
-      "text": "A new Learn page explains LoRa, Meshtastic and MeshCore from the first chirp to the last hop, with hands-on tools: an airtime calculator, a line-of-sight checker, a mesh simulator, a cable calculator and a fix-it guide. Every fact links to its source."
+      "text": "A new Learn page explains LoRa, Meshtastic and MeshCore from the first chirp to the last hop, with hands-on tools: an airtime calculator, a line-of-sight checker, a mesh simulator, a cable calculator and a fix-it guide. Sources are listed for every part."
     },
     {
       "date": "Dec 2026",
@@ -71,7 +89,7 @@
       "date": "Nov 2026",
       "tag": "released",
       "title": "v0.3.3: SD card maps and Files over Wi-Fi",
-      "text": "On radios with a card slot (Heltec V4-R8, T-Deck Plus, ThinkNode M9) the map keeps its tiles on the SD card and shows ready-made map packs from Meshtastic or MeshCore. Settings > Storage turns on Files over Wi-Fi: manage the card from a browser with a code shown on the radio. Tap to wake on the Heltec V4 kits."
+      "text": "On radios with a card slot (Heltec V4-R8, T-Deck Plus, ThinkNode M9) the map keeps its tiles on the SD card and shows ready-made map packs from Meshtastic or MeshCore. Settings > Storage turns on Files over Wi-Fi: manage the card from a browser with a code shown on the radio."
     },
     {
       "date": "Nov 2026",
@@ -83,7 +101,7 @@
       "date": "Nov 2026",
       "tag": "released",
       "title": "v0.3.1: All of Meshtastic 2.8, any country",
-      "text": "Every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode. Pick your country for a legal region, or a local mesh for its settings in one tap. Full MQTT set-up with uplink, map report and more, plus every Meshtastic setting on one page. Steadier touch, and a tap wakes the Heltec V4 screens."
+      "text": "Every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode. Pick your country for a legal region, or a local mesh for its settings in one tap. Full MQTT set-up with uplink, map report and more, plus every Meshtastic setting on one page. Steadier touch on the Heltec V4 kits."
     },
     {
       "date": "Nov 2026",

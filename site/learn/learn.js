@@ -2,9 +2,9 @@
 (()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 // calculator
-const P=[["Meshtastic Long Fast",11,250,1],["Meshtastic Long Moderate",11,125,4],["Meshtastic Long Turbo",11,500,4],["Meshtastic Medium Slow",10,250,1],["Meshtastic Medium Fast",9,250,1],["Meshtastic Medium Turbo",9,500,1],["Meshtastic Short Slow",8,250,1],["Meshtastic Short Fast",7,250,1],["Meshtastic Short Turbo",7,500,1],["MeshCore USA/Canada",7,62.5,1],["Custom",9,125,1]];
+const P=[["Meshtastic Long Fast",11,250,1],["Meshtastic Long Moderate",11,125,4],["Meshtastic Long Turbo",11,500,4],["Meshtastic Medium Slow",10,250,1],["Meshtastic Medium Fast",9,250,1],["Meshtastic Medium Turbo",9,500,1],["Meshtastic Short Slow",8,250,1],["Meshtastic Short Fast",7,250,1],["Meshtastic Short Turbo",7,500,1],["MeshCore USA/Canada",7,62.5,1,"mc"],["Custom",9,125,1]];
 const SNR={7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20};
-const pre=$('#pre'),sf=$('#sf'),bw=$('#bw'),cr=$('#cr'),pl=$('#pl');
+const pre=$('#pre'),sf=$('#sf'),bw=$('#bw'),cr=$('#cr'),pl=$('#pl'),fw=$('#fw');
 P.forEach((p,i)=>pre.add(new Option(p[0],i)));
 for(let s=7;s<=12;s++)sf.add(new Option('SF'+s,s));
 function fmt(ms){return ms>=1000?(ms/1000).toFixed(2)+' s':ms.toFixed(ms<10?2:0)+' ms'}
@@ -12,15 +12,17 @@ function calc(){
  const S=+sf.value,B=+bw.value*1000,C=+cr.value,L=Math.max(1,Math.min(255,+pl.value||1));
  const ts=Math.pow(2,S)/B,de=ts>=0.01638?1:0;
  const n=8+Math.max(Math.ceil((8*L-4*S+28+16)/(4*(S-2*de)))*(C+4),0);
- const toa=((16+4.25)+n)*ts*1000;
+ // preamble: Meshtastic always sends 16 symbols; MeshCore 1.16+ sends 32 at SF8 and below, 16 above (RadioLibWrappers.h)
+ const np=fw.value==='mc'&&S<=8?32:16;$('#o-pre').textContent='Preamble used: '+np+' symbols.';
+ const toa=((np+4.25)+n)*ts*1000;
  const sens=-174+10*Math.log10(B)+6+SNR[S];
- $('#o-toa').textContent=fmt(toa);$('#o-sym').textContent=fmt(ts*1000);
+ $('#o-toa').textContent=fmt(toa);$('#o-sym').textContent=ts<0.1?(ts*1000).toFixed(2)+' ms':fmt(ts*1000);
  const r=S*B/Math.pow(2,S)*4/(4+C);$('#o-rate').textContent=r>=1000?(r/1000).toFixed(2)+' kbps':Math.round(r)+' bps';
  $('#o-sens').textContent=sens.toFixed(1)+' dBm';$('#o-lb').textContent=(22-sens).toFixed(1)+' dB';
  $('#o-hops').textContent=fmt(toa*4);const pc=toa*4/600;$('#o-bar').style.width=Math.max(1,Math.min(100,pc))+'%';$('#o-pct').textContent=pc.toFixed(1)+'% of a minute';
 }
-pre.onchange=()=>{const p=P[pre.value];sf.value=p[1];bw.value=String(p[2]);cr.value=p[3];calc()};
-[sf,bw,cr,pl].forEach(e=>e.oninput=()=>{pre.value=P.length-1;calc()});
+pre.onchange=()=>{const p=P[pre.value];sf.value=p[1];bw.value=String(p[2]);cr.value=p[3];if(+pre.value<P.length-1)fw.value=p[4]||'mt';calc()};
+[sf,bw,cr,pl,fw].forEach(e=>e.oninput=()=>{pre.value=P.length-1;calc()});
 pre.value=0;pre.onchange();
 // glossary
 let set='all';const q=$('#gq');
@@ -36,7 +38,7 @@ const num=id=>parseFloat(document.getElementById(id).value)||0, el=id=>document.
 const on=(ids,f)=>{ids.forEach(i=>el(i).addEventListener('input',f));f()};
 // ---------- dB ----------
 on(['db-r'],()=>{const d=num('db-r'),p=Math.pow(10,d/10),r=Math.pow(10,d/20);el('db-v').textContent=(d>0?'+':'')+d+' dB';
- el('db-p').textContent=(p>=10?p.toFixed(0):p.toFixed(2))+'×';el('db-d').textContent=r.toFixed(2)+'×';el('db-e').textContent='0.25 W → '+(0.25*p).toFixed(p<1?3:2)+' W'});
+ el('db-p').textContent=(p>=10?p.toFixed(0):p.toFixed(2))+'×';el('db-d').textContent=r.toFixed(2)+'×';el('db-e').textContent='0.16 W → '+(0.1585*p).toFixed(p<1?3:2)+' W'});
 // ---------- line of sight ----------
 on(['l-d','l-f','l-h1','l-h2','l-o','l-p','l-tx','l-g'],()=>{
  const d=Math.max(.1,num('l-d')),f=num('l-f'),h1=num('l-h1'),h2=num('l-h2'),o=num('l-o'),sens=num('l-p'),tx=num('l-tx'),g=num('l-g');
@@ -102,7 +104,7 @@ function simulate(kind,hl,list,path){ // returns ordered tx events
   });
  }
  return{ev,got}}
-const air={mt:682,mc:232};
+const air={mt:682,mc:265};
 function drawNet(lit){const L=nodes();let s='';
  L.forEach((a,i)=>L.forEach((b,j)=>{if(j>i&&dist(a,b)<=RANGE)s+='<line class="lx-lk" x1="'+a[1]+'" y1="'+a[2]+'" x2="'+b[1]+'" y2="'+b[2]+'"/>'}));
  s+='<g id="rings"></g>';
