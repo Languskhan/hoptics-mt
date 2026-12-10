@@ -1,8 +1,8 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..7cfa84a 100644
+index 586a93e..084b616 100644
 --- a/platformio.ini
 +++ b/platformio.ini
-@@ -151,6 +151,25 @@ custom_sdkconfig =
+@@ -151,6 +151,26 @@ custom_sdkconfig =
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
@@ -20,7 +20,8 @@ index 586a93e..7cfa84a 100644
 +	CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 +	CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64
 +	CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
-+	CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
++	CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
++	CONFIG_ESP_WIFI_RX_BA_WIN=8
 +	'# CONFIG_ESP_WIFI_STATIC_TX_BUFFER is not set'
 +	CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER=y
 +	CONFIG_ESP_WIFI_TX_BUFFER_TYPE=1
