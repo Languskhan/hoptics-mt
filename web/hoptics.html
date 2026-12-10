@@ -213,6 +213,17 @@ body.out main,body.out footer,body.out nav,body.out #ctrl{display:none}
 .rdet .hb div{height:10px;border-radius:3px;background:var(--card2)}.rdet .hb div i{display:block;height:100%;border-radius:3px;background:var(--cyan)}
 .gwline{margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gwline b{font-size:12px;color:var(--muted);width:66px}
 .empty{color:var(--muted);padding:14px 6px}
+/* node detail */
+#nd{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:4vh 12px;background:rgba(2,6,10,.5);overflow:auto}
+#nd.on{display:flex}#ndBox{width:min(960px,100%);padding:20px 22px;position:relative}#ndClose{position:absolute;top:14px;right:16px}
+.ndh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-right:70px}.ndh h2{margin:0;font-size:21px}
+.ndtools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.ndtools select{padding:7px 8px}
+button.warnb{border-color:rgba(255,107,107,.5);color:var(--red)}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;font-size:13px}
+.chain .hop{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--faint)}
+.chain .db{font:11px ui-monospace,monospace;color:var(--muted)}.chain .ar{color:var(--muted)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 18px}
+.star{color:var(--amber)}tr.ign td{opacity:.45}tbody tr.click{cursor:pointer}
 footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 12px 22px}
 footer a{color:var(--amber)}
 @media(max-width:700px){
@@ -285,7 +296,7 @@ footer a{color:var(--amber)}
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
 </div>
 <div class="tab" id="t-map">
-  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
+  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
 </div>
 <div class="tab" id="t-traffic">
   <section class="card"><h3>Live traffic</h3>
@@ -293,7 +304,7 @@ footer a{color:var(--amber)}
     <div class="scroll"><table><tbody id="live"></tbody></table></div></section>
 </div>
 <div class="tab" id="t-nodes">
-  <section class="card"><h3>Nodes <small>click a column to sort</small></h3><div class="scroll"><table>
+  <section class="card"><h3>Nodes <small>click a column to sort, a row for its details and tools</small></h3><div class="scroll"><table>
     <thead><tr><th data-k="short">Node</th><th data-k="long">Name</th><th data-k="role">Role</th><th data-k="hops">Hops</th><th data-k="snr">SNR</th><th data-k="batt">Batt</th><th data-k="volt">Volts</th><th data-k="up">Uptime</th><th data-k="pk">Pkts</th><th data-k="last">Heard</th></tr></thead>
     <tbody id="nodes"></tbody></table></div></section>
 </div>
@@ -377,6 +388,31 @@ footer a{color:var(--amber)}
   </section>
 </div>
 </main>
+<div id="nd" role="dialog" aria-modal="true" aria-labelledby="ndName"><div id="ndBox" class="glass">
+  <button id="ndClose">Close</button>
+  <div class="ndh"><span id="ndBadge"></span><h2 id="ndName"></h2><span class="rolepill" id="ndRole"></span><span class="sub" id="ndSeen"></span></div>
+  <div class="ndtools" id="ndTools">
+    <button id="ndTrace" class="p" title="Find the path to this node and the signal at every hop">Traceroute</button>
+    <button id="ndPos" title="Ask this node for its position">Ask position</button>
+    <select id="ndKind" aria-label="Telemetry to ask for"><option value="M">Device</option><option value="E">Environment</option><option value="A">Air quality</option><option value="W">Power</option></select>
+    <button id="ndTel" title="Ask this node for a fresh reading">Ask telemetry</button>
+    <span class="sp"></span>
+    <button id="ndFav" title="Favourites are kept even when the node list is full">Favourite</button>
+    <button id="ndIgn" title="This radio drops everything from an ignored node">Ignore</button>
+    <button id="ndRm" class="warnb" title="Forget this node on this radio (it comes back when heard again)">Remove</button>
+  </div>
+  <div class="sub" id="ndMsg" aria-live="polite"></div>
+  <div id="ndTraceOut"></div>
+  <div class="gh">Now</div><div class="kvg" id="ndKv"></div>
+  <div id="ndSens"></div>
+  <div class="gh">History <small class="dim" style="text-transform:none;letter-spacing:0;font-weight:500">kept in this browser while the page is open</small></div>
+  <div class="two">
+    <div><div class="sub">Battery % (green) and voltage (amber, 3.0-4.3 V)</div><canvas id="ndC1" height="120"></canvas></div>
+    <div><div class="sub">SNR dB (cyan, -20..15) and channel use % (violet)</div><canvas id="ndC2" height="120"></canvas></div>
+    <div><div class="sub">Temperature (amber) and humidity % (blue)</div><canvas id="ndC3" height="120"></canvas></div>
+    <div><div class="sub" id="ndHistNote"></div><div class="compose"><button id="ndCsv">Export CSV</button></div></div>
+  </div>
+</div></div>
 <footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
 // ---- Hoptics badge: the little contour-and-hop logo in the header and on the sign-in card. It draws at most
@@ -556,7 +592,7 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
+  for(const f of [renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
     if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")) continue;
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
@@ -836,7 +872,7 @@ function renderLive(){
 function renderNodes(){
   const tb=$("nodes"); tb.replaceChildren();
   const list=data.nodes.filter(n=>!n.me).slice().sort((a,b)=>{ let x=a[sortKey], y=b[sortKey]; if(x===null||x===undefined) return 1; if(y===null||y===undefined) return -1; return (x>y?1:x<y?-1:0)*sortDir; });
-  list.forEach(n=>{ const tr=el("tr"); const td=el("td"); td.append(badge(n.id)); tr.append(td, el("td",n.long||n.id), el("td",n.role),
+  list.forEach(n=>{ const tr=el("tr",null,"click"+(n.ign?" ign":"")); tr.onclick=()=>openNode(n.id); const td=el("td"); td.append(badge(n.id)); const nm=el("td",n.long||n.id); if(n.fav) nm.prepend(el("span","\u2605 ","star")); tr.append(td, nm, el("td",n.role),
     el("td", n.mqtt?"MQTT":n.hops===null?"-":n.hops===0?"direct":n.hops), el("td", n.snr===null?"-":(n.snr>0?"+":"")+n.snr.toFixed(1)),
     el("td", n.batt===null?"-":n.batt>100?"USB":n.batt+"%"), el("td", n.volt? n.volt.toFixed(2)+" V" : "-"), el("td", fmtUp(n.up)), el("td",n.pk), el("td",ago(n.last)));
     if(!(n.last&&data.now-n.last<=7200)) tr.style.opacity=.5; tb.append(tr); });
@@ -1074,7 +1110,7 @@ function drawMap(){
   for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.beginPath(); g.arc(w/2,h/2,r,0,7); g.stroke(); g.fillText((st*i<1?st*i*1000+" m":st*i+" km"),w/2+4,h/2-r+12); }
   const mp=me?P(me):null;
   pos.forEach(n=>{ if(n.me||!mp||n.hops!==0||n.snr===null||n.mqtt) return; const p=P(n); g.strokeStyle=css(n.snr>=5?"--green":n.snr>=-5?"--amber":"--red"); g.globalAlpha=.6; g.lineWidth=2; g.beginPath(); g.moveTo(...mp); g.lineTo(...p); g.stroke(); g.globalAlpha=1; });
-  pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
+  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
   if(mp){ g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=12; g.beginPath(); g.arc(...mp,7,0,7); g.fill(); g.shadowBlur=0; }
   const now=performance.now(); pings=pings.filter(p=>now-p.t0<1400);
   pings.forEach(p=>{ const n=byId(p.id); if(!n||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
@@ -1083,6 +1119,86 @@ function drawMap(){
   if(pings.length) requestAnimationFrame(drawMap);
 }
 
+// ---- node detail: everything this radio knows about one node, its history (kept in this browser), and node tools.
+// All text goes in with textContent; node ids are checked against the radio's own format before they are used.
+let ndId=null, ndRmArm=0, histSaved=0;
+const HKEY="hopticsNodeHist", HROWS=288, HNODES=80;
+let hist={}; try{ const h=JSON.parse(localStorage.getItem(HKEY)||"{}"); if(h&&typeof h==="object"&&!Array.isArray(h)) hist=h; }catch(e){}
+const okId=id=>typeof id==="string"&&/^![0-9a-f]{8}$/.test(id);
+const num=v=>typeof v==="number"&&isFinite(v)?v:null;
+// a row per node when its reading changes (a minute apart at least) or every 30 minutes: [t, batt, volt, snr, ch use, temp C, hum]
+function nodeLog(){
+  data.nodes.forEach(n=>{ if(n.me||!okId(n.id)||!n.last) return;
+    const row=[n.last, num(n.batt), num(n.volt), num(n.snr), num(n.ch), n.env?num(n.env.t):null, n.env?num(n.env.h):null];
+    const a=Array.isArray(hist[n.id])?hist[n.id]:(hist[n.id]=[]), last=a[a.length-1];
+    if(last){ const same=row.every((v,i)=>i===0||v===last[i]); if(row[0]-last[0]<(same?1800:60)) return; }
+    a.push(row); if(a.length>HROWS) a.splice(0,a.length-HROWS); });
+  const ids=Object.keys(hist); if(ids.length>HNODES){ ids.sort((x,y)=>(hist[x].at(-1)||[0])[0]-(hist[y].at(-1)||[0])[0]).slice(0,ids.length-HNODES).forEach(k=>delete hist[k]); }
+  if(Date.now()-histSaved>60000){ histSaved=Date.now(); try{ localStorage.setItem(HKEY,JSON.stringify(hist)); }catch(e){} } }
+function openNode(id){ if(!okId(id)) return; ndId=id; ndRmArm=0; $("ndMsg").textContent=""; $("nd").classList.add("on"); renderNode(); $("ndClose").focus(); }
+function closeNode(){ $("nd").classList.remove("on"); ndId=null; }
+$("ndClose").onclick=closeNode; $("nd").onclick=e=>{ if(e.target===$("nd")) closeNode(); };
+addEventListener("keydown",e=>{ if(e.key==="Escape"&&ndId) closeNode(); });
+const nameOf=id=>{ const n=byId(id); return n?(n.short||n.long||id.slice(-4)):id.slice(-4); };
+function chainEl(ids,snrs){ const c=el("div",null,"chain"); ids.forEach((id,i)=>{ if(i){ c.append(el("span","→","ar")); const v=snrs[i-1]; if(typeof v==="number") c.append(el("span",(v>0?"+":"")+v.toFixed(1)+" dB","db")); }
+  const h=el("span",nameOf(id),"hop"); h.style.borderColor=nodeColor(id); c.append(h); }); return c; }
+function renderNode(){
+  if(!ndId||!$("nd").classList.contains("on")) return;
+  const n=byId(ndId); if(!n){ $("ndMsg").textContent="This node is no longer in the radio's node list."; return; }
+  $("ndBadge").replaceChildren(badge(n.id)); $("ndName").textContent=(n.fav?"★ ":"")+(n.long||n.id);
+  $("ndRole").textContent=n.role||"?"; $("ndSeen").textContent=n.last?"heard "+ago(n.last)+" ago":"not heard yet";
+  $("ndTools").hidden=!!n.me;
+  $("ndFav").textContent=n.fav?"Unfavourite":"Favourite"; $("ndIgn").textContent=n.ign?"Stop ignoring":"Ignore"; $("ndRm").textContent=ndRmArm>Date.now()?"Sure? Remove":"Remove";
+  const me=data.nodes.find(x=>x.me), rows=[["Node ID",n.id],["Short name",n.short],
+    ["Reached",n.mqtt?"via MQTT":n.hops===null||n.hops===undefined?"-":n.hops===0?"direct":n.hops+" hop"+(n.hops===1?"":"s")],
+    ["SNR",num(n.snr)===null?"-":(n.snr>0?"+":"")+n.snr.toFixed(1)+" dB"],["RSSI",num(n.rssi)===null?"-":n.rssi+" dBm"],
+    ["Battery",num(n.batt)===null?"-":n.batt>100?"on USB power":n.batt+"%"],["Voltage",n.volt?n.volt.toFixed(2)+" V":"-"],
+    ["Uptime",fmtUp(n.up)],["Channel use",num(n.ch)===null?"-":n.ch.toFixed(1)+"%"],["Airtime TX",num(n.air)===null?"-":n.air.toFixed(2)+"%"],
+    ["Packets heard",n.pk??"-"]];
+  if(okPos(n)){ rows.push(["Position",n.lat.toFixed(5)+", "+n.lon.toFixed(5)]); if(n.city) rows.push(["Near",n.city]);
+    if(me&&okPos(me)&&!n.me){ const d=distKm(me,n); rows.push(["Distance",d<1?Math.round(d*1000)+" m":d.toFixed(1)+" km"]); } }
+  const kv=$("ndKv"); kv.replaceChildren(...rows.map(([k,v])=>{ const r=el("div"); r.append(el("span",k),el("b",v)); return r; }));
+  // every sensor it shares, by group
+  const sens=[]; if(n.env){ const e=n.env, E=data.env;
+    if(num(e.t)!==null) sens.push(["Environment","Temperature",fmtT(e.t,E)]); if(num(e.h)!==null) sens.push(["Environment","Humidity",Math.round(e.h)+"%"]);
+    if(num(e.p)!==null) sens.push(["Environment","Pressure",fmtP(e.p,E)]); if(num(e.lux)!==null) sens.push(["Environment","Light",Math.round(e.lux)+" lx"]);
+    if(num(e.iaq)!==null) sens.push(["Air quality","IAQ",String(Math.round(e.iaq))]); }
+  sens.push(...sensList(n.x,data.env)); const box=$("ndSens"); box.replaceChildren();
+  [...new Set(sens.map(x=>x[0]))].forEach(g=>{ box.append(el("div",g,"gh")); const k=el("div",null,"kvg");
+    sens.filter(x=>x[0]===g).forEach(([,l,v])=>{ const r=el("div"); r.append(el("span",l),el("b",v)); k.append(r); }); box.append(k); });
+  if(!sens.length) box.append(el("div","No sensor readings from this node yet. Ask for telemetry above, or wait for its next report.","sub"));
+  // the newest traceroute to it
+  const t=data.trace, tb=$("ndTraceOut"); tb.replaceChildren();
+  if(t&&t.to===n.id&&me){ tb.append(el("div","Traceroute "+ago(t.at)+" ago: "+(t.out.length+1)+" hop"+(t.out.length?"s":"")+" out","gh"));
+    tb.append(chainEl([me.id,...t.out,n.id],t.snrOut||[]));
+    if(t.back&&(t.back.length||(t.snrBack||[]).length)){ tb.append(el("div","Back","gh")); tb.append(chainEl([n.id,...t.back,me.id],t.snrBack||[])); } }
+  // history charts
+  const a=Array.isArray(hist[n.id])?hist[n.id]:[], col=i=>a.map(r=>r[i]);
+  const sc=(arr,lo,hi)=>arr.map(v=>v===null?null:Math.max(0,Math.min(100,(v-lo)/(hi-lo)*100)));
+  line($("ndC1"),[[col(1).map(v=>v===null||v>100?null:v),"--green"],[sc(col(2),3,4.3),"--amber"]],0,100);
+  line($("ndC2"),[[sc(col(3),-20,15),"--cyan"],[col(4),"--violet"]],0,100);
+  line($("ndC3"),[[sc(col(5),-10,45),"--amber"],[col(6),"--blue"]],0,100);
+  $("ndHistNote").textContent=a.length?a.length+" readings since "+new Date(a[0][0]*1000).toLocaleString():"No history yet: it builds while this page is open.";
+}
+async function act(op,flag){
+  if(!okId(ndId)) return; const m=$("ndMsg");
+  try{ const r=await fetch("/hoptics/act",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body:op+"\t"+ndId.slice(1)+(flag===undefined?"":"\t"+(flag?1:0))});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({}));
+    if(!r.ok){ m.textContent=(j.error||("Not done ("+r.status+")"))+(j.wait?": try again in "+j.wait+" s.":"."); return; }
+    m.textContent={T:"Traceroute sent. The path shows here when the answer comes back (up to a minute).",P:"Asked for its position: the map and details update when it answers.",
+      M:"Asked for device telemetry.",E:"Asked for environment telemetry.",A:"Asked for air-quality telemetry.",W:"Asked for power telemetry.",
+      F:flag?"Added to favourites.":"Removed from favourites.",I:flag?"Ignored: this radio now drops its packets.":"No longer ignored.",R:"Removed from this radio's node list."}[op]||"Done.";
+    if(op==="R") setTimeout(closeNode,1200); setTimeout(poll,1500); }
+  catch(e){ m.textContent="Couldn't reach the radio."; } }
+$("ndTrace").onclick=()=>act("T"); $("ndPos").onclick=()=>act("P"); $("ndTel").onclick=()=>act($("ndKind").value);
+$("ndFav").onclick=()=>{ const n=byId(ndId); if(n) act("F",!n.fav); }; $("ndIgn").onclick=()=>{ const n=byId(ndId); if(n) act("I",!n.ign); };
+$("ndRm").onclick=()=>{ if(ndRmArm>Date.now()){ ndRmArm=0; act("R"); } else { ndRmArm=Date.now()+4000; $("ndRm").textContent="Sure? Remove"; setTimeout(()=>{ if(ndRmArm&&ndRmArm<=Date.now()){ ndRmArm=0; $("ndRm").textContent="Remove"; } },4100); } };
+$("ndCsv").onclick=()=>{ const a=Array.isArray(hist[ndId])?hist[ndId]:[]; if(!a.length) return; const f=v=>v===null||v===undefined?"":String(+v);
+  const csv="time,battery_pct,voltage_v,snr_db,channel_use_pct,temperature_c,humidity_pct\n"+a.map(r=>[new Date(r[0]*1000).toISOString(),...r.slice(1).map(f)].join(",")).join("\n")+"\n";
+  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"})), l=document.createElement("a"); l.href=u; l.download="hoptics-node-"+ndId.slice(1)+".csv"; l.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); };
+let mapPts=[];
+$("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
+  mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
 let pollTimer=0;
 async function poll(){
   clearTimeout(pollTimer);

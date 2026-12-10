@@ -969,7 +969,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..dc18312 100644
+index 7f9fbc4..9e09320 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1110,7 +1110,7 @@ index 7f9fbc4..dc18312 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,946 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,993 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1544,6 +1544,52 @@ index 7f9fbc4..dc18312 100644
 +    if (r == 1)
 +        return hxJson(res, 429, "{\"error\":\"The radio is busy: try again in a moment\"}");
 +    hxLastSend = millis();
++    hxJson(res, 202, "{\"ok\":1}");
++}
++
++// Node tools from the page: "<op>\t<node as 8 hex digits>[\t<0|1>]". T traceroute, P ask for its position, M / E / A / W
++// ask for its device / environment / air-quality / power telemetry, F favourite (1 on, 0 off), I ignore (1 on, 0 off), R remove from this radio's node list.
++// Everything is checked here byte by byte; the UI task does the work (hoptics_web_act). Asking the mesh (T, P, M, E, A, W) is
++// limited to once every 30 s from the page, so a page left open can't flood the channel.
++extern "C" int hoptics_web_act(char op, uint32_t node, bool on); // device-ui: 0 queued, 1 busy, 2 not allowed
++static uint32_t hxLastAsk = 0, hxLastAct = 0;
++static void handleHxAct(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string body;
++    if (!hxBody(req, body, 16))
++        return hxJson(res, 400, "{\"error\":\"Bad request\"}");
++    const char op = body.empty() ? 0 : body[0];
++    const bool flag = op == 'F' || op == 'I';
++    if (!strchr("TPMEAWFIR", op) || op == 0 || body.size() != (flag ? 12u : 10u) || body[1] != '\t' ||
++        (flag && (body[10] != '\t' || (body[11] != '0' && body[11] != '1'))))
++        return hxJson(res, 400, "{\"error\":\"Bad request\"}");
++    uint32_t node = 0;
++    for (int i = 2; i < 10; i++) {
++        const char c = body[i];
++        const int v = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
++        if (v < 0)
++            return hxJson(res, 400, "{\"error\":\"Bad node id\"}");
++        node = node << 4 | (uint32_t)v;
++    }
++    if (node == 0 || node == 0xffffffff)
++        return hxJson(res, 400, "{\"error\":\"Bad node id\"}");
++    const bool ask = op == 'T' || op == 'P' || op == 'M' || op == 'E' || op == 'A' || op == 'W';
++    if (ask && hxLastAsk && millis() - hxLastAsk < 30000) {
++        char b[96];
++        snprintf(b, sizeof(b), "{\"error\":\"One request to the mesh every 30 seconds\",\"wait\":%u}",
++                 (unsigned)((30000 - (millis() - hxLastAsk)) / 1000 + 1));
++        return hxJson(res, 429, b);
++    }
++    if (!ask && hxLastAct && millis() - hxLastAct < 1000)
++        return hxJson(res, 429, "{\"error\":\"One change a second\"}");
++    const int r = hoptics_web_act(op, node, flag && body[11] == '1');
++    if (r == 1)
++        return hxJson(res, 429, "{\"error\":\"The radio is busy: try again in a moment\"}");
++    if (r == 2)
++        return hxJson(res, 400, "{\"error\":\"Not for this radio itself\"}");
++    (ask ? hxLastAsk : hxLastAct) = millis();
 +    hxJson(res, 202, "{\"ok\":1}");
 +}
 +
@@ -2043,6 +2089,7 @@ index 7f9fbc4..dc18312 100644
 +    server->registerNode(new ResourceNode("/hoptics/login", "POST", &handleHxLogin));
 +    server->registerNode(new ResourceNode("/hoptics/logout", "POST", &handleHxLogout));
 +    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
++    server->registerNode(new ResourceNode("/hoptics/act", "POST", &handleHxAct));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "GET", &handleHxSettings));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "POST", &handleHxSettingsSave));
 +    server->registerNode(new ResourceNode("/hoptics/update", "GET", &handleHxUpdateState));
