@@ -1,8 +1,8 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..57e026d 100644
+index 586a93e..5848bb8 100644
 --- a/platformio.ini
 +++ b/platformio.ini
-@@ -151,6 +151,12 @@ custom_sdkconfig =
+@@ -151,6 +151,16 @@ custom_sdkconfig =
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
@@ -12,6 +12,10 @@ index 586a93e..57e026d 100644
 +	; running that RAM is nearly full, the allocation failed (esp-aes: Failed to allocate memory) and HTTPS
 +	; replies went out empty. Software AES needs no DMA buffer.
 +	'# CONFIG_MBEDTLS_HARDWARE_AES is not set'
++	; Hoptics MT: internal RAM fell to about 7 KB within a minute of boot. Put Wi-Fi/lwIP buffers and any
++	; allocation over 1 KB in PSRAM (32 KB stays reserved in internal RAM for DMA).
++	CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
++	CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
  ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
@@ -973,7 +977,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..864e0e3 100644
+index 7f9fbc4..9766279 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,26 @@
@@ -1115,7 +1119,7 @@ index 7f9fbc4..864e0e3 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +956,1093 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +956,1098 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1168,13 +1172,18 @@ index 7f9fbc4..864e0e3 100644
 +// first refusal cut pages off after their first 4 KB.
 +static bool hxWriteAll(HTTPResponse *res, const uint8_t *data, size_t len)
 +{
++    // this runs on the main loop: a slow or stalled browser must not hold it (the 90 s watchdog restarts the radio),
++    // so a reply gets 8 s in all, and 1 s with nothing going out, before it is dropped
++    const uint32_t start = millis();
 +    size_t sent = 0;
 +    int retries = 0;
 +    while (sent < len) {
++        if (millis() - start > 8000)
++            return false;
 +        const size_t remaining = len - sent;
 +        const size_t written = res->write(data + sent, remaining);
 +        if (written == 0 || written > remaining) { // an mbedTLS error comes back as a huge count
-+            if (++retries > 30) // about 1 s with nothing going out: the browser has gone (this holds the main loop)
++            if (++retries > 30)
 +                return false;
 +            delay(30);
 +            continue;
