@@ -1120,10 +1120,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..6789a82
+index 0000000..5df5129
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,782 @@
+@@ -0,0 +1,783 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1602,6 +1602,7 @@ index 0000000..6789a82
 +    // ---------- keys ----------
 +    void keysInit(void);
 +    void attachKeyInputs(void);
++    void watchFrameRate(void); // serial log: frames/s while the screen redraws
 +    bool hasKeypad(void) const;
 +    void stop(lv_obj_t *o); // a focus stop: keys can reach it
 +    // Settings opens on Hoptics-MC's category list: each row jumps to its card further down the page
@@ -2040,7 +2041,7 @@ index 0000000..da659b7
 +    static std::string snapshot;
 +};
 diff --git a/include/lv_conf.h b/include/lv_conf.h
-index 71cbee1..47c859c 100644
+index 71cbee1..0df91fc 100644
 --- a/include/lv_conf.h
 +++ b/include/lv_conf.h
 @@ -176,7 +176,7 @@
@@ -2052,7 +2053,17 @@ index 71cbee1..47c859c 100644
  
  /** Used to initialize default sizes such as widget sizes and style paddings. */
  #define LV_DPI_DEF 130
-@@ -1043,10 +1043,10 @@
+@@ -706,7 +706,8 @@
+ #define LV_INDEV_DEF_SCROLL_LIMIT 10
+ 
+ /** Slow-down applied after releasing a scroll. Greater value means faster slow-down. */
+-#define LV_INDEV_DEF_SCROLL_THROW 10
++#define LV_INDEV_DEF_SCROLL_THROW 5 // Hoptics: was 10. The slow-down is taken on every touch read, and reads come
++                                    // every 15 ms (not 33), so 10 stopped a flick about twice as soon. 5 glides as 10 did at 33 ms.
+ 
+ /** Scrolling past the edge of a scrollable widget is slower by this factor. */
+ #define LV_INDEV_DEF_SCROLL_ELASTIC_FACTOR 4
+@@ -1043,10 +1044,10 @@
  #define LV_FONT_MONTSERRAT_10 1
  
  /** Montserrat 12 */
@@ -2065,7 +2076,7 @@ index 71cbee1..47c859c 100644
  
  /** Montserrat 16 */
  #define LV_FONT_MONTSERRAT_16 1
-@@ -1055,7 +1055,7 @@
+@@ -1055,7 +1056,7 @@
  #define LV_FONT_MONTSERRAT_18 0
  
  /** Montserrat 20 */
@@ -2074,7 +2085,7 @@ index 71cbee1..47c859c 100644
  
  /** Montserrat 22 */
  #define LV_FONT_MONTSERRAT_22 0
-@@ -1067,7 +1067,7 @@
+@@ -1067,7 +1068,7 @@
  #define LV_FONT_MONTSERRAT_26 0
  
  /** Montserrat 28 */
@@ -2083,7 +2094,7 @@ index 71cbee1..47c859c 100644
  
  /** Montserrat 30 */
  #define LV_FONT_MONTSERRAT_30 0
-@@ -1373,7 +1373,7 @@
+@@ -1373,7 +1374,7 @@
  #define LV_USE_CANVAS 1
  
  /** Chart */
@@ -4130,10 +4141,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..80580d8
+index 0000000..ec3f515
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8666 @@
+@@ -0,0 +1,8709 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4154,6 +4165,7 @@ index 0000000..80580d8
 +#include <cstdlib>
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "util/ILog.h"
 +#include "nvs.h"
 +#endif
 +// the street map redraws into the same pixel buffer, so its image-cache entry is dropped on each update
@@ -4917,6 +4929,47 @@ index 0000000..80580d8
 +    return l;
 +}
 +
++// Serial log, every 5 s while the screen is redrawing (scrolling, a live page): frames drawn per second and how
++// long one took, e.g. "screen: 38 frames/s, 9 ms each, worst 21 ms". Nothing is logged while the screen is still.
++void HopticsUI::watchFrameRate(void)
++{
++    static bool hooked = false;
++    lv_display_t *d = lv_display_get_default();
++    if (hooked || !d)
++        return;
++    hooked = true;
++    lv_display_add_event_cb(
++        d,
++        [](lv_event_t *e) {
++            static uint32_t start = 0, frames = 0, busy = 0, worst = 0, since = 0, last = 0;
++            const lv_event_code_t code = lv_event_get_code(e);
++            if (code != LV_EVENT_RENDER_START && code != LV_EVENT_RENDER_READY)
++                return;
++            const uint32_t now = lv_tick_get();
++            if (code == LV_EVENT_RENDER_START) {
++                if (now - last > 1000) // the screen sat still: a new count, so a pause doesn't lower the rate
++                    frames = busy = worst = 0;
++                start = last = now;
++                if (!frames)
++                    since = now;
++                return;
++            }
++            const uint32_t ms = now - start; // LV_EVENT_RENDER_READY: drawn and sent to the panel
++            frames++;
++            busy += ms;
++            if (ms > worst)
++                worst = ms;
++            const uint32_t span = now - since;
++            if (span >= 5000) {
++                if (frames >= 10)
++                    ILOG_INFO("screen: %u frames/s, %u ms each, worst %u ms", (unsigned)(frames * 1000 / span),
++                              (unsigned)(busy / frames), (unsigned)worst);
++                frames = busy = worst = 0;
++            }
++        },
++        LV_EVENT_ALL, nullptr);
++}
++
 +lv_obj_t *HopticsUI::card(lv_obj_t *parent, const char *title, lv_obj_t **titleLabel)
 +{
 +    lv_obj_t *c = plain(parent);
@@ -5563,6 +5616,7 @@ index 0000000..80580d8
 +        envTempOff = loadEnvTempOff();
 +        envUnitsLoaded = true;
 +    }
++    watchFrameRate();
 +    mainScreen = lv_obj_create(NULL);
 +    lv_obj_remove_flag(mainScreen, LV_OBJ_FLAG_SCROLLABLE);
 +    lv_obj_set_style_bg_color(mainScreen, C_BG, 0);
