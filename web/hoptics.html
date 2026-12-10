@@ -163,7 +163,7 @@ body.day .msg.me{background:#ede7ff}
 .hxpic{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--edge)}
 .hxpic img{display:block;max-width:min(260px,100%);max-height:220px;width:auto;height:auto}
 .compose{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
-.compose input{flex:1;min-width:160px}
+.compose input{flex:1;min-width:160px}.compose input[type=radio],.compose input[type=checkbox]{flex:none;min-width:0}
 /* sign in */
 .login{max-width:380px;margin:14vh auto;padding:28px;text-align:center}
 .login h2{margin:8px 0 2px;font-size:20px}
@@ -235,9 +235,23 @@ button.warnb{border-color:rgba(255,107,107,.5);color:var(--red)}
 .leaflet-tooltip.hxlbl::before{display:none}.leaflet-tooltip.hxtip{background:rgba(10,16,24,.92);color:#eef3f8;border:1px solid rgba(255,255,255,.12);border-radius:10px}
 .leaflet-control-attribution{background:rgba(10,16,24,.7)!important;color:#9aa7b4!important}.leaflet-control-attribution a{color:#9eeaf0!important}
 .leaflet-bar a{background:rgba(16,24,34,.85)!important;color:#eef3f8!important;border-color:rgba(255,255,255,.12)!important}
+.hxwp{font-size:20px;line-height:26px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.7))}
 .hxme{width:18px;height:18px;border-radius:50%;background:#a78bfa;border:2px solid #fff;box-shadow:0 0 14px #a78bfa;animation:mepulse 2.4s infinite}
 @keyframes mepulse{0%{box-shadow:0 0 0 0 rgba(167,139,250,.7)}70%{box-shadow:0 0 0 16px rgba(167,139,250,0)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
 @media(max-width:700px){#lmap{height:460px}}
+.scrub{margin-top:8px;gap:10px}.scrub input[type=range]{flex:1;min-width:160px;accent-color:#46e08a}.mono{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}
+#ctx{position:fixed;z-index:60;padding:6px;border-radius:14px;min-width:190px;display:flex;flex-direction:column;gap:2px}
+#ctx b{padding:6px 10px 4px;font-size:13px}#ctx button{text-align:left;border:0;background:transparent;padding:7px 10px;border-radius:9px}#ctx button:hover{background:rgba(255,255,255,.1)}
+#toast{position:fixed;z-index:70;left:50%;bottom:22px;transform:translateX(-50%);padding:10px 16px;border-radius:14px;font-size:13.5px;max-width:min(560px,92vw)}
+.share{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}.share img{background:#fff;border-radius:12px;padding:6px;image-rendering:pixelated}
+#urlAll,#impUrl{flex:1;min-width:200px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.chlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.ch{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid var(--faint)}.ch.off{opacity:.55}
+.ch .top{display:flex;align-items:center;gap:8px}.ch .top b{font-size:15px}.ch .kv2{font-size:12.5px;color:var(--muted);margin:6px 0}
+.ch .row{gap:6px;margin:6px 0 0}.ch button{padding:5px 10px;font-size:12.5px}.ch .key{word-break:break-all;font:12px ui-monospace,Menlo,monospace;margin-top:6px}
+.ch .ed{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.ch .ed label{font-size:12px;color:var(--muted)}.ch .ed input,.ch .ed select{width:100%}
+.ch img{margin-top:8px;background:#fff;border-radius:10px;padding:4px}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--faint);font-size:13px}.mrow span{color:var(--muted)}
 footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 12px 22px}
 footer a{color:var(--amber)}
 @media(max-width:700px){
@@ -317,12 +331,18 @@ footer a{color:var(--amber)}
     <label class="ck"><input type="checkbox" id="mapPk" checked> Packets moving</label>
     <label class="ck"><input type="checkbox" id="mapLinks" checked> Links</label>
     <label class="ck"><input type="checkbox" id="mapLabels" checked> Names</label>
+    <label class="ck" title="Who hears whom: NeighborInfo reports (solid) and links seen in traffic (dashed)"><input type="checkbox" id="mapMesh"> Mesh links</label>
+    <label class="ck" title="Where this radio hears from: bigger is more packets, colour is the signal"><input type="checkbox" id="mapCov"> Coverage</label>
+    <label class="ck"><input type="checkbox" id="mapWp" checked> Waypoints</label>
     <span class="chips2" id="mapKinds"></span>
     <span class="sp"></span>
     <button id="mapReplay" title="Play the last packets again, faster">Replay</button>
     <button id="mapFit" title="Fit every node on the map">Fit</button>
   </div>
   <section class="card mapcard"><div id="lmap" aria-label="Live map"><canvas id="pkcv" aria-hidden="true"></canvas></div><canvas id="map" height="600" hidden></canvas>
+    <div class="row scrub"><span class="sub">Time</span><select id="scrRange" aria-label="How far back"><option value="3600">1 hour</option><option value="21600">6 hours</option><option value="86400" selected>24 hours</option></select>
+      <input type="range" id="scr" min="0" max="1000" value="1000" aria-label="Rewind"><span class="mono" id="scrT">live</span>
+      <button id="scrPlay" title="Play the traffic from this point, 60 times faster">Play</button><button id="scrLive">Live</button></div>
     <div class="sub" id="mapInfo" style="margin-top:8px"></div>
     <div class="sub" id="mapHow" style="margin-top:4px">A moving dot is a packet: it starts where its sender is, goes through the repeater that passed it to this radio
       (Meshtastic tells the last byte of its id), and lands here. Dashed: hops we can't see. Violet: it came over MQTT. Click a node for its details.</div></section>
@@ -389,6 +409,32 @@ footer a{color:var(--amber)}
     <div class="sub" id="losNote"></div><div id="losOut"></div><canvas id="losCv" height="170" hidden></canvas>
     <div class="sub" style="margin-top:8px">The terrain comes from Open-Meteo (Copernicus 90 m elevation): the two positions are sent there, and nothing else. Earth curvature at k = 4/3; a clear path keeps 60% of the first Fresnel zone free.</div></section>
 </div>
+<div class="tab" id="t-chans">
+  <section class="card"><h3>Share this radio's channels <small>scan with the Meshtastic app, or send the link</small></h3>
+    <div class="share"><img id="qrAll" alt="QR code for every channel" width="220" height="220"><div style="flex:1;min-width:240px">
+      <div class="sub">Everything: the primary channel, every secondary and the LoRa settings. Whoever opens it has the same channels and keys as this radio.</div>
+      <div class="compose"><input id="urlAll" readonly aria-label="Link for every channel"><button id="copyAll">Copy</button></div>
+      <div class="sub warn">Anyone with this link or QR code can read and send on these channels. Share it only with people you trust.</div></div></div></section>
+  <section class="card"><h3>Channels <small>tap Share on one to give just that channel (it is added, nothing else changes)</small></h3><div id="chList" class="chlist"><div class="sub">Loading...</div></div>
+    <div class="sub" id="chMsg" aria-live="polite"></div></section>
+  <section class="card"><h3>Add channels from a link</h3>
+    <div class="compose"><input id="impUrl" placeholder="https://meshtastic.org/e/#..." aria-label="Channel link" spellcheck="false" autocomplete="off"><button id="impCheck">Check</button></div>
+    <div id="impPrev" class="sub"></div>
+    <div class="compose" id="impGo" hidden><label class="ck"><input type="radio" name="impMode" value="1" checked> Add them to the free channel slots</label>
+      <label class="ck"><input type="radio" name="impMode" value="0"> Replace every channel</label>
+      <label class="ck" title="Region, preset and frequency: only if they are meant for your area"><input type="checkbox" id="impLora"> Also its LoRa settings</label><button id="impApply" class="p">Apply</button></div>
+    <div class="sub" id="impMsg" aria-live="polite"></div></section>
+</div>
+<div class="tab" id="t-mods">
+  <div class="two">
+    <section class="card"><h3>Range test <small>turn it on in Settings > All Meshtastic settings > Range test</small></h3><div class="scroll"><table><thead><tr><th>When</th><th>From</th><th>Message</th><th>SNR</th><th>RSSI</th><th>Distance</th></tr></thead><tbody id="mRange"></tbody></table></div></section>
+    <section class="card"><h3>Detection sensor <small>motion and door switches on the mesh</small></h3><div id="mDetect" class="sub">Nothing yet.</div></section>
+    <section class="card"><h3>Paxcounter <small>Wi-Fi and Bluetooth devices nodes count nearby</small></h3><div id="mPax" class="sub">Nothing yet.</div></section>
+    <section class="card"><h3>Store and forward <small>servers that keep messages for nodes that were away</small></h3><div id="mSF" class="sub">None heard yet.</div></section>
+    <section class="card"><h3>Who hears whom <small>NeighborInfo reports (turn on Neighbor info to send yours)</small></h3><div id="mNbr" class="sub">No reports yet.</div></section>
+    <section class="card"><h3>Waypoints</h3><div id="mWp" class="sub">None yet.</div></section>
+  </div>
+</div>
 <div class="tab" id="t-settings">
   <section class="card" id="setCard"><h3>Settings<span class="grow"></span><button id="setClose">Close</button></h3>
     <div class="sub warn">Most changes restart the radio to apply them; sign in again afterwards with the same PIN. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
@@ -402,6 +448,10 @@ footer a{color:var(--amber)}
         <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
         <button id="sChGo">Save</button></div>
     </div>
+    <div class="gh" style="margin-top:16px">This page</div>
+    <label class="ck"><input type="checkbox" id="pgSound"> Play a sound for new messages and alerts</label>
+    <label class="ck"><input type="checkbox" id="pgNotify"> Show a notification on this computer or phone (needs https://)</label>
+    <div class="sub" id="pgMsg"></div>
     <div class="gh" style="margin-top:16px">Alerts to Discord or ntfy</div>
     <div class="setup">How to: <b>Discord</b>: in your server, Channel settings &gt; Integrations &gt; Webhooks &gt; New Webhook &gt; Copy Webhook URL.
       <b>ntfy</b>: pick a hard-to-guess topic name, use https://ntfy.sh/your-topic here and subscribe to the same topic in the ntfy app.
@@ -434,6 +484,8 @@ footer a{color:var(--amber)}
   </section>
 </div>
 </main>
+<div id="ctx" class="glass" hidden role="menu"></div>
+<div id="toast" class="glass" hidden aria-live="polite"></div>
 <div id="nd" role="dialog" aria-modal="true" aria-labelledby="ndName"><div id="ndBox" class="glass">
   <button id="ndClose">Close</button>
   <div class="ndh"><span id="ndBadge"></span><h2 id="ndName"></h2><span class="rolepill" id="ndRole"></span><span class="sub" id="ndSeen"></span></div>
@@ -638,8 +690,8 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,mapUpdate,losFill]){
-    if((f===renderCharts&&tab!=="overview")||(f===mapUpdate&&tab!=="map")) continue;
+  for(const f of [renderMods,renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,mapUpdate,losFill]){
+    if((f===renderCharts&&tab!=="overview")||(f===renderMods&&tab!=="mods")||(f===mapUpdate&&tab!=="map")) continue;
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
@@ -918,7 +970,7 @@ function renderLive(){
 function renderNodes(){
   const tb=$("nodes"); tb.replaceChildren();
   const list=data.nodes.filter(n=>!n.me).slice().sort((a,b)=>{ let x=a[sortKey], y=b[sortKey]; if(x===null||x===undefined) return 1; if(y===null||y===undefined) return -1; return (x>y?1:x<y?-1:0)*sortDir; });
-  list.forEach(n=>{ const tr=el("tr",null,"click"+(n.ign?" ign":"")); tr.onclick=()=>openNode(n.id); const td=el("td"); td.append(badge(n.id)); const nm=el("td",n.long||n.id); if(n.fav) nm.prepend(el("span","\u2605 ","star")); tr.append(td, nm, el("td",n.role),
+  list.forEach(n=>{ const tr=el("tr",null,"click"+(n.ign?" ign":"")); tr.onclick=()=>openNode(n.id); tr.oncontextmenu=e=>{ e.preventDefault(); showCtx(n.id,e.clientX,e.clientY); }; const td=el("td"); td.append(badge(n.id)); const nm=el("td",n.long||n.id); if(n.fav) nm.prepend(el("span","\u2605 ","star")); tr.append(td, nm, el("td",n.role),
     el("td", n.mqtt?"MQTT":n.hops===null?"-":n.hops===0?"direct":n.hops), el("td", n.snr===null?"-":(n.snr>0?"+":"")+n.snr.toFixed(1)),
     el("td", n.batt===null?"-":n.batt>100?"USB":n.batt+"%"), el("td", n.volt? n.volt.toFixed(2)+" V" : "-"), el("td", fmtUp(n.up)), el("td",n.pk), el("td",ago(n.last)));
     if(!(n.last&&data.now-n.last<=7200)) tr.style.opacity=.5; tb.append(tr); });
@@ -1237,9 +1289,9 @@ function renderNode(){
   line($("ndC3"),[[sc(col(5),-10,45),"--amber"],[col(6),"--blue"]],0,100);
   $("ndHistNote").textContent=a.length?a.length+" readings since "+new Date(a[0][0]*1000).toLocaleString():"No history yet: it builds while this page is open.";
 }
-async function act(op,flag){
-  if(!okId(ndId)) return; const m=$("ndMsg");
-  try{ const r=await fetch("/hoptics/act",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body:op+"\t"+ndId.slice(1)+(flag===undefined?"":"\t"+(flag?1:0))});
+async function act(op,flag,id){
+  id=id||ndId; if(!okId(id)) return; const m=id===ndId&&$("nd").classList.contains("on")?$("ndMsg"):{set textContent(t){ toast(t); }};
+  try{ const r=await fetch("/hoptics/act",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body:op+"\t"+id.slice(1)+(flag===undefined?"":"\t"+(flag?1:0))});
     if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({}));
     if(!r.ok){ m.textContent=(j.error||("Not done ("+r.status+")"))+(j.wait?": try again in "+j.wait+" s.":"."); return; }
     m.textContent={T:"Traceroute sent. The path shows here when the answer comes back (up to a minute).",P:"Asked for its position: the map and details update when it answers.",
@@ -1258,7 +1310,7 @@ let alSeq=null;
 function renderAlerts(){ const a=data.alerts; if(!a||!Array.isArray(a.list)) return;
   const box=$("alList"); box.replaceChildren(); if(!a.list.length) box.textContent="No alerts yet.";
   a.list.forEach(x=>{ const r=el("div",null,"kvg"); r.style.gridTemplateColumns="1fr"; const d=el("div"); d.append(el("span",x.text),el("b",ago(x.t))); r.append(d); box.append(r); });
-  if(alSeq!==null&&a.seq>alSeq){ latch("al"); flash("al"); a.list.slice(0,Math.min(3,a.seq-alSeq)).forEach(x=>tick("ALERT",x.text,"#ff5b5b")); }
+  if(alSeq!==null&&a.seq>alSeq){ latch("al"); flash("al"); if(a.list[0]) notify("Hoptics alert",a.list[0].text); a.list.slice(0,Math.min(3,a.seq-alSeq)).forEach(x=>tick("ALERT",x.text,"#ff5b5b")); }
   alSeq=a.seq; }
 const AL_F=[1,2,4,8,16];
 async function alLoad(){ const m=$("alMsg"); try{ const r=await fetch("/hoptics/alerts",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok){ m.textContent="Alerts need the newest firmware."; return; }
@@ -1293,7 +1345,7 @@ const MAPS=[{id:"dark",name:"Dark",url:ESRI+"Canvas/World_Dark_Gray_Base/MapServ
 const KINDS=[["msg","Messages","#3fd6e0",["TEXT"]],["pos","Position","#46e08a",["POS","MAP","WAYPT"]],["info","Node info","#a78bfa",["INFO"]],
   ["tele","Telemetry","#f4b740",["TELEM"]],["route","Routing","#f778ba",["ACK","TRACE","NBR"]],["other","Other","#5b9dff",[]]];
 const kindOf=port=>(KINDS.find(k=>k[3].includes(port))||KINDS[5]);
-const MP={style:"dark",pk:true,links:true,labels:true,sonar:true,off:[]};
+const MP={style:"dark",pk:true,links:true,labels:true,sonar:true,mesh:false,cov:false,wp:true,off:[]};
 try{ const j=JSON.parse(localStorage.getItem("hopticsMap")||"{}"); for(const k of Object.keys(MP)) if(typeof j[k]===typeof MP[k]) MP[k]=j[k]; if(!Array.isArray(MP.off)) MP.off=[]; }catch(e){}
 const mpSave=()=>{ try{ localStorage.setItem("hopticsMap",JSON.stringify(MP)); }catch(e){} };
 const LM={map:null,tiles:null,marks:new Map(),me:null,lines:null,loading:false,failed:false,fitted:false,pk:[],rip:[],lastLabels:null};
@@ -1301,7 +1353,7 @@ const sel=$("mapStyle"); MAPS.forEach(m=>{ const o=el("option",m.name); o.value=
 sel.onchange=()=>{ MP.style=sel.value; mpSave(); mapStyle(); };
 // toolbar: the sonar switch beside the others
 (()=>{ const l=el("label",null,"ck"), c=document.createElement("input"); c.type="checkbox"; c.id="mapSonar"; l.append(c," Sonar"); $("mapPk").parentNode.before(l); })();
-[["mapPk","pk"],["mapLinks","links"],["mapLabels","labels"],["mapSonar","sonar"]].forEach(([id,k])=>{ $(id).checked=MP[k]; $(id).onchange=()=>{ MP[k]=$(id).checked; mpSave(); if(!MP.pk) LM.pk.length=0; mapUpdate(); }; });
+[["mapPk","pk"],["mapLinks","links"],["mapLabels","labels"],["mapSonar","sonar"],["mapMesh","mesh"],["mapCov","cov"],["mapWp","wp"]].forEach(([id,k])=>{ $(id).checked=MP[k]; $(id).onchange=()=>{ MP[k]=$(id).checked; mpSave(); if(!MP.pk) LM.pk.length=0; mapUpdate(); }; });
 KINDS.forEach(([k,label,col])=>{ const b=el("button",label); b.style.setProperty("--c",col); b.classList.toggle("on",!MP.off.includes(k));
   b.onclick=()=>{ const i=MP.off.indexOf(k); if(i<0) MP.off.push(k); else MP.off.splice(i,1); b.classList.toggle("on",i>=0); mpSave(); }; $("mapKinds").append(b); });
 $("mapFit").onclick=()=>{ LM.fitted=false; mapUpdate(); };
@@ -1326,14 +1378,15 @@ function mapUpdate(){
   const me=data.nodes.find(n=>n.me), mp=posOf(me), live=new Set();
   data.nodes.forEach(n=>{ if(n.me) return; const p=posOf(n); if(!p) return; live.add(n.id); const on=n.last&&data.now-n.last<=7200;
     let m=LM.marks.get(n.id); const big=/ROUTER|REPEATER/.test(n.role||"");
-    if(!m){ m=L.circleMarker(p,{radius:big?7:5,weight:1.5,color:"#061015"}); m.on("click",()=>openNode(n.id)); m.addTo(LM.map); LM.marks.set(n.id,m); m._lbl=null; }
+    if(!m){ m=L.circleMarker(p,{radius:big?7:5,weight:1.5,color:"#061015"}); const id=n.id; m.on("click",()=>openNode(id));
+      m.on("contextmenu",e=>{ L.DomEvent.preventDefault(e.originalEvent); showCtx(id,e.originalEvent.clientX,e.originalEvent.clientY); }); m.addTo(LM.map); LM.marks.set(n.id,m); m._lbl=null; }
     m.setLatLng(p); m.setStyle({fillColor:nodeColor(n.id),fillOpacity:on?.95:.35,opacity:on?1:.4,radius:big?7:5});
     const lbl=(n.fav?"★ ":"")+(n.short||n.id.slice(-4));
-    if(m._lbl!==lbl+MP.labels){ m.unbindTooltip(); m.bindTooltip(lbl,MP.labels?{permanent:true,direction:"right",offset:[8,0],className:"hxlbl"}:{direction:"top",className:"hxtip"}); m._lbl=lbl+MP.labels; }
+    if(m._lbl!==lbl+MP.labels){ m.unbindTooltip(); m.bindTooltip(el("span",lbl),MP.labels?{permanent:true,direction:"right",offset:[8,0],className:"hxlbl"}:{direction:"top",className:"hxtip"}); m._lbl=lbl+MP.labels; }
     m._hx=n.id; });
   for(const [id,m] of LM.marks) if(!live.has(id)){ LM.map.removeLayer(m); LM.marks.delete(id); }
   if(mp){ if(!LM.me){ LM.me=L.marker(mp,{icon:L.divIcon({className:"",html:'<div class="hxme"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000,keyboard:false}).addTo(LM.map);
-      LM.me.bindTooltip("This radio",{direction:"top",className:"hxtip"}); } LM.me.setLatLng(mp); }
+      LM.me.bindTooltip(el("span","This radio"),{direction:"top",className:"hxtip"}); } LM.me.setLatLng(mp); }
   else if(LM.me){ LM.map.removeLayer(LM.me); LM.me=null; }
   // direct links coloured by SNR, and the newest traceroute
   LM.lines.clearLayers();
@@ -1343,6 +1396,7 @@ function mapUpdate(){
       if(pts.length>1) L.polyline(pts,{color:"#f778ba",weight:3,opacity:.8,dashArray:"6 6",interactive:false}).addTo(LM.lines); } }
   if(!LM.fitted){ const pts=[...LM.marks.entries()].filter(([id])=>{ const n=byId(id); return n&&!n.mqtt; }).map(([,m])=>m.getLatLng()).filter(ll=>!mp||LM.map.distance(ll,mp)<300000); if(mp) pts.push(L.latLng(mp));
     if(pts.length){ LM.map.fitBounds(L.latLngBounds(pts).pad(.15),{maxZoom:13}); LM.fitted=true; } }
+  mapExtras();
   $("mapInfo").textContent=(mp?"":"This radio has no position, so packets can't land on it: set one on the radio. ")+LM.marks.size+" nodes with a position"+(MP.sonar&&mp?" · sonar rings every "+fmtKm(LM.ring||0):"");
 }
 const fmtKm=k=>!k?"-":k<1?Math.round(k*1000)+" m":k+" km";
@@ -1378,6 +1432,7 @@ function mapFrame(ts){
     g.strokeStyle="rgba(140,255,200,.85)"; g.lineWidth=1.5; g.beginPath(); g.moveTo(c.x,c.y); g.lineTo(c.x+Math.cos(ang)*R,c.y+Math.sin(ang)*R); g.stroke();
     for(const m of LM.marks.values()){ const p=P(m.getLatLng()); let d=(ang-Math.atan2(p.y-c.y,p.x-c.x))%6.283; if(d<0) d+=6.283; if(d>1.4) continue;
       const a=1-d/1.4; g.globalAlpha=a; g.fillStyle="#7dffc0"; g.shadowColor="#46e08a"; g.shadowBlur=16; g.beginPath(); g.arc(p.x,p.y,4+6*a,0,6.283); g.fill(); g.shadowBlur=0; g.globalAlpha=1; } }
+  if(MP.cov) drawCov(g,P);
   // packets: a bright head with a fading trail, hop by hop; a ripple where they start and wherever they arrive
   for(let i=LM.pk.length-1;i>=0;i--){ const q=LM.pk[i], a=P(q.pts[q.seg]), b=P(q.pts[q.seg+1]), dist=Math.hypot(b.x-a.x,b.y-a.y), dur=Math.max(450,Math.min(1500,dist*3));
     q.t+=dt/dur; if(q.t>=1){ LM.rip.push({ll:q.pts[q.seg+1],r:3,a:.85,col:q.col}); q.seg++; q.t=0; if(q.seg>=q.pts.length-1){ LM.pk.splice(i,1); continue; } continue; }
@@ -1389,6 +1444,160 @@ function mapFrame(ts){
     const p=P(r.ll); g.globalAlpha=r.a; g.strokeStyle=r.col; g.beginPath(); g.arc(p.x,p.y,r.r,0,6.283); g.stroke(); } g.globalAlpha=1; }
 // replay: the newest packets again, one every 0.4 s
 $("mapReplay").onclick=()=>{ if(!data) return; const list=data.live.slice().sort((a,b)=>a.t-b.t).slice(-25); list.forEach((l,i)=>setTimeout(()=>mapPacket(l),i*400)); };
+const LORA_REGIONS=["UNSET", "US", "EU_433", "EU_868", "CN", "JP", "ANZ", "KR", "TW", "RU", "IN", "NZ_865", "TH", "LORA_24", "UA_433", "UA_868", "MY_433", "MY_919", "SG_923", "PH_433", "PH_868", "PH_915", "ANZ_433", "KZ_433", "KZ_863", "NP_865", "BR_902", "ITU1_2M", "ITU2_2M", "EU_866", "EU_874", "EU_917", "EU_N_868", "ITU3_2M", "ITU1_70CM", "ITU2_70CM", "ITU3_70CM", "ITU2_125CM"], LORA_PRESETS=["LongFast", "LongSlow", "VeryLongSlow", "MediumSlow", "MediumFast", "ShortSlow", "ShortFast", "LongModerate", "ShortTurbo", "LongTurbo", "LiteFast", "LiteSlow", "NarrowFast", "NarrowSlow", "TinyFast", "TinySlow", "MediumTurbo"];
+// ---- power pack: map menu, coverage, time scrubber, mesh links, waypoints, channels and sharing, modules, sound and
+// notifications. Everything heard over the air goes into the page with textContent (Leaflet tooltips get elements).
+function toast(t){ const b=$("toast"); b.textContent=t; b.hidden=false; clearTimeout(toast.h); toast.h=setTimeout(()=>b.hidden=true,4500); }
+// map menu (right-click, or press and hold on a phone): the node tools without opening the details
+function showCtx(id,x,y){ const n=byId(id); if(!n) return; const m=$("ctx"); m.replaceChildren(el("b",n.long||n.id));
+  const items=[["Details and history",()=>openNode(id)]];
+  if(!n.me) items.push(["Traceroute: draw its path here",()=>{ LM.trWant=id; act("T",undefined,id); }],["Ask position",()=>act("P",undefined,id)],
+    ["Ask telemetry",()=>act("M",undefined,id)],["Mention in chat",()=>mention(id)]);
+  if(LM.map&&posOf(n)) items.push(["Centre the map here",()=>LM.map.setView(posOf(n),Math.max(LM.map.getZoom(),12))]);
+  items.forEach(([t,f])=>{ const b=el("button",t); b.setAttribute("role","menuitem"); b.onclick=()=>{ hideCtx(); f(); }; m.append(b); });
+  m.hidden=false; const r=m.getBoundingClientRect(); m.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+"px"; m.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+"px"; }
+function hideCtx(){ $("ctx").hidden=true; }
+addEventListener("pointerdown",e=>{ if(!$("ctx").hidden&&!$("ctx").contains(e.target)) hideCtx(); },true);
+addEventListener("keydown",e=>{ if(e.key==="Escape") hideCtx(); });
+function mention(id){ const n=byId(id); if(!n) return; if(!data.chat){ toast("Turn on chat for the web page first (Chat tab)."); return; }
+  setTab("chat"); const i=$("chatIn"); i.value="@"+(n.short||n.long||id.slice(-4))+" "+i.value; i.focus(); }
+// coverage: where this radio hears from, kept in this browser: id -> [direct packets, SNR sum, relayed packets, last]
+let COV={}; try{ const c=JSON.parse(localStorage.getItem("hopticsCov")||"{}"); if(c&&typeof c==="object"&&!Array.isArray(c)) COV=c; }catch(e){}
+let PKLOG=[]; try{ const p=JSON.parse(localStorage.getItem("hopticsPk")||"[]"); if(Array.isArray(p)) PKLOG=p.filter(r=>Array.isArray(r)&&r.length===6); }catch(e){}
+const OBS=new Map(); // links seen in traffic: "a|b" -> when
+let packSaved=0;
+function packLog(l){ if(!okId(l.from)) return;
+  PKLOG.push([l.t,l.from,String(l.port||"").slice(0,8),l.hops??null,l.relay||0,!!l.mqtt]); if(PKLOG.length>3000) PKLOG.splice(0,PKLOG.length-3000);
+  if(!l.mqtt&&l.from!==data.me){ const c=COV[l.from]||(COV[l.from]=[0,0,0,0]); if(l.hops===0&&num(l.snr)!==null){ c[0]++; c[1]+=l.snr; } else c[2]++; c[3]=l.t; }
+  if(l.hops===1&&l.relay){ const r=data.nodes.find(n=>!n.me&&parseInt(n.id.slice(-2),16)===l.relay&&n.hops===0); if(r) OBS.set([l.from,r.id].sort().join("|"),l.t); }
+  if(Date.now()-packSaved>60000){ packSaved=Date.now(); const ids=Object.keys(COV); if(ids.length>400) ids.sort((a,b)=>COV[a][3]-COV[b][3]).slice(0,ids.length-400).forEach(k=>delete COV[k]);
+    try{ localStorage.setItem("hopticsCov",JSON.stringify(COV)); localStorage.setItem("hopticsPk",JSON.stringify(PKLOG)); }catch(e){} } }
+function drawCov(g,P){ for(const [id,m] of LM.marks){ const c=COV[id]; if(!c) continue; const p=P(m.getLatLng()), tot=c[0]+c[2], avg=c[0]?c[1]/c[0]:null;
+    const r=Math.min(90,16+Math.sqrt(tot)*7), col=avg===null?"167,139,250":avg>=5?"70,224,138":avg>=-5?"244,183,64":"255,107,107";
+    const gr=g.createRadialGradient(p.x,p.y,0,p.x,p.y,r); gr.addColorStop(0,`rgba(${col},.42)`); gr.addColorStop(1,`rgba(${col},0)`); g.fillStyle=gr; g.beginPath(); g.arc(p.x,p.y,r,0,6.283); g.fill(); } }
+// time scrubber: rewind through the packets kept in this browser and play them 60 times faster
+const SCR={timers:[],playing:false};
+function scrStart(){ const range=+$("scrRange").value, now=Date.now()/1000; return now-range+range*(+$("scr").value)/1000; }
+function scrLabel(){ const v=+$("scr").value; if(v>=1000&&!SCR.playing){ $("scrT").textContent="live"; return; }
+  const t=scrStart(), n=PKLOG.filter(r=>r[0]>=t).length; $("scrT").textContent=new Date(t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+" · "+n+" packets since"; }
+function scrStop(){ SCR.timers.forEach(clearTimeout); SCR.timers=[]; SCR.playing=false; $("scrPlay").textContent="Play"; }
+$("scr").oninput=()=>{ scrStop(); scrLabel(); }; $("scrRange").onchange=scrLabel;
+$("scrLive").onclick=()=>{ scrStop(); $("scr").value=1000; scrLabel(); };
+$("scrPlay").onclick=()=>{ if(SCR.playing){ scrStop(); return; } const t0=scrStart(), list=PKLOG.filter(r=>r[0]>=t0).slice(0,600); if(!list.length){ toast("No packets kept from that time yet: the log builds while this page is open."); return; }
+  SCR.playing=true; $("scrPlay").textContent="Stop"; const range=+$("scrRange").value;
+  list.forEach(r=>SCR.timers.push(setTimeout(()=>{ mapPacket({t:r[0],from:r[1],port:r[2],hops:r[3],relay:r[4],mqtt:r[5]}); $("scr").value=Math.round((r[0]-(Date.now()/1000-range))/range*1000); scrLabel(); },(r[0]-t0)*1000/60)));
+  SCR.timers.push(setTimeout(()=>{ scrStop(); scrLabel(); },(list[list.length-1][0]-t0)*1000/60+1500)); };
+// waypoints and mesh links on the map
+const wpIcon=c=>{ try{ return c>0&&c<=0x10ffff?String.fromCodePoint(c):"📍"; }catch(e){ return "📍"; } };
+function mapExtras(){ if(!LM.map) return; if(!LM.extra) LM.extra=L.layerGroup().addTo(LM.map); LM.extra.clearLayers();
+  if(MP.mesh){ const done=new Set(); (data.nbr||[]).forEach(([a,b,snr])=>{ const pa=posOf(byId(a)), pb=posOf(byId(b)); if(!pa||!pb) return; const k=[a,b].sort().join("|"); if(done.has(k)) return; done.add(k);
+      L.polyline([pa,pb],{color:snr>=5?"#46e08a":snr>=-5?"#f4b740":"#ff6b6b",weight:1.6,opacity:.6,interactive:false}).addTo(LM.extra); });
+    for(const k of OBS.keys()){ if(done.has(k)) continue; const [a,b]=k.split("|"), pa=posOf(byId(a)), pb=posOf(byId(b)); if(pa&&pb) L.polyline([pa,pb],{color:"#3fd6e0",weight:1.3,opacity:.45,dashArray:"4 6",interactive:false}).addTo(LM.extra); } }
+  if(MP.wp) (data.wps||[]).forEach(w=>{ if(!isFinite(w.lat)||!isFinite(w.lon)||Math.abs(w.lat)>90||Math.abs(w.lon)>180) return;
+    const m=L.marker([w.lat,w.lon],{icon:L.divIcon({className:"",html:el("span",wpIcon(w.icon),"hxwp"),iconSize:[26,26],iconAnchor:[13,13]})}).addTo(LM.extra);
+    const tip=el("div"); tip.append(el("b",w.name||"Waypoint")); if(w.desc) tip.append(el("div",w.desc)); tip.append(el("div","from "+nameOf(w.from)+(w.exp?" · until "+new Date(w.exp*1000).toLocaleString():""),"sub"));
+    m.bindTooltip(tip,{direction:"top",className:"hxtip"}); });
+  // a new traceroute answer: run a packet along its path, out and back
+  const t=data.trace; if(t&&t.at!==LM.traceAt){ const first=LM.traceAt===undefined; LM.traceAt=t.at; const me=data.nodes.find(n=>n.me);
+    if(!first&&me&&Array.isArray(t.out)){ const out=[me.id,...t.out,t.to].map(id=>posOf(byId(id))).filter(Boolean), back=[t.to,...(t.back||[]),me.id].map(id=>posOf(byId(id))).filter(Boolean);
+      if(out.length>1) LM.pk.push({pts:out.map(p=>L.latLng(p)),dash:out.map(()=>false),seg:0,t:0,col:"#f778ba"});
+      if(back.length>1) setTimeout(()=>LM.pk.push({pts:back.map(p=>L.latLng(p)),dash:back.map(()=>false),seg:0,t:0,col:"#f778ba"}),1400);
+      if(LM.trWant===t.to) toast("Traceroute to "+nameOf(t.to)+": "+(t.out.length+1)+" hop"+(t.out.length?"s":"")+" out. Drawn on the map."); } } }
+// ---- channels and sharing
+let QRLIB=null;
+function loadQR(){ if(QRLIB) return QRLIB; QRLIB=new Promise(res=>{ const s=document.createElement("script"); s.src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js";
+  s.integrity="sha256-GK45n4EYK8nekW6cd7GV3yDMWNby1VpisIWimfG/F4A="; s.crossOrigin="anonymous"; s.onload=()=>res(window.qrcode||null); s.onerror=()=>res(null); document.head.append(s); setTimeout(()=>res(window.qrcode||null),9000); }); return QRLIB; }
+async function qrInto(img,text){ img.hidden=true; if(!text) return; const q=await loadQR(); if(!q){ img.alt="The QR code needs the internet"; return; }
+  try{ const c=q(0,"M"); c.addData(text); c.make(); img.src=c.createDataURL(4,2); img.removeAttribute("width"); img.removeAttribute("height"); img.hidden=false; }catch(e){} }
+const KEYNAME={none:"no encryption",default:"default public key",simple:"simple public key",aes128:"private key (AES-128)",aes256:"private key (AES-256)"};
+let CH=null;
+async function loadChannels(){ try{ const r=await fetch("/hoptics/channels",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok){ $("chList").textContent=r.status===404?"Channels need the newest firmware.":"Not ready yet: try again in a moment."; return; }
+    CH=await r.json(); renderChannels(); }catch(e){ $("chList").textContent="Couldn't reach the radio."; } }
+function renderChannels(){ if(!CH) return; $("urlAll").value=CH.url||""; qrInto($("qrAll"),CH.url);
+  const box=$("chList"); box.replaceChildren();
+  for(let i=0;i<8;i++){ const c=(CH.chans||[]).find(x=>x.i===i)||{i,role:0,name:"",key:"none",psk:"",up:false,down:false,pos:0,add:""};
+    const off=c.role===0, card=el("div",null,"ch"+(off?" off":"")), top=el("div",null,"top");
+    top.append(el("span",i===0?"Primary":off?"Empty":"Secondary","pill"),el("b",off?"Slot "+i:(c.name||(i===0?"(default name)":"Channel "+i))));
+    card.append(top);
+    if(!off) card.append(el("div",KEYNAME[c.key]+" · MQTT "+(c.up?"up":"")+(c.up&&c.down?" & ":"")+(c.down?"down":"")+(!c.up&&!c.down?"off":"")+" · position "+(c.pos?c.pos+" bits":"not shared"),"kv2"));
+    const row=el("div",null,"row"), extra=el("div");
+    const btn=(t,f)=>{ const b=el("button",t); b.onclick=f; row.append(b); };
+    if(!off){ btn("Show key",()=>{ extra.replaceChildren(el("div",c.psk?"base64:"+c.psk:"(no key)","key")); });
+      if(c.add) btn("Share",()=>{ const img=document.createElement("img"); img.alt="QR code for "+(c.name||"this channel"); const inp=document.createElement("input"); inp.readOnly=true; inp.value=c.add; inp.style.width="100%"; inp.style.marginTop="6px";
+        const cp=el("button","Copy link"); cp.onclick=()=>copy(c.add); extra.replaceChildren(img,inp,cp); qrInto(img,c.add); }); }
+    btn(off?"Set up":"Edit",()=>extra.replaceChildren(chForm(c)));
+    card.append(row,extra); box.append(card); } }
+function chForm(c){ const f=el("div",null,"ed"), i=c.i;
+  const lab=(t,inp)=>{ const l=el("label",t); l.append(inp); return l; };
+  const name=document.createElement("input"); name.maxLength=11; name.value=c.name||""; name.placeholder=i===0?"empty: the default (LongFast...)":"";
+  const role=document.createElement("select"); (i===0?[["1","Primary"]]:[["2","On (secondary)"],["0","Off"]]).forEach(([v,t])=>{ const o=el("option",t); o.value=v; role.append(o); }); role.value=String(c.role||(i===0?1:2));
+  const key=document.createElement("select"); [["keep","Keep this key"],["random256","New random private key (AES-256)"],["random128","New random private key (AES-128)"],["default","Default public key"],["none","No encryption"],["paste","Paste a key (base64)"]].forEach(([v,t])=>{ const o=el("option",t); o.value=v; key.append(o); });
+  if(c.role===0) key.value="random256";
+  const paste=document.createElement("input"); paste.placeholder="base64 key"; paste.hidden=true; key.onchange=()=>paste.hidden=key.value!=="paste";
+  const up=document.createElement("input"); up.type="checkbox"; up.checked=!!c.up; const dn=document.createElement("input"); dn.type="checkbox"; dn.checked=!!c.down;
+  const ul=el("label",null,"ck"); ul.append(up," MQTT uplink"); const dl=el("label",null,"ck"); dl.append(dn," MQTT downlink");
+  const save=el("button","Save channel","p"), msg=el("div",i===0?"Changing the primary channel's name or key moves this radio off the mesh it is on now.":"", "sub"+(i===0?" warn":""));
+  f.append(lab("Name",name),lab("Status",role),lab("Key",key),paste,ul,dl,save,msg);
+  save.onclick=()=>{ const nm=name.value.trim(); if(bytes(nm)>11){ msg.textContent="Names are 11 bytes at most."; return; } if(/[\t\n]/.test(nm)){ msg.textContent="No tabs in names."; return; }
+    let k=key.value; if(k==="paste"){ const v=paste.value.trim(); if(!/^[A-Za-z0-9+/_-]+=*$/.test(v)){ msg.textContent="That isn't a base64 key."; return; } k="b64:"+v; }
+    chPost(["H",i,role.value,nm,k,up.checked?1:0,dn.checked?1:0].join("\t"),msg,"Saved. The radio may restart to apply it."); };
+  return f; }
+async function chPost(body,msg,ok){ msg.textContent="Saving...";
+  try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); msg.textContent=r.ok?ok:(j.error||("Not saved ("+r.status+")")); if(r.ok) setTimeout(loadChannels,2500); }
+  catch(e){ msg.textContent="Couldn't reach the radio: it may be restarting to apply the change."; } }
+function copy(t){ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Link copied."),()=>toast("Select the link and copy it.")); }
+$("copyAll").onclick=()=>copy($("urlAll").value);
+// import: read the link here first (protobuf, by hand: ChannelSet 1 = settings {2 key, 3 name}, 2 = LoRa {2 preset, 7 region})
+function pbRead(b){ const out=[]; let i=0; const vint=()=>{ let v=0,s=0,x; do{ if(i>=b.length) throw 0; x=b[i++]; v+=(x&127)*2**s; s+=7; }while(x&128&&s<64); return v; };
+  while(i<b.length){ const k=vint(), f=Math.floor(k/8), w=k&7; if(w===0) out.push([f,vint()]); else if(w===2){ const n=vint(); if(i+n>b.length) throw 0; out.push([f,b.slice(i,i+n)]); i+=n; } else if(w===5) i+=4; else if(w===1) i+=8; else throw 0; } return out; }
+function linkPart(u){ u=u.trim(); const m=u.match(/^https:\/\/(www\.)?meshtastic\.org\/e\/(\?add=true)?#([A-Za-z0-9_\-+/=]{4,1500})$/); return m?{add:!!m[2],b64:m[3]}:null; }
+let IMP=null;
+$("impCheck").onclick=()=>{ const p=linkPart($("impUrl").value), out=$("impPrev"); $("impGo").hidden=true; IMP=null;
+  if(!p){ out.textContent="That isn't a Meshtastic channel link (https://meshtastic.org/e/#...)."; return; }
+  try{ const s=atob(p.b64.replace(/-/g,"+").replace(/_/g,"/").replace(/=+$/,"").padEnd(Math.ceil(p.b64.replace(/=+$/,"").length/4)*4,"="));
+    const b=Uint8Array.from(s,ch=>ch.charCodeAt(0)), top=pbRead(b), chans=[], dec=new TextDecoder(); let lora=null;
+    top.forEach(([f,v])=>{ if(f===1&&v instanceof Uint8Array){ const c={name:"",key:0}; pbRead(v).forEach(([g,x])=>{ if(g===3&&x instanceof Uint8Array) c.name=dec.decode(x); if(g===2&&x instanceof Uint8Array) c.key=x.length; }); chans.push(c); }
+      if(f===2&&v instanceof Uint8Array){ lora={preset:0,region:0}; pbRead(v).forEach(([g,x])=>{ if(g===2&&typeof x==="number") lora.preset=x; if(g===7&&typeof x==="number") lora.region=x; }); } });
+    if(!chans.length) throw 0;
+    out.textContent=chans.length+" channel"+(chans.length>1?"s":"")+": "+chans.map(c=>(c.name||"(default name)")+" – "+(c.key===0?"no encryption":c.key===1?"public key":"private key")).join(", ")+
+      (lora?" · LoRa: "+(LORA_REGIONS[lora.region]||"?")+", "+(LORA_PRESETS[lora.preset]||"?"):"");
+    IMP=p; document.querySelector('input[name=impMode][value="'+(p.add?1:0)+'"]').checked=true; $("impGo").hidden=false; }
+  catch(e){ out.textContent="The link is damaged: it couldn't be read."; } };
+$("impApply").onclick=()=>{ if(!IMP) return; const add=document.querySelector('input[name=impMode]:checked').value;
+  if(add==="0"&&!confirm("Replace every channel on this radio with the ones in the link?")) return;
+  chPost(["I",add,$("impLora").checked?1:0,IMP.b64].join("\t"),$("impMsg"),"Applied. The radio may restart; the channels show here in a moment."); };
+// ---- modules tab
+const PORTNUM={RANGE:66,DETECT:10,PAX:34,SF:65};
+function renderMods(){ const mods=Array.isArray(data.mods)?data.mods:[], me=data.nodes.find(n=>n.me);
+  const tb=$("mRange"); tb.replaceChildren(); mods.filter(m=>m.port===PORTNUM.RANGE).forEach(m=>{ const n=byId(m.from), d=me&&okPos(me)&&n&&okPos(n)?distKm(me,n):null;
+    const tr=el("tr"); tr.append(el("td",ago(m.t)),el("td",nameOf(m.from)),el("td",m.text),el("td",num(m.snr)===null?"-":m.snr.toFixed(1)+" dB"),el("td",num(m.rssi)===null?"-":m.rssi+" dBm"),el("td",d===null?"-":d<1?Math.round(d*1000)+" m":d.toFixed(2)+" km")); tb.append(tr); });
+  if(!tb.children.length){ const tr=el("tr"); const td=el("td","No range test packets yet. Set one radio to send (Range test > sender interval) and carry the other around.","sub"); td.colSpan=6; tr.append(td); tb.append(tr); }
+  const list=(id,arr,fmt,empty)=>{ const b=$(id); b.replaceChildren(); arr.forEach(x=>{ const r=el("div",null,"mrow"); const [a,c]=fmt(x); r.append(el("b",a),el("span",c)); b.append(r); }); if(!arr.length) b.textContent=empty; };
+  const latest=port=>{ const m=new Map(); mods.filter(x=>x.port===port).forEach(x=>{ if(!m.has(x.from)) m.set(x.from,x); }); return [...m.values()]; };
+  list("mDetect",mods.filter(m=>m.port===PORTNUM.DETECT).slice(0,12),m=>[nameOf(m.from)+": "+m.text,ago(m.t)],"Nothing yet.");
+  list("mPax",latest(PORTNUM.PAX),m=>[nameOf(m.from)+": "+m.text,ago(m.t)],"Nothing yet.");
+  list("mSF",latest(PORTNUM.SF),m=>[nameOf(m.from)+" · "+m.text,ago(m.t)],"None heard yet.");
+  const by=new Map(); (data.nbr||[]).forEach(([a,b,s,t])=>{ if(!by.has(a)) by.set(a,{t,l:[]}); by.get(a).l.push(nameOf(b)+" ("+(s>0?"+":"")+(+s).toFixed(1)+")"); });
+  list("mNbr",[...by.entries()],([a,v])=>[nameOf(a)+" hears "+v.l.join(", "),ago(v.t)],"No reports yet.");
+  list("mWp",data.wps||[],w=>[wpIcon(w.icon)+" "+(w.name||"Waypoint")+(w.desc?" – "+w.desc:""),"from "+nameOf(w.from)+(w.exp?" · until "+new Date(w.exp*1000).toLocaleDateString():"")],"None yet."); }
+// ---- sound and notifications
+const PG={sound:false,notify:false}; try{ Object.assign(PG,JSON.parse(localStorage.getItem("hopticsPage")||"{}")); }catch(e){}
+const pgSave=()=>{ try{ localStorage.setItem("hopticsPage",JSON.stringify({sound:!!PG.sound,notify:!!PG.notify})); }catch(e){} };
+$("pgSound").checked=!!PG.sound; $("pgNotify").checked=!!PG.notify&&"Notification" in window&&Notification.permission==="granted";
+$("pgSound").onchange=()=>{ PG.sound=$("pgSound").checked; pgSave(); if(PG.sound) ding(); };
+$("pgNotify").onchange=async()=>{ const m=$("pgMsg"); m.textContent=""; if(!$("pgNotify").checked){ PG.notify=false; pgSave(); return; }
+  if(!("Notification" in window)||!isSecureContext){ $("pgNotify").checked=false; m.textContent="Notifications need this page opened with https://."; return; }
+  const p=await Notification.requestPermission(); PG.notify=p==="granted"; $("pgNotify").checked=PG.notify; pgSave(); if(!PG.notify) m.textContent="The browser said no: allow notifications for this page in its site settings."; };
+let AC=null;
+function ding(){ if(!PG.sound) return; try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); const t=AC.currentTime;
+  [[880,0],[1320,.09]].forEach(([f,d])=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type="sine"; o.frequency.value=f; g.gain.setValueAtTime(.0001,t+d); g.gain.exponentialRampToValueAtTime(.18,t+d+.02); g.gain.exponentialRampToValueAtTime(.0001,t+d+.22); o.connect(g).connect(AC.destination); o.start(t+d); o.stop(t+d+.25); }); }catch(e){} }
+function notify(title,body){ ding(); if(PG.notify&&"Notification" in window&&Notification.permission==="granted"&&document.hidden){ try{ new Notification(title,{body:String(body).slice(0,160),tag:"hoptics"}); }catch(e){} } }
+let modSeen=null;
+function onMods(){ const mods=Array.isArray(data.mods)?data.mods:[], keys=new Set(mods.map(m=>m.from+m.t+m.port+m.text));
+  if(modSeen) mods.forEach(m=>{ if(modSeen.has(m.from+m.t+m.port+m.text)) return; if(m.port===PORTNUM.DETECT){ tick("DETECT",nameOf(m.from)+": "+m.text,"#ff5b5b"); notify("Detection: "+nameOf(m.from),m.text); }
+    else if(m.port===PORTNUM.RANGE) tick("RANGE",nameOf(m.from)+": "+m.text,"#46e08a"); });
+  modSeen=keys; }
 let mapPts=[];
 $("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
@@ -1400,7 +1609,7 @@ async function poll(){
     const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first){ pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); onLive(l); } } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
-    okAt=Date.now(); latch("al",false); onChat(); render();
+    okAt=Date.now(); latch("al",false); onChat(); onMods(); render();
   }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; if(signedIn) latch("al"); }
   pollTimer=setTimeout(poll, 3000);
 }
@@ -1457,7 +1666,7 @@ function makeMesh(cv,o){const c=cv.getContext("2d"),still=matchMedia("(prefers-r
 const SKY=makeMesh($("sky"),{bg:1}), HART=makeMesh($("hart"),{me:[.58,.5]}), CHATSKY=makeMesh($("chatsky"),{me:[.5,.62]});
 
 // tabs (the open one is kept in the address, e.g. /hoptics#map); Settings opens from the header button
-const TABS=[["overview","Overview"],["map","Live map"],["traffic","Traffic"],["nodes","Nodes"],["chat","Chat"],["sensors","Sensors"],["reach","Reach"],["los","Line of sight"]];
+const TABS=[["overview","Overview"],["map","Live map"],["traffic","Traffic"],["nodes","Nodes"],["chat","Chat"],["chans","Channels"],["sensors","Sensors"],["mods","Modules"],["reach","Reach"],["los","Line of sight"]];
 let tab="overview", prevTab="overview";
 TABS.forEach(([id,label])=>{ const b=el("button",label); b.id="b-"+id; b.onclick=()=>setTab(id); $("tabs").append(b); });
 function setTab(id){ if(id!=="settings"&&!TABS.some(t=>t[0]===id)) id="overview"; if(id==="settings"&&!signedIn) id="overview";
@@ -1465,6 +1674,7 @@ function setTab(id){ if(id!=="settings"&&!TABS.some(t=>t[0]===id)) id="overview"
   document.querySelectorAll("main>.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+id));
   TABS.forEach(([t])=>$("b-"+t).classList.toggle("on",t===id));
   if(id==="chat") latch("msg",false);
+  if(id==="chans") loadChannels();
   try{ history.replaceState(null,"","#"+id); }catch(e){}
   render(); }
 addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h&&h!==tab) setTab(h==="settings"?"overview":h); });
@@ -1499,13 +1709,13 @@ function onLive(l){ const mine=data&&l.from===data.me, col=css(portCol[l.port]||
   if(mine){ flash("tx"); SKY.tx(); HART.tx(); } else { flash(l.mqtt?"mq":"rx"); if(LAMP_OF[l.port]) flash(LAMP_OF[l.port]);
     const h=l.mqtt?2:(l.hops===null?1:l.hops); SKY.ping(h,col); HART.ping(h,col); }
   if(pings.length>60) pings.splice(0,pings.length-60);
-  if(tab==="map") mapPacket(l);
+  packLog(l); if(tab==="map") mapPacket(l);
   if(l.port==="TEXT") return; // channel messages reach the ticker from the chat, with their text
   tick(mine?"TX":l.port||"RX", `${who}${mine?"":" · "+(l.mqtt?"via MQTT":l.hops===0?"direct":l.hops===null?"? hops":l.hops+" hop"+(l.hops===1?"":"s"))}${l.rssi!==null&&!l.mqtt?" · "+l.snr.toFixed(1)+" dB SNR":""}`, /^#[0-9a-f]{6}$/i.test(col)?col:"#46e08a"); }
 let chatSeen=null;
 function onChat(){ if(!data||!data.chat) return; const keys=new Set(data.chat.map(m=>m.from+"|"+m.t+"|"+m.text));
   if(chatSeen) data.chat.forEach(m=>{ const k=m.from+"|"+m.t+"|"+m.text; if(chatSeen.has(k)) return; const n=byId(m.from);
-    tick("#"+m.ch, (n?n.long:m.from)+": "+m.text, "#3fd6e0"); if(m.from!==data.me){ flash("msg"); if(tab!=="chat") latch("msg"); CHATSKY.ping(typeof m.hops==="number"?m.hops:1,"#3fd6e0"); } });
+    tick("#"+m.ch, (n?n.long:m.from)+": "+m.text, "#3fd6e0"); if(m.from!==data.me){ flash("msg"); if(tab!=="chat") latch("msg"); notify("#"+m.ch+" \u00b7 "+(n?n.long:m.from),m.text); CHATSKY.ping(typeof m.hops==="number"?m.hops:1,"#3fd6e0"); } });
   chatSeen=keys; }
 // header: this node's name, its board and role
 function renderHead(){ const me=data.nodes.find(n=>n.me)||{}; $("name").textContent=me.long||"Hoptics MT"; document.title=(me.long?me.long+" · ":"")+"Hoptics MT";
