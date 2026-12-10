@@ -714,10 +714,10 @@ index 0000000..cb7ed49
 +void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
 diff --git a/include/graphics/view/TFT/HopticsReport.h b/include/graphics/view/TFT/HopticsReport.h
 new file mode 100644
-index 0000000..3ee18db
+index 0000000..b1f6696
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsReport.h
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,116 @@
 +#pragma once
 +/**
 + * Hoptics MT - problem reports.
@@ -750,11 +750,13 @@ index 0000000..3ee18db
 +namespace hoptics
 +{
 +
-+enum CrashKind : uint8_t { CK_NONE = 0, CK_CRASH, CK_WATCHDOG, CK_POWER };
++enum CrashKind : uint8_t { CK_NONE = 0, CK_CRASH, CK_WATCHDOG, CK_POWER, CK_LOWMEM };
++
++constexpr int kRamHours = 12; // hours of internal-RAM history kept for a report
 +
 +// stored as one NVS blob: keep it plain data, bump `version` if the layout changes
 +struct CrashRecord {
-+    uint8_t version = 1;
++    uint8_t version = 2;
 +    uint8_t kind = CK_NONE;
 +    uint8_t btDepth = 0;
 +    uint8_t streak = 0;             // crashes in a row, each within 2 minutes of starting
@@ -768,6 +770,9 @@ index 0000000..3ee18db
 +    char reason[40] = {0};          // "abort()", "LoadProhibited", "Task watchdog", ...
 +    char task[16] = {0};            // FreeRTOS task that crashed
 +    char ver[12] = {0};             // HOPTICS_VERSION that crashed
++    // version 2: the lowest free internal RAM (KB, 255 = 255 or more) in each of the last hours before it, oldest
++    // first; 0 = no reading (a version 1 record, or it hadn't run that long). A falling line means a leak.
++    uint8_t ramH[kRamHours] = {0};
 +};
 +
 +class Report
@@ -785,9 +790,18 @@ index 0000000..3ee18db
 +    void clearCrash(void);
 +    const char *lastStart(void) const { return startText; } // why this start-up happened
 +
++    // Internal RAM nearly gone (only a few KB, for a minute): the radio should restart cleanly now rather than
++    // abort later in the middle of a write. The UI asks the firmware for a restart when this turns true;
++    // noteLowMemRestart() marks it so the next start-up reports it ("low memory") instead of a plain restart.
++    bool lowMemory(void) const { return lowMem; }
++    void noteLowMemRestart(void);
++    // lowest free internal RAM so far this hour and in each earlier hour (KB), oldest first; n = how many
++    int ramHours(uint8_t *out, int max) const;
++
 +    static const char *board(void);
 +    static uint32_t uptimeSecs(void);
 +    static void memoryKB(uint32_t &heap, uint32_t &psram);
++    static uint32_t largestInternalKB(void); // biggest single block of internal RAM: low with plenty free = fragmented
 +    static std::string duration(uint32_t secs); // "12 s", "4 min", "2 h 13 min"
 +
 +    // "abort() in loopTask, 12 s after start" (for the screen)
@@ -810,6 +824,9 @@ index 0000000..3ee18db
 +
 +    CrashRecord rec;
 +    bool fresh = false;
++    bool lowMem = false;
++    uint16_t lowSecs = 0;   // seconds in a row below the low-memory line
++    uint8_t hourMin = 255;  // lowest free internal RAM this hour (KB)
 +    bool begun = false;
 +    char startText[20] = "power on";
 +};
@@ -2508,13 +2525,14 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..6bffeb3
+index 0000000..baca4cf
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
-@@ -0,0 +1,426 @@
+@@ -0,0 +1,535 @@
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsUI.h" // HOPTICS_VERSION
++#include <cstddef>
 +#include <cstdio>
 +#include <cstdlib>
 +#include <cstring>
@@ -2540,8 +2558,13 @@ index 0000000..6bffeb3
 +#include <chrono>
 +#endif
 +
++#ifndef HOPTICS_LOWMEM_KB
++#define HOPTICS_LOWMEM_KB 10 // below this much free internal RAM for a minute, restart cleanly
++#endif
++
 +namespace hoptics
 +{
++constexpr uint32_t kLowMemKB = HOPTICS_LOWMEM_KB;
 +
 +#if defined(ARDUINO_ARCH_ESP32)
 +namespace
@@ -2549,20 +2572,28 @@ index 0000000..6bffeb3
 +// A few numbers kept in RTC memory: it is not cleared by a crash or watchdog reset, so at the
 +// next start-up we know how long the radio had been running and how much memory was free.
 +// After power-on it holds garbage, hence the magic word and check value.
-+constexpr uint32_t kMagic = 0x48505431; // "HPT1"
++constexpr uint32_t kMagic = 0x48505432; // "HPT2"
 +struct Crumbs {
 +    uint32_t magic;
 +    uint32_t upSecs;
 +    uint16_t heapKB, psramKB;
 +    uint8_t streak;
-+    uint8_t pad[3];
++    uint8_t lowMem;              // 1: restarting on purpose because internal RAM ran low
++    uint8_t ramN;                // hours filled in ramH (newest last)
++    uint8_t pad;
++    uint8_t ramH[kRamHours];     // lowest free internal RAM (KB) in each finished hour
 +    uint32_t check;
 +};
 +RTC_NOINIT_ATTR Crumbs crumbs;
 +
 +uint32_t crumbCheck(const Crumbs &c)
 +{
-+    return (c.magic ^ (c.upSecs * 2654435761u) ^ (((uint32_t)c.heapKB << 16) | c.psramKB) ^ (c.streak * 40503u)) + 0x9e37;
++    // FNV-1a over everything but the check itself
++    const uint8_t *b = (const uint8_t *)&c;
++    uint32_t h = 2166136261u;
++    for (size_t i = 0; i < offsetof(Crumbs, check); i++)
++        h = (h ^ b[i]) * 16777619u;
++    return h;
 +}
 +bool crumbsValid(void)
 +{
@@ -2646,6 +2677,40 @@ index 0000000..6bffeb3
 +#endif
 +}
 +
++uint32_t Report::largestInternalKB(void)
++{
++#if defined(ARDUINO_ARCH_ESP32)
++    return (uint32_t)(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024);
++#else
++    return 40;
++#endif
++}
++
++void Report::noteLowMemRestart(void)
++{
++#if defined(ARDUINO_ARCH_ESP32)
++    crumbs.lowMem = 1;
++    crumbsSeal();
++#endif
++}
++
++int Report::ramHours(uint8_t *out, int max) const
++{
++    int n = 0;
++#if defined(ARDUINO_ARCH_ESP32)
++    const int have = crumbs.ramN > kRamHours ? kRamHours : crumbs.ramN;
++    for (int i = 0; i < have && n < max; i++)
++        out[n++] = crumbs.ramH[kRamHours - have + i];
++#else
++    static const uint8_t demo[] = {41, 38, 36, 33};
++    for (; n < (int)sizeof(demo) && n < max; n++)
++        out[n] = demo[n];
++#endif
++    if (n < max)
++        out[n++] = hourMin; // this hour so far
++    return n;
++}
++
 +std::string Report::duration(uint32_t s)
 +{
 +    char b[24];
@@ -2679,6 +2744,10 @@ index 0000000..6bffeb3
 +        break;
 +    case ESP_RST_SW:
 +        why = "restart";
++        if (crumbsValid() && crumbs.lowMem) { // our own restart, made because internal RAM had run low
++            why = "low memory";
++            kind = CK_LOWMEM;
++        }
 +        break;
 +    case ESP_RST_DEEPSLEEP:
 +        why = "wake from sleep";
@@ -2721,11 +2790,19 @@ index 0000000..6bffeb3
 +            r.heapKB = crumbs.heapKB;
 +            r.psramKB = crumbs.psramKB;
 +            r.streak = (uint8_t)((crumbs.upSecs < 120 && crumbs.streak < 250) ? crumbs.streak + 1 : 1);
++            // the hours before it, oldest first, then the hour it happened in
++            const int have = crumbs.ramN > kRamHours - 1 ? kRamHours - 1 : crumbs.ramN;
++            int k = 0;
++            for (int i = 0; i < have; i++)
++                r.ramH[k++] = crumbs.ramH[kRamHours - have + i];
++            r.ramH[k] = (uint8_t)(crumbs.heapKB > 254 ? 255 : (crumbs.heapKB ? crumbs.heapKB : 1));
 +        } else {
 +            r.streak = 1;
 +        }
 +        if (kind == CK_POWER) {
 +            snprintf(r.reason, sizeof(r.reason), "power dipped");
++        } else if (kind == CK_LOWMEM) {
++            snprintf(r.reason, sizeof(r.reason), "low memory");
 +        } else {
 +            snprintf(r.reason, sizeof(r.reason), "%s",
 +                     rr == ESP_RST_TASK_WDT ? "task watchdog" : (rr == ESP_RST_INT_WDT ? "interrupt watchdog" : (kind == CK_WATCHDOG ? "watchdog" : "crash")));
@@ -2780,6 +2857,10 @@ index 0000000..6bffeb3
 +    crumbs.upSecs = 0;
 +    crumbs.streak = fresh ? rec.streak : 0;
 +    crumbs.heapKB = crumbs.psramKB = 0xffff;
++    crumbs.lowMem = 0;
++    crumbs.ramN = 0;
++    crumbs.pad = 0;
++    memset(crumbs.ramH, 0, sizeof(crumbs.ramH));
 +    crumbsSeal();
 +#endif
 +}
@@ -2794,6 +2875,35 @@ index 0000000..6bffeb3
 +    crumbs.psramKB = (uint16_t)(psram > 0xfffe ? 0xfffe : psram);
 +    if (crumbs.upSecs >= 120)
 +        crumbs.streak = 0; // it stayed up: no longer a restart loop
++
++    // the lowest point of each hour, for a report: a steady fall over the hours is a leak
++    const uint8_t now = (uint8_t)(heap > 254 ? 255 : heap);
++    if (now < hourMin)
++        hourMin = now;
++    static uint32_t hourStart = 0;
++    if (crumbs.upSecs - hourStart >= 3600) {
++        hourStart = crumbs.upSecs;
++        memmove(crumbs.ramH, crumbs.ramH + 1, kRamHours - 1);
++        crumbs.ramH[kRamHours - 1] = hourMin ? hourMin : 1;
++        if (crumbs.ramN < 250)
++            crumbs.ramN++;
++        ILOG_INFO("Hoptics mem: lowest internal RAM last hour %u KB", (unsigned)hourMin);
++        hourMin = 255;
++    }
++
++    // Nearly out of internal RAM for a whole minute (well after start-up): ask for a clean restart. Running on
++    // would end in an abort, maybe halfway through saving the node list or a file.
++    if (heap < kLowMemKB && crumbs.upSecs > 300) {
++        if (lowSecs < 0xffff)
++            lowSecs++;
++    } else {
++        lowSecs = 0;
++    }
++    if (!lowMem && lowSecs >= 60) {
++        lowMem = true;
++        ILOG_WARN("Hoptics mem: internal RAM %u KB (largest block %u KB) for a minute: restarting", (unsigned)heap,
++                  (unsigned)largestInternalKB());
++    }
 +    crumbsSeal();
 +#endif
 +}
@@ -2827,7 +2937,10 @@ index 0000000..6bffeb3
 +    if (nvs_open("hoptics", NVS_READONLY, &h) == ESP_OK) {
 +        CrashRecord r;
 +        size_t len = sizeof(r);
-+        if (nvs_get_blob(h, "crash", &r, &len) == ESP_OK && len == sizeof(r) && r.version == 1) {
++        // version 1 is version 2 without the hours at the end (those stay 0: no reading)
++        const size_t v1 = offsetof(CrashRecord, ramH);
++        if (nvs_get_blob(h, "crash", &r, &len) == ESP_OK &&
++            ((len == sizeof(r) && r.version == 2) || (len == v1 && r.version == 1))) {
 +            r.reason[sizeof(r.reason) - 1] = 0;
 +            r.task[sizeof(r.task) - 1] = 0;
 +            r.ver[sizeof(r.ver) - 1] = 0;
@@ -2847,6 +2960,8 @@ index 0000000..6bffeb3
 +        s = "Power dipped (low battery or loose cable)";
 +    else if (rec.kind == CK_WATCHDOG)
 +        s = std::string("Froze, restarted by the ") + rec.reason;
++    else if (rec.kind == CK_LOWMEM)
++        s = "Restarted itself: memory was nearly full";
 +    else
 +        s = rec.reason;
 +    if (rec.task[0])
@@ -2879,7 +2994,7 @@ index 0000000..6bffeb3
 +    snprintf(b, sizeof(b), "Hoptics %s b%u %s mt%s", HOPTICS_VERSION, (unsigned)HOPTICS_BUILD, board(), fw && fw[0] ? fw : "?");
 +    out += b;
 +    if (rec.kind != CK_NONE) {
-+        static const char *tag[] = {"", "crash", "freeze", "power"};
++        static const char *tag[] = {"", "crash", "freeze", "power", "lowmem"};
 +        snprintf(b, sizeof(b), "\n%s: %s%s%s up %s x%u/%u b%u", tag[rec.kind], rec.reason, rec.task[0] ? " in " : "", rec.task,
 +                 rec.upSecs ? shortDur(rec.upSecs).c_str() : "?", (unsigned)rec.streak, (unsigned)rec.count, (unsigned)rec.build);
 +        out += b;
@@ -2895,10 +3010,21 @@ index 0000000..6bffeb3
 +            snprintf(b, sizeof(b), "\nbefore %uk/%uk", (unsigned)rec.heapKB, (unsigned)rec.psramKB);
 +            out += b;
 +        }
++        int nh = 0; // lowest internal RAM in each hour before it, oldest first (the last 6: the QR code stays readable)
++        while (nh < kRamHours && rec.ramH[nh])
++            nh++;
++        if (nh) {
++            out += "\nram/h";
++            for (int i = nh > 6 ? nh - 6 : 0; i < nh; i++) {
++                snprintf(b, sizeof(b), " %u", (unsigned)rec.ramH[i]);
++                out += b;
++            }
++        }
 +    }
 +    uint32_t heap, psram;
 +    memoryKB(heap, psram);
-+    snprintf(b, sizeof(b), "\nnow: %s, up %s, %uk/%uk", startText, shortDur(uptimeSecs()).c_str(), (unsigned)heap, (unsigned)psram);
++    snprintf(b, sizeof(b), "\nnow: %s, up %s, %uk/%uk big %uk", startText, shortDur(uptimeSecs()).c_str(), (unsigned)heap,
++             (unsigned)psram, (unsigned)largestInternalKB());
 +    out += b;
 +    if (!status.empty())
 +        out += ", " + status;
@@ -4218,10 +4344,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..5ba999f
+index 0000000..5962dbf
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8905 @@
+@@ -0,0 +1,8924 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -11460,6 +11586,25 @@ index 0000000..5ba999f
 +        jsonNum(o, "noise", l.noiseFloor ? (double)l.noiseFloor : NAN);
 +        o += '}';
 +    }
++    // internal RAM (KB): free now, biggest block, and the lowest point of each recent hour (oldest first, last =
++    // this hour so far): a line that keeps falling is a leak
++    {
++        uint32_t heap, psram;
++        hoptics::Report::memoryKB(heap, psram);
++        o += ",\"mem\":{";
++        jsonNum(o, "ram", heap, false);
++        jsonNum(o, "big", hoptics::Report::largestInternalKB());
++        jsonNum(o, "psram", psram);
++        uint8_t hrs[hoptics::kRamHours + 1];
++        const int n = hoptics::Report::get().ramHours(hrs, (int)sizeof(hrs));
++        o += ",\"hours\":[";
++        for (int i = 0; i < n; i++) {
++            if (i)
++                o += ',';
++            o += std::to_string((unsigned)hrs[i]);
++        }
++        o += "]}";
++    }
 +    // this radio's sensors: units picked on the screen, sharing, the last reading and the 5-minute history
 +    // (history in tenths: deg C, % RH, hPa; null = no reading in that slot)
 +    o += ",\"env\":{\"f\":";
@@ -13129,10 +13274,10 @@ index 0000000..5ba999f
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..c1508b4
+index 0000000..230197b
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1793 @@
+@@ -0,0 +1,1809 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13146,6 +13291,7 @@ index 0000000..c1508b4
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "esp_system.h"
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13442,7 +13588,21 @@ index 0000000..c1508b4
 +            ui.setFilesCode(0);
 +        }
 +        ui.tick((uint32_t)now);
-+        hoptics::Report::get().tick();
++        hoptics::Report &rep = hoptics::Report::get();
++        rep.tick();
++        // internal RAM nearly gone: restart cleanly (the node list is saved on the way) instead of crashing later
++        static time_t lowMemAsked = 0;
++        if (rep.lowMemory() && !lowMemAsked) {
++            lowMemAsked = now ? now : 1;
++            rep.noteLowMemRestart();
++            controller->requestReboot(1, ownNode);
++        }
++#if defined(ARDUINO_ARCH_ESP32)
++        else if (lowMemAsked && now - lowMemAsked > 20) {
++            ILOG_WARN("Hoptics mem: no restart after 20 s, restarting now"); // the request itself needs memory
++            esp_restart();
++        }
++#endif
 +    }
 +    ui.service(); // street map tiles finished by the background worker
 +
@@ -13453,8 +13613,9 @@ index 0000000..c1508b4
 +        lastMemLog = now;
 +        lv_mem_monitor_t mon;
 +        lv_mem_monitor(&mon);
-+        ILOG_INFO("Hoptics mem: heap %u free (min %u), PSRAM %u free (largest %u), LVGL %u/%u KB used",
++        ILOG_INFO("Hoptics mem: heap %u free (min %u, largest %u), PSRAM %u free (largest %u), LVGL %u/%u KB used",
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
++                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
 +                  (unsigned)((mon.total_size - mon.free_size) / 1024), (unsigned)(mon.total_size / 1024));
 +    }

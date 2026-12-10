@@ -3256,7 +3256,7 @@ index fa2b4a5..8005355 100644
  extra_scripts =
    ${esp32s3_base.extra_scripts}
 diff --git a/variants/esp32s3/heltec_v4/platformio.ini b/variants/esp32s3/heltec_v4/platformio.ini
-index 6f2bb57..230b19f 100644
+index 6f2bb57..b3a277f 100644
 --- a/variants/esp32s3/heltec_v4/platformio.ini
 +++ b/variants/esp32s3/heltec_v4/platformio.ini
 @@ -69,7 +69,7 @@ build_flags =
@@ -3276,7 +3276,7 @@ index 6f2bb57..230b19f 100644
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=true
-@@ -140,3 +141,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
+@@ -140,3 +141,18 @@ lib_deps = ${heltec_v4_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -3288,6 +3288,13 @@ index 6f2bb57..230b19f 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: internal RAM is what runs out on this board (an abort after ~2 days with 240 nodes and Wi-Fi on,
++  ; 2 KB internal left and 450 KB PSRAM free). Let malloc use the PSRAM for everything but tiny blocks, keep 48 KB of
++  ; internal RAM for what has to live there (Wi-Fi, locks, task stacks, DMA), and put Wi-Fi/lwIP buffers in PSRAM.
++  CONFIG_SPIRAM_USE_MALLOC=y
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
++  CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
 index a0a51a7..228275c 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini

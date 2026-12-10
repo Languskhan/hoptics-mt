@@ -824,6 +824,11 @@ function renderDev(){
     add("Duplicates heard", l.dupe); add("Relayed for others", l.relay); add("Relays cancelled", l.relayCx); add("Send queue drops", l.dropped);
     add("Nodes online / known", l.online+" / "+l.total); add("Noise floor", l.noise!==null&&l.noise!==undefined? l.noise+" dBm" : null);
     add("Memory free", l.heap? Math.round(l.heapFree/1024)+" of "+Math.round(l.heap/1024)+" KB" : null); }
+  const m=data.mem;
+  if(m&&isFinite(m.ram)){ // internal RAM: the part that can run out (PSRAM is the board's extra memory)
+    add("Internal RAM", m.ram+" KB free, biggest block "+m.big+" KB");
+    const h=Array.isArray(m.hours)? m.hours.filter(x=>isFinite(x)&&x>0).slice(-12) : [];
+    if(h.length>1) add("Lowest each hour", h.join(" · ")+" KB"+(h[h.length-1]<h[0]-8? "  (falling)" : "")); }
   add("Radio", data.radio.region+"  -  "+data.radio.preset); add("Frequency", data.radio.mhz? data.radio.mhz.toFixed(3)+" MHz" : null);
   add("Hop limit", data.radio.hops); add("TX power", data.radio.txdbm? data.radio.txdbm+" dBm" : null);
   add("Firmware", data.fw); add("Hoptics", data.ui); add("Board", data.board); add("MQTT", s.mqttUp? "connected" : "not connected");

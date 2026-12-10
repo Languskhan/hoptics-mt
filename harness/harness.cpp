@@ -1019,6 +1019,8 @@ int main(int argc, char **argv)
         r.upSecs = 12;
         r.heapKB = 84;
         r.psramKB = 92;
+        const uint8_t hours[hoptics::kRamHours] = {41, 39, 36, 33, 30, 27, 23, 19, 15, 11, 6, 2}; // worst case: all 12
+        memcpy(r.ramH, hours, sizeof(hours));
         hoptics::Report::get().inject(r, true);
         ui.crashShown = false;
         ui.showCrashReportIfAny();
@@ -1035,6 +1037,26 @@ int main(int argc, char **argv)
         pump(20);
         shot("49_report_loop");
         ui.closeReport();
+        { // a clean restart because internal RAM ran low
+            hoptics::CrashRecord m;
+            m.kind = hoptics::CK_LOWMEM;
+            m.count = 1;
+            m.streak = 1;
+            m.build = 13;
+            m.upSecs = 151200;
+            m.heapKB = 8;
+            m.psramKB = 300;
+            snprintf(m.reason, sizeof(m.reason), "low memory");
+            const uint8_t h[4] = {20, 15, 11, 8};
+            memcpy(m.ramH, h, sizeof(h));
+            hoptics::Report::get().inject(m, true);
+            ui.openReport(true);
+            lv_obj_scroll_to_y(lv_obj_get_child(ui.repOv, 1), 0, LV_ANIM_OFF);
+            pump(20);
+            shot("49b_report_lowmem");
+            ui.closeReport();
+            hoptics::Report::get().inject(r, true);
+        }
         ui.openSettings();
         pump(20);
         setView(ui, ui.setInfo, LV_ANIM_OFF);
