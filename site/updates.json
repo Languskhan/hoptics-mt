@@ -10,8 +10,8 @@
     {
       "date": "Dec 2026",
       "tag": "released",
-      "title": "v0.3.11: a new web dashboard",
-      "text": "The Hoptics MT web page gets the look of the Hoptics M7 dashboard: tabs instead of one long page, a live header with your radio's own picture, traffic lamps, a news ticker and chat bubbles. Everything it did before still works the same."
+      "title": "v0.3.11: a new web dashboard and node tools",
+      "text": "The Hoptics MT web page gets the look of the Hoptics M7 dashboard: tabs, a live header with your radio's own picture, traffic lamps, a news ticker and chat bubbles. New too: click any node for its details, sensors and history charts, with tools to traceroute it or ask for its position and telemetry."
     },
     {
       "date": "Dec 2026",
