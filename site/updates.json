@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.9: smoother scrolling",
+      "text": "Hoptics MT 0.3.9 makes scrolling smoother: a flick now glides as far as it should instead of stopping short, and the Heltec V4-R8 Expansion Kit draws its screen in bigger pieces. Update from Check for updates on the radio, or with the browser flasher."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Scope 0.7.1: chart styles and replies",
       "text": "Pick how each Command Deck chart is drawn, reply to a message from the chat, and watch the deck update in place instead of redrawing. Also fixed: MeshCore hop counts in chat, and typing no longer stalls while repeats come in. After installing an update, press Restart on Scope in openHop's Plugins list."
     },
