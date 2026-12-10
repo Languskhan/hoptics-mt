@@ -1,13 +1,31 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..76b9dff 100644
+index 586a93e..084b616 100644
 --- a/platformio.ini
 +++ b/platformio.ini
-@@ -151,6 +151,8 @@ custom_sdkconfig =
+@@ -151,6 +151,26 @@ custom_sdkconfig =
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
 +	; Hoptics MT: a firmware update over Wi-Fi that doesn't stay up goes back to the build before it
 +	CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
++	; Hoptics MT: TLS used the AES accelerator, whose DMA needs a buffer in internal RAM. With the touch UI
++	; running that RAM is nearly full, the allocation failed (esp-aes: Failed to allocate memory) and HTTPS
++	; replies went out empty. Software AES needs no DMA buffer.
++	'# CONFIG_MBEDTLS_HARDWARE_AES is not set'
++	; Hoptics MT: with Wi-Fi, MQTT and the web page running, internal RAM fell from 133 KB to under 10 KB within
++	; 20 s of boot, and network sends then stalled until the watchdog restarted the radio. Move what can live in
++	; PSRAM there: Wi-Fi/lwIP buffers, Wi-Fi TX buffers (dynamic, so they come from PSRAM), every allocation over
++	; 64 bytes (the ESP-IDF default is 16; Arduino uses 4096), and keep 32 KB of internal RAM for code that asks
++	; for it by name (Wi-Fi, DMA, task stacks). Fewer static Wi-Fi RX buffers; CSI (Wi-Fi sensing) is unused.
++	CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
++	CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64
++	CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
++	CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
++	CONFIG_ESP_WIFI_RX_BA_WIN=8
++	'# CONFIG_ESP_WIFI_STATIC_TX_BUFFER is not set'
++	CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER=y
++	CONFIG_ESP_WIFI_TX_BUFFER_TYPE=1
++	'# CONFIG_ESP_WIFI_CSI_ENABLED is not set'
  ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
@@ -969,10 +987,18 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..e674c2c 100644
+index 7f9fbc4..bfda3ff 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
-@@ -38,6 +38,25 @@
+@@ -21,6 +21,7 @@
+ 
+ #ifdef ARCH_ESP32
+ #include "esp_task_wdt.h"
++#include "lwip/sockets.h"
+ #endif
+ 
+ /*
+@@ -38,6 +39,26 @@
  // Includes for the https server
  //   https://github.com/fhessel/esp32_https_server
  #include <HTTPRequest.hpp>
@@ -985,6 +1011,7 @@ index 7f9fbc4..e674c2c 100644
 +#include "mesh/http/HopticsWebPage.h"
 +#define HTTP_CORS_ORIGIN "https://client.meshtastic.org"
 +bool hoptics_copy_snapshot(std::string &out);
++bool hoptics_copy_snapshot_recent(std::string &out); // only the nodes heard lately: /json/hoptics?recent=1
 +namespace httpsserver
 +{
 +class HTTPRequest;
@@ -998,7 +1025,7 @@ index 7f9fbc4..e674c2c 100644
  #include <HTTPResponse.hpp>
  #include <HTTPSServer.hpp>
  #include <HTTPServer.hpp>
-@@ -86,6 +105,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -86,6 +107,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      ResourceNode *nodeJsonFsBrowseStatic = new ResourceNode("/json/fs/browse/static", "GET", &handleFsBrowseStatic);
      ResourceNode *nodeJsonDelete = new ResourceNode("/json/fs/delete/static", "DELETE", &handleFsDeleteStatic);
  
@@ -1013,7 +1040,7 @@ index 7f9fbc4..e674c2c 100644
      ResourceNode *nodeRoot = new ResourceNode("/*", "GET", &handleStatic);
  
      // Secure nodes
-@@ -108,11 +135,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -108,11 +137,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      insecureServer->registerNode(nodeAPIv1ToRadio);
      insecureServer->registerNode(nodeAPIv1FromRadioOptions);
      insecureServer->registerNode(nodeAPIv1FromRadio);
@@ -1029,7 +1056,7 @@ index 7f9fbc4..e674c2c 100644
      insecureServer->registerNode(nodeJsonReport);
      insecureServer->registerNode(nodeAdmin);
      insecureServer->registerNode(nodeRoot); // This has to be last
-@@ -139,7 +170,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -139,7 +172,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
  
      // Status code is 200 OK by default.
      res->setHeader("Content-Type", "application/x-protobuf");
@@ -1038,7 +1065,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -189,7 +220,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -189,7 +222,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
  
      res->setHeader("Content-Type", "application/x-protobuf");
      res->setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -1047,7 +1074,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -349,7 +380,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
+@@ -349,7 +382,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
  void handleFsBrowseStatic(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1056,7 +1083,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      std::string fileList;
-@@ -383,7 +414,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
+@@ -383,7 +416,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
      std::string paramValDelete;
  
      res->setHeader("Content-Type", "application/json");
@@ -1065,7 +1092,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "DELETE");
  
      if (params->getQueryParameter("delete", paramValDelete)) {
-@@ -648,7 +679,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
+@@ -648,7 +681,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1074,7 +1101,7 @@ index 7f9fbc4..e674c2c 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -780,7 +811,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -780,7 +813,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1083,7 +1110,7 @@ index 7f9fbc4..e674c2c 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -860,7 +891,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -860,7 +893,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1092,7 +1119,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -872,7 +903,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
+@@ -872,7 +905,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  void handleRestart(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1101,7 +1128,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -885,7 +916,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
+@@ -885,7 +918,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
  void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1110,7 +1137,7 @@ index 7f9fbc4..e674c2c 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1065 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +957,1111 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1158,14 +1185,28 @@ index 7f9fbc4..e674c2c 100644
 +bool hopticsHttpsUp(void); // WebServer.cpp: the HTTPS server is running
 +
 +// Over HTTPS one write() sends at most one TLS record (about 4 KB), so a bigger body has to go out in a loop
++// A send that fails is tried again for a while: when the radio is short of network buffers, lwIP refuses the next
++// TLS record (mbedTLS keeps it, ready to go, and sends it on the next call with the same data), so giving up at the
++// first refusal cut pages off after their first 4 KB.
 +static bool hxWriteAll(HTTPResponse *res, const uint8_t *data, size_t len)
 +{
++    // this runs on the main loop: a slow or stalled browser must not hold it (the 90 s watchdog restarts the radio),
++    // so a reply gets 8 s in all, and 1 s with nothing going out, before it is dropped
++    const uint32_t start = millis();
 +    size_t sent = 0;
++    int retries = 0;
 +    while (sent < len) {
++        if (millis() - start > 8000)
++            return false;
 +        const size_t remaining = len - sent;
 +        const size_t written = res->write(data + sent, remaining);
-+        if (written == 0 || written > remaining) // an mbedTLS error comes back as a huge count
-+            return false;
++        if (written == 0 || written > remaining) { // an mbedTLS error comes back as a huge count
++            if (++retries > 30)
++                return false;
++            delay(30);
++            continue;
++        }
++        retries = 0;
 +        sent += written;
 +        if (webServerThread)
 +            webServerThread->markActivity();
@@ -1175,10 +1216,23 @@ index 7f9fbc4..e674c2c 100644
 +
 +// every Hoptics handler starts here: the headers, a refusal for a request under another site's name, and once the
 +// radio's HTTPS server is up, nothing over plain HTTP (pages are sent on to https://, everything else is refused)
++// A reply is sent from the main loop. When internal RAM runs short, lwIP waits for buffer space, and a socket with no
++// send timeout waits forever: the loop stops and the watchdog restarts the radio. The HTTPS library doesn't expose its
++// sockets, so every open socket gets a 5 s send timeout (unused numbers just fail; MQTT reconnects if one times out).
++static void hxSendTimeouts()
++{
++#ifdef ARCH_ESP32
++    const struct timeval tv = {5, 0};
++    for (int fd = LWIP_SOCKET_OFFSET; fd < LWIP_SOCKET_OFFSET + CONFIG_LWIP_MAX_SOCKETS; fd++)
++        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
++#endif
++}
++
 +static bool hopticsGuard(HTTPRequest *req, HTTPResponse *res, bool page = false)
 +{
 +    if (webServerThread)
 +        webServerThread->markActivity();
++    hxSendTimeouts();
 +    hopticsSecurityHeaders(res);
 +    const std::string host = req->getHeader("Host");
 +    if (!hopticsLocalHost(host)) {
@@ -1662,6 +1716,21 @@ index 7f9fbc4..e674c2c 100644
 +    hxJson(res, 200, "{\"ok\":1}");
 +}
 +
++// Channels tab: every channel with its key and the share links (device-ui keeps the text ready). Keys are as secret as
++// the Meshtastic app's share screen, so: signed in only, never cached, and no CORS (other sites can't read it)
++extern "C" bool hoptics_web_channels(std::string &out);
++static void handleHxChannels(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string o;
++    if (!hoptics_web_channels(o))
++        return hxJson(res, 503, "{\"error\":\"starting\"}");
++    res->setHeader("Content-Type", "application/json");
++    res->setHeader("Cache-Control", "no-store");
++    hxWriteAll(res, (const uint8_t *)o.data(), o.size());
++}
++
 +static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
 +{
 +    if (!hopticsGuard(req, res, true))
@@ -1673,15 +1742,17 @@ index 7f9fbc4..e674c2c 100644
 +                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io https://raw.githubusercontent.com; img-src 'self' data: https:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    hxWriteAll(res, (const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
++    res->setHeader("Content-Encoding", "gzip"); // stored gzipped (tools/embed_web.py --gzip): a third of the bytes to send
++    hxWriteAll(res, HOPTICS_WEB_PAGE_GZ, HOPTICS_WEB_PAGE_GZ_LEN);
 +}
 +
 +static void handleHopticsJson(HTTPRequest *req, HTTPResponse *res)
 +{
 +    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
 +        return;
-+    std::string snap;
-+    if (!hoptics_copy_snapshot(snap)) {
++    std::string snap, recent;
++    const bool wantRecent = req->getParams()->getQueryParameter("recent", recent) && recent == "1";
++    if (!(wantRecent ? hoptics_copy_snapshot_recent(snap) : hoptics_copy_snapshot(snap))) {
 +        res->setStatusCode(503);
 +        res->setHeader("Content-Type", "application/json");
 +        res->print("{\"error\":\"starting\"}");
@@ -1809,7 +1880,8 @@ index 7f9fbc4..e674c2c 100644
 +                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    hxWriteAll(res, (const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
++    res->setHeader("Content-Encoding", "gzip");
++    hxWriteAll(res, HOPTICS_FILES_PAGE_GZ, HOPTICS_FILES_PAGE_GZ_LEN);
 +}
 +
 +static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
@@ -2161,6 +2233,7 @@ index 7f9fbc4..e674c2c 100644
 +    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
 +    server->registerNode(new ResourceNode("/hoptics/act", "POST", &handleHxAct));
 +    server->registerNode(new ResourceNode("/hoptics/alerts", "GET", &handleHxAlerts));
++    server->registerNode(new ResourceNode("/hoptics/channels", "GET", &handleHxChannels));
 +    server->registerNode(new ResourceNode("/hoptics/alerts", "POST", &handleHxAlertsSave));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "GET", &handleHxSettings));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "POST", &handleHxSettingsSave));
@@ -2903,7 +2976,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..32551c3 100644
+index 8f53187..b47a4c7 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2916,7 +2989,36 @@ index 8f53187..32551c3 100644
  static void WiFiEvent(WiFiEvent_t event);
  #elif defined(ARCH_RP2040)
  #include <SimpleMDNS.h>
-@@ -237,9 +240,20 @@ static void onNetworkConnected()
+@@ -189,8 +192,18 @@ static void onNetworkConnected()
+     if (!APStartupComplete) {
+         // Start web server
+         LOG_INFO("Start network services");
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u before network services", (unsigned)ESP.getFreeHeap()); // where internal RAM goes
++#endif
+ 
+         // start mdns
++#if defined(HOPTICS_UI) && !defined(HOPTICS_HEADLESS)
++        // Hoptics MT: mDNS only advertises the TCP API (port 4403), which isn't started with the colour UI (below).
++        // Skipping it saves about 6 KB of internal RAM, which Wi-Fi and the web page need.
++        if (config.display.displaymode == meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
++            LOG_INFO("mDNS off: the TCP API it advertises isn't running");
++        } else
++#endif
+         if (!MDNS.begin("Meshtastic")) {
+             LOG_ERROR("mDNS setup failed");
+         } else {
+@@ -210,6 +223,9 @@ static void onNetworkConnected()
+ #endif
+         }
+ 
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after mDNS", (unsigned)ESP.getFreeHeap());
++#endif
+ #ifndef DISABLE_NTP
+         LOG_INFO("Start NTP time client");
+         timeClient.begin();
+@@ -237,17 +253,34 @@ static void onNetworkConnected()
          }
  
  #if defined(ARCH_ESP32) && !MESHTASTIC_EXCLUDE_WEBSERVER
@@ -2937,7 +3039,11 @@ index 8f53187..32551c3 100644
  #endif
  #if !MESHTASTIC_EXCLUDE_SOCKETAPI
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
-@@ -248,6 +262,9 @@ static void onNetworkConnected()
+             initApiServer();
+         }
++#endif
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after web server", (unsigned)ESP.getFreeHeap());
  #endif
          APStartupComplete = true;
      }
@@ -3174,7 +3280,7 @@ index 86bb942..2ae2616 100644
      static constexpr uint16_t nodeInfoTargetEntries() { return kNodeInfoCacheEntries; }
  
 diff --git a/src/mqtt/MQTT.cpp b/src/mqtt/MQTT.cpp
-index ea1d5dd..373fb69 100644
+index ea1d5dd..acce792 100644
 --- a/src/mqtt/MQTT.cpp
 +++ b/src/mqtt/MQTT.cpp
 @@ -50,6 +50,12 @@
@@ -3203,8 +3309,13 @@ index ea1d5dd..373fb69 100644
      if (strcmp(e.gateway_id, nodeId.c_str()) == 0) {
          // Generate an implicit ACK towards ourselves (handled and processed only locally!) for this message.
          // We do this because packets are not rebroadcasted back into MQTT anymore and we assume that at least one node
-@@ -309,7 +321,13 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
+@@ -307,9 +319,18 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
+     if (connected) {
+         isConnected = true;
          LOG_INFO("MQTT connected");
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after MQTT connect", (unsigned)ESP.getFreeHeap());
++#endif
      } else {
          isConnected = false;
 +#ifdef HOPTICS_UI
