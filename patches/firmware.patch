@@ -2383,7 +2383,7 @@ index 0000000..817f3c5
 +)HXPEM";
 diff --git a/src/mesh/http/HopticsAlerts.cpp b/src/mesh/http/HopticsAlerts.cpp
 new file mode 100644
-index 0000000..4d2b2ea
+index 0000000..1430761
 --- /dev/null
 +++ b/src/mesh/http/HopticsAlerts.cpp
 @@ -0,0 +1,344 @@
@@ -2607,7 +2607,7 @@ index 0000000..4d2b2ea
 +        xTaskCreatePinnedToCore(task, "hx_alerts", 12288, nullptr, 1, &sender, 1);
 +}
 +
-+void init()
++void alertsInit()
 +{
 +    if (amu)
 +        return;
@@ -2632,7 +2632,7 @@ index 0000000..4d2b2ea
 +// the watch settings for the UI task's checks (device-ui has a weak fallback for builds without this file)
 +extern "C" bool hoptics_alert_cfg(uint8_t *f, uint8_t *batt, uint8_t *quiet, int8_t *lo, int8_t *hi)
 +{
-+    init();
++    alertsInit();
 +    ALock l;
 +    *f = flags;
 +    *batt = battPct;
@@ -2645,7 +2645,7 @@ index 0000000..4d2b2ea
 +// an alert from the UI task: sent only when a link is set and that kind is ticked
 +extern "C" void hoptics_alert(uint8_t kind, const char *text)
 +{
-+    init();
++    alertsInit();
 +    char m[kMsg];
 +    clean(m, sizeof(m), text ? text : "");
 +    if (!m[0])
@@ -2661,7 +2661,7 @@ index 0000000..4d2b2ea
 +extern "C" bool hoptics_alerts_set(const char *newUrl, uint8_t f, uint8_t batt, uint8_t quiet, int8_t lo, int8_t hi, char *err,
 +                                   size_t errLen)
 +{
-+    init();
++    alertsInit();
 +    const bool clear = !strcmp(newUrl, "-");
 +    if (!clear && newUrl[0] && !urlOk(newUrl)) {
 +        snprintf(err, errLen, "Use a Discord webhook link or an ntfy topic link (https://ntfy.sh/your-topic)");
@@ -2704,7 +2704,7 @@ index 0000000..4d2b2ea
 +
 +extern "C" void hoptics_alerts_test(void)
 +{
-+    init();
++    alertsInit();
 +    ALock l;
 +    if (!url[0] || qCount >= kQueue)
 +        return;
@@ -2715,7 +2715,7 @@ index 0000000..4d2b2ea
 +// the page's view: only the last 4 characters of the link ever leave the radio
 +extern "C" void hoptics_alerts_json(std::string &o)
 +{
-+    init();
++    alertsInit();
 +    ALock l;
 +    const size_t n = strlen(url);
 +    char b[256];
