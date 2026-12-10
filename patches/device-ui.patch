@@ -97,11 +97,26 @@ index 0000000..a81296d
 +    bool hasButton(void) override { return false; }
 +    bool hasLight(void) override { return false; }
 +};
+diff --git a/include/graphics/driver/HopticsPerf.h b/include/graphics/driver/HopticsPerf.h
+new file mode 100644
+index 0000000..a073e2a
+--- /dev/null
++++ b/include/graphics/driver/HopticsPerf.h
+@@ -0,0 +1,9 @@
++#pragma once
++#include <cstdint>
++
++// Microseconds the screen spent waiting for the shared SPI bus and sending pixels, added up by the LGFX flush
++// and read by the "screen:" frame-rate line in the serial log (HopticsUI::watchFrameRate).
++struct HopticsPerf {
++    volatile uint32_t busWaitUs = 0, sendUs = 0;
++};
++inline HopticsPerf hopticsPerf;
 diff --git a/include/graphics/driver/LGFXDriver.h b/include/graphics/driver/LGFXDriver.h
-index 98d4bc7..8680dc5 100644
+index 98d4bc7..c598228 100644
 --- a/include/graphics/driver/LGFXDriver.h
 +++ b/include/graphics/driver/LGFXDriver.h
-@@ -8,6 +8,9 @@
+@@ -8,9 +8,17 @@
  #include "util/ILog.h"
  #include "util/ISpiLock.h"
  #include <functional>
@@ -111,7 +126,15 @@ index 98d4bc7..8680dc5 100644
  
  // A board whose panel shares its SPI host with the radio or the SD card cannot let a DMA
  // transfer run outside the bus lock, so it opts into the serialized flush below.
-@@ -163,6 +166,34 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++#include "esp_timer.h"
++#include "graphics/driver/HopticsPerf.h"
++#endif
++
+ #if defined(USE_DOUBLE_BUFFER_SHARED_SPI) && !defined(USE_DOUBLE_BUFFER)
+ #define USE_DOUBLE_BUFFER
+ #endif
+@@ -163,6 +171,34 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
                          pin_int = BUTTON_PIN;
  #endif
                      }
@@ -146,7 +169,7 @@ index 98d4bc7..8680dc5 100644
                      if (forcedWakeup
  #ifndef DISPLAY_POWER_BUTTON_ONLY
                          || (pin_int >= 0 && DisplayDriver::view->sleep(pin_int)) ||
-@@ -200,6 +231,10 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
+@@ -200,6 +236,10 @@ template <class LGFX> void LGFXDriver<LGFX>::task_handler(void)
                              lv_indev_enable(InputDriver::instance()->getButton(), false);
                          }
                          lv_display_trigger_activity(NULL);
@@ -157,7 +180,27 @@ index 98d4bc7..8680dc5 100644
                      } else {
                          // we woke up due to e.g. serial traffic (or sleep() simply not implemented)
                          // continue with processing loop and enter sleep() again next round
-@@ -466,6 +501,53 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+@@ -343,8 +383,19 @@ template <class LGFX> void LGFXDriver<LGFX>::display_flush(lv_display_t *disp, c
+     uint32_t h = lv_area_get_height(area);
+     static_cast<LGFXDriver *>(lv_display_get_driver_data(disp))->flush(disp, area, px_map);
+     {
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        const uint32_t t0 = (uint32_t)esp_timer_get_time();
++#endif
+         ISpiLock::Guard bus;
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        const uint32_t t1 = (uint32_t)esp_timer_get_time();
++#endif
+         lgfx->pushImage(area->x1, area->y1, w, h, (uint16_t *)px_map);
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        // for the "screen:" line in the serial log: time spent waiting for the shared SPI bus and sending pixels
++        hopticsPerf.busWaitUs += t1 - t0;
++        hopticsPerf.sendUs += (uint32_t)esp_timer_get_time() - t1;
++#endif
+     }
+     lv_display_flush_ready(disp);
+ }
+@@ -466,6 +517,53 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
          touched = lgfx->getTouch(&touchX, &touchY);
      }
  #endif
@@ -211,7 +254,7 @@ index 98d4bc7..8680dc5 100644
      if (!touched) {
          data->state = LV_INDEV_STATE_REL;
      } else {
-@@ -475,6 +557,7 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
+@@ -475,6 +573,7 @@ template <class LGFX> void LGFXDriver<LGFX>::touchpad_read(lv_indev_t *indev_dri
  
          ILOG_DEBUG("Touch(%hd/%hd)", touchX, touchY);
      }
@@ -219,7 +262,7 @@ index 98d4bc7..8680dc5 100644
  }
  #endif
  
-@@ -519,13 +602,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
+@@ -519,13 +618,29 @@ template <class LGFX> void LGFXDriver<LGFX>::init(DeviceGUI *gui)
  
  #elif defined(BOARD_HAS_PSRAM)
      assert(ESP.getFreePsram());
@@ -1120,10 +1163,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..5df5129
+index 0000000..3f42f19
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,783 @@
+@@ -0,0 +1,784 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1181,7 +1224,7 @@ index 0000000..5df5129
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.10"
++#define HOPTICS_VERSION "0.3.11-beta.1"
 +#endif
 +
 +class HopticsUI
@@ -1792,6 +1835,7 @@ index 0000000..5df5129
 +    lv_obj_t *liveChips[3] = {nullptr};
 +    struct LiveRow {
 +        lv_obj_t *row, *badge, *name, *port, *sig, *meta;
++        const char *tag; // port tag the line was last placed after (nullptr: not yet)
 +    } liveRows[HOPTICS_LIVE_ROWS];
 +
 +    // chats
@@ -4175,10 +4219,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..ec3f515
+index 0000000..9fd14db
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8709 @@
+@@ -0,0 +1,8780 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4196,10 +4240,12 @@ index 0000000..ec3f515
 +#include <initializer_list>
 +#include <vector>
 +
++#include <cstdarg>
 +#include <cstdlib>
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
 +#include "util/ILog.h"
++#include "graphics/driver/HopticsPerf.h"
 +#include "nvs.h"
 +#endif
 +// the street map redraws into the same pixel buffer, so its image-cache entry is dropped on each update
@@ -4227,6 +4273,50 @@ index 0000000..ec3f515
 +    const char *cur = lv_label_get_text(l);
 +    if (!t || !cur || strcmp(cur, t) != 0)
 +        lv_label_set_text(l, t);
++}
++
++// The refreshes run every second and on every packet, often while a page is being scrolled. Setting a style or
++// a text to the value it already has still makes LVGL restyle, re-lay-out and redraw the object, so these only
++// touch it when something changed. (Only plain selector 0 is compared; other selectors are always set.)
++static inline void hxSetTextFmt(lv_obj_t *l, const char *fmt, ...)
++{
++    char b[192];
++    va_list ap;
++    va_start(ap, fmt);
++    vsnprintf(b, sizeof(b), fmt, ap);
++    va_end(ap);
++    hxSetText(l, b);
++}
++static inline void hxTextColor(lv_obj_t *o, lv_color_t c, lv_style_selector_t sel)
++{
++    if (sel != 0 || !lv_color_eq(lv_obj_get_style_text_color(o, LV_PART_MAIN), c))
++        lv_obj_set_style_text_color(o, c, sel);
++}
++static inline void hxBgColor(lv_obj_t *o, lv_color_t c, lv_style_selector_t sel)
++{
++    if (sel != 0 || !lv_color_eq(lv_obj_get_style_bg_color(o, LV_PART_MAIN), c))
++        lv_obj_set_style_bg_color(o, c, sel);
++}
++static inline void hxBorderColor(lv_obj_t *o, lv_color_t c, lv_style_selector_t sel)
++{
++    if (sel != 0 || !lv_color_eq(lv_obj_get_style_border_color(o, LV_PART_MAIN), c))
++        lv_obj_set_style_border_color(o, c, sel);
++}
++static inline void hxBorderWidth(lv_obj_t *o, int32_t w, lv_style_selector_t sel)
++{
++    if (sel != 0 || lv_obj_get_style_border_width(o, LV_PART_MAIN) != w)
++        lv_obj_set_style_border_width(o, w, sel);
++}
++static inline void hxBorderSide(lv_obj_t *o, lv_border_side_t side, lv_style_selector_t sel)
++{
++    if (sel != 0 || lv_obj_get_style_border_side(o, LV_PART_MAIN) != side)
++        lv_obj_set_style_border_side(o, side, sel);
++}
++static inline void hxAlign(lv_obj_t *o, lv_align_t a, int32_t x, int32_t y)
++{
++    if (lv_obj_get_style_align(o, LV_PART_MAIN) != a || lv_obj_get_style_x(o, LV_PART_MAIN) != x ||
++        lv_obj_get_style_y(o, LV_PART_MAIN) != y)
++        lv_obj_align(o, a, x, y);
 +}
 +
 +// ------------------------------------------------------------------ palette
@@ -4975,7 +5065,7 @@ index 0000000..ec3f515
 +    lv_display_add_event_cb(
 +        d,
 +        [](lv_event_t *e) {
-+            static uint32_t start = 0, frames = 0, busy = 0, worst = 0, since = 0, last = 0;
++            static uint32_t start = 0, frames = 0, busy = 0, worst = 0, since = 0, last = 0, wait0 = 0, send0 = 0;
 +            const lv_event_code_t code = lv_event_get_code(e);
 +            if (code != LV_EVENT_RENDER_START && code != LV_EVENT_RENDER_READY)
 +                return;
@@ -4984,8 +5074,13 @@ index 0000000..ec3f515
 +                if (now - last > 1000) // the screen sat still: a new count, so a pause doesn't lower the rate
 +                    frames = busy = worst = 0;
 +                start = last = now;
-+                if (!frames)
++                if (!frames) {
 +                    since = now;
++#if defined(ARCH_ESP32)
++                    wait0 = hopticsPerf.busWaitUs;
++                    send0 = hopticsPerf.sendUs;
++#endif
++                }
 +                return;
 +            }
 +            const uint32_t ms = now - start; // LV_EVENT_RENDER_READY: drawn and sent to the panel
@@ -4995,9 +5090,18 @@ index 0000000..ec3f515
 +                worst = ms;
 +            const uint32_t span = now - since;
 +            if (span >= 5000) {
-+                if (frames >= 10)
-+                    ILOG_INFO("screen: %u frames/s, %u ms each, worst %u ms", (unsigned)(frames * 1000 / span),
-+                              (unsigned)(busy / frames), (unsigned)worst);
++                if (frames >= 10) {
++#if defined(ARCH_ESP32)
++                    // of each frame's time: waiting for the shared SPI bus, sending pixels; the rest is drawing
++                    const uint32_t waitMs = (hopticsPerf.busWaitUs - wait0) / 1000 / frames,
++                                   sendMs = (hopticsPerf.sendUs - send0) / 1000 / frames;
++#else
++                    const uint32_t waitMs = 0, sendMs = 0;
++#endif
++                    ILOG_INFO("screen: %u frames/s, %u ms each (bus wait %u, send %u), worst %u ms",
++                              (unsigned)(frames * 1000 / span), (unsigned)(busy / frames), (unsigned)waitMs,
++                              (unsigned)sendMs, (unsigned)worst);
++                }
 +                frames = busy = worst = 0;
 +            }
 +        },
@@ -5400,8 +5504,8 @@ index 0000000..ec3f515
 +    nodeShort(num, buf, sizeof(buf));
 +    hxSetText(badge, buf);
 +    lv_color_t c = nodeColor(num);
-+    lv_obj_set_style_bg_color(badge, c, 0);
-+    lv_obj_set_style_text_color(badge, lv_color_luminance(c) > 140 ? lv_color_hex(0x05090F) : lv_color_white(), 0);
++    hxBgColor(badge, c, 0);
++    hxTextColor(badge, lv_color_luminance(c) > 140 ? lv_color_hex(0x05090F) : lv_color_white(), 0);
 +}
 +
 +uint32_t HopticsUI::onlineCount(void) const
@@ -5628,7 +5732,7 @@ index 0000000..ec3f515
 +    }
 +    keyScope(phoneBtn);
 +    if (pin)
-+        lv_label_set_text_fmt(phonePin, "%06u", (unsigned)pin);
++        hxSetTextFmt(phonePin, "%06u", (unsigned)pin);
 +    else if (!restarting)
 +        hxSetText(phonePin, "------");
 +    else
@@ -5880,11 +5984,11 @@ index 0000000..ec3f515
 +    } else
 +        snprintf(buf, sizeof(buf), "%s", sym);
 +    hxSetText(statusBatt, buf);
-+    lv_obj_set_style_text_color(statusBatt, col, 0);
++    hxTextColor(statusBatt, col, 0);
 +
 +    if (wifiOn) {
 +        lv_obj_remove_flag(statusLink, LV_OBJ_FLAG_HIDDEN);
-+        lv_obj_set_style_text_color(statusLink, wifiUp ? C_GREEN : C_RED, 0);
++        hxTextColor(statusLink, wifiUp ? C_GREEN : C_RED, 0);
 +    } else
 +        lv_obj_add_flag(statusLink, LV_OBJ_FLAG_HIDDEN);
 +    if (mqttUp)
@@ -5896,9 +6000,9 @@ index 0000000..ec3f515
 +    else
 +        lv_obj_add_flag(statusBt, LV_OBJ_FLAG_HIDDEN);
 +    if (!connected)
-+        lv_obj_set_style_text_color(statusName, C_RED, 0);
++        hxTextColor(statusName, C_RED, 0);
 +    else
-+        lv_obj_set_style_text_color(statusName, C_TEXT, 0);
++        hxTextColor(statusName, C_TEXT, 0);
 +
 +    uint32_t unread = 0;
 +    for (const auto &c : convs)
@@ -6137,12 +6241,12 @@ index 0000000..ec3f515
 +    dirtyHome = false;
 +    char buf[64];
 +    uint32_t online = onlineCount();
-+    lv_label_set_text_fmt(homeOnline, "%u", (unsigned)online);
-+    lv_label_set_text_fmt(homeOnlineSub, "of %u", (unsigned)(nodes.size() > 0 ? nodes.size() - (findNode(myNode) ? 1 : 0) : 0));
++    hxSetTextFmt(homeOnline, "%u", (unsigned)online);
++    hxSetTextFmt(homeOnlineSub, "of %u", (unsigned)(nodes.size() > 0 ? nodes.size() - (findNode(myNode) ? 1 : 0) : 0));
 +
 +    if (lastChUtil >= 0) {
-+        lv_label_set_text_fmt(homeChUtil, "%d%%", (int)lroundf(lastChUtil));
-+        lv_obj_set_style_text_color(homeChUtil, lastChUtil < 25 ? C_GREEN : lastChUtil < 50 ? C_AMBER : C_RED, 0);
++        hxSetTextFmt(homeChUtil, "%d%%", (int)lroundf(lastChUtil));
++        hxTextColor(homeChUtil, lastChUtil < 25 ? C_GREEN : lastChUtil < 50 ? C_AMBER : C_RED, 0);
 +        hxSetText(homeChUtilSub, lastChUtil < 25 ? "quiet" : lastChUtil < 50 ? "busy" : "heavy");
 +    }
 +    if (lastAirUtil >= 0) {
@@ -6150,19 +6254,19 @@ index 0000000..ec3f515
 +        hxSetText(homeAir, buf);
 +        hxSetText(homeAirSub, "1 hr");
 +    }
-+    lv_label_set_text_fmt(homeRate, "%u", (unsigned)pktThisMinute);
++    hxSetTextFmt(homeRate, "%u", (unsigned)pktThisMinute);
 +
 +    {
 +        const Node *me = findNode(myNode);
 +        if (me && me->hasPos) {
 +            char cb[80];
 +            if (cityLabel(myNode, cb, sizeof(cb)))
-+                lv_label_set_text_fmt(homeLocCity, LV_SYMBOL_GPS "  %s", cb);
++                hxSetTextFmt(homeLocCity, LV_SYMBOL_GPS "  %s", cb);
 +            else
 +                hxSetText(homeLocCity, LV_SYMBOL_GPS "  Position fixed");
 +            snprintf(buf, sizeof(buf), "%.5f, %.5f%s", me->lat / 1e7, me->lon / 1e7, me->alt ? "" : "");
 +            if (me->alt)
-+                lv_label_set_text_fmt(homeLocSub, "%s  -  %d m", buf, (int)me->alt);
++                hxSetTextFmt(homeLocSub, "%s  -  %d m", buf, (int)me->alt);
 +            else
 +                hxSetText(homeLocSub, buf);
 +            lv_obj_remove_flag(homeLoc, LV_OBJ_FLAG_HIDDEN);
@@ -6174,7 +6278,7 @@ index 0000000..ec3f515
 +        } else
 +            lv_obj_add_flag(homeLoc, LV_OBJ_FLAG_HIDDEN);
 +    }
-+    lv_label_set_text_fmt(homeRateSub, "%u total", (unsigned)pktTotal);
++    hxSetTextFmt(homeRateSub, "%u total", (unsigned)pktTotal);
 +    refreshHomeEnv();
 +
 +    snprintf(buf, sizeof(buf), "%s  -  %s%s", regionName, presetName, txEnabled ? "" : "  -  Transmit off");
@@ -6252,6 +6356,7 @@ index 0000000..ec3f515
 +
 +    for (int i = 0; i < HOPTICS_LIVE_ROWS; i++) {
 +        LiveRow &r = liveRows[i];
++        r.tag = nullptr;
 +        r.row = plain(p);
 +        lv_obj_set_size(r.row, LV_PCT(100), 40);
 +        lv_obj_set_style_bg_color(r.row, C_CARD, 0);
@@ -6323,6 +6428,7 @@ index 0000000..ec3f515
 +        LiveRow &r = liveRows[i];
 +        if (i >= n) {
 +            lv_obj_add_flag(r.row, LV_OBJ_FLAG_HIDDEN);
++            r.tag = nullptr; // placed again when it shows
 +            continue;
 +        }
 +        const LiveEntry &le = live[idx[i]];
@@ -6330,8 +6436,8 @@ index 0000000..ec3f515
 +        hxSetText(r.name, nodeLong(le.from, buf, sizeof(buf)));
 +        hxSetText(r.port, portTag(le.port));
 +        lv_color_t pc = portColor(le.port);
-+        lv_obj_set_style_text_color(r.port, pc, 0);
-+        lv_obj_set_style_bg_color(r.port, pc, 0);
++        hxTextColor(r.port, pc, 0);
++        hxBgColor(r.port, pc, 0);
 +
 +        agoString(le.time, ago, sizeof(ago));
 +        // broadcasts are the norm, so only "to me" / "dm" are called out; keeps the line clear of the signal column
@@ -6348,20 +6454,24 @@ index 0000000..ec3f515
 +            snprintf(buf, sizeof(buf), "%s%s", dest, ago);
 +        // MQTT rows get a violet edge; light theme outlines every row
 +        if (le.viaMqtt) {
-+            lv_obj_set_style_border_side(r.row, LV_BORDER_SIDE_LEFT, 0);
-+            lv_obj_set_style_border_width(r.row, 3, 0);
-+            lv_obj_set_style_border_color(r.row, C_VIOLET, 0);
++            hxBorderSide(r.row, LV_BORDER_SIDE_LEFT, 0);
++            hxBorderWidth(r.row, 3, 0);
++            hxBorderColor(r.row, C_VIOLET, 0);
 +        } else if (T_BORDERS) {
-+            lv_obj_set_style_border_side(r.row, LV_BORDER_SIDE_FULL, 0);
-+            lv_obj_set_style_border_width(r.row, 1, 0);
-+            lv_obj_set_style_border_color(r.row, C_LINE, 0);
++            hxBorderSide(r.row, LV_BORDER_SIDE_FULL, 0);
++            hxBorderWidth(r.row, 1, 0);
++            hxBorderColor(r.row, C_LINE, 0);
 +        } else {
-+            lv_obj_set_style_border_width(r.row, 0, 0);
++            hxBorderWidth(r.row, 0, 0);
 +        }
 +        hxSetText(r.meta, buf);
-+        lv_obj_update_layout(r.port);
-+        lv_obj_align_to(r.meta, r.port, LV_ALIGN_OUT_RIGHT_MID, 5, 0);
-+        {
++        const char *tag = portTag(le.port);
++        if (r.tag != tag) {
++            // the port tag's width moved: place the line after it again. lv_obj_update_layout lays out the whole
++            // screen, so it only runs when a row's tag actually changed, not for every row on every refresh.
++            r.tag = tag;
++            lv_obj_update_layout(r.port);
++            lv_obj_align_to(r.meta, r.port, LV_ALIGN_OUT_RIGHT_MID, 5, 0);
 +            // never run under the signal column on the right
 +            int32_t x = lv_obj_get_x(r.port) + lv_obj_get_width(r.port) + 5;
 +            int32_t room = (W() - 2 * PAD) - x - 66;
@@ -6370,11 +6480,11 @@ index 0000000..ec3f515
 +
 +        if (le.rssi != 0 && !le.viaMqtt) {
 +            snprintf(buf, sizeof(buf), "%d dBm\n%+.1f dB", le.rssi, le.snr);
-+            lv_obj_set_style_text_color(r.sig, snrColor(le.snr), 0);
++            hxTextColor(r.sig, snrColor(le.snr), 0);
 +        } else
 +            snprintf(buf, sizeof(buf), "-");
 +        hxSetText(r.sig, buf);
-+        lv_obj_align(r.sig, LV_ALIGN_RIGHT_MID, -6, 0);
++        hxAlign(r.sig, LV_ALIGN_RIGHT_MID, -6, 0);
 +        lv_obj_set_user_data(r.row, (void *)(uintptr_t)le.from);
 +        lv_obj_remove_flag(r.row, LV_OBJ_FLAG_HIDDEN);
 +    }
@@ -6439,9 +6549,9 @@ index 0000000..ec3f515
 +        if (key == chatFocusKey)
 +            focusRow = r;
 +        lv_obj_set_size(r, LV_PCT(100), 46);
-+        lv_obj_set_style_bg_color(r, C_CARD, 0);
++        hxBgColor(r, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0);
-+        lv_obj_set_style_bg_color(r, C_CARD2, LV_STATE_PRESSED);
++        hxBgColor(r, C_CARD2, LV_STATE_PRESSED);
 +        lv_obj_set_style_radius(r, 8, 0);
 +        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
 +        lv_obj_set_user_data(r, (void *)(uintptr_t)key);
@@ -6457,15 +6567,15 @@ index 0000000..ec3f515
 +        if (key < kMaxChannels) {
 +            icon = makeBadge(r, 34, 34, &F20);
 +            hxSetText(icon, "#");
-+            lv_obj_set_style_bg_color(icon, key == 0 ? C_ME : C_CARD2, 0);
-+            lv_obj_set_style_text_color(icon, C_CYAN, 0);
++            hxBgColor(icon, key == 0 ? C_ME : C_CARD2, 0);
++            hxTextColor(icon, C_CYAN, 0);
 +            lv_obj_set_style_radius(icon, 17, 0);
 +        } else {
 +            icon = makeBadge(r, 34, 34, &F12);
 +            setBadge(icon, key);
 +            lv_obj_set_style_radius(icon, 17, 0);
 +        }
-+        lv_obj_align(icon, LV_ALIGN_LEFT_MID, 6, 0);
++        hxAlign(icon, LV_ALIGN_LEFT_MID, 6, 0);
 +
 +        lv_obj_t *t = label(r, &F14, C_TEXT, convTitle(key, buf, sizeof(buf)));
 +        oneLine(t);
@@ -6495,18 +6605,18 @@ index 0000000..ec3f515
 +        if (c && c->lastTime) {
 +            agoString(c->lastTime, ago, sizeof(ago));
 +            lv_obj_t *a = label(r, FSMALL, C_DIM, ago);
-+            lv_obj_align(a, LV_ALIGN_TOP_RIGHT, -6, 6);
++            hxAlign(a, LV_ALIGN_TOP_RIGHT, -6, 6);
 +        }
 +        if (c && c->unread) {
 +            lv_obj_t *u = label(r, FSMALL, lv_color_white(), "");
-+            lv_label_set_text_fmt(u, "%u", (unsigned)c->unread);
-+            lv_obj_set_style_bg_color(u, C_CYAN, 0);
-+            lv_obj_set_style_text_color(u, C_ON_ACCENT, 0);
++            hxSetTextFmt(u, "%u", (unsigned)c->unread);
++            hxBgColor(u, C_CYAN, 0);
++            hxTextColor(u, C_ON_ACCENT, 0);
 +            lv_obj_set_style_bg_opa(u, LV_OPA_COVER, 0);
 +            lv_obj_set_style_radius(u, 8, 0);
 +            lv_obj_set_style_pad_hor(u, 5, 0);
 +            lv_obj_set_style_pad_ver(u, 1, 0);
-+            lv_obj_align(u, LV_ALIGN_BOTTOM_RIGHT, -6, -6);
++            hxAlign(u, LV_ALIGN_BOTTOM_RIGHT, -6, -6);
 +        }
 +    }
 +    chatFocusKey = UINT32_MAX;
@@ -6608,14 +6718,16 @@ index 0000000..ec3f515
 +            lv_obj_remove_state(l, LV_STATE_CHECKED);
 +    }
 +
-+    sortedNodes.clear();
++    // sort pointers, not node numbers: looking each number up again inside the comparison walked the whole node
++    // list thousands of times per refresh on a big mesh (500 nodes: about two million steps)
++    std::vector<const Node *> order;
++    order.reserve(nodes.size());
 +    for (const auto &n : nodes)
 +        if (n.num != myNode)
-+            sortedNodes.push_back(n.num);
++            order.push_back(&n);
 +
 +    auto recency = [this](const Node *n) -> uint32_t { return (n->lastHeard > nowTs + 60) ? 0 : n->lastHeard; };
-+    std::sort(sortedNodes.begin(), sortedNodes.end(), [&](uint32_t a, uint32_t b) {
-+        const Node *na = findNode(a), *nb = findNode(b);
++    std::sort(order.begin(), order.end(), [&](const Node *na, const Node *nb) {
 +        switch (sortMode) {
 +        case S_SIGNAL: {
 +            float sa = na->hasSignal ? na->snr : -999, sb = nb->hasSignal ? nb->snr : -999;
@@ -6636,6 +6748,9 @@ index 0000000..ec3f515
 +            return recency(na) > recency(nb);
 +        }
 +    });
++    sortedNodes.clear();
++    for (const Node *n : order)
++        sortedNodes.push_back(n->num);
 +
 +    const Node *me = findNode(myNode);
 +    char buf[96], ago[12];
@@ -6646,7 +6761,7 @@ index 0000000..ec3f515
 +            lv_obj_add_flag(r.row, LV_OBJ_FLAG_HIDDEN);
 +            continue;
 +        }
-+        const Node *n = findNode(sortedNodes[i]);
++        const Node *n = order[i];
 +        setBadge(r.badge, n->num);
 +        hxSetText(r.name, n->longName[0] ? n->longName : n->shortName);
 +
@@ -6674,25 +6789,25 @@ index 0000000..ec3f515
 +
 +        if (n->hasSignal) {
 +            snprintf(buf, sizeof(buf), "%+.1f dB", n->snr);
-+            lv_obj_set_style_text_color(r.sig, snrColor(n->snr), 0);
++            hxTextColor(r.sig, snrColor(n->snr), 0);
 +        } else
 +            buf[0] = 0;
 +        hxSetText(r.sig, buf);
-+        lv_obj_align(r.sig, LV_ALIGN_TOP_RIGHT, -6, 5);
++        hxAlign(r.sig, LV_ALIGN_TOP_RIGHT, -6, 5);
 +        agoString(recency(n), ago, sizeof(ago));
 +        hxSetText(r.ago, ago);
-+        lv_obj_align(r.ago, LV_ALIGN_BOTTOM_RIGHT, -6, -6);
++        hxAlign(r.ago, LV_ALIGN_BOTTOM_RIGHT, -6, -6);
 +        bool online = recency(n) && nowTs - std::min(nowTs, n->lastHeard) <= kOnlineSecs;
-+        lv_obj_set_style_text_color(r.name, online ? C_TEXT : C_MUTED, 0);
++        hxTextColor(r.name, online ? C_TEXT : C_MUTED, 0);
 +        lv_obj_set_user_data(r.row, (void *)(uintptr_t)n->num);
 +        lv_obj_remove_flag(r.row, LV_OBJ_FLAG_HIDDEN);
 +    }
 +    if (sortedNodes.size() > shown)
-+        lv_label_set_text_fmt(nodesMore, "+ %u more nodes", (unsigned)(sortedNodes.size() - shown));
++        hxSetTextFmt(nodesMore, "+ %u more nodes", (unsigned)(sortedNodes.size() - shown));
 +    else if (sortedNodes.empty())
 +        hxSetText(nodesMore, "No nodes heard yet");
 +    else
-+        lv_label_set_text_fmt(nodesMore, "%u nodes", (unsigned)sortedNodes.size());
++        hxSetTextFmt(nodesMore, "%u nodes", (unsigned)sortedNodes.size());
 +}
 +
 +// ================================================================= STATS
@@ -6857,7 +6972,7 @@ index 0000000..ec3f515
 +        total += portCounts[i];
 +    for (int i = 0; i < 7; i++) {
 +        lv_bar_set_value(portBars[i], total ? (int32_t)(portCounts[i] * 100 / total) : 0, LV_ANIM_OFF);
-+        lv_label_set_text_fmt(portVals[i], "%u", (unsigned)portCounts[i]);
++        hxSetTextFmt(portVals[i], "%u", (unsigned)portCounts[i]);
 +    }
 +
 +    // top talkers: who is using the airtime (a chatty node hurts everyone on a flooding mesh)
@@ -6875,7 +6990,7 @@ index 0000000..ec3f515
 +            }
 +            setBadge(talkName[i], tk[i]->num);
 +            lv_bar_set_value(talkBar[i], (int32_t)(tk[i]->packets * 100 / std::max<uint32_t>(1, tk[0]->packets)), LV_ANIM_OFF);
-+            lv_label_set_text_fmt(talkVal[i], "%u  %u%%", (unsigned)tk[i]->packets,
++            hxSetTextFmt(talkVal[i], "%u  %u%%", (unsigned)tk[i]->packets,
 +                                  (unsigned)(pktTotal ? tk[i]->packets * 100 / pktTotal : 0));
 +            lv_obj_remove_flag(r, LV_OBJ_FLAG_HIDDEN);
 +        }
@@ -7239,7 +7354,7 @@ index 0000000..ec3f515
 +    }
 +    char b[200];
 +    hxSetText(reachText, m.text);
-+    lv_label_set_text_fmt(reachSum, "%u", (unsigned)m.gateways);
++    hxSetTextFmt(reachSum, "%u", (unsigned)m.gateways);
 +    {
 +        int h = m.maxHop();
 +        size_t n = 0;
@@ -7277,7 +7392,7 @@ index 0000000..ec3f515
 +        int32_t w = m.byHop[h] ? std::max<int32_t>(4, barMax * m.byHop[h] / most) : 2;
 +        lv_obj_set_size(bar, w, 10);
 +        lv_obj_set_style_radius(bar, 3, 0);
-+        lv_obj_set_style_bg_color(bar, m.byHop[h] ? C_CYAN : C_LINE, 0);
++        hxBgColor(bar, m.byHop[h] ? C_CYAN : C_LINE, 0);
 +        lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
 +        label(r, &F12, m.byHop[h] ? C_TEXT : C_DIM, std::to_string(m.byHop[h]).c_str());
 +    }
@@ -7771,7 +7886,7 @@ index 0000000..ec3f515
 +            snprintf(b, sizeof(b), fmt, hi / scale);
 +            uint32_t mins = n * ENV_STEP_MIN;
 +            snprintf(w, sizeof(w), "%u h", (unsigned)(mins / 60));
-+            lv_label_set_text_fmt(cap, "low %s   high %s   -   last %s", a, b, w);
++            hxSetTextFmt(cap, "low %s   high %s   -   last %s", a, b, w);
 +        }
 +    }
 +    lv_chart_refresh(chart);
@@ -7789,7 +7904,7 @@ index 0000000..ec3f515
 +        snprintf(b, sizeof(b), "%+.1f\xC2\xB0" "C", envTempOff / 10.0f);
 +    hxSetText(setEnvCorr, envTempOff ? b : "None");
 +    fmtTemp(now, sizeof(now), envNow.temp);
-+    lv_label_set_text_fmt(setEnvCorrNote,
++    hxSetTextFmt(setEnvCorrNote,
 +                          "Reads %s now. %s - or + until it matches a thermometer in the room: the sensors sit inside "
 +                          "the case and read warm. Humidity is corrected to match.",
 +                          now, touchInput ? "Tap" : "Press");
@@ -7896,7 +8011,7 @@ index 0000000..ec3f515
 +    if (std::isnan(envNow.hum))
 +        hxSetText(homeEnvHum, "");
 +    else
-+        lv_label_set_text_fmt(homeEnvHum, "%.0f%% humidity", envNow.hum);
++        hxSetTextFmt(homeEnvHum, "%.0f%% humidity", envNow.hum);
 +    if (std::isnan(envNow.press))
 +        hxSetText(homeEnvPress, "");
 +    else {
@@ -7913,9 +8028,9 @@ index 0000000..ec3f515
 +    agoString(envNowTime, ago, sizeof(ago));
 +    if (!std::isnan(envNow.hum) && !std::isnan(envNow.temp)) {
 +        fmtTemp(c, sizeof(c), dewPointC(envNow.temp, envNow.hum));
-+        lv_label_set_text_fmt(homeEnvSub, "Dew point %s   -   updated %s ago   " LV_SYMBOL_RIGHT, c, ago);
++        hxSetTextFmt(homeEnvSub, "Dew point %s   -   updated %s ago   " LV_SYMBOL_RIGHT, c, ago);
 +    } else
-+        lv_label_set_text_fmt(homeEnvSub, "Updated %s ago   " LV_SYMBOL_RIGHT, ago);
++        hxSetTextFmt(homeEnvSub, "Updated %s ago   " LV_SYMBOL_RIGHT, ago);
 +    lv_obj_remove_flag(homeEnvChart, LV_OBJ_FLAG_HIDDEN);
 +    if (envDirty & 1) {
 +        envDirty &= ~1;
@@ -8008,7 +8123,7 @@ index 0000000..ec3f515
 +        if (std::isnan(envNow.hum))
 +            hxSetText(envOvNow, a);
 +        else
-+            lv_label_set_text_fmt(envOvNow, "%s   %.0f%%", a, envNow.hum);
++            hxSetTextFmt(envOvNow, "%s   %.0f%%", a, envNow.hum);
 +        if (!std::isnan(envNow.temp) && !std::isnan(envNow.hum)) {
 +            fmtTemp(b, sizeof(b), dewPointC(envNow.temp, envNow.hum));
 +            meta += std::string("Dew point ") + b + "\n";
@@ -8072,7 +8187,7 @@ index 0000000..ec3f515
 +        lv_obj_set_size(r, LV_PCT(100), 26);
 +        row(r, 6);
 +        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
-+        lv_obj_set_style_bg_color(r, C_CARD2, LV_STATE_PRESSED);
++        hxBgColor(r, C_CARD2, LV_STATE_PRESSED);
 +        lv_obj_set_style_bg_opa(r, LV_OPA_COVER, LV_STATE_PRESSED);
 +        lv_obj_set_style_radius(r, 6, 0);
 +        lv_obj_t *bd = makeBadge(r, 40, 20, &F12);
@@ -9317,7 +9432,7 @@ index 0000000..ec3f515
 +    if (!hasBluetooth)
 +        hxSetText(setBtPin, "No Bluetooth on this device");
 +    else if (bluetoothOn && btPin)
-+        lv_label_set_text_fmt(setBtPin, LV_SYMBOL_BLUETOOTH "  PIN  %06u", (unsigned)btPin);
++        hxSetTextFmt(setBtPin, LV_SYMBOL_BLUETOOTH "  PIN  %06u", (unsigned)btPin);
 +    else
 +        hxSetText(setBtPin, bluetoothOn ? LV_SYMBOL_BLUETOOTH "  PIN: random (set on pairing)" : "Bluetooth is off");
 +    if (wifiOn)
@@ -10124,7 +10239,7 @@ index 0000000..ec3f515
 +        char b[64];
 +        snprintf(b, sizeof(b), "%s  %s", items[i].ok ? LV_SYMBOL_OK : LV_SYMBOL_CLOSE, items[i].ok ? items[i].yes : items[i].no);
 +        hxSetText(setMqttCheck[i], b);
-+        lv_obj_set_style_text_color(setMqttCheck[i], items[i].ok ? C_GREEN : C_AMBER, 0);
++        hxTextColor(setMqttCheck[i], items[i].ok ? C_GREEN : C_AMBER, 0);
 +    }
 +}
 +
@@ -10989,7 +11104,7 @@ index 0000000..ec3f515
 +        int32_t r = (int32_t)(km / kpp);
 +        lv_obj_set_size(mapRings[i], r * 2, r * 2);
 +        lv_obj_set_pos(mapRings[i], w / 2 - r, h / 2 - r);
-+        lv_obj_set_style_border_color(mapRings[i], tilesOn ? C_MUTED : C_LINE, 0);
++        hxBorderColor(mapRings[i], tilesOn ? C_MUTED : C_LINE, 0);
 +        lv_obj_set_style_border_opa(mapRings[i], tilesOn ? LV_OPA_50 : LV_OPA_COVER, 0);
 +        char b[16];
 +        if (km < 1)
@@ -10997,7 +11112,7 @@ index 0000000..ec3f515
 +        else
 +            snprintf(b, sizeof(b), "%g km", km);
 +        hxSetText(mapRingLbl[i], b);
-+        lv_obj_set_style_text_color(mapRingLbl[i], tilesOn ? C_MUTED : C_DIM, 0);
++        hxTextColor(mapRingLbl[i], tilesOn ? C_MUTED : C_DIM, 0);
 +        lv_obj_set_pos(mapRingLbl[i], w / 2 + 3, h / 2 - r + 1);
 +        bool vis = r > 8 && r < std::max(w, h);
 +        if (vis) {
@@ -11035,7 +11150,7 @@ index 0000000..ec3f515
 +        }
 +        lv_obj_t *d = mapDots[shown];
 +        bool online = nd->lastHeard && nd->lastHeard <= nowTs + 60 && nowTs - std::min(nowTs, nd->lastHeard) <= kOnlineSecs;
-+        lv_obj_set_style_bg_color(d, nodeColor(nd->num), 0);
++        hxBgColor(d, nodeColor(nd->num), 0);
 +        lv_obj_set_style_opa(d, online ? LV_OPA_COVER : LV_OPA_40, 0);
 +        lv_obj_set_pos(d, x - 5, y - 5);
 +        lv_obj_set_user_data(d, (void *)(uintptr_t)nd->num);
@@ -11067,7 +11182,7 @@ index 0000000..ec3f515
 +        lv_obj_add_flag(mapEmpty, LV_OBJ_FLAG_HIDDEN);
 +
 +    char b[64];
-+    lv_obj_set_style_text_color(mapRange, mapPan ? C_AMBER : C_MUTED, 0);
++    hxTextColor(mapRange, mapPan ? C_AMBER : C_MUTED, 0);
 +    if (mapPan)
 +        snprintf(b, sizeof(b), LV_SYMBOL_GPS " moving - Enter ends");
 +    else if (!meOn && !pos.empty())
@@ -12242,7 +12357,7 @@ index 0000000..ec3f515
 +                                : gpsMode == 0 ? "GPS is off"
 +                                : noGps        ? "No GPS"
 +                                               : "GPS not found");
-+    lv_obj_set_style_text_color(locState, fix ? C_GREEN : gpsMode == 1 ? C_AMBER : C_MUTED, 0);
++    hxTextColor(locState, fix ? C_GREEN : gpsMode == 1 ? C_AMBER : C_MUTED, 0);
 +    int n = snprintf(t, 24, "GPS: %s", gpsMode == 1 ? "on" : gpsMode == 0 ? "off" : "not present");
 +    if (fix)
 +        n += snprintf(t + n, 64, mySats ? "\nFix: yes, %s ago\nSatellites: %u" : "\nFix: yes, %s ago", ago, (unsigned)mySats);
