@@ -4218,10 +4218,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..5ba999f
+index 0000000..227ab15
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8905 @@
+@@ -0,0 +1,8911 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -5166,6 +5166,12 @@ index 0000000..5ba999f
 +    lv_obj_t *t = label(hdr, &F16, C_TEXT, title);
 +    oneLine(t);
 +    lv_obj_set_flex_grow(t, 1);
++    // the title goes back too: a big target away from the panel's edge, where some touch panels (V4-R8 kit)
++    // don't register the small arrow reliably
++    lv_obj_add_flag(t, LV_OBJ_FLAG_CLICKABLE);
++    lv_obj_set_height(t, LV_PCT(100));
++    lv_obj_set_style_pad_top(t, (HDR_H - 2 - lv_font_get_line_height(&F16)) / 2, 0);
++    lv_obj_add_event_cb(t, backCb, LV_EVENT_CLICKED, this);
 +    if (titleLabel)
 +        *titleLabel = t;
 +    return ov;
