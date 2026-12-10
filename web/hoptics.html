@@ -224,6 +224,20 @@ button.warnb{border-color:rgba(255,107,107,.5);color:var(--red)}
 .chain .db{font:11px ui-monospace,monospace;color:var(--muted)}.chain .ar{color:var(--muted)}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 18px}
 .star{color:var(--amber)}tr.ign td{opacity:.45}tbody tr.click{cursor:pointer}
+/* live map */
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.maptools{padding:8px 12px;border-radius:14px;margin-bottom:12px;gap:12px}.maptools .ck{margin:0}
+.chips2{display:flex;flex-wrap:wrap;gap:6px}.chips2 button{padding:3px 10px;font-size:12px;border-radius:999px;border-color:var(--c);color:var(--c);opacity:.45}
+.chips2 button.on{opacity:1;background:color-mix(in srgb,var(--c) 16%,transparent)}
+.mapcard{padding:10px}#lmap{position:relative;height:620px;border-radius:14px;overflow:hidden;background:#0a1118}#map{border-radius:14px}
+#pkcv{position:absolute;inset:0;width:100%;height:100%;z-index:450;pointer-events:none}
+.leaflet-container{font:inherit;background:#0a1118}.leaflet-tooltip.hxlbl{background:rgba(10,16,24,.78);color:#eef3f8;border:0;box-shadow:none;padding:1px 6px;font-size:11px;font-weight:600}
+.leaflet-tooltip.hxlbl::before{display:none}.leaflet-tooltip.hxtip{background:rgba(10,16,24,.92);color:#eef3f8;border:1px solid rgba(255,255,255,.12);border-radius:10px}
+.leaflet-control-attribution{background:rgba(10,16,24,.7)!important;color:#9aa7b4!important}.leaflet-control-attribution a{color:#9eeaf0!important}
+.leaflet-bar a{background:rgba(16,24,34,.85)!important;color:#eef3f8!important;border-color:rgba(255,255,255,.12)!important}
+.hxme{width:18px;height:18px;border-radius:50%;background:#a78bfa;border:2px solid #fff;box-shadow:0 0 14px #a78bfa;animation:mepulse 2.4s infinite}
+@keyframes mepulse{0%{box-shadow:0 0 0 0 rgba(167,139,250,.7)}70%{box-shadow:0 0 0 16px rgba(167,139,250,0)}100%{box-shadow:0 0 0 0 rgba(167,139,250,0)}}
+@media(max-width:700px){#lmap{height:460px}}
 footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 12px 22px}
 footer a{color:var(--amber)}
 @media(max-width:700px){
@@ -298,7 +312,20 @@ footer a{color:var(--amber)}
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
 </div>
 <div class="tab" id="t-map">
-  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
+  <div class="row glass maptools">
+    <select id="mapStyle" title="Map style" aria-label="Map style"></select>
+    <label class="ck"><input type="checkbox" id="mapPk" checked> Packets moving</label>
+    <label class="ck"><input type="checkbox" id="mapLinks" checked> Links</label>
+    <label class="ck"><input type="checkbox" id="mapLabels" checked> Names</label>
+    <span class="chips2" id="mapKinds"></span>
+    <span class="sp"></span>
+    <button id="mapReplay" title="Play the last packets again, faster">Replay</button>
+    <button id="mapFit" title="Fit every node on the map">Fit</button>
+  </div>
+  <section class="card mapcard"><div id="lmap" aria-label="Live map"><canvas id="pkcv" aria-hidden="true"></canvas></div><canvas id="map" height="600" hidden></canvas>
+    <div class="sub" id="mapInfo" style="margin-top:8px"></div>
+    <div class="sub" id="mapHow" style="margin-top:4px">A moving dot is a packet: it starts where its sender is, goes through the repeater that passed it to this radio
+      (Meshtastic tells the last byte of its id), and lands here. Dashed: hops we can't see. Violet: it came over MQTT. Click a node for its details.</div></section>
 </div>
 <div class="tab" id="t-traffic">
   <section class="card"><h3>Live traffic</h3>
@@ -611,8 +638,8 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
-    if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")) continue;
+  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,mapUpdate,losFill]){
+    if((f===renderCharts&&tab!=="overview")||(f===mapUpdate&&tab!=="map")) continue;
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
@@ -1125,18 +1152,29 @@ function drawMap(){
   const R=Math.min(w,h)/2-16; if(!(R>8)) return; // canvas not laid out (hidden or zero width): a negative radius throws
   const kmpp=maxKm*1.08/R, P=n=>[w/2+(n.lon-clon)*kx/kmpp, h/2-(n.lat-clat)*ky/kmpp];
   const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/3)||1000;
-  g.strokeStyle=css("--line"); g.fillStyle=css("--dim"); g.font="11px system-ui";
+  // sonar look: dark water, green rings, a beam turning every 6 s
+  const bg=g.createRadialGradient(w/2,h/2,0,w/2,h/2,Math.max(w,h)*.7); bg.addColorStop(0,"rgba(16,60,48,.55)"); bg.addColorStop(1,"rgba(2,10,12,.6)"); g.fillStyle=bg; g.fillRect(0,0,w,h);
+  g.strokeStyle="rgba(70,224,138,.3)"; g.fillStyle="rgba(120,255,190,.75)"; g.font="11px ui-monospace,Menlo,monospace";
   for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.beginPath(); g.arc(w/2,h/2,r,0,7); g.stroke(); g.fillText((st*i<1?st*i*1000+" m":st*i+" km"),w/2+4,h/2-r+12); }
+  g.strokeStyle="rgba(70,224,138,.14)"; g.beginPath(); g.moveTo(0,h/2); g.lineTo(w,h/2); g.moveTo(w/2,0); g.lineTo(w/2,h); g.stroke();
+  const ang=matchMedia("(prefers-reduced-motion: reduce)").matches?-.8:((performance.now()/6000)%1)*6.283;
+  if(MP.sonar&&g.createConicGradient){ const cg=g.createConicGradient(ang-.9,w/2,h/2); cg.addColorStop(0,"rgba(70,224,138,0)"); cg.addColorStop(.143,"rgba(70,224,138,.28)"); cg.addColorStop(.1431,"rgba(70,224,138,0)"); cg.addColorStop(1,"rgba(70,224,138,0)");
+    g.fillStyle=cg; g.beginPath(); g.moveTo(w/2,h/2); g.arc(w/2,h/2,Math.hypot(w,h)/2,ang-.9,ang); g.closePath(); g.fill();
+    g.strokeStyle="rgba(140,255,200,.85)"; g.lineWidth=1.5; g.beginPath(); g.moveTo(w/2,h/2); g.lineTo(w/2+Math.cos(ang)*Math.hypot(w,h)/2,h/2+Math.sin(ang)*Math.hypot(w,h)/2); g.stroke(); g.lineWidth=1; }
   const mp=me?P(me):null;
   pos.forEach(n=>{ if(n.me||!mp||n.hops!==0||n.snr===null||n.mqtt) return; const p=P(n); g.strokeStyle=css(n.snr>=5?"--green":n.snr>=-5?"--amber":"--red"); g.globalAlpha=.6; g.lineWidth=2; g.beginPath(); g.moveTo(...mp); g.lineTo(...p); g.stroke(); g.globalAlpha=1; });
-  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
+  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]);
+    if(MP.sonar){ let d=(ang-Math.atan2(y-h/2,x-w/2))%6.283; if(d<0) d+=6.283; if(d<1.4){ g.globalAlpha=1-d/1.4; g.fillStyle="#7dffc0"; g.shadowColor="#46e08a"; g.shadowBlur=14; g.beginPath(); g.arc(x,y,9,0,7); g.fill(); g.shadowBlur=0; g.globalAlpha=1; } } const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
   if(mp){ g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=12; g.beginPath(); g.arc(...mp,7,0,7); g.fill(); g.shadowBlur=0; }
   const now=performance.now(); pings=pings.filter(p=>now-p.t0<1400);
   pings.forEach(p=>{ const n=byId(p.id); if(!n||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
     if(mp&&p.hops===0&&!p.mqtt){ g.beginPath(); g.moveTo(x,y); g.lineTo(...mp); g.stroke(); } g.globalAlpha=1; });
   $("mapInfo").textContent=(me?"":"no GPS fix on this node - centred on the mesh  -  ")+pos.filter(n=>!n.me).length+" nodes with GPS";
-  if(pings.length) requestAnimationFrame(drawMap);
+  if(pings.length&&!LM.failed) requestAnimationFrame(drawMap);
 }
+// the radar keeps turning while it is on screen (only without the internet map)
+function radarLoop(t){ if(LM.failed&&tab==="map"&&data&&!document.hidden&&t-(radarLoop.t||0)>33){ radarLoop.t=t; drawMap(); } requestAnimationFrame(radarLoop); }
+requestAnimationFrame(radarLoop);
 
 // ---- node detail: everything this radio knows about one node, its history (kept in this browser), and node tools.
 // All text goes in with textContent; node ids are checked against the radio's own format before they are used.
@@ -1240,6 +1278,117 @@ $("alSave").onclick=()=>{ const u=$("alUrl").value.trim(); if(/[\s]/.test(u)){ $
   alPost(alBody(u),"Saved."+(u?" Press Send test to check it.":"")); };
 $("alTest").onclick=()=>alPost("TEST","Test queued: it should arrive within a minute.");
 $("alRm").onclick=()=>alPost(alBody("-"),"Link removed: alerts show on this page only.");
+// ---- live map: Leaflet (from unpkg, pinned by hash) with the M7's map styles, a sonar sweep around this radio, and
+// packets moving: from their sender, through the repeater that passed them on (Meshtastic's relay byte), to here.
+// Without the internet (no Leaflet) the older radar view stands in.
+const ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/", EA="Tiles © Esri";
+const MAPS=[{id:"dark",name:"Dark",url:ESRI+"Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",o:{maxNativeZoom:16,attribution:EA}},
+  {id:"carto",name:"CARTO dark",url:"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",o:{maxNativeZoom:19,subdomains:"abcd",attribution:"© OpenStreetMap © CARTO",referrerPolicy:"origin"}},
+  {id:"streets",name:"Streets",url:ESRI+"World_Street_Map/MapServer/tile/{z}/{y}/{x}",o:{maxNativeZoom:19,attribution:EA}},
+  {id:"sat",name:"Satellite",url:ESRI+"World_Imagery/MapServer/tile/{z}/{y}/{x}",o:{maxNativeZoom:19,attribution:EA}},
+  {id:"topo",name:"Topographic",url:ESRI+"World_Topo_Map/MapServer/tile/{z}/{y}/{x}",o:{maxNativeZoom:19,attribution:EA}},
+  {id:"osm",name:"OpenStreetMap",url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",o:{maxNativeZoom:19,attribution:"© OpenStreetMap contributors",referrerPolicy:"origin"}},
+  {id:"otm",name:"OpenTopoMap",url:"https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png",o:{maxNativeZoom:17,subdomains:"abc",attribution:"© OpenStreetMap contributors, SRTM | © OpenTopoMap (CC-BY-SA)",referrerPolicy:"origin"}},
+  {id:"none",name:"No map (sonar only)",url:null}];
+const KINDS=[["msg","Messages","#3fd6e0",["TEXT"]],["pos","Position","#46e08a",["POS","MAP","WAYPT"]],["info","Node info","#a78bfa",["INFO"]],
+  ["tele","Telemetry","#f4b740",["TELEM"]],["route","Routing","#f778ba",["ACK","TRACE","NBR"]],["other","Other","#5b9dff",[]]];
+const kindOf=port=>(KINDS.find(k=>k[3].includes(port))||KINDS[5]);
+const MP={style:"dark",pk:true,links:true,labels:true,sonar:true,off:[]};
+try{ const j=JSON.parse(localStorage.getItem("hopticsMap")||"{}"); for(const k of Object.keys(MP)) if(typeof j[k]===typeof MP[k]) MP[k]=j[k]; if(!Array.isArray(MP.off)) MP.off=[]; }catch(e){}
+const mpSave=()=>{ try{ localStorage.setItem("hopticsMap",JSON.stringify(MP)); }catch(e){} };
+const LM={map:null,tiles:null,marks:new Map(),me:null,lines:null,loading:false,failed:false,fitted:false,pk:[],rip:[],lastLabels:null};
+const sel=$("mapStyle"); MAPS.forEach(m=>{ const o=el("option",m.name); o.value=m.id; sel.append(o); }); if(!MAPS.some(m=>m.id===MP.style)) MP.style="dark"; sel.value=MP.style;
+sel.onchange=()=>{ MP.style=sel.value; mpSave(); mapStyle(); };
+// toolbar: the sonar switch beside the others
+(()=>{ const l=el("label",null,"ck"), c=document.createElement("input"); c.type="checkbox"; c.id="mapSonar"; l.append(c," Sonar"); $("mapPk").parentNode.before(l); })();
+[["mapPk","pk"],["mapLinks","links"],["mapLabels","labels"],["mapSonar","sonar"]].forEach(([id,k])=>{ $(id).checked=MP[k]; $(id).onchange=()=>{ MP[k]=$(id).checked; mpSave(); if(!MP.pk) LM.pk.length=0; mapUpdate(); }; });
+KINDS.forEach(([k,label,col])=>{ const b=el("button",label); b.style.setProperty("--c",col); b.classList.toggle("on",!MP.off.includes(k));
+  b.onclick=()=>{ const i=MP.off.indexOf(k); if(i<0) MP.off.push(k); else MP.off.splice(i,1); b.classList.toggle("on",i>=0); mpSave(); }; $("mapKinds").append(b); });
+$("mapFit").onclick=()=>{ LM.fitted=false; mapUpdate(); };
+function loadLeaflet(){
+  if(LM.map||LM.loading||LM.failed) return; LM.loading=true;
+  const css=document.createElement("link"); css.rel="stylesheet"; css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+  css.integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin="anonymous"; document.head.append(css);
+  const js=document.createElement("script"); js.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  js.integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; js.crossOrigin="anonymous";
+  const fail=()=>{ if(LM.map) return; LM.loading=false; LM.failed=true; $("lmap").hidden=true; $("map").hidden=false; $("mapStyle").disabled=true;
+    $("mapInfo").textContent="The map needs the internet (it couldn't load): showing the radar instead."; render(); };
+  const to=setTimeout(fail,9000); js.onerror=()=>{ clearTimeout(to); fail(); };
+  js.onload=()=>{ clearTimeout(to); LM.loading=false; if(!window.L){ fail(); return; }
+    LM.map=L.map("lmap",{worldCopyJump:true,zoomSnap:.5}); LM.map.setView([39,-98],4); LM.lines=L.layerGroup().addTo(LM.map);
+    $("lmap").append($("pkcv")); mapStyle(); mapUpdate(); requestAnimationFrame(mapFrame); };
+  document.head.append(js); }
+function mapStyle(){ if(!LM.map) return; if(LM.tiles){ LM.map.removeLayer(LM.tiles); LM.tiles=null; }
+  const m=MAPS.find(x=>x.id===MP.style)||MAPS[0]; if(m.url){ LM.tiles=L.tileLayer(m.url,Object.assign({maxZoom:19,detectRetina:true},m.o)).addTo(LM.map); } }
+const posOf=n=>n&&okPos(n)?[n.lat,n.lon]:null;
+function mapUpdate(){
+  if(!data) return; if(LM.failed){ drawMap(); return; } if(!LM.map){ loadLeaflet(); return; }
+  const me=data.nodes.find(n=>n.me), mp=posOf(me), live=new Set();
+  data.nodes.forEach(n=>{ if(n.me) return; const p=posOf(n); if(!p) return; live.add(n.id); const on=n.last&&data.now-n.last<=7200;
+    let m=LM.marks.get(n.id); const big=/ROUTER|REPEATER/.test(n.role||"");
+    if(!m){ m=L.circleMarker(p,{radius:big?7:5,weight:1.5,color:"#061015"}); m.on("click",()=>openNode(n.id)); m.addTo(LM.map); LM.marks.set(n.id,m); m._lbl=null; }
+    m.setLatLng(p); m.setStyle({fillColor:nodeColor(n.id),fillOpacity:on?.95:.35,opacity:on?1:.4,radius:big?7:5});
+    const lbl=(n.fav?"★ ":"")+(n.short||n.id.slice(-4));
+    if(m._lbl!==lbl+MP.labels){ m.unbindTooltip(); m.bindTooltip(lbl,MP.labels?{permanent:true,direction:"right",offset:[8,0],className:"hxlbl"}:{direction:"top",className:"hxtip"}); m._lbl=lbl+MP.labels; }
+    m._hx=n.id; });
+  for(const [id,m] of LM.marks) if(!live.has(id)){ LM.map.removeLayer(m); LM.marks.delete(id); }
+  if(mp){ if(!LM.me){ LM.me=L.marker(mp,{icon:L.divIcon({className:"",html:'<div class="hxme"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000,keyboard:false}).addTo(LM.map);
+      LM.me.bindTooltip("This radio",{direction:"top",className:"hxtip"}); } LM.me.setLatLng(mp); }
+  else if(LM.me){ LM.map.removeLayer(LM.me); LM.me=null; }
+  // direct links coloured by SNR, and the newest traceroute
+  LM.lines.clearLayers();
+  if(MP.links&&mp){ data.nodes.forEach(n=>{ const p=posOf(n); if(n.me||!p||n.hops!==0||n.mqtt||num(n.snr)===null) return;
+      L.polyline([mp,p],{color:css(n.snr>=5?"--green":n.snr>=-5?"--amber":"--red"),weight:2,opacity:.55,interactive:false}).addTo(LM.lines); });
+    const t=data.trace; if(t&&Array.isArray(t.out)){ const pts=[mp,...t.out.map(id=>posOf(byId(id))),posOf(byId(t.to))].filter(Boolean);
+      if(pts.length>1) L.polyline(pts,{color:"#f778ba",weight:3,opacity:.8,dashArray:"6 6",interactive:false}).addTo(LM.lines); } }
+  if(!LM.fitted){ const pts=[...LM.marks.entries()].filter(([id])=>{ const n=byId(id); return n&&!n.mqtt; }).map(([,m])=>m.getLatLng()).filter(ll=>!mp||LM.map.distance(ll,mp)<300000); if(mp) pts.push(L.latLng(mp));
+    if(pts.length){ LM.map.fitBounds(L.latLngBounds(pts).pad(.15),{maxZoom:13}); LM.fitted=true; } }
+  $("mapInfo").textContent=(mp?"":"This radio has no position, so packets can't land on it: set one on the radio. ")+LM.marks.size+" nodes with a position"+(MP.sonar&&mp?" · sonar rings every "+fmtKm(LM.ring||0):"");
+}
+const fmtKm=k=>!k?"-":k<1?Math.round(k*1000)+" m":k+" km";
+// a packet: [latlng, latlng, ...] with each hop dashed when hops are hidden in it
+function mapPacket(l){
+  if(!LM.map||!MP.pk||document.hidden) return; const k=kindOf(l.port); if(MP.off.includes(k[0])) return;
+  const src=byId(l.from), me=data.nodes.find(n=>n.me), sp=posOf(src), mp=posOf(me);
+  if(l.from===data.me){ if(mp) LM.rip.push({ll:mp,r:4,a:.9,col:"#c6b6ff"}); return; }
+  const pts=[], dash=[];
+  if(l.mqtt){ if(sp&&mp){ pts.push(sp,mp); dash.push(true); } }
+  else{ let rel=null; if(l.relay&&l.hops>0){ const c=data.nodes.filter(n=>!n.me&&n.id!==l.from&&parseInt(n.id.slice(-2),16)===l.relay&&posOf(n));
+      c.sort((a,b)=>(a.hops===0?0:1)-(b.hops===0?0:1)||(b.last||0)-(a.last||0)); rel=c[0]||null; }
+    if(sp) pts.push(sp); if(rel){ if(sp) dash.push(l.hops>1); pts.push(posOf(rel)); }
+    if(mp&&pts.length){ dash.push(!rel&&l.hops>0); pts.push(mp); } }
+  if(pts.length<2) return; if(LM.pk.length>30) LM.pk.shift();
+  LM.pk.push({pts:pts.map(p=>L.latLng(p)),dash,seg:0,t:0,col:l.mqtt?"#a78bfa":k[2],start:performance.now()}); LM.rip.push({ll:L.latLng(pts[0]),r:3,a:.8,col:l.mqtt?"#a78bfa":k[2]}); }
+function mapFrame(ts){
+  requestAnimationFrame(mapFrame); if(!LM.map||tab!=="map"||document.hidden) return; if(ts-(LM.ft||0)<30) return; const dt=Math.min(100,ts-(LM.ft||ts)); LM.ft=ts;
+  const cv=$("pkcv"), box=$("lmap"), w=box.clientWidth, h=box.clientHeight, dpr=Math.min(devicePixelRatio||1,2); if(!w||!h) return;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){ cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); }
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h); const P=ll=>LM.map.latLngToContainerPoint(ll);
+  const me=data&&data.nodes.find(n=>n.me), mp=posOf(me), still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // sonar: rings in round distances from this radio, a beam turning every 6 s, nodes lighting as it passes
+  if(MP.sonar&&mp){ const c=P(mp), mpp=LM.map.distance(L.latLng(mp),LM.map.containerPointToLatLng([c.x+100,c.y]))/100;
+    const nice=[.1,.2,.5,1,2,5,10,20,50,100,200,500], ring=nice.find(s=>s*1000/mpp>=110)||1000; LM.ring=ring; const rp=ring*1000/mpp, R=Math.hypot(Math.max(c.x,w-c.x),Math.max(c.y,h-c.y));
+    if(MP.style==="none"){ const bg=g.createRadialGradient(c.x,c.y,0,c.x,c.y,R); bg.addColorStop(0,"rgba(16,60,48,.35)"); bg.addColorStop(1,"rgba(2,10,10,.2)"); g.fillStyle=bg; g.fillRect(0,0,w,h); }
+    g.lineWidth=1; g.font="11px ui-monospace,Menlo,monospace"; g.fillStyle="rgba(120,255,190,.75)";
+    for(let i=1;i*rp<R;i++){ g.strokeStyle=`rgba(70,224,138,${i%2?.32:.2})`; g.beginPath(); g.arc(c.x,c.y,i*rp,0,6.283); g.stroke(); g.fillText(fmtKm(+(ring*i).toFixed(1)),c.x+4,c.y-i*rp+12); }
+    g.strokeStyle="rgba(70,224,138,.14)"; g.beginPath(); g.moveTo(c.x-R,c.y); g.lineTo(c.x+R,c.y); g.moveTo(c.x,c.y-R); g.lineTo(c.x,c.y+R); g.stroke();
+    const ang=still?-.8:((ts/6000)%1)*6.283;
+    if(g.createConicGradient){ const cg=g.createConicGradient(ang-.9,c.x,c.y); cg.addColorStop(0,"rgba(70,224,138,0)"); cg.addColorStop(.143,"rgba(70,224,138,.28)"); cg.addColorStop(.1431,"rgba(70,224,138,0)"); cg.addColorStop(1,"rgba(70,224,138,0)");
+      g.fillStyle=cg; g.beginPath(); g.moveTo(c.x,c.y); g.arc(c.x,c.y,R,ang-.9,ang); g.closePath(); g.fill(); }
+    g.strokeStyle="rgba(140,255,200,.85)"; g.lineWidth=1.5; g.beginPath(); g.moveTo(c.x,c.y); g.lineTo(c.x+Math.cos(ang)*R,c.y+Math.sin(ang)*R); g.stroke();
+    for(const m of LM.marks.values()){ const p=P(m.getLatLng()); let d=(ang-Math.atan2(p.y-c.y,p.x-c.x))%6.283; if(d<0) d+=6.283; if(d>1.4) continue;
+      const a=1-d/1.4; g.globalAlpha=a; g.fillStyle="#7dffc0"; g.shadowColor="#46e08a"; g.shadowBlur=16; g.beginPath(); g.arc(p.x,p.y,4+6*a,0,6.283); g.fill(); g.shadowBlur=0; g.globalAlpha=1; } }
+  // packets: a bright head with a fading trail, hop by hop; a ripple where they start and wherever they arrive
+  for(let i=LM.pk.length-1;i>=0;i--){ const q=LM.pk[i], a=P(q.pts[q.seg]), b=P(q.pts[q.seg+1]), dist=Math.hypot(b.x-a.x,b.y-a.y), dur=Math.max(450,Math.min(1500,dist*3));
+    q.t+=dt/dur; if(q.t>=1){ LM.rip.push({ll:q.pts[q.seg+1],r:3,a:.85,col:q.col}); q.seg++; q.t=0; if(q.seg>=q.pts.length-1){ LM.pk.splice(i,1); continue; } continue; }
+    if(q.dash[q.seg]){ g.setLineDash([5,6]); g.strokeStyle=q.col; g.globalAlpha=.35; g.lineWidth=1.5; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke(); g.setLineDash([]); }
+    const x=a.x+(b.x-a.x)*q.t, y=a.y+(b.y-a.y)*q.t, tg=g.createLinearGradient(a.x,a.y,x,y); tg.addColorStop(0,"rgba(0,0,0,0)"); tg.addColorStop(1,q.col);
+    g.globalAlpha=.9; g.strokeStyle=tg; g.lineWidth=3; g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(x,y); g.stroke();
+    g.globalAlpha=1; g.shadowColor=q.col; g.shadowBlur=18; g.fillStyle="#fff"; g.beginPath(); g.arc(x,y,3.6,0,6.283); g.fill(); g.shadowBlur=0; }
+  g.lineWidth=2; for(let i=LM.rip.length-1;i>=0;i--){ const r=LM.rip[i]; r.r+=dt*.045; r.a*=Math.pow(.93,dt/33); if(r.a<.03){ LM.rip.splice(i,1); continue; }
+    const p=P(r.ll); g.globalAlpha=r.a; g.strokeStyle=r.col; g.beginPath(); g.arc(p.x,p.y,r.r,0,6.283); g.stroke(); } g.globalAlpha=1; }
+// replay: the newest packets again, one every 0.4 s
+$("mapReplay").onclick=()=>{ if(!data) return; const list=data.live.slice().sort((a,b)=>a.t-b.t).slice(-25); list.forEach((l,i)=>setTimeout(()=>mapPacket(l),i*400)); };
 let mapPts=[];
 $("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
@@ -1350,6 +1499,7 @@ function onLive(l){ const mine=data&&l.from===data.me, col=css(portCol[l.port]||
   if(mine){ flash("tx"); SKY.tx(); HART.tx(); } else { flash(l.mqtt?"mq":"rx"); if(LAMP_OF[l.port]) flash(LAMP_OF[l.port]);
     const h=l.mqtt?2:(l.hops===null?1:l.hops); SKY.ping(h,col); HART.ping(h,col); }
   if(pings.length>60) pings.splice(0,pings.length-60);
+  if(tab==="map") mapPacket(l);
   if(l.port==="TEXT") return; // channel messages reach the ticker from the chat, with their text
   tick(mine?"TX":l.port||"RX", `${who}${mine?"":" · "+(l.mqtt?"via MQTT":l.hops===0?"direct":l.hops===null?"? hops":l.hops+" hop"+(l.hops===1?"":"s"))}${l.rssi!==null&&!l.mqtt?" · "+l.snr.toFixed(1)+" dB SNR":""}`, /^#[0-9a-f]{6}$/i.test(col)?col:"#46e08a"); }
 let chatSeen=null;
