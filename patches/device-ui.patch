@@ -99,21 +99,24 @@ index 0000000..a81296d
 +};
 diff --git a/include/graphics/driver/HopticsPerf.h b/include/graphics/driver/HopticsPerf.h
 new file mode 100644
-index 0000000..a073e2a
+index 0000000..c2a5ce6
 --- /dev/null
 +++ b/include/graphics/driver/HopticsPerf.h
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,12 @@
 +#pragma once
 +#include <cstdint>
 +
-+// Microseconds the screen spent waiting for the shared SPI bus and sending pixels, added up by the LGFX flush
-+// and read by the "screen:" frame-rate line in the serial log (HopticsUI::watchFrameRate).
++// Timing counters for the "screen:" frame-rate line in the serial log (HopticsUI::watchFrameRate):
++// - busWaitUs / sendUs: the LGFX flush waiting for the shared SPI bus and sending pixels
++// - loops / workUs / workMaxUs: passes of the UI task and the time each spent working (LVGL, packets, refreshes)
++// - awayUs / awayMaxUs: time between passes, when the UI task was sleeping or another task had the core
 +struct HopticsPerf {
 +    volatile uint32_t busWaitUs = 0, sendUs = 0;
++    volatile uint32_t loops = 0, workUs = 0, workMaxUs = 0, awayUs = 0, awayMaxUs = 0;
 +};
 +inline HopticsPerf hopticsPerf;
 diff --git a/include/graphics/driver/LGFXDriver.h b/include/graphics/driver/LGFXDriver.h
-index 98d4bc7..c598228 100644
+index 98d4bc7..5cf611c 100644
 --- a/include/graphics/driver/LGFXDriver.h
 +++ b/include/graphics/driver/LGFXDriver.h
 @@ -8,9 +8,17 @@
@@ -126,7 +129,7 @@ index 98d4bc7..c598228 100644
  
  // A board whose panel shares its SPI host with the radio or the SD card cannot let a DMA
  // transfer run outside the bus lock, so it opts into the serialized flush below.
-+#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
 +#include "esp_timer.h"
 +#include "graphics/driver/HopticsPerf.h"
 +#endif
@@ -184,15 +187,15 @@ index 98d4bc7..c598228 100644
      uint32_t h = lv_area_get_height(area);
      static_cast<LGFXDriver *>(lv_display_get_driver_data(disp))->flush(disp, area, px_map);
      {
-+#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
 +        const uint32_t t0 = (uint32_t)esp_timer_get_time();
 +#endif
          ISpiLock::Guard bus;
-+#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
 +        const uint32_t t1 = (uint32_t)esp_timer_get_time();
 +#endif
          lgfx->pushImage(area->x1, area->y1, w, h, (uint16_t *)px_map);
-+#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
 +        // for the "screen:" line in the serial log: time spent waiting for the shared SPI bus and sending pixels
 +        hopticsPerf.busWaitUs += t1 - t0;
 +        hopticsPerf.sendUs += (uint32_t)esp_timer_get_time() - t1;
@@ -1224,7 +1227,7 @@ index 0000000..3f42f19
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.11-beta.1"
++#define HOPTICS_VERSION "0.3.11-beta.2"
 +#endif
 +
 +class HopticsUI
@@ -4219,10 +4222,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..9fd14db
+index 0000000..004b0d9
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8780 @@
+@@ -0,0 +1,8799 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4311,6 +4314,11 @@ index 0000000..9fd14db
 +{
 +    if (sel != 0 || lv_obj_get_style_border_side(o, LV_PART_MAIN) != side)
 +        lv_obj_set_style_border_side(o, side, sel);
++}
++static inline void hxPos(lv_obj_t *o, int32_t x, int32_t y)
++{
++    if (lv_obj_get_style_x(o, LV_PART_MAIN) != x || lv_obj_get_style_y(o, LV_PART_MAIN) != y)
++        lv_obj_set_pos(o, x, y);
 +}
 +static inline void hxAlign(lv_obj_t *o, lv_align_t a, int32_t x, int32_t y)
 +{
@@ -5065,7 +5073,8 @@ index 0000000..9fd14db
 +    lv_display_add_event_cb(
 +        d,
 +        [](lv_event_t *e) {
-+            static uint32_t start = 0, frames = 0, busy = 0, worst = 0, since = 0, last = 0, wait0 = 0, send0 = 0;
++            static uint32_t start = 0, frames = 0, busy = 0, worst = 0, since = 0, last = 0, wait0 = 0, send0 = 0, loops0 = 0,
++                            work0 = 0, away0 = 0;
 +            const lv_event_code_t code = lv_event_get_code(e);
 +            if (code != LV_EVENT_RENDER_START && code != LV_EVENT_RENDER_READY)
 +                return;
@@ -5076,9 +5085,13 @@ index 0000000..9fd14db
 +                start = last = now;
 +                if (!frames) {
 +                    since = now;
-+#if defined(ARCH_ESP32)
++#if defined(ARDUINO_ARCH_ESP32)
 +                    wait0 = hopticsPerf.busWaitUs;
 +                    send0 = hopticsPerf.sendUs;
++                    loops0 = hopticsPerf.loops;
++                    work0 = hopticsPerf.workUs;
++                    away0 = hopticsPerf.awayUs;
++                    hopticsPerf.workMaxUs = hopticsPerf.awayMaxUs = 0;
 +#endif
 +                }
 +                return;
@@ -5091,7 +5104,7 @@ index 0000000..9fd14db
 +            const uint32_t span = now - since;
 +            if (span >= 5000) {
 +                if (frames >= 10) {
-+#if defined(ARCH_ESP32)
++#if defined(ARDUINO_ARCH_ESP32)
 +                    // of each frame's time: waiting for the shared SPI bus, sending pixels; the rest is drawing
 +                    const uint32_t waitMs = (hopticsPerf.busWaitUs - wait0) / 1000 / frames,
 +                                   sendMs = (hopticsPerf.sendUs - send0) / 1000 / frames;
@@ -5101,6 +5114,15 @@ index 0000000..9fd14db
 +                    ILOG_INFO("screen: %u frames/s, %u ms each (bus wait %u, send %u), worst %u ms",
 +                              (unsigned)(frames * 1000 / span), (unsigned)(busy / frames), (unsigned)waitMs,
 +                              (unsigned)sendMs, (unsigned)worst);
++#if defined(ARDUINO_ARCH_ESP32)
++                    // the UI task's passes: how many, how long each worked, how long it was gone in between
++                    const uint32_t loops = hopticsPerf.loops - loops0;
++                    if (loops)
++                        ILOG_INFO("screen: %u passes/s, work %u ms avg / %u worst, away %u ms avg / %u worst",
++                                  (unsigned)(loops * 1000 / span), (unsigned)((hopticsPerf.workUs - work0) / 1000 / loops),
++                                  (unsigned)(hopticsPerf.workMaxUs / 1000), (unsigned)((hopticsPerf.awayUs - away0) / 1000 / loops),
++                                  (unsigned)(hopticsPerf.awayMaxUs / 1000));
++#endif
 +                }
 +                frames = busy = worst = 0;
 +            }
@@ -11091,7 +11113,7 @@ index 0000000..9fd14db
 +    mapOx = (int32_t)floor(mapCX) - w / 2;
 +    mapOy = (int32_t)floor(mapCY) - h / 2;
 +    lv_obj_set_size(mapLayer, w, h);
-+    lv_obj_set_pos(mapLayer, 0, 0);
++    hxPos(mapLayer, 0, 0);
 +    mapUpdateTiles();
 +    const bool tilesOn = mapTiles && mapHaveCenter && mapDsc.data && !lv_obj_has_flag(mapImg, LV_OBJ_FLAG_HIDDEN);
 +
@@ -11103,7 +11125,7 @@ index 0000000..9fd14db
 +        float km = step * (i + 1);
 +        int32_t r = (int32_t)(km / kpp);
 +        lv_obj_set_size(mapRings[i], r * 2, r * 2);
-+        lv_obj_set_pos(mapRings[i], w / 2 - r, h / 2 - r);
++        hxPos(mapRings[i], w / 2 - r, h / 2 - r);
 +        hxBorderColor(mapRings[i], tilesOn ? C_MUTED : C_LINE, 0);
 +        lv_obj_set_style_border_opa(mapRings[i], tilesOn ? LV_OPA_50 : LV_OPA_COVER, 0);
 +        char b[16];
@@ -11113,7 +11135,7 @@ index 0000000..9fd14db
 +            snprintf(b, sizeof(b), "%g km", km);
 +        hxSetText(mapRingLbl[i], b);
 +        hxTextColor(mapRingLbl[i], tilesOn ? C_MUTED : C_DIM, 0);
-+        lv_obj_set_pos(mapRingLbl[i], w / 2 + 3, h / 2 - r + 1);
++        hxPos(mapRingLbl[i], w / 2 + 3, h / 2 - r + 1);
 +        bool vis = r > 8 && r < std::max(w, h);
 +        if (vis) {
 +            lv_obj_remove_flag(mapRings[i], LV_OBJ_FLAG_HIDDEN);
@@ -11127,7 +11149,7 @@ index 0000000..9fd14db
 +    int32_t mx = w / 2, my = h / 2;
 +    bool meVisible = meOn && mapProject(me->lat, me->lon, mx, my);
 +    if (meVisible) {
-+        lv_obj_set_pos(mapMe, mx - 7, my - 7);
++        hxPos(mapMe, mx - 7, my - 7);
 +        lv_obj_remove_flag(mapMe, LV_OBJ_FLAG_HIDDEN);
 +    } else
 +        lv_obj_add_flag(mapMe, LV_OBJ_FLAG_HIDDEN);
@@ -11152,7 +11174,7 @@ index 0000000..9fd14db
 +        bool online = nd->lastHeard && nd->lastHeard <= nowTs + 60 && nowTs - std::min(nowTs, nd->lastHeard) <= kOnlineSecs;
 +        hxBgColor(d, nodeColor(nd->num), 0);
 +        lv_obj_set_style_opa(d, online ? LV_OPA_COVER : LV_OPA_40, 0);
-+        lv_obj_set_pos(d, x - 5, y - 5);
++        hxPos(d, x - 5, y - 5);
 +        lv_obj_set_user_data(d, (void *)(uintptr_t)nd->num);
 +        hxSetText(lv_obj_get_child(d, 0), nd->shortName);
 +        lv_obj_remove_flag(d, LV_OBJ_FLAG_HIDDEN);
@@ -13005,10 +13027,10 @@ index 0000000..9fd14db
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..2401ffb
+index 0000000..e1628e8
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1693 @@
+@@ -0,0 +1,1729 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13022,6 +13044,10 @@ index 0000000..2401ffb
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include "esp_timer.h"
++#include "graphics/driver/HopticsPerf.h"
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13275,6 +13301,29 @@ index 0000000..2401ffb
 +// ---------------------------------------------------------------- lifecycle
 +void HopticsView::task_handler(void)
 +{
++#if defined(ARDUINO_ARCH_ESP32)
++    // how long each pass of the UI task works and how long it is away between passes (serial log "screen:" line)
++    static uint32_t lastEnd = 0;
++    const uint32_t passStart = (uint32_t)esp_timer_get_time();
++    if (lastEnd) {
++        const uint32_t away = passStart - lastEnd;
++        hopticsPerf.awayUs += away;
++        if (away > hopticsPerf.awayMaxUs)
++            hopticsPerf.awayMaxUs = away;
++    }
++    struct PassEnd {
++        uint32_t start;
++        ~PassEnd()
++        {
++            lastEnd = (uint32_t)esp_timer_get_time();
++            const uint32_t work = lastEnd - start;
++            hopticsPerf.loops++;
++            hopticsPerf.workUs += work;
++            if (work > hopticsPerf.workMaxUs)
++                hopticsPerf.workMaxUs = work;
++        }
++    } passEnd{passStart};
++#endif
 +    hoptics::Input::service(); // keys go to the UI's current default group (before LVGL reads them)
 +    MeshtasticView::task_handler();
 +    time_t now = time(nullptr);
@@ -13312,6 +13361,15 @@ index 0000000..2401ffb
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
 +                  (unsigned)((mon.total_size - mon.free_size) / 1024), (unsigned)(mon.total_size / 1024));
++        // internal RAM is the tight one on these boards: its largest free block (Wi-Fi and TLS need big ones) and
++        // how much of each big task's stack has never been used, to see where RAM could be given back
++        auto spare = [](const char *name) -> int {
++            TaskHandle_t t = xTaskGetHandle(name);
++            return t ? (int)uxTaskGetStackHighWaterMark(t) : -1;
++        };
++        ILOG_INFO("Hoptics mem: internal largest block %u; stack never used: tft %d, loopTask %d, hoptics-map %d bytes",
++                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL), spare("tft"), spare("loopTask"),
++                  spare("hoptics-map"));
 +    }
 +#endif
 +
