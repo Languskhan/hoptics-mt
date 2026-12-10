@@ -1120,7 +1120,7 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..5df5129
+index 0000000..7e663cc
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,783 @@
@@ -1909,10 +1909,10 @@ index 0000000..5df5129
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..da659b7
+index 0000000..c0618c9
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,129 @@
 +#pragma once
 +/**
 + * HopticsView - adapts the device-ui MeshtasticView/ViewController plumbing (node DB, packets,
@@ -1924,6 +1924,7 @@ index 0000000..da659b7
 +#include <mutex>
 +#include <string>
 +
++struct WebStep; // a change from the web page (HopticsView.cpp)
 +class HopticsView : public MeshtasticView
 +{
 +  public:
@@ -2025,6 +2026,7 @@ index 0000000..da659b7
 +    time_t lastTick = 0, lastSnapshot = 0, lastConnPoll = 0;
 +    uint32_t lastWebSet = 0;
 +    HopticsUI::Callbacks webCb; // a copy for the web page's settings (applied on this task)
++    int applyWebStep(const WebStep &w); // one change from the web page (HopticsView.cpp)
 +    bool mqttEnabled = false;
 +    meshtastic_ModuleConfig_MQTTConfig mqtt = meshtastic_ModuleConfig_MQTTConfig_init_zero;
 +    bool haveMqtt = false;
@@ -12890,10 +12892,10 @@ index 0000000..ec3f515
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..2401ffb
+index 0000000..62a003d
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1693 @@
+@@ -0,0 +1,1796 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12988,16 +12990,25 @@ index 0000000..2401ffb
 +static std::mutex webSetMtx;
 +static std::string webSetSchema, webSetValues;
 +static volatile uint32_t webSetWanted = 0; // when a page last asked (time(nullptr))
-+struct WebSave {
-+    char kind; // 'S' a section, 'U' the names, 'C' the primary channel's MQTT, 'W' web chat (headless boards)
-+    int section;
++struct WebStep {
++    char kind = 0; // 'S' a section, 'U' the names, 'C' the primary channel's MQTT, 'W' web chat (headless boards),
++                   // 'P' a fixed position (restore only)
++    int section = 0;
 +    std::vector<std::pair<int, std::string>> changes;
 +    std::string a, b;
-+    uint32_t id;
++    int32_t lat = 0, lon = 0, alt = 0; // 'P': degrees x 1e7, metres
++};
++struct WebSave : WebStep {
++    uint32_t id = 0;
++    std::vector<WebStep> steps; // 'R' (a restore): applied in order inside one settings edit, so one restart
 +};
 +static std::deque<WebSave> webSaves;
 +static uint32_t webSaveSeq = 0, webSaveDone = 0;
 +static int webSaveRc = 0;
++static WebSave webRestore;           // the restore being applied (kind 0: none)
++static size_t webRestoreAt = 0;      // its next step; steps.size(): the commit is next
++static int webRestoreRc = 0;         // its first failure, as a section save reports one
++static uint32_t webRestoreLast = 0;  // millis() of its last message to the radio
 +static void jsonStr(std::string &o, const char *s) // as the snapshot writes strings (HopticsUI.cpp)
 +{
 +    o += '"';
@@ -13058,42 +13069,75 @@ index 0000000..2401ffb
 +    };
 +    if (lines.empty())
 +        return 0;
-+    std::vector<std::string> head = split(lines[0]);
-+    WebSave w{};
-+    w.kind = head[0].size() == 1 ? head[0][0] : 0;
 +    auto num = [](const std::string &x, long lo, long hi, long &v) {
 +        char *e = nullptr;
 +        v = strtol(x.c_str(), &e, 10);
 +        return !x.empty() && *e == 0 && v >= lo && v <= hi;
 +    };
-+    long v;
-+    if (w.kind == 'S') {
-+        if (head.size() != 2 || !num(head[1], 0, hxall::NUM_SECTIONS - 1, v) || lines.size() < 2 || lines.size() > 80)
-+            return 0;
-+        w.section = (int)v;
-+        for (size_t i = 1; i < lines.size(); i++) {
-+            std::vector<std::string> f = split(lines[i]);
-+            if (f.size() != 2 || !num(f[0], 0, hxall::NUM_FIELDS - 1, v) || hxall::FIELDS[v].section != w.section)
++    // one change: lines[at] is its head ("S <section>", "U ...", ...); a section takes the field lines after it.
++    // Returns the line after it, or 0 when it is malformed. inRestore: 'P' allowed, 'W' not
++    auto parse = [&](size_t at, WebStep &w, bool inRestore) -> size_t {
++        std::vector<std::string> head = split(lines[at]);
++        w.kind = head[0].size() == 1 ? head[0][0] : 0;
++        long v;
++        if (w.kind == 'S') {
++            if (head.size() != 2 || !num(head[1], 0, hxall::NUM_SECTIONS - 1, v))
 +                return 0;
-+            w.changes.push_back({(int)v, f[1]});
-+        }
-+    } else if (w.kind == 'U') {
-+        if (lines.size() != 1 || head.size() != 3 || head[1].empty() || head[2].empty() || head[1].size() > 39 || head[2].size() > 4)
-+            return 0;
-+        w.a = head[1];
-+        w.b = head[2];
-+    } else if (w.kind == 'C') {
-+        if (lines.size() != 1 || head.size() != 3 || (head[1] != "0" && head[1] != "1") || (head[2] != "0" && head[2] != "1"))
-+            return 0;
-+        w.a = head[1];
-+        w.b = head[2];
++            w.section = (int)v;
++            size_t i = at + 1;
++            for (; i < lines.size() && lines[i][0] >= '0' && lines[i][0] <= '9'; i++) {
++                std::vector<std::string> f = split(lines[i]);
++                if (f.size() != 2 || !num(f[0], 0, hxall::NUM_FIELDS - 1, v) || hxall::FIELDS[v].section != w.section ||
++                    w.changes.size() >= 80)
++                    return 0;
++                w.changes.push_back({(int)v, f[1]});
++            }
++            return w.changes.empty() ? 0 : i;
++        } else if (w.kind == 'U') {
++            if (head.size() != 3 || head[1].empty() || head[2].empty() || head[1].size() > 39 || head[2].size() > 4)
++                return 0;
++            w.a = head[1];
++            w.b = head[2];
++        } else if (w.kind == 'C') {
++            if (head.size() != 3 || (head[1] != "0" && head[1] != "1") || (head[2] != "0" && head[2] != "1"))
++                return 0;
++            w.a = head[1];
++            w.b = head[2];
++        } else if (w.kind == 'P' && inRestore) { // latitude and longitude in degrees x 1e7, altitude in metres
++            long la, lo, al;
++            if (head.size() != 4 || !num(head[1], -900000000L, 900000000L, la) || !num(head[2], -1800000000L, 1800000000L, lo) ||
++                !num(head[3], -1000, 10000, al))
++                return 0;
++            w.lat = (int32_t)la, w.lon = (int32_t)lo, w.alt = (int32_t)al;
 +#if defined(HOPTICS_HEADLESS)
-+    } else if (w.kind == 'W') { // the page passed the PIN sign-in, and the PIN is only shown on the radio itself
-+        if (lines.size() != 1 || head.size() != 2 || (head[1] != "0" && head[1] != "1"))
-+            return 0;
-+        w.a = head[1];
++        } else if (w.kind == 'W' && !inRestore) { // the page passed the PIN sign-in, and the PIN is only shown on the radio itself
++            if (head.size() != 2 || (head[1] != "0" && head[1] != "1"))
++                return 0;
++            w.a = head[1];
 +#endif
-+    } else
++        } else
++            return 0;
++        return at + 1;
++    };
++    WebSave w;
++    if (lines[0] == "R") { // a restore: "R", then any of S blocks (each section once), U, C and P (each once)
++        if (lines.size() < 2 || lines.size() > 320)
++            return 0;
++        uint32_t seen = 0; // sections; bits 30, 29, 28: U, C, P
++        for (size_t at = 1; at < lines.size();) {
++            WebStep st;
++            const size_t next = parse(at, st, true);
++            if (!next)
++                return 0;
++            const uint32_t bit = st.kind == 'S' ? (1u << st.section) : st.kind == 'U' ? (1u << 30) : st.kind == 'C' ? (1u << 29) : (1u << 28);
++            if (seen & bit)
++                return 0;
++            seen |= bit;
++            w.steps.push_back(std::move(st));
++            at = next;
++        }
++        w.kind = 'R';
++    } else if (parse(0, w, false) != lines.size())
 +        return 0;
 +    std::lock_guard<std::mutex> lk(webSetMtx);
 +    if (webSaves.size() >= 2)
@@ -13104,6 +13148,46 @@ index 0000000..2401ffb
 +}
 +
 +extern const char *firmware_version;
++
++// one change from the web page, through the screen's own code. 0: done; >0: that field (1-based) isn't a value the
++// radio takes; -1: that part hasn't come from the radio yet
++int HopticsView::applyWebStep(const WebStep &w)
++{
++    int rc = 0;
++    if (w.kind == 'S')
++        rc = webCb.allSave ? webCb.allSave(w.section, w.changes) : -1;
++    else if (w.kind == 'U') {
++        if (webCb.saveUser)
++            webCb.saveUser(w.b.c_str(), w.a.c_str());
++    } else if (w.kind == 'C') {
++        if (haveChannel0 && channel0.has_settings) {
++            meshtastic_Channel c = channel0;
++            c.settings.uplink_enabled = w.a == "1";
++            c.settings.downlink_enabled = w.b == "1";
++            channel0 = c;
++            controller->sendConfig(c, ownNode);
++            ui.setDownlink(c.settings.downlink_enabled); // the screen and the reach check follow at once
++        } else
++            rc = -1;
++    } else if (w.kind == 'P') { // a restore's fixed position (it turns Fixed position on, as the apps do)
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        a.which_payload_variant = meshtastic_AdminMessage_set_fixed_position_tag;
++        meshtastic_Position p = meshtastic_Position_init_zero;
++        p.has_latitude_i = p.has_longitude_i = p.has_altitude = true;
++        p.latitude_i = w.lat;
++        p.longitude_i = w.lon;
++        p.altitude = w.alt;
++        p.time = (uint32_t)time(nullptr);
++        a.set_fixed_position = p;
++        controller->sendAdminMessage(a, ownNode);
++    } else if (w.kind == 'W') { // only queued on headless boards (see hoptics_web_settings_save)
++        ui.setWebChat(w.a == "1");
++        if (webCb.setWebChat)
++            webCb.setWebChat(w.a == "1"); // saved, as the screen's switch does
++    }
++    return rc;
++}
++
 +
 +HopticsView *HopticsView::gui = nullptr;
 +std::mutex HopticsView::snapMutex;
@@ -13237,34 +13321,47 @@ index 0000000..2401ffb
 +        bool have = false;
 +        {
 +            std::lock_guard<std::mutex> lk(webSetMtx);
-+            if (!webSaves.empty()) {
++            if (!webRestore.kind && !webSaves.empty()) { // nothing else while a restore is being applied
 +                w = std::move(webSaves.front());
 +                webSaves.pop_front();
 +                have = true;
 +            }
 +        }
-+        if (have) {
-+            int rc = 0;
-+            if (w.kind == 'S')
-+                rc = webCb.allSave ? webCb.allSave(w.section, w.changes) : -1;
-+            else if (w.kind == 'U') {
-+                if (webCb.saveUser)
-+                    webCb.saveUser(w.b.c_str(), w.a.c_str());
-+            } else if (w.kind == 'C') {
-+                if (haveChannel0 && channel0.has_settings) {
-+                    meshtastic_Channel c = channel0;
-+                    c.settings.uplink_enabled = w.a == "1";
-+                    c.settings.downlink_enabled = w.b == "1";
-+                    channel0 = c;
-+                    controller->sendConfig(c, ownNode);
-+                    ui.setDownlink(c.settings.downlink_enabled); // the screen and the reach check follow at once
-+                } else
-+                    rc = -1;
-+            } else if (w.kind == 'W') { // only queued on headless boards (see hoptics_web_settings_save)
-+                ui.setWebChat(w.a == "1");
-+                if (webCb.setWebChat)
-+                    webCb.setWebChat(w.a == "1"); // saved, as the screen's switch does
++        if (have && w.kind == 'R') { // applied a step at a time below
++            webRestore = std::move(w);
++            webRestoreAt = 0;
++            webRestoreRc = 0;
++            webRestoreLast = 0;
++            meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++            a.which_payload_variant = meshtastic_AdminMessage_begin_edit_settings_tag;
++            a.begin_edit_settings = true; // nothing is saved or restarted until the commit
++            controller->sendAdminMessage(a, ownNode);
++            webRestoreLast = millis();
++            ILOG_INFO("Hoptics: restore from the web page, %u parts", (unsigned)webRestore.steps.size());
++            have = false;
++        }
++        // one step of a restore every 150 ms: the queue to the radio holds 25 messages, and drops what doesn't fit
++        if (webRestore.kind && millis() - webRestoreLast >= 150) {
++            webRestoreLast = millis();
++            if (webRestoreAt < webRestore.steps.size()) {
++                const int rc = applyWebStep(webRestore.steps[webRestoreAt++]);
++                if (rc && !webRestoreRc)
++                    webRestoreRc = rc; // the rest still goes on
++            } else {
++                meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++                a.which_payload_variant = meshtastic_AdminMessage_commit_edit_settings_tag;
++                a.commit_edit_settings = true; // saves it all, then one restart
++                controller->sendAdminMessage(a, ownNode);
++                ILOG_INFO("Hoptics: restore from the web page committed, result %d", webRestoreRc);
++                std::lock_guard<std::mutex> lk(webSetMtx);
++                webSaveDone = webRestore.id;
++                webSaveRc = webRestoreRc;
++                webRestore = WebSave();
++                lastWebSet = 0;
 +            }
++        }
++        if (have) {
++            const int rc = applyWebStep(w);
 +            ILOG_INFO("Hoptics: settings from the web page (%c), result %d", w.kind, rc);
 +            std::lock_guard<std::mutex> lk(webSetMtx);
 +            webSaveDone = w.id;
@@ -13290,7 +13387,15 @@ index 0000000..2401ffb
 +        jsonStr(o, myUser.long_name);
 +        o += ",\"short\":";
 +        jsonStr(o, myUser.short_name);
-+        o += "},\"ch0\":";
++        o += '}';
++        // this radio's own position in full (the page's node list rounds it), for a backup to bring back
++        const HopticsUI::Node *me = ui.findNode(ownNode);
++        if (me && me->hasPos) {
++            char p[96];
++            snprintf(p, sizeof(p), ",\"pos\":{\"lat\":%ld,\"lon\":%ld,\"alt\":%ld}", (long)me->lat, (long)me->lon, (long)me->alt);
++            o += p;
++        }
++        o += ",\"ch0\":";
 +        if (haveChannel0 && channel0.has_settings) {
 +            o += "{\"up\":";
 +            o += channel0.settings.uplink_enabled ? "true" : "false";
