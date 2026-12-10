@@ -1136,10 +1136,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..e79f289
+index 0000000..e430968
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,838 @@
+@@ -0,0 +1,839 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1482,7 +1482,8 @@ index 0000000..e79f289
 +    bool sendFromWeb(uint8_t ch, const char *text);
 +    void setFilesCode(uint32_t code); // Files over Wi-Fi: its code, 0 = off (also when it timed out)
 +    // read-only JSON snapshot for the web page / loggers (no DM content ever)
-+    void buildSnapshotJson(std::string &out) const;
++    // recentSince > 0: only the nodes heard since then (and this radio), marked "partial" - the page merges them
++    void buildSnapshotJson(std::string &out, uint32_t recentSince = 0) const;
 +    void setUiConfig(uint8_t brightness, uint16_t timeout, bool banner);
 +    void setTapWake(bool on, bool available) { tapWake = on; tapWakeAvail = available; }
 +    void setDeviceInfo(const char *fwVersion, int hwModel, bool canShutdown, bool hasBluetooth);
@@ -1980,7 +1981,7 @@ index 0000000..e79f289
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..2bddbbf
+index 0000000..c23cc5a
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
 @@ -0,0 +1,133 @@
@@ -2053,7 +2054,7 @@ index 0000000..2bddbbf
 +    void updateTime(uint32_t time) override;
 +
 +    // web page / logger snapshot (thread-safe copy; produced on the UI task)
-+    static bool copySnapshot(std::string &out);
++    static bool copySnapshot(std::string &out, bool recent = false);
 +
 +  protected:
 +    HopticsView(const DisplayDriverConfig *cfg, DisplayDriver *driver);
@@ -2099,7 +2100,7 @@ index 0000000..2bddbbf
 +    bool mainShown = false;
 +    uint32_t bootStart = 0;
 +    uint32_t nodeCountSeen = 0;
-+    time_t lastTick = 0, lastSnapshot = 0, lastConnPoll = 0;
++    time_t lastTick = 0, lastSnapshot = 0, lastFullSnapshot = 0, lastConnPoll = 0;
 +    uint32_t lastWebSet = 0;
 +    HopticsUI::Callbacks webCb; // a copy for the web page's settings (applied on this task)
 +    bool mqttEnabled = false;
@@ -2115,7 +2116,7 @@ index 0000000..2bddbbf
 +    std::unordered_map<uint32_t, bool> nodeHasKey;
 +
 +    static std::mutex snapMutex;
-+    static std::string snapshot;
++    static std::string snapshot, snapshotRecent; // every node (30 s) / only those heard lately (3 s)
 +};
 diff --git a/include/lv_conf.h b/include/lv_conf.h
 index 71cbee1..0df91fc 100644
@@ -4252,10 +4253,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..8873ddd
+index 0000000..67bbae5
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9009 @@
+@@ -0,0 +1,9011 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -11476,10 +11477,10 @@ index 0000000..8873ddd
 +}
 +} // namespace
 +
-+void HopticsUI::buildSnapshotJson(std::string &o) const
++void HopticsUI::buildSnapshotJson(std::string &o, uint32_t recentSince) const
 +{
 +    o.clear();
-+    o.reserve(8192 + 4800 + nodes.size() * 180);
++    o.reserve(recentSince ? 16384 : 8192 + 4800 + nodes.size() * 180);
 +    char b[64];
 +    o += "{\"v\":1,\"ui\":";
 +    jsonStr(o, HOPTICS_NAME " " HOPTICS_VERSION);
@@ -11601,9 +11602,11 @@ index 0000000..8873ddd
 +        }
 +        o += ']';
 +    }
-+    o += "},\"nodes\":[";
++    o += recentSince ? "},\"partial\":true,\"nodes\":[" : "},\"nodes\":[";
 +    bool first = true;
 +    for (const auto &n : nodes) {
++        if (recentSince && n.num != myNode && n.lastHeard < recentSince)
++            continue;
 +        if (!first)
 +            o += ',';
 +        first = false;
@@ -13267,10 +13270,10 @@ index 0000000..8873ddd
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..d4b9670
+index 0000000..0c33ecb
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2112 @@
+@@ -0,0 +1,2129 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13543,6 +13546,7 @@ index 0000000..d4b9670
 +HopticsView *HopticsView::gui = nullptr;
 +std::mutex HopticsView::snapMutex;
 +std::string HopticsView::snapshot;
++std::string HopticsView::snapshotRecent;
 +
 +HopticsView *HopticsView::instance(void)
 +{
@@ -13801,22 +13805,32 @@ index 0000000..d4b9670
 +        o += b;
 +        webSetValues.swap(o);
 +    }
-+    // refresh the web snapshot every 3 s (built here, on the UI task, so no locking of UI state is needed)
++    // refresh the web snapshots (built here, on the UI task, so no locking of UI state is needed): every 3 s the
++    // nodes heard in the last 2 minutes, every 30 s all of them. With hundreds of nodes the full list is most of the
++    // bytes, and the page polls every few seconds
 +    if (mainShown && now - lastSnapshot >= 3) {
 +        lastSnapshot = now;
-+        std::string s;
-+        ui.buildSnapshotJson(s);
++        std::string s, r;
++        const uint32_t clock = (uint32_t)time(nullptr);
++        ui.buildSnapshotJson(r, clock > 1700000000 ? clock - 120 : 1);
++        if (now - lastFullSnapshot >= 30 || snapshot.empty()) {
++            lastFullSnapshot = now;
++            ui.buildSnapshotJson(s);
++        }
 +        std::lock_guard<std::mutex> lk(snapMutex);
-+        snapshot.swap(s);
++        snapshotRecent.swap(r);
++        if (!s.empty())
++            snapshot.swap(s);
 +    }
 +}
 +
-+bool HopticsView::copySnapshot(std::string &out)
++bool HopticsView::copySnapshot(std::string &out, bool recent)
 +{
 +    std::lock_guard<std::mutex> lk(snapMutex);
-+    if (snapshot.empty())
++    const std::string &src = recent && !snapshotRecent.empty() ? snapshotRecent : snapshot;
++    if (src.empty())
 +        return false;
-+    out = snapshot;
++    out = src;
 +    return true;
 +}
 +
@@ -15382,6 +15396,12 @@ index 0000000..d4b9670
 +bool hoptics_copy_snapshot(std::string &out)
 +{
 +    return HopticsView::copySnapshot(out);
++}
++
++// the same with only the nodes heard in the last 2 minutes ("partial": the page keeps the rest from its last full copy)
++bool hoptics_copy_snapshot_recent(std::string &out)
++{
++    return HopticsView::copySnapshot(out, true);
 +}
 diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
 index 98541c7..0c90761 100644

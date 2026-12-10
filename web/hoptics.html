@@ -1602,17 +1602,28 @@ let mapPts=[];
 $("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
 let pollTimer=0;
+// The radio serves every node every 30 s and, in between, only the nodes heard in the last 2 minutes ("partial"):
+// those are merged into the last full list. Polls wait for the previous one, slow down when the radio is slow to
+// answer, and drop to one every 15 s while this tab is in the background (alerts and messages still arrive).
+let fullAt=0, pollMs=3000;
 async function poll(){
   clearTimeout(pollTimer);
+  if(document.hidden&&data&&Date.now()-okAt<15000){ pollTimer=setTimeout(poll,15000-(Date.now()-okAt)); return; }
+  const t0=Date.now(), full=!data||t0-fullAt>30000;
   try{
-    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
-    const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
+    const r=await fetch(full?"/json/hoptics":"/json/hoptics?recent=1",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
+    const d=await r.json(); const first=!data;
+    if(d.partial){ if(!data){ fullAt=0; throw new Error("partial"); } const m=new Map(data.nodes.map(n=>[n.id,n])); d.nodes.forEach(n=>m.set(n.id,n)); d.nodes=[...m.values()]; delete d.partial; }
+    else fullAt=t0;
+    data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first){ pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); onLive(l); } } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
     okAt=Date.now(); latch("al",false); onChat(); onMods(); render();
   }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; if(signedIn) latch("al"); }
-  pollTimer=setTimeout(poll, 3000);
+  pollMs=Math.min(15000,Math.max(3000,(Date.now()-t0)*2));
+  pollTimer=setTimeout(poll, document.hidden?15000:pollMs);
 }
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden&&data) poll(); });
 let lastW=window.innerWidth, resizeLater=0;
 window.addEventListener("resize",()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(resizeLater); resizeLater=setTimeout(render,250); });
 poll();
