@@ -1181,7 +1181,7 @@ index 0000000..5df5129
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.9"
++#define HOPTICS_VERSION "0.3.10"
 +#endif
 +
 +class HopticsUI
@@ -2465,10 +2465,10 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..4e86df6
+index 0000000..6bffeb3
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
-@@ -0,0 +1,392 @@
+@@ -0,0 +1,426 @@
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsUI.h" // HOPTICS_VERSION
@@ -2480,6 +2480,8 @@ index 0000000..4e86df6
 +#include "sdkconfig.h"
 +#include "esp_app_desc.h"
 +#include "esp_attr.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
 +#include "esp_heap_caps.h"
 +// the crash summary needs core dumps saved to flash in ELF format (the Hoptics builds turn this on;
 +// without it a report still has the restart reason, uptime and memory, just no crash address)
@@ -2544,7 +2546,29 @@ index 0000000..4e86df6
 +        s.pop_back();
 +    snprintf(out, len, "%s", s.c_str());
 +}
++
++// What each core was running when the task watchdog fired. The core dump only has the task the panic landed in,
++// which for a starved core is its idle task ("in IDLE1"): useless. The watchdog's own interrupt calls the hook
++// below just before the panic, so the task that kept the core busy is still the one running there.
++constexpr uint32_t kWdtMagic = 0x57445431; // "WDT1"
++struct WdtNote {
++    uint32_t magic;
++    char running[2][16];
++};
++RTC_NOINIT_ATTR WdtNote wdtNote;
 +} // namespace
++
++extern "C" void IRAM_ATTR esp_task_wdt_isr_user_handler(void)
++{
++    for (int c = 0; c < 2 && c < CONFIG_FREERTOS_NUMBER_OF_CORES; c++) {
++        const char *n = pcTaskGetName(xTaskGetCurrentTaskHandleForCore(c));
++        int i = 0;
++        for (; n && n[i] && i < 15; i++)
++            wdtNote.running[c][i] = n[i];
++        wdtNote.running[c][i] = 0;
++    }
++    wdtNote.magic = kWdtMagic;
++}
 +#endif
 +
 +Report &Report::get(void)
@@ -2691,6 +2715,16 @@ index 0000000..4e86df6
 +                esp_core_dump_image_erase();
 +            }
 +#endif
++            if (rr == ESP_RST_TASK_WDT && wdtNote.magic == kWdtMagic) {
++                // "IDLE1" starved: name what core 1 was running instead (else whatever core 1 ran, as a guess)
++                const int core = (strncmp(r.task, "IDLE", 4) == 0 && (r.task[4] == '0' || r.task[4] == '1')) ? r.task[4] - '0' : 1;
++                wdtNote.running[core][15] = 0;
++                if (wdtNote.running[core][0])
++                    snprintf(r.task, sizeof(r.task), "%s", wdtNote.running[core]);
++                snprintf(r.reason, sizeof(r.reason), "Task watchdog: core %d stuck", core);
++                ILOG_WARN("Hoptics: watchdog - core 0 ran %.15s, core 1 ran %.15s", wdtNote.running[0], wdtNote.running[1]);
++            }
++            wdtNote.magic = 0;
 +        }
 +        rec = r;
 +        fresh = true;
