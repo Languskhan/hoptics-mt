@@ -3216,6 +3216,38 @@ index ea1d5dd..373fb69 100644
      }
      return connected;
  }
+diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
+new file mode 100644
+index 0000000..e82631a
+--- /dev/null
++++ b/src/platform/esp32/HopticsSockets.cpp
+@@ -0,0 +1,26 @@
++// Hoptics MT: receive/send time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
++// the main loop on a silent client; without a limit the task watchdog restarts the radio after 90 s.
++// Linked with -Wl,--wrap=lwip_accept (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
++#if defined(ARCH_ESP32) && defined(HOPTICS_UI)
++#include "lwip/sockets.h"
++
++namespace
++{
++constexpr int kTimeoutSecs = 5; // a LAN client answers in milliseconds; a handshake needs a few round trips
++}
++
++extern "C" int __real_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen);
++
++extern "C" int __wrap_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
++{
++    const int c = __real_lwip_accept(s, addr, addrlen);
++    if (c >= 0) {
++        struct timeval tv;
++        tv.tv_sec = kTimeoutSecs;
++        tv.tv_usec = 0;
++        lwip_setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
++        lwip_setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
++    }
++    return c;
++}
++#endif
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 index fa2b4a5..8005355 100644
 --- a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
