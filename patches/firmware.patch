@@ -2745,18 +2745,19 @@ index 6f2bb57..230b19f 100644
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index a0a51a7..228275c 100644
+index a0a51a7..cc3c71a 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
-@@ -83,6 +83,7 @@ build_flags =
+@@ -83,6 +83,8 @@ build_flags =
    -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
    -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
    -D VIEW_240x320
 +  -D HOPTICS_STRIP_LINES=24 ; Hoptics: LVGL draws into a 24-line strip of internal RAM (PSRAM if short of it)
++  -D TFT_TASK_STACK_SIZE=12288 ; Hoptics: the screen task was 16 KB; the V4-R8 log shows at most ~7.8 KB ever used
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=false
-@@ -136,7 +137,11 @@ build_flags =
+@@ -136,7 +138,11 @@ build_flags =
    -D SPI_MISO=LGFX_PIN_MISO
    -D SPI_CS=3
    -D SDCARD_CS=SPI_CS
@@ -2769,7 +2770,7 @@ index a0a51a7..228275c 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +153,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +154,21 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -2781,6 +2782,13 @@ index a0a51a7..228275c 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: internal RAM ran down to 11 KB with the map and the web page open, and HTTPS then failed
++  ; ("esp-aes: Failed to allocate memory"). This board has 8 MB of PSRAM: let Wi-Fi/lwIP buffers, Bluetooth
++  ; and mid-size mallocs (over 4 KB) live there, keeping internal RAM for what has to be internal (DMA, stacks)
++  CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=4096
++  '# CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL is not set'
++  CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL=y
  
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}

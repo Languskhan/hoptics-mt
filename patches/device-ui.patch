@@ -1166,10 +1166,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..3f42f19
+index 0000000..9c25917
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,784 @@
+@@ -0,0 +1,785 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1227,7 +1227,7 @@ index 0000000..3f42f19
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.11-beta.3"
++#define HOPTICS_VERSION "0.3.11-beta.4"
 +#endif
 +
 +class HopticsUI
@@ -1425,6 +1425,7 @@ index 0000000..3f42f19
 +    void showMainScreen(void);
 +    bool isMainBuilt(void) const { return mainScreen != nullptr; }
 +    void tick(uint32_t now); // call ~1x per second with unix time (or uptime if no clock)
++    int activeTabIndex(void) const { return (int)activeTab; } // for the serial log's slow-pass line
 +
 +    // --- model updates ---
 +    void setMyNode(uint32_t num);
@@ -2944,7 +2945,7 @@ index 0000000..6bffeb3
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsTiles.cpp b/source/graphics/TFT/HopticsTiles.cpp
 new file mode 100644
-index 0000000..a0e483a
+index 0000000..3d7f382
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsTiles.cpp
 @@ -0,0 +1,1272 @@
@@ -3319,7 +3320,7 @@ index 0000000..a0e483a
 +            ((TileMap *)p)->workerLoop();
 +            vTaskDelete(nullptr);
 +        },
-+        "hoptics-map", 12 * 1024, this, 0, nullptr, tskNO_AFFINITY);
++        "hoptics-map", 8 * 1024, this, 0, nullptr, tskNO_AFFINITY); // V4-R8 log: at most ~4.3 KB of 12 KB ever used
 +#else
 +    std::thread([this] { workerLoop(); }).detach();
 +#endif
@@ -13027,10 +13028,10 @@ index 0000000..004b0d9
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..e1628e8
+index 0000000..df3a49b
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1729 @@
+@@ -0,0 +1,1756 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13325,7 +13326,14 @@ index 0000000..e1628e8
 +    } passEnd{passStart};
 +#endif
 +    hoptics::Input::service(); // keys go to the UI's current default group (before LVGL reads them)
-+    MeshtasticView::task_handler();
++#if defined(ARDUINO_ARCH_ESP32)
++    const uint32_t tCore = (uint32_t)esp_timer_get_time();
++#endif
++    MeshtasticView::task_handler(); // LVGL (drawing, touch, animations) and up to 8 packets from the radio
++#if defined(ARDUINO_ARCH_ESP32)
++    uint32_t tickUs = 0, serviceUs = 0;
++    const uint32_t coreUs = (uint32_t)esp_timer_get_time() - tCore;
++#endif
 +    time_t now = time(nullptr);
 +
 +    // keep the splash up briefly, then let the controller start the config download
@@ -13345,10 +13353,30 @@ index 0000000..e1628e8
 +            filesCode = 0;
 +            ui.setFilesCode(0);
 +        }
++#if defined(ARDUINO_ARCH_ESP32)
++        const uint32_t t0 = (uint32_t)esp_timer_get_time();
++#endif
 +        ui.tick((uint32_t)now);
 +        hoptics::Report::get().tick();
++#if defined(ARDUINO_ARCH_ESP32)
++        tickUs = (uint32_t)esp_timer_get_time() - t0;
++#endif
 +    }
++#if defined(ARDUINO_ARCH_ESP32)
++    const uint32_t t1 = (uint32_t)esp_timer_get_time();
++#endif
 +    ui.service(); // street map tiles finished by the background worker
++#if defined(ARDUINO_ARCH_ESP32)
++    serviceUs = (uint32_t)esp_timer_get_time() - t1;
++    // a pass this long is a visible hitch: say which part took the time (at most one line every 2 s)
++    static uint32_t lastSlowLog = 0;
++    const uint32_t partsUs = coreUs + tickUs + serviceUs, nowMs = (uint32_t)(esp_timer_get_time() / 1000);
++    if (partsUs >= 60000 && nowMs - lastSlowLog >= 2000) {
++        lastSlowLog = nowMs;
++        ILOG_INFO("screen: slow pass %u ms - LVGL and packets %u, page refresh %u (tab %d), map %u", (unsigned)(partsUs / 1000),
++                  (unsigned)(coreUs / 1000), (unsigned)(tickUs / 1000), ui.activeTabIndex(), (unsigned)(serviceUs / 1000));
++    }
++#endif
 +
 +#if defined(ARDUINO_ARCH_ESP32)
 +    // one line a minute so memory headroom can be read from the serial log
