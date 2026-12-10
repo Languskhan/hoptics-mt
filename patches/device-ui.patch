@@ -1136,10 +1136,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..733b04d
+index 0000000..cadb8bc
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,809 @@
+@@ -0,0 +1,812 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1315,6 +1315,7 @@ index 0000000..733b04d
 +        int16_t rssi = 0;
 +        float snr = 0;
 +        bool viaMqtt = false;
++        uint8_t relay = 0;
 +    };
 +
 +    // Settings > All Meshtastic settings: one entry per Config / ModuleConfig field (tools/make_all_settings.py)
@@ -1427,7 +1428,9 @@ index 0000000..733b04d
 +    void updateLocalStats(const LocalStats &s);
 +    // telemetry settings from the radio (share = environment readings go out on the mesh)
 +    void setEnvConfig(bool share, uint32_t intervalSecs, bool fahrenheit);
-+    void onPacket(uint32_t from, uint32_t to, uint16_t port, int8_t hops, int16_t rssi, float snr, uint32_t time, bool viaMqtt);
++    // relay: the last byte of the node that passed it to us (Meshtastic 2.6+; 0 = not known)
++    void onPacket(uint32_t from, uint32_t to, uint16_t port, int8_t hops, int16_t rssi, float snr, uint32_t time, bool viaMqtt,
++                  uint8_t relay = 0);
 +    void addMessage(uint32_t convKey, uint32_t from, uint32_t time, const char *text, uint32_t requestId, uint8_t status,
 +                    bool restoring);
 +    void setMessageStatus(uint32_t requestId, uint8_t status);
@@ -4218,10 +4221,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..5ba999f
+index 0000000..4e6c800
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8905 @@
+@@ -0,0 +1,8909 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -10066,7 +10069,8 @@ index 0000000..5ba999f
 +        dirtyNodeOv = true;
 +}
 +
-+void HopticsUI::onPacket(uint32_t from, uint32_t to, uint16_t port, int8_t hops, int16_t rssi, float snr, uint32_t time, bool viaMqtt)
++void HopticsUI::onPacket(uint32_t from, uint32_t to, uint16_t port, int8_t hops, int16_t rssi, float snr, uint32_t time, bool viaMqtt,
++                         uint8_t relay)
 +{
 +    if (from == myNode)
 +        return;
@@ -10094,6 +10098,7 @@ index 0000000..5ba999f
 +    le.snr = snr;
 +    le.time = t;
 +    le.viaMqtt = viaMqtt;
++    le.relay = viaMqtt ? 0 : relay;
 +    liveHead = (liveHead + 1) % HOPTICS_LIVE_ROWS;
 +    if (liveCount < HOPTICS_LIVE_ROWS)
 +        liveCount++;
@@ -11631,6 +11636,8 @@ index 0000000..5ba999f
 +        jsonNum(o, "snr", (le.rssi != 0 && !le.viaMqtt) ? le.snr : NAN);
 +        o += ",\"mqtt\":";
 +        o += le.viaMqtt ? "true" : "false";
++        if (le.relay)
++            jsonNum(o, "relay", le.relay);
 +        o += '}';
 +    }
 +    o += ']';
@@ -13129,7 +13136,7 @@ index 0000000..5ba999f
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..c1508b4
+index 0000000..c1fb172
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
 @@ -0,0 +1,1793 @@
@@ -14807,7 +14814,7 @@ index 0000000..c1508b4
 +    MeshtasticView::packetReceived(p);
 +    int8_t hops = (p.hop_start > 0 && p.hop_start >= p.hop_limit) ? (int8_t)(p.hop_start - p.hop_limit) : -1;
 +    ui.onPacket(p.from, p.to, (uint16_t)p.decoded.portnum, hops, (int16_t)p.rx_rssi, p.rx_snr, (uint32_t)time(nullptr),
-+                p.via_mqtt);
++                p.via_mqtt, (uint8_t)p.relay_node);
 +}
 +
 +void HopticsView::newMessage(uint32_t from, uint32_t to, uint8_t ch, const char *msg, uint32_t &msgtime, bool restore)

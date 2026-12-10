@@ -969,7 +969,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..1c81a49 100644
+index 7f9fbc4..e674c2c 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1110,7 +1110,7 @@ index 7f9fbc4..1c81a49 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1064 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1065 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1668,7 +1668,8 @@ index 7f9fbc4..1c81a49 100644
 +        return;
 +    // the page talks to this node, to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
 +    // else), and to the Hoptics site for "Check for updates" (read only; the radio checks every image itself); inline code is ours and renders data with textContent only; img-src https: shows pictures linked in chat
-+    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
++    // Leaflet for the live map comes from unpkg, pinned by its integrity hash in the page; the map tiles are https images
++    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline' https://unpkg.com; "
 +                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io https://raw.githubusercontent.com; img-src 'self' data: https:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
