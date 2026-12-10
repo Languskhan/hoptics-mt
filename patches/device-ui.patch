@@ -24,6 +24,19 @@ index 15806b2..23e6afa 100644
      virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
      virtual void updateRingtone(const char rtttl[231]) {}
  
+diff --git a/include/graphics/common/ViewController.h b/include/graphics/common/ViewController.h
+index 2203d9a..8fd2d76 100644
+--- a/include/graphics/common/ViewController.h
++++ b/include/graphics/common/ViewController.h
+@@ -74,6 +74,8 @@ class ViewController
+     virtual void removeTextMessages(uint32_t from, uint32_t to, uint8_t ch);
+     virtual bool requestPosition(uint32_t to, uint8_t ch, uint32_t requestId);
+     virtual void traceRoute(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId);
++    // Hoptics: ask a node for one kind of telemetry (meshtastic_Telemetry_*_metrics_tag); it answers with its own
++    virtual bool requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant);
+ 
+     // helpers
+     virtual bool sendAdminMessage(meshtastic_AdminMessage &config, uint32_t nodeId);
 diff --git a/include/graphics/driver/DisplayDriver.h b/include/graphics/driver/DisplayDriver.h
 index 479bd4b..b3cb4ba 100644
 --- a/include/graphics/driver/DisplayDriver.h
@@ -1123,10 +1136,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..d7c5a65
+index 0000000..733b04d
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,795 @@
+@@ -0,0 +1,809 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1267,6 +1280,7 @@ index 0000000..d7c5a65
 +        uint32_t envTime = 0;
 +        uint32_t uptime = 0; // seconds, from its device metrics (0 = not reported)
 +        bool favorite = false, ignored = false; // as this radio's node list has them
++        uint8_t alertState = 0;                 // alerts already raised: 1 low battery, 2 quiet, 4 temperature
 +    };
 +
 +    // one environment sensor reading; any field may be missing (NAN / -1)
@@ -1400,6 +1414,9 @@ index 0000000..d7c5a65
 +        int8_t snrOut[9] = {0}, snrBack[9] = {0};
 +    };
 +    void setWebTrace(const WebTrace &t) { webTrace = t; }
++    // alerts: checks the node list once a minute (low battery, gone quiet, temperature, new nodes, this radio's
++    // battery); every alert goes on the web page, and to Discord / ntfy when the owner set a link (firmware)
++    void alertTick(void);
 +    void updatePosition(uint32_t num, int32_t lat, int32_t lon, int32_t alt, uint32_t sats = 0); // sats: in view, 0 = unknown
 +    void updateMetrics(uint32_t num, uint8_t battery, float voltage, float chUtil, float airUtil);
 +    void updateSignal(uint32_t num, int16_t rssi, float snr);
@@ -1650,6 +1667,16 @@ index 0000000..d7c5a65
 +    Callbacks cbs;
 +    std::vector<Node> nodes;
 +    WebTrace webTrace;
++    struct WebAlert {
++        uint32_t t = 0;
++        char text[120] = {0};
++    };
++    WebAlert alertRing[10];
++    uint8_t alertHead = 0, alertCount = 0, alertOwnState = 0;
++    uint32_t alertSeq = 0, alertLastTick = 0;
++    bool alertSeeded = false;
++    std::vector<uint32_t> alertKnown; // sorted: nodes already seen, for "new node"
++    void raiseAlert(uint8_t kind, const char *text);
 +    std::vector<Conv> convs;
 +    LiveEntry live[HOPTICS_LIVE_ROWS];
 +    uint32_t liveHead = 0, liveCount = 0;
@@ -4191,10 +4218,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..94a111d
+index 0000000..5ba999f
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8761 @@
+@@ -0,0 +1,8905 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -5294,6 +5321,137 @@ index 0000000..94a111d
 +        if (n.num == num)
 +            return &n;
 +    return nullptr;
++}
++
++// alerts: the watch settings live in the firmware (HopticsAlerts.cpp, set on the web page); these weak stand-ins are
++// for builds without it (the PC harness)
++extern "C" __attribute__((weak)) bool hoptics_alert_cfg(uint8_t *f, uint8_t *batt, uint8_t *quiet, int8_t *lo, int8_t *hi)
++{
++    *f = 1 | 2 | 4 | 16;
++    *batt = 20;
++    *quiet = 6;
++    *lo = 0;
++    *hi = 40;
++    return true;
++}
++extern "C" __attribute__((weak)) void hoptics_alert(uint8_t kind, const char *text)
++{
++    (void)kind;
++    (void)text;
++}
++
++void HopticsUI::raiseAlert(uint8_t kind, const char *text)
++{
++    WebAlert &a = alertRing[alertHead];
++    a.t = (uint32_t)time(nullptr);
++    strncpy(a.text, text, sizeof(a.text) - 1);
++    a.text[sizeof(a.text) - 1] = 0;
++    alertHead = (alertHead + 1) % 10;
++    if (alertCount < 10)
++        alertCount++;
++    alertSeq++;
++    hoptics_alert(kind, text);
++}
++
++void HopticsUI::alertTick(void)
++{
++    const uint32_t now = (uint32_t)time(nullptr);
++    if (now < 1700000000 || now - alertLastTick < 60) // needs the time: last-heard times are clock times
++        return;
++    alertLastTick = now;
++    uint8_t f, batt, quiet;
++    int8_t lo, hi;
++    if (!hoptics_alert_cfg(&f, &batt, &quiet, &lo, &hi))
++        return;
++    const bool all = f & 128;
++    char t[120];
++    auto label = [](const Node &n, char *b, size_t len) {
++        if (n.longName[0] && n.shortName[0])
++            snprintf(b, len, "%s - %s", n.longName, n.shortName);
++        else if (n.longName[0] || n.shortName[0])
++            snprintf(b, len, "%s", n.longName[0] ? n.longName : n.shortName);
++        else
++            snprintf(b, len, "%08x", (unsigned)n.num);
++    };
++    char who[64];
++    if (!alertSeeded) { // the nodes known at start are not new
++        for (const auto &n : nodes)
++            alertKnown.push_back(n.num);
++        std::sort(alertKnown.begin(), alertKnown.end());
++        alertSeeded = true;
++    }
++    for (auto &n : nodes) {
++        if (n.num == myNode || n.ignored)
++            continue;
++        if (!std::binary_search(alertKnown.begin(), alertKnown.end(), n.num)) {
++            alertKnown.insert(std::upper_bound(alertKnown.begin(), alertKnown.end(), n.num), n.num);
++            if ((f & 8) && n.lastHeard && now - n.lastHeard < 3600 && alertKnown.size() < 2000) {
++                label(n, who, sizeof(who));
++                if (n.viaMqtt)
++                    snprintf(t, sizeof(t), "New node heard: %s, via MQTT.", who);
++                else if (n.hops >= 0)
++                    snprintf(t, sizeof(t), "New node heard: %s, %d hop%s away.", who, n.hops, n.hops == 1 ? "" : "s");
++                else
++                    snprintf(t, sizeof(t), "New node heard: %s.", who);
++                raiseAlert(8, t);
++            }
++        }
++        if (!all && !n.favorite)
++            continue;
++        label(n, who, sizeof(who));
++        // low battery: once, again after it climbs 10 points or goes on power
++        if (n.battery <= 100) {
++            if (n.battery < batt && !(n.alertState & 1)) {
++                n.alertState |= 1;
++                snprintf(t, sizeof(t), "Low battery: %s is at %u%%.", who, (unsigned)n.battery);
++                if (f & 1)
++                    raiseAlert(1, t);
++            } else if (n.battery >= batt + 10)
++                n.alertState &= ~1;
++        } else if (n.battery == 101)
++            n.alertState &= ~1;
++        // gone quiet: once, again after it is heard
++        if (n.lastHeard && now > n.lastHeard && now - n.lastHeard > (uint32_t)quiet * 3600) {
++            if (!(n.alertState & 2)) {
++                n.alertState |= 2;
++                snprintf(t, sizeof(t), "Gone quiet: %s, not heard for %u h.", who, (unsigned)((now - n.lastHeard) / 3600));
++                if (f & 2)
++                    raiseAlert(2, t);
++            }
++        } else if (n.lastHeard)
++            n.alertState &= ~2;
++        // temperature outside the limits: once, again after it is 1 degree back inside them
++        if (!std::isnan(n.envTemp) && n.envTime && now - n.envTime < 7200) {
++            if ((n.envTemp > hi || n.envTemp < lo) && !(n.alertState & 4)) {
++                n.alertState |= 4;
++                snprintf(t, sizeof(t), "Temperature: %s reads %.1f C, limits %d to %d C.", who, n.envTemp, lo, hi);
++                if (f & 4)
++                    raiseAlert(4, t);
++            } else if (n.envTemp < hi - 1 && n.envTemp > lo + 1)
++                n.alertState &= ~4;
++        }
++    }
++    // this radio: its battery, and its own sensor
++    const Node *me = findNode(myNode);
++    if (me && me->battery <= 100) {
++        if (me->battery < batt && !(alertOwnState & 1)) {
++            alertOwnState |= 1;
++            snprintf(t, sizeof(t), "This radio's battery is low: %u%%.", (unsigned)me->battery);
++            if (f & 16)
++                raiseAlert(16, t);
++        } else if (me->battery >= batt + 10)
++            alertOwnState &= ~1;
++    } else if (me && me->battery == 101)
++        alertOwnState &= ~1;
++    if (!std::isnan(envNow.temp)) {
++        if ((envNow.temp > hi || envNow.temp < lo) && !(alertOwnState & 4)) {
++            alertOwnState |= 4;
++            snprintf(t, sizeof(t), "Temperature at this radio: %.1f C, limits %d to %d C.", envNow.temp, lo, hi);
++            if (f & 4)
++                raiseAlert(4, t);
++        } else if (envNow.temp < hi - 1 && envNow.temp > lo + 1)
++            alertOwnState &= ~4;
++    }
 +}
 +
 +void HopticsUI::setNodeFlags(uint32_t num, bool favorite, bool ignored)
@@ -11444,6 +11602,19 @@ index 0000000..94a111d
 +        snrs("snrBack", t.snrBack, t.nSnrBack);
 +        o += '}';
 +    }
++    snprintf(b, sizeof(b), ",\"alerts\":{\"seq\":%u,\"list\":[", (unsigned)alertSeq);
++    o += b;
++    for (uint8_t i = 0; i < alertCount; i++) { // newest first
++        const WebAlert &a = alertRing[(alertHead + 10 - 1 - i) % 10];
++        if (i)
++            o += ',';
++        o += '{';
++        jsonNum(o, "t", a.t, false);
++        o += ",\"text\":";
++        jsonStr(o, a.text);
++        o += '}';
++    }
++    o += "]}";
 +    o += ",\"live\":[";
 +    for (uint32_t i = 0; i < liveCount; i++) {
 +        const LiveEntry &le = live[(liveHead + HOPTICS_LIVE_ROWS - 1 - i) % HOPTICS_LIVE_ROWS];
@@ -12958,10 +13129,10 @@ index 0000000..94a111d
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..9ef4d2d
+index 0000000..c1508b4
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1796 @@
+@@ -0,0 +1,1793 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -12987,7 +13158,6 @@ index 0000000..9ef4d2d
 +#include <mutex>
 +#include <string>
 +#include <cstdio>
-+#include "mesh-pb-constants.h"
 +#include <cstring>
 +#include <ctime>
 +#include <utility>
@@ -13296,6 +13466,8 @@ index 0000000..9ef4d2d
 +        lastConnPoll = now;
 +        controller->requestDeviceConnectionStatus();
 +    }
++    if (mainShown)
++        ui.alertTick(); // once a minute inside
 +    if (updAsk && mainShown) { // a firmware update is waiting for the owner's answer
 +        updAsk = false;
 +#if defined(HOPTICS_HEADLESS)
@@ -13343,15 +13515,11 @@ index 0000000..9ef4d2d
 +                controller->requestPosition(a.node, nodeChannel(a.node), id);
 +            } else if (a.op == 'M' || a.op == 'E' || a.op == 'A' || a.op == 'W') {
 +                // an empty reading of the kind wanted, with want_response: the node answers with its own
-+                meshtastic_Telemetry t{};
-+                t.which_variant = a.op == 'M'   ? meshtastic_Telemetry_device_metrics_tag
-+                                  : a.op == 'E' ? meshtastic_Telemetry_environment_metrics_tag
-+                                  : a.op == 'A' ? meshtastic_Telemetry_air_quality_metrics_tag
-+                                                : meshtastic_Telemetry_power_metrics_tag;
-+                unsigned char buf[meshtastic_Constants_DATA_PAYLOAD_LEN] = {0};
-+                const size_t len = pb_encode_to_bytes(buf, sizeof(buf), &meshtastic_Telemetry_msg, &t);
-+                if (len)
-+                    controller->send(a.node, nodeChannel(a.node), hop, 0, meshtastic_PortNum_TELEMETRY_APP, true, false, buf, len);
++                controller->requestTelemetry(a.node, nodeChannel(a.node), hop,
++                                             a.op == 'M'   ? meshtastic_Telemetry_device_metrics_tag
++                                             : a.op == 'E' ? meshtastic_Telemetry_environment_metrics_tag
++                                             : a.op == 'A' ? meshtastic_Telemetry_air_quality_metrics_tag
++                                                           : meshtastic_Telemetry_power_metrics_tag);
 +            } else if (a.op == 'F' || a.op == 'I' || a.op == 'R') {
 +                meshtastic_AdminMessage m{};
 +                const HopticsUI::Node *nd = ui.findNode(a.node);
@@ -14759,10 +14927,26 @@ index 0000000..9ef4d2d
 +    return HopticsView::copySnapshot(out);
 +}
 diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
-index 98541c7..5dd310d 100644
+index 98541c7..0c90761 100644
 --- a/source/graphics/common/ViewController.cpp
 +++ b/source/graphics/common/ViewController.cpp
-@@ -759,6 +759,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
+@@ -543,6 +543,15 @@ bool ViewController::requestPosition(uint32_t to, uint8_t ch, uint32_t requestId
+                                    .want_ack = false}});
+ }
+ 
++bool ViewController::requestTelemetry(uint32_t to, uint8_t ch, uint8_t hopLimit, pb_size_t variant)
++{
++    meshtastic_Telemetry t{};
++    t.which_variant = variant;
++    unsigned char buf[meshtastic_Constants_DATA_PAYLOAD_LEN] = {0};
++    const size_t len = pb_encode_to_bytes(buf, sizeof(buf), &meshtastic_Telemetry_msg, &t);
++    return len && send(to, ch, hopLimit, 0, meshtastic_PortNum_TELEMETRY_APP, true, false, buf, len);
++}
++
+ void ViewController::traceRoute(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t requestId)
+ {
+     meshtastic_RouteDiscovery request{};
+@@ -759,6 +768,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
                      view->addOrUpdateNode(node.num, node.channel, node.last_heard, MeshtasticView::eRole::unknown, false,
                                            node.via_mqtt);
                  }
@@ -14770,7 +14954,7 @@ index 98541c7..5dd310d 100644
                  if (node.has_position) {
                      view->updatePosition(node.num, node.position.latitude_i, node.position.longitude_i, node.position.altitude, 0,
                                           node.position.precision_bits);
-@@ -770,6 +771,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
+@@ -770,6 +780,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
              }
              case meshtastic_FromRadio_config_tag: {
                  const meshtastic_Config &config = from.config;
@@ -14778,7 +14962,7 @@ index 98541c7..5dd310d 100644
                  ILOG_DEBUG("handleFromRadio config subtype=%u", config.which_payload_variant);
                  delay(5);
                  switch (config.which_payload_variant) {
-@@ -830,6 +832,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
+@@ -830,6 +841,7 @@ bool ViewController::handleFromRadio(const meshtastic_FromRadio &from)
              }
              case meshtastic_FromRadio_moduleConfig_tag: {
                  const meshtastic_ModuleConfig &module = from.moduleConfig;
@@ -14786,7 +14970,7 @@ index 98541c7..5dd310d 100644
                  ILOG_DEBUG("handleFromRadio module subtype=%u", module.which_payload_variant);
                  delay(5);
                  switch (module.which_payload_variant) {
-@@ -1056,7 +1059,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1056,7 +1068,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
                  return false;
              }
              case meshtastic_Telemetry_local_stats_tag: {
@@ -14799,7 +14983,7 @@ index 98541c7..5dd310d 100644
                  return false;
              }
              default:
-@@ -1140,6 +1147,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1140,6 +1156,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_config_response_tag: {
                  meshtastic_Config &config = admin.get_config_response;
@@ -14807,7 +14991,7 @@ index 98541c7..5dd310d 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_Config_device_tag: {
                      const meshtastic_Config_DeviceConfig &cfg = config.payload_variant.device;
-@@ -1184,6 +1192,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1184,6 +1201,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_module_config_response_tag: {
                  meshtastic_ModuleConfig &config = admin.get_module_config_response;

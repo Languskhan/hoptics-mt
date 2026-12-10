@@ -969,7 +969,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..9e09320 100644
+index 7f9fbc4..1c81a49 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1110,7 +1110,7 @@ index 7f9fbc4..9e09320 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,993 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1064 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1591,6 +1591,75 @@ index 7f9fbc4..9e09320 100644
 +        return hxJson(res, 400, "{\"error\":\"Not for this radio itself\"}");
 +    (ask ? hxLastAsk : hxLastAct) = millis();
 +    hxJson(res, 202, "{\"ok\":1}");
++}
++
++#include <vector>
++// Alerts (HopticsAlerts.cpp): GET the settings (the link only as its last 4 characters); POST
++// "<link>\t<flags>\t<battery %>\t<quiet hours>\t<low C>\t<high C>" (link "" keeps it, "-" removes it) or "TEST"
++extern "C" bool hoptics_alerts_set(const char *url, uint8_t f, uint8_t batt, uint8_t quiet, int8_t lo, int8_t hi, char *err,
++                                   size_t errLen);
++extern "C" void hoptics_alerts_test(void);
++extern "C" void hoptics_alerts_json(std::string &o);
++static void handleHxAlerts(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string o;
++    hoptics_alerts_json(o);
++    res->setHeader("Content-Type", "application/json");
++    res->setHeader("Cache-Control", "no-store");
++    res->print(o.c_str());
++}
++static bool hxInt(const std::string &v, long lo, long hi, long &out)
++{
++    if (v.empty() || v.size() > 4)
++        return false;
++    size_t i = v[0] == '-' ? 1 : 0;
++    if (i == v.size())
++        return false;
++    long n = 0;
++    for (; i < v.size(); i++) {
++        if (v[i] < '0' || v[i] > '9')
++            return false;
++        n = n * 10 + (v[i] - '0');
++    }
++    out = v[0] == '-' ? -n : n;
++    return out >= lo && out <= hi;
++}
++static void handleHxAlertsSave(HTTPRequest *req, HTTPResponse *res)
++{
++    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
++        return;
++    std::string body;
++    if (!hxBody(req, body, 260))
++        return hxJson(res, 400, "{\"error\":\"Too long\"}");
++    if (body == "TEST") {
++        hoptics_alerts_test();
++        return hxJson(res, 202, "{\"ok\":1}");
++    }
++    std::vector<std::string> f;
++    for (size_t at = 0;;) {
++        const size_t t = body.find('\t', at);
++        f.push_back(body.substr(at, t == std::string::npos ? std::string::npos : t - at));
++        if (t == std::string::npos)
++            break;
++        at = t + 1;
++    }
++    long fl, ba, qu, lo, hi;
++    if (f.size() != 6 || !hxInt(f[1], 0, 255, fl) || !hxInt(f[2], 0, 100, ba) || !hxInt(f[3], 0, 200, qu) ||
++        !hxInt(f[4], -99, 99, lo) || !hxInt(f[5], -99, 99, hi))
++        return hxJson(res, 400, "{\"error\":\"Bad request\"}");
++    for (unsigned char c : f[0]) // a link is plain printable ASCII
++        if (c <= 0x20 || c >= 0x7f)
++            return hxJson(res, 400, "{\"error\":\"Bad characters in the link\"}");
++    char err[96] = "";
++    if (!hoptics_alerts_set(f[0].c_str(), (uint8_t)fl, (uint8_t)ba, (uint8_t)qu, (int8_t)lo, (int8_t)hi, err, sizeof(err))) {
++        std::string o = "{\"error\":\"";
++        o += err; // our own text, no quotes
++        o += "\"}";
++        return hxJson(res, 400, o.c_str());
++    }
++    hxJson(res, 200, "{\"ok\":1}");
 +}
 +
 +static void handleHopticsPage(HTTPRequest *req, HTTPResponse *res)
@@ -2090,6 +2159,8 @@ index 7f9fbc4..9e09320 100644
 +    server->registerNode(new ResourceNode("/hoptics/logout", "POST", &handleHxLogout));
 +    server->registerNode(new ResourceNode("/hoptics/send", "POST", &handleHxSend));
 +    server->registerNode(new ResourceNode("/hoptics/act", "POST", &handleHxAct));
++    server->registerNode(new ResourceNode("/hoptics/alerts", "GET", &handleHxAlerts));
++    server->registerNode(new ResourceNode("/hoptics/alerts", "POST", &handleHxAlertsSave));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "GET", &handleHxSettings));
 +    server->registerNode(new ResourceNode("/hoptics/settings", "POST", &handleHxSettingsSave));
 +    server->registerNode(new ResourceNode("/hoptics/update", "GET", &handleHxUpdateState));
@@ -2117,6 +2188,549 @@ index 700ef78..26e66a8 100644
  
  // Declare some handler functions for the various URLs on the server
  void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res);
+diff --git a/src/mesh/http/HopticsAlertRoots.h b/src/mesh/http/HopticsAlertRoots.h
+new file mode 100644
+index 0000000..817f3c5
+--- /dev/null
++++ b/src/mesh/http/HopticsAlertRoots.h
+@@ -0,0 +1,187 @@
++// Root certificates for Hoptics MT alerts (HopticsAlerts.cpp): the roots Discord (Google Trust Services, behind
++// Cloudflare) and common ntfy servers (Let's Encrypt, DigiCert, Sectigo) chain to, copied from the Mozilla CA store.
++//   ISRG Root X1  SHA-256 96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6
++//   ISRG Root X2  SHA-256 69:72:9B:8E:15:A8:6E:FC:17:7A:57:AF:B7:17:1D:FC:64:AD:D2:8C:2F:CA:8C:F1:50:7E:34:45:3C:CB:14:70
++//   GTS Root R1  SHA-256 D9:47:43:2A:BD:E7:B7:FA:90:FC:2E:6B:59:10:1B:12:80:E0:E1:C7:E4:E4:0F:A3:C6:88:7F:FF:57:A7:F4:CF
++//   GTS Root R3  SHA-256 34:D8:A7:3E:E2:08:D9:BC:DB:0D:95:65:20:93:4B:4E:40:E6:94:82:59:6E:8B:6F:73:C8:42:6B:01:0A:6F:48
++//   GTS Root R4  SHA-256 34:9D:FA:40:58:C5:E2:63:12:3B:39:8A:E7:95:57:3C:4E:13:13:C8:3F:E6:8F:93:55:6C:D5:E8:03:1B:3C:7D
++//   DigiCert Global Root G2  SHA-256 CB:3C:CB:B7:60:31:E5:E0:13:8F:8D:D3:9A:23:F9:DE:47:FF:C3:5E:43:C1:14:4C:EA:27:D4:6A:5A:B1:CB:5F
++//   USERTrust RSA Certification Authority  SHA-256 E7:93:C9:B0:2F:D8:AA:13:E2:1C:31:22:8A:CC:B0:81:19:64:3B:74:9C:89:89:64:B1:74:6D:46:C3:D4:CB:D2
++//   USERTrust ECC Certification Authority  SHA-256 4F:F4:60:D5:4B:9C:86:DA:BF:BC:FC:57:12:E0:40:0D:2B:ED:3F:BC:4D:4F:BD:AA:86:E0:6A:DC:D2:A9:AD:7A
++#pragma once
++static const char HOPTICS_ALERT_ROOTS[] = R"HXPEM(
++-----BEGIN CERTIFICATE-----
++MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw
++TzELMAkGA1UEBhMCVVMxKTAnBgNVBAoTIEludGVybmV0IFNlY3VyaXR5IFJlc2Vh
++cmNoIEdyb3VwMRUwEwYDVQQDEwxJU1JHIFJvb3QgWDEwHhcNMTUwNjA0MTEwNDM4
++WhcNMzUwNjA0MTEwNDM4WjBPMQswCQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJu
++ZXQgU2VjdXJpdHkgUmVzZWFyY2ggR3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBY
++MTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAK3oJHP0FDfzm54rVygc
++h77ct984kIxuPOZXoHj3dcKi/vVqbvYATyjb3miGbESTtrFj/RQSa78f0uoxmyF+
++0TM8ukj13Xnfs7j/EvEhmkvBioZxaUpmZmyPfjxwv60pIgbz5MDmgK7iS4+3mX6U
++A5/TR5d8mUgjU+g4rk8Kb4Mu0UlXjIB0ttov0DiNewNwIRt18jA8+o+u3dpjq+sW
++T8KOEUt+zwvo/7V3LvSye0rgTBIlDHCNAymg4VMk7BPZ7hm/ELNKjD+Jo2FR3qyH
++B5T0Y3HsLuJvW5iB4YlcNHlsdu87kGJ55tukmi8mxdAQ4Q7e2RCOFvu396j3x+UC
++B5iPNgiV5+I3lg02dZ77DnKxHZu8A/lJBdiB3QW0KtZB6awBdpUKD9jf1b0SHzUv
++KBds0pjBqAlkd25HN7rOrFleaJ1/ctaJxQZBKT5ZPt0m9STJEadao0xAH0ahmbWn
++OlFuhjuefXKnEgV4We0+UXgVCwOPjdAvBbI+e0ocS3MFEvzG6uBQE3xDk3SzynTn
++jh8BCNAw1FtxNrQHusEwMFxIt4I7mKZ9YIqioymCzLq9gwQbooMDQaHWBfEbwrbw
++qHyGO0aoSCqI3Haadr8faqU9GY/rOPNk3sgrDQoo//fb4hVC1CLQJ13hef4Y53CI
++rU7m2Ys6xt0nUW7/vGT1M0NPAgMBAAGjQjBAMA4GA1UdDwEB/wQEAwIBBjAPBgNV
++HRMBAf8EBTADAQH/MB0GA1UdDgQWBBR5tFnme7bl5AFzgAiIyBpY9umbbjANBgkq
++hkiG9w0BAQsFAAOCAgEAVR9YqbyyqFDQDLHYGmkgJykIrGF1XIpu+ILlaS/V9lZL
++ubhzEFnTIZd+50xx+7LSYK05qAvqFyFWhfFQDlnrzuBZ6brJFe+GnY+EgPbk6ZGQ
++3BebYhtF8GaV0nxvwuo77x/Py9auJ/GpsMiu/X1+mvoiBOv/2X/qkSsisRcOj/KK
++NFtY2PwByVS5uCbMiogziUwthDyC3+6WVwW6LLv3xLfHTjuCvjHIInNzktHCgKQ5
++ORAzI4JMPJ+GslWYHb4phowim57iaztXOoJwTdwJx4nLCgdNbOhdjsnvzqvHu7Ur
++TkXWStAmzOVyyghqpZXjFaH3pO3JLF+l+/+sKAIuvtd7u+Nxe5AW0wdeRlN8NwdC
++jNPElpzVmbUq4JUagEiuTDkHzsxHpFKVK7q4+63SM1N95R1NbdWhscdCb+ZAJzVc
++oyi3B43njTOQ5yOf+1CceWxG1bQVs5ZufpsMljq4Ui0/1lvh+wjChP4kqKOJ2qxq
++4RgqsahDYVvTH9w7jXbyLeiNdd8XM2w9U/t7y0Ff/9yi0GE44Za4rF2LN9d11TPA
++mRGunUHBcnWEvgJBQl9nJEiU0Zsnvgc/ubhPgXRR4Xq37Z0j4r7g1SgEEzwxA57d
++emyPxgcYxn/eR44/KJ4EBs+lVDR3veyJm+kXQ99b21/+jh5Xos1AnX5iItreGCc=
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIICGzCCAaGgAwIBAgIQQdKd0XLq7qeAwSxs6S+HUjAKBggqhkjOPQQDAzBPMQsw
++CQYDVQQGEwJVUzEpMCcGA1UEChMgSW50ZXJuZXQgU2VjdXJpdHkgUmVzZWFyY2gg
++R3JvdXAxFTATBgNVBAMTDElTUkcgUm9vdCBYMjAeFw0yMDA5MDQwMDAwMDBaFw00
++MDA5MTcxNjAwMDBaME8xCzAJBgNVBAYTAlVTMSkwJwYDVQQKEyBJbnRlcm5ldCBT
++ZWN1cml0eSBSZXNlYXJjaCBHcm91cDEVMBMGA1UEAxMMSVNSRyBSb290IFgyMHYw
++EAYHKoZIzj0CAQYFK4EEACIDYgAEzZvVn4CDCuwJSvMWSj5cz3es3mcFDR0HttwW
+++1qLFNvicWDEukWVEYmO6gbf9yoWHKS5xcUy4APgHoIYOIvXRdgKam7mAHf7AlF9
++ItgKbppbd9/w+kHsOdx1ymgHDB/qo0IwQDAOBgNVHQ8BAf8EBAMCAQYwDwYDVR0T
++AQH/BAUwAwEB/zAdBgNVHQ4EFgQUfEKWrt5LSDv6kviejM9ti6lyN5UwCgYIKoZI
++zj0EAwMDaAAwZQIwe3lORlCEwkSHRhtFcP9Ymd70/aTSVaYgLXTWNLxBo1BfASdW
++tL4ndQavEi51mI38AjEAi/V3bNTIZargCyzuFJ0nN6T5U6VR5CmD1/iQMVtCnwr1
++/q4AaOeMSQ+2b1tbFfLn
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIIFVzCCAz+gAwIBAgINAgPlk28xsBNJiGuiFzANBgkqhkiG9w0BAQwFADBHMQsw
++CQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEU
++MBIGA1UEAxMLR1RTIFJvb3QgUjEwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAw
++MDAwWjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZp
++Y2VzIExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjEwggIiMA0GCSqGSIb3DQEBAQUA
++A4ICDwAwggIKAoICAQC2EQKLHuOhd5s73L+UPreVp0A8of2C+X0yBoJx9vaMf/vo
++27xqLpeXo4xL+Sv2sfnOhB2x+cWX3u+58qPpvBKJXqeqUqv4IyfLpLGcY9vXmX7w
++Cl7raKb0xlpHDU0QM+NOsROjyBhsS+z8CZDfnWQpJSMHobTSPS5g4M/SCYe7zUjw
++TcLCeoiKu7rPWRnWr4+wB7CeMfGCwcDfLqZtbBkOtdh+JhpFAz2weaSUKK0Pfybl
++qAj+lug8aJRT7oM6iCsVlgmy4HqMLnXWnOunVmSPlk9orj2XwoSPwLxAwAtcvfaH
++szVsrBhQf4TgTM2S0yDpM7xSma8ytSmzJSq0SPly4cpk9+aCEI3oncKKiPo4Zor8
++Y/kB+Xj9e1x3+naH+uzfsQ55lVe0vSbv1gHR6xYKu44LtcXFilWr06zqkUspzBmk
++MiVOKvFlRNACzqrOSbTqn3yDsEB750Orp2yjj32JgfpMpf/VjsPOS+C12LOORc92
++wO1AK/1TD7Cn1TsNsYqiA94xrcx36m97PtbfkSIS5r762DL8EGMUUXLeXdYWk70p
++aDPvOmbsB4om3xPXV2V4J95eSRQAogB/mqghtqmxlbCluQ0WEdrHbEg8QOB+DVrN
++VjzRlwW5y0vtOUucxD/SVRNuJLDWcfr0wbrM7Rv1/oFB2ACYPTrIrnqYNxgFlQID
++AQABo0IwQDAOBgNVHQ8BAf8EBAMCAYYwDwYDVR0TAQH/BAUwAwEB/zAdBgNVHQ4E
++FgQU5K8rJnEaK0gnhS9SZizv8IkTcT4wDQYJKoZIhvcNAQEMBQADggIBAJ+qQibb
++C5u+/x6Wki4+omVKapi6Ist9wTrYggoGxval3sBOh2Z5ofmmWJyq+bXmYOfg6LEe
++QkEzCzc9zolwFcq1JKjPa7XSQCGYzyI0zzvFIoTgxQ6KfF2I5DUkzps+GlQebtuy
++h6f88/qBVRRiClmpIgUxPoLW7ttXNLwzldMXG+gnoot7TiYaelpkttGsN/H9oPM4
++7HLwEXWdyzRSjeZ2axfG34arJ45JK3VmgRAhpuo+9K4l/3wV3s6MJT/KYnAK9y8J
++ZgfIPxz88NtFMN9iiMG1D53Dn0reWVlHxYciNuaCp+0KueIHoI17eko8cdLiA6Ef
++MgfdG+RCzgwARWGAtQsgWSl4vflVy2PFPEz0tv/bal8xa5meLMFrUKTX5hgUvYU/
++Z6tGn6D/Qqc6f1zLXbBwHSs09dR2CQzreExZBfMzQsNhFRAbd03OIozUhfJFfbdT
++6u9AWpQKXCBfTkBdYiJ23//OYb2MI3jSNwLgjt7RETeJ9r/tSQdirpLsQBqvFAnZ
++0E6yove+7u7Y/9waLd64NnHi/Hm3lCXRSHNboTXns5lndcEZOitHTtNCjv0xyBZm
++2tIMPNuzjsmhDYAPexZ3FL//2wmUspO8IFgV6dtxQ/PeEMMA3KgqlbbC1j+Qa3bb
++bP6MvPJwNQzcmRk13NfIRmPVNnGuV/u3gm3c
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIICCTCCAY6gAwIBAgINAgPluILrIPglJ209ZjAKBggqhkjOPQQDAzBHMQswCQYD
++VQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEUMBIG
++A1UEAxMLR1RTIFJvb3QgUjMwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAwMDAw
++WjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2Vz
++IExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjMwdjAQBgcqhkjOPQIBBgUrgQQAIgNi
++AAQfTzOHMymKoYTey8chWEGJ6ladK0uFxh1MJ7x/JlFyb+Kf1qPKzEUURout736G
++jOyxfi//qXGdGIRFBEFVbivqJn+7kAHjSxm65FSWRQmx1WyRRK2EE46ajA2ADDL2
++4CejQjBAMA4GA1UdDwEB/wQEAwIBhjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQW
++BBTB8Sa6oC2uhYHP0/EqEr24Cmf9vDAKBggqhkjOPQQDAwNpADBmAjEA9uEglRR7
++VKOQFhG/hMjqb2sXnh5GmCCbn9MN2azTL818+FsuVbu/3ZL3pAzcMeGiAjEA/Jdm
++ZuVDFhOD3cffL74UOO0BzrEXGhF16b0DjyZ+hOXJYKaV11RZt+cRLInUue4X
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIICCTCCAY6gAwIBAgINAgPlwGjvYxqccpBQUjAKBggqhkjOPQQDAzBHMQswCQYD
++VQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2VzIExMQzEUMBIG
++A1UEAxMLR1RTIFJvb3QgUjQwHhcNMTYwNjIyMDAwMDAwWhcNMzYwNjIyMDAwMDAw
++WjBHMQswCQYDVQQGEwJVUzEiMCAGA1UEChMZR29vZ2xlIFRydXN0IFNlcnZpY2Vz
++IExMQzEUMBIGA1UEAxMLR1RTIFJvb3QgUjQwdjAQBgcqhkjOPQIBBgUrgQQAIgNi
++AATzdHOnaItgrkO4NcWBMHtLSZ37wWHO5t5GvWvVYRg1rkDdc/eJkTBa6zzuhXyi
++QHY7qca4R9gq55KRanPpsXI5nymfopjTX15YhmUPoYRlBtHci8nHc8iMai/lxKvR
++HYqjQjBAMA4GA1UdDwEB/wQEAwIBhjAPBgNVHRMBAf8EBTADAQH/MB0GA1UdDgQW
++BBSATNbrdP9JNqPV2Py1PsVq8JQdjDAKBggqhkjOPQQDAwNpADBmAjEA6ED/g94D
++9J+uHXqnLrmvT/aDHQ4thQEd0dlq7A/Cr8deVl5c1RxYIigL9zC2L7F8AjEA8GE8
++p/SgguMh1YQdc4acLa/KNJvxn7kjNuK8YAOdgLOaVsjh4rsUecrNIdSUtUlD
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIIDjjCCAnagAwIBAgIQAzrx5qcRqaC7KGSxHQn65TANBgkqhkiG9w0BAQsFADBh
++MQswCQYDVQQGEwJVUzEVMBMGA1UEChMMRGlnaUNlcnQgSW5jMRkwFwYDVQQLExB3
++d3cuZGlnaWNlcnQuY29tMSAwHgYDVQQDExdEaWdpQ2VydCBHbG9iYWwgUm9vdCBH
++MjAeFw0xMzA4MDExMjAwMDBaFw0zODAxMTUxMjAwMDBaMGExCzAJBgNVBAYTAlVT
++MRUwEwYDVQQKEwxEaWdpQ2VydCBJbmMxGTAXBgNVBAsTEHd3dy5kaWdpY2VydC5j
++b20xIDAeBgNVBAMTF0RpZ2lDZXJ0IEdsb2JhbCBSb290IEcyMIIBIjANBgkqhkiG
++9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuzfNNNx7a8myaJCtSnX/RrohCgiN9RlUyfuI
++2/Ou8jqJkTx65qsGGmvPrC3oXgkkRLpimn7Wo6h+4FR1IAWsULecYxpsMNzaHxmx
++1x7e/dfgy5SDN67sH0NO3Xss0r0upS/kqbitOtSZpLYl6ZtrAGCSYP9PIUkY92eQ
++q2EGnI/yuum06ZIya7XzV+hdG82MHauVBJVJ8zUtluNJbd134/tJS7SsVQepj5Wz
++tCO7TG1F8PapspUwtP1MVYwnSlcUfIKdzXOS0xZKBgyMUNGPHgm+F6HmIcr9g+UQ
++vIOlCsRnKPZzFBQ9RnbDhxSJITRNrw9FDKZJobq7nMWxM4MphQIDAQABo0IwQDAP
++BgNVHRMBAf8EBTADAQH/MA4GA1UdDwEB/wQEAwIBhjAdBgNVHQ4EFgQUTiJUIBiV
++5uNu5g/6+rkS7QYXjzkwDQYJKoZIhvcNAQELBQADggEBAGBnKJRvDkhj6zHd6mcY
++1Yl9PMWLSn/pvtsrF9+wX3N3KjITOYFnQoQj8kVnNeyIv/iPsGEMNKSuIEyExtv4
++NeF22d+mQrvHRAiGfzZ0JFrabA0UWTW98kndth/Jsw1HKj2ZL7tcu7XUIOGZX1NG
++Fdtom/DzMNU+MeKNhJ7jitralj41E6Vf8PlwUHBHQRFXGU7Aj64GxJUTFy8bJZ91
++8rGOmaFvE7FBcf6IKshPECBV1/MUReXgRPTqh5Uykw7+U0b6LJ3/iyK5S9kJRaTe
++pLiaWN0bfVKfjllDiIGknibVb63dDcY3fe0Dkhvld1927jyNxF1WW6LZZm6zNTfl
++MrY=
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIIF3jCCA8agAwIBAgIQAf1tMPyjylGoG7xkDjUDLTANBgkqhkiG9w0BAQwFADCB
++iDELMAkGA1UEBhMCVVMxEzARBgNVBAgTCk5ldyBKZXJzZXkxFDASBgNVBAcTC0pl
++cnNleSBDaXR5MR4wHAYDVQQKExVUaGUgVVNFUlRSVVNUIE5ldHdvcmsxLjAsBgNV
++BAMTJVVTRVJUcnVzdCBSU0EgQ2VydGlmaWNhdGlvbiBBdXRob3JpdHkwHhcNMTAw
++MjAxMDAwMDAwWhcNMzgwMTE4MjM1OTU5WjCBiDELMAkGA1UEBhMCVVMxEzARBgNV
++BAgTCk5ldyBKZXJzZXkxFDASBgNVBAcTC0plcnNleSBDaXR5MR4wHAYDVQQKExVU
++aGUgVVNFUlRSVVNUIE5ldHdvcmsxLjAsBgNVBAMTJVVTRVJUcnVzdCBSU0EgQ2Vy
++dGlmaWNhdGlvbiBBdXRob3JpdHkwggIiMA0GCSqGSIb3DQEBAQUAA4ICDwAwggIK
++AoICAQCAEmUXNg7D2wiz0KxXDXbtzSfTTK1Qg2HiqiBNCS1kCdzOiZ/MPans9s/B
++3PHTsdZ7NygRK0faOca8Ohm0X6a9fZ2jY0K2dvKpOyuR+OJv0OwWIJAJPuLodMkY
++tJHUYmTbf6MG8YgYapAiPLz+E/CHFHv25B+O1ORRxhFnRghRy4YUVD+8M/5+bJz/
++Fp0YvVGONaanZshyZ9shZrHUm3gDwFA66Mzw3LyeTP6vBZY1H1dat//O+T23LLb2
++VN3I5xI6Ta5MirdcmrS3ID3KfyI0rn47aGYBROcBTkZTmzNg95S+UzeQc0PzMsNT
++79uq/nROacdrjGCT3sTHDN/hMq7MkztReJVni+49Vv4M0GkPGw/zJSZrM233bkf6
++c0Plfg6lZrEpfDKEY1WJxA3Bk1QwGROs0303p+tdOmw1XNtB1xLaqUkL39iAigmT
++Yo61Zs8liM2EuLE/pDkP2QKe6xJMlXzzawWpXhaDzLhn4ugTncxbgtNMs+1b/97l
++c6wjOy0AvzVVdAlJ2ElYGn+SNuZRkg7zJn0cTRe8yexDJtC/QV9AqURE9JnnV4ee
++UB9XVKg+/XRjL7FQZQnmWEIuQxpMtPAlR1n6BB6T1CZGSlCBst6+eLf8ZxXhyVeE
++Hg9j1uliutZfVS7qXMYoCAQlObgOK6nyTJccBz8NUvXt7y+CDwIDAQABo0IwQDAd
++BgNVHQ4EFgQUU3m/WqorSs9UgOHYm8Cd8rIDZsswDgYDVR0PAQH/BAQDAgEGMA8G
++A1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQEMBQADggIBAFzUfA3P9wF9QZllDHPF
++Up/L+M+ZBn8b2kMVn54CVVeWFPFSPCeHlCjtHzoBN6J2/FNQwISbxmtOuowhT6KO
++VWKR82kV2LyI48SqC/3vqOlLVSoGIG1VeCkZ7l8wXEskEVX/JJpuXior7gtNn3/3
++ATiUFJVDBwn7YKnuHKsSjKCaXqeYalltiz8I+8jRRa8YFWSQEg9zKC7F4iRO/Fjs
++8PRF/iKz6y+O0tlFYQXBl2+odnKPi4w2r78NBc5xjeambx9spnFixdjQg3IM8WcR
++iQycE0xyNN+81XHfqnHd4blsjDwSXWXavVcStkNr/+XeTWYRUc+ZruwXtuhxkYze
++Sf7dNXGiFSeUHM9h4ya7b6NnJSFd5t0dCy5oGzuCr+yDZ4XUmFF0sbmZgIn/f3gZ
++XHlKYC6SQK5MNyosycdiyA5d9zZbyuAlJQG03RoHnHcAP9Dc1ew91Pq7P8yF1m9/
++qS3fuQL39ZeatTXaw2ewh0qpKJ4jjv9cJ2vhsE/zB+4ALtRZh8tSQZXq9EfX7mRB
++VXyNWQKV3WKdwrnuWih0hKWbt5DHDAff9Yk2dDLWKMGwsAvgnEzDHNb842m1R0aB
++L6KCq9NjRHDEjf8tM7qtj3u1cIiuPhnPQCjY/MiQu12ZIvVS5ljFH4gxQ+6IHdfG
++jjxDah2nGN59PRbxYvnKkKj9
++-----END CERTIFICATE-----
++-----BEGIN CERTIFICATE-----
++MIICjzCCAhWgAwIBAgIQXIuZxVqUxdJxVt7NiYDMJjAKBggqhkjOPQQDAzCBiDEL
++MAkGA1UEBhMCVVMxEzARBgNVBAgTCk5ldyBKZXJzZXkxFDASBgNVBAcTC0plcnNl
++eSBDaXR5MR4wHAYDVQQKExVUaGUgVVNFUlRSVVNUIE5ldHdvcmsxLjAsBgNVBAMT
++JVVTRVJUcnVzdCBFQ0MgQ2VydGlmaWNhdGlvbiBBdXRob3JpdHkwHhcNMTAwMjAx
++MDAwMDAwWhcNMzgwMTE4MjM1OTU5WjCBiDELMAkGA1UEBhMCVVMxEzARBgNVBAgT
++Ck5ldyBKZXJzZXkxFDASBgNVBAcTC0plcnNleSBDaXR5MR4wHAYDVQQKExVUaGUg
++VVNFUlRSVVNUIE5ldHdvcmsxLjAsBgNVBAMTJVVTRVJUcnVzdCBFQ0MgQ2VydGlm
++aWNhdGlvbiBBdXRob3JpdHkwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAAQarFRaqflo
++I+d61SRvU8Za2EurxtW20eZzca7dnNYMYf3boIkDuAUU7FfO7l0/4iGzzvfUinng
++o4N+LZfQYcTxmdwlkWOrfzCjtHDix6EznPO/LlxTsV+zfTJ/ijTjeXmjQjBAMB0G
++A1UdDgQWBBQ64QmG1M8ZwpZ2dEl23OA1xmNjmjAOBgNVHQ8BAf8EBAMCAQYwDwYD
++VR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAwNoADBlAjA2Z6EWCNzklwBBHU6+4WMB
++zzuqQhFkoJ2UOQIReVx7Hfpkue4WQrO/isIJxOzksU0CMQDpKmFHjFJKS04YcPbW
++RNZu9YO6bVi9JNlWSOrvxKJGgYhqOkbRqZtNyWHa0V1Xahg=
++-----END CERTIFICATE-----
++)HXPEM";
+diff --git a/src/mesh/http/HopticsAlerts.cpp b/src/mesh/http/HopticsAlerts.cpp
+new file mode 100644
+index 0000000..4d2b2ea
+--- /dev/null
++++ b/src/mesh/http/HopticsAlerts.cpp
+@@ -0,0 +1,344 @@
++// Hoptics MT: alerts to a Discord webhook or an ntfy topic (off until the owner adds one on the web page), as on the
++// Hoptics M7. The UI task (device-ui HopticsUI) watches the node list and calls hoptics_alert(); the page shows every
++// alert with its ALERT lamp whether or not a link is set.
++//
++// The link is a secret (anyone holding it can post, or read an ntfy topic): it is stored on the radio, never sent back
++// to the page in full, and only https://discord.com/api/webhooks/<id>/<token> (or discordapp.com) or
++// https://<public host name>/<topic> for ntfy is accepted: no ports, users, queries or addresses, so the radio can't be
++// aimed at the LAN. Sending checks the server's certificate against the roots below (Meshtastic's own bundle holds
++// one certificate), refuses redirects, is rate-limited, and the text is stripped of markup and mentions, so a node
++// name heard over the air can't ping @everyone or fake a message.
++#include "configuration.h"
++#if defined(ARCH_ESP32) && HAS_WIFI
++#include <HTTPClient.h>
++#include <Preferences.h>
++#include <WiFi.h>
++#include <WiFiClientSecure.h>
++#include <freertos/FreeRTOS.h>
++#include <freertos/semphr.h>
++#include <freertos/task.h>
++#include <string.h>
++#include <time.h>
++
++#include "mesh/http/HopticsAlertRoots.h" // generated: the root certificates Discord and common ntfy servers use
++
++namespace
++{
++constexpr int kQueue = 8, kMsg = 300;
++constexpr uint32_t kMinGapMs = 60000; // at most one message a minute
++constexpr int kPerDay = 40;           // and 40 a day
++constexpr uint8_t kFlagsAll = 1 | 2 | 4 | 8 | 16 | 128;
++
++SemaphoreHandle_t amu;
++TaskHandle_t sender;
++char url[200]; // empty = off
++uint8_t flags = 1 | 2 | 4 | 16, battPct = 20, quietH = 6;
++int8_t tLo = 0, tHi = 40;
++char queue[kQueue][kMsg];
++int qHead, qCount, sentToday;
++uint32_t dayStart, lastSend;
++char lastErr[48];
++
++struct ALock {
++    ALock() { xSemaphoreTake(amu, portMAX_DELAY); }
++    ~ALock() { xSemaphoreGive(amu); }
++};
++
++bool isDiscord(const char *u)
++{
++    return !strncmp(u, "https://discord.com/", 20) || !strncmp(u, "https://discordapp.com/", 23);
++}
++
++bool discordOk(const char *u)
++{
++    const char *p = nullptr;
++    if (!strncmp(u, "https://discord.com/api/webhooks/", 33))
++        p = u + 33;
++    else if (!strncmp(u, "https://discordapp.com/api/webhooks/", 36))
++        p = u + 36;
++    if (!p)
++        return false;
++    int digits = 0; // <numeric id>/<token>: nothing else (no query, no ..)
++    while (*p >= '0' && *p <= '9') {
++        p++;
++        digits++;
++    }
++    if (digits < 5 || *p++ != '/')
++        return false;
++    int tok = 0;
++    for (; *p; p++, tok++) {
++        const char c = *p;
++        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'))
++            return false;
++    }
++    return tok >= 20 && strlen(u) < sizeof(url);
++}
++
++// ntfy: https://<public host name>/<topic>, topic 1-64 of A-Z a-z 0-9 - _
++bool ntfyOk(const char *u)
++{
++    if (strncmp(u, "https://", 8) != 0 || strlen(u) >= sizeof(url))
++        return false;
++    const char *host = u + 8, *slash = strchr(host, '/');
++    if (!slash || slash == host)
++        return false;
++    bool dot = false, letter = false;
++    for (const char *c = host; c < slash; c++) {
++        if (*c == '.')
++            dot = true;
++        else if ((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z'))
++            letter = true;
++        else if (!(*c >= '0' && *c <= '9') && *c != '-')
++            return false;
++    }
++    if (!dot || !letter || host[0] == '.' || host[0] == '-' || slash[-1] == '.')
++        return false;
++    if ((slash - host == 11 && !strncmp(host, "discord.com", 11)) || (slash - host == 14 && !strncmp(host, "discordapp.com", 14)))
++        return false;
++    int n = 0;
++    for (const char *c = slash + 1; *c; c++, n++)
++        if (!((*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z') || (*c >= '0' && *c <= '9') || *c == '-' || *c == '_'))
++            return false;
++    return n >= 1 && n <= 64;
++}
++
++bool urlOk(const char *u)
++{
++    return isDiscord(u) ? discordOk(u) : ntfyOk(u);
++}
++
++// plain text: no control characters, no markup or mention characters
++void clean(char *dst, size_t n, const char *src)
++{
++    size_t o = 0;
++    for (; *src && o + 1 < n; src++) {
++        const unsigned char c = (unsigned char)*src;
++        if (c < 0x20 || c == 0x7f || strchr("@`*_~|<>[]()\\#", c))
++            continue;
++        dst[o++] = (char)c;
++    }
++    dst[o] = 0;
++}
++
++void jsonEsc(String &out, const char *s)
++{
++    for (; *s; s++) {
++        const unsigned char c = (unsigned char)*s;
++        if (c == '"' || c == '\\') {
++            out += '\\';
++            out += (char)c;
++        } else if (c >= 0x20)
++            out += (char)c;
++    }
++}
++
++bool post(const char *text, char *err, size_t errLen)
++{
++    char u[sizeof(url)];
++    {
++        ALock l;
++        strlcpy(u, url, sizeof(u));
++    }
++    if (!u[0])
++        return true;
++    WiFiClientSecure tls;
++    tls.setCACert(HOPTICS_ALERT_ROOTS); // verified: no setInsecure()
++    tls.setTimeout(15);
++    HTTPClient http;
++    if (!http.begin(tls, u)) {
++        snprintf(err, errLen, "can't connect");
++        return false;
++    }
++    http.setFollowRedirects(HTTPC_DISABLE_FOLLOW_REDIRECTS);
++    http.setTimeout(15000);
++    int code;
++    const bool discord = isDiscord(u);
++    if (discord) {
++        http.addHeader("Content-Type", "application/json");
++        String body = "{\"username\":\"Hoptics MT\",\"allowed_mentions\":{\"parse\":[]},\"content\":\"";
++        jsonEsc(body, text);
++        body += "\"}";
++        code = http.POST(body);
++    } else {
++        http.addHeader("Content-Type", "text/plain; charset=utf-8");
++        http.addHeader("Title", "Hoptics MT");
++        http.addHeader("Tags", "satellite_antenna");
++        code = http.POST((uint8_t *)text, strlen(text));
++    }
++    http.end();
++    if (code < 200 || code > 299) {
++        if (code < 0)
++            snprintf(err, errLen, "couldn't reach it (TLS or network)");
++        else
++            snprintf(err, errLen, "%s said %d", discord ? "Discord" : "ntfy", code);
++        return false;
++    }
++    return true;
++}
++
++void task(void *)
++{
++    for (;;) {
++        vTaskDelay(pdMS_TO_TICKS(2000));
++        char msg[kMsg];
++        {
++            ALock l;
++            if (millis() - dayStart > 86400000UL) {
++                dayStart = millis();
++                sentToday = 0;
++            }
++            if (!qCount || !url[0] || sentToday >= kPerDay || (lastSend && millis() - lastSend < kMinGapMs))
++                continue;
++            strlcpy(msg, queue[qHead], sizeof(msg));
++        }
++        if (WiFi.status() != WL_CONNECTED || time(nullptr) < 1700000000) // TLS needs the time
++            continue;
++        char err[48] = "";
++        const bool ok = post(msg, err, sizeof(err));
++        ALock l;
++        lastSend = millis();
++        if (ok) {
++            qHead = (qHead + 1) % kQueue;
++            qCount--;
++            sentToday++;
++            lastErr[0] = 0;
++        } else {
++            strlcpy(lastErr, err, sizeof(lastErr));
++            if (strstr(err, "said 4")) { // rejected: don't retry it
++                qHead = (qHead + 1) % kQueue;
++                qCount--;
++            }
++        }
++    }
++}
++
++void startSender()
++{
++    if (!sender && url[0])
++        xTaskCreatePinnedToCore(task, "hx_alerts", 12288, nullptr, 1, &sender, 1);
++}
++
++void init()
++{
++    if (amu)
++        return;
++    amu = xSemaphoreCreateMutex();
++    Preferences p;
++    if (p.begin("hxalert", true)) {
++        String u = p.getString("url", "");
++        if (urlOk(u.c_str()))
++            strlcpy(url, u.c_str(), sizeof(url));
++        flags = p.getUChar("flags", flags) & kFlagsAll;
++        battPct = p.getUChar("batt", battPct);
++        quietH = p.getUChar("quiet", quietH);
++        tLo = p.getChar("tlo", tLo);
++        tHi = p.getChar("thi", tHi);
++        p.end();
++    }
++    dayStart = millis();
++    startSender();
++}
++} // namespace
++
++// the watch settings for the UI task's checks (device-ui has a weak fallback for builds without this file)
++extern "C" bool hoptics_alert_cfg(uint8_t *f, uint8_t *batt, uint8_t *quiet, int8_t *lo, int8_t *hi)
++{
++    init();
++    ALock l;
++    *f = flags;
++    *batt = battPct;
++    *quiet = quietH;
++    *lo = tLo;
++    *hi = tHi;
++    return true;
++}
++
++// an alert from the UI task: sent only when a link is set and that kind is ticked
++extern "C" void hoptics_alert(uint8_t kind, const char *text)
++{
++    init();
++    char m[kMsg];
++    clean(m, sizeof(m), text ? text : "");
++    if (!m[0])
++        return;
++    ALock l;
++    if (!url[0] || !(flags & kind) || qCount >= kQueue) // full: drop the newest rather than flood later
++        return;
++    strlcpy(queue[(qHead + qCount) % kQueue], m, kMsg);
++    qCount++;
++}
++
++// from the page (already signed in): link "" keeps the saved one, "-" removes it. false + err: not saved
++extern "C" bool hoptics_alerts_set(const char *newUrl, uint8_t f, uint8_t batt, uint8_t quiet, int8_t lo, int8_t hi, char *err,
++                                   size_t errLen)
++{
++    init();
++    const bool clear = !strcmp(newUrl, "-");
++    if (!clear && newUrl[0] && !urlOk(newUrl)) {
++        snprintf(err, errLen, "Use a Discord webhook link or an ntfy topic link (https://ntfy.sh/your-topic)");
++        return false;
++    }
++    if (batt < 5 || batt > 80 || quiet < 1 || quiet > 72 || lo < -40 || hi > 85 || lo >= hi) {
++        snprintf(err, errLen, "A limit is out of range");
++        return false;
++    }
++    Preferences p;
++    if (!p.begin("hxalert", false)) {
++        snprintf(err, errLen, "Couldn't save");
++        return false;
++    }
++    {
++        ALock l;
++        if (clear) {
++            url[0] = 0;
++            p.remove("url");
++            qCount = 0;
++        } else if (newUrl[0]) {
++            strlcpy(url, newUrl, sizeof(url));
++            p.putString("url", url);
++        }
++        flags = f & kFlagsAll;
++        battPct = batt;
++        quietH = quiet;
++        tLo = lo;
++        tHi = hi;
++        p.putUChar("flags", flags);
++        p.putUChar("batt", battPct);
++        p.putUChar("quiet", quietH);
++        p.putChar("tlo", tLo);
++        p.putChar("thi", tHi);
++    }
++    p.end();
++    startSender();
++    return true;
++}
++
++extern "C" void hoptics_alerts_test(void)
++{
++    init();
++    ALock l;
++    if (!url[0] || qCount >= kQueue)
++        return;
++    strlcpy(queue[(qHead + qCount) % kQueue], "Test from Hoptics MT: alerts are set up.", kMsg);
++    qCount++;
++}
++
++// the page's view: only the last 4 characters of the link ever leave the radio
++extern "C" void hoptics_alerts_json(std::string &o)
++{
++    init();
++    ALock l;
++    const size_t n = strlen(url);
++    char b[256];
++    snprintf(b, sizeof(b),
++             "{\"set\":%s,\"ntfy\":%s,\"hint\":\"%s\",\"flags\":%u,\"batt\":%u,\"quiet\":%u,\"tlo\":%d,\"thi\":%d,\"queued\":%d,"
++             "\"today\":%d,\"err\":\"",
++             n ? "true" : "false", n && !isDiscord(url) ? "true" : "false", n > 4 ? url + n - 4 : "", flags, battPct, quietH, tLo,
++             tHi, qCount, sentToday);
++    o = b;
++    for (const char *e = lastErr; *e; e++)
++        if (*e != '"' && *e != '\\' && (unsigned char)*e >= 0x20)
++            o += *e;
++    o += "\"}";
++}
++#endif
 diff --git a/src/mesh/http/HopticsTag.h b/src/mesh/http/HopticsTag.h
 new file mode 100644
 index 0000000..3526dc8

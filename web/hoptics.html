@@ -273,7 +273,7 @@ footer a{color:var(--amber)}
     <button class="lamp" data-l="info" data-go="nodes" style="--c:#a78bfa" title="Node info came in"><i></i>INFO</button>
     <button class="lamp" data-l="tele" data-go="sensors" style="--c:#f778ba" title="Telemetry came in"><i></i>TELE</button>
     <button class="lamp" data-l="mq" data-go="traffic" style="--c:#5b9dff" title="A packet came in over MQTT"><i></i>MQTT</button>
-    <button class="lamp" data-l="al" data-go="overview" style="--c:#ff5b5b" title="The radio stopped answering this page"><i></i>ALERT</button></div>
+    <button class="lamp" data-l="al" data-go="overview" style="--c:#ff5b5b" title="An alert came in, or the radio stopped answering this page"><i></i>ALERT</button></div>
   <div class="onair off" id="onair">OFFLINE</div>
   <div class="ticker" id="ticker"><div id="tick"></div></div>
   <div class="clock" id="clock"></div>
@@ -292,6 +292,8 @@ footer a{color:var(--amber)}
     <section class="card"><h3>Signal <small>last packets: cyan RSSI -130..-30 dBm, pink SNR -20..15 dB</small></h3><canvas id="cSig" height="140"></canvas>
       <div class="gh">Traffic mix</div><div id="mix"></div></section>
   </div>
+  <section class="card" id="alCard"><h3>Alerts <small id="alSub">low battery, gone quiet, temperature and new nodes; set them up in Settings</small></h3>
+    <div id="alList" class="sub">No alerts yet.</div></section>
   <section class="card" id="devCard"><h3>This radio <small>device and radio counters</small></h3>
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
 </div>
@@ -373,6 +375,23 @@ footer a{color:var(--amber)}
         <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
         <button id="sChGo">Save</button></div>
     </div>
+    <div class="gh" style="margin-top:16px">Alerts to Discord or ntfy</div>
+    <div class="setup">How to: <b>Discord</b>: in your server, Channel settings &gt; Integrations &gt; Webhooks &gt; New Webhook &gt; Copy Webhook URL.
+      <b>ntfy</b>: pick a hard-to-guess topic name, use https://ntfy.sh/your-topic here and subscribe to the same topic in the ntfy app.
+      Paste the link below and Save, then Send test. The link stays on the radio: this page only ever shows its last 4 characters.
+      Alerts always show on the Overview tab and the ALERT lamp, link or not. At most one message a minute and 40 a day.</div>
+    <div class="setgrid">
+      <div><label class="fl">Discord webhook or ntfy topic link<input id="alUrl" type="password" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..."></label>
+        <div class="sub" id="alNow"></div>
+        <label class="ck"><input type="checkbox" id="alAll"> Watch every node (off: favourites only)</label></div>
+      <div><label class="ck"><input type="checkbox" id="alF1"> Low battery below <input id="alBatt" type="number" min="5" max="80" style="width:4.5em"> %</label>
+        <label class="ck"><input type="checkbox" id="alF2"> Gone quiet for <input id="alQuiet" type="number" min="1" max="72" style="width:4.5em"> hours</label>
+        <label class="ck"><input type="checkbox" id="alF4"> Temperature below <input id="alLo" type="number" min="-40" max="84" style="width:4.5em"> or above <input id="alHi" type="number" min="-39" max="85" style="width:4.5em"> &deg;C</label>
+        <label class="ck"><input type="checkbox" id="alF8"> New node heard (any node)</label>
+        <label class="ck"><input type="checkbox" id="alF16"> This radio's battery low</label></div>
+    </div>
+    <div class="compose"><button id="alSave" class="p">Save alerts</button><button id="alTest">Send test</button><button id="alRm" class="warnb">Remove link</button></div>
+    <div class="sub" id="alMsg" aria-live="polite"></div>
     <div class="gh" style="margin-top:16px">All Meshtastic settings</div>
     <div class="compose"><select id="sSec" aria-label="Section"></select><button id="sReload" title="Read this section from the radio again">Reload</button></div>
     <div id="sFields" class="sfields"></div>
@@ -592,7 +611,7 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
+  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
     if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")) continue;
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
@@ -1002,7 +1021,7 @@ async function saveLines(body, what){
     else m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute.";
   }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
 }
-$("setBtn").onclick=()=>{ openSettings(); upState(); }; $("setClose").onclick=()=>setTab(prevTab);
+$("setBtn").onclick=()=>{ openSettings(); upState(); alLoad(); }; $("setClose").onclick=()=>setTab(prevTab);
 $("sSec").onchange=renderSection;
 $("sReload").onclick=async()=>{ $("sMsg").textContent="Reading..."; try{ await loadVals(); renderSection(); $("sMsg").textContent=""; }catch(e){ $("sMsg").textContent="Couldn't load: "+e.message; } };
 $("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
@@ -1196,6 +1215,31 @@ $("ndRm").onclick=()=>{ if(ndRmArm>Date.now()){ ndRmArm=0; act("R"); } else { nd
 $("ndCsv").onclick=()=>{ const a=Array.isArray(hist[ndId])?hist[ndId]:[]; if(!a.length) return; const f=v=>v===null||v===undefined?"":String(+v);
   const csv="time,battery_pct,voltage_v,snr_db,channel_use_pct,temperature_c,humidity_pct\n"+a.map(r=>[new Date(r[0]*1000).toISOString(),...r.slice(1).map(f)].join(",")).join("\n")+"\n";
   const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"})), l=document.createElement("a"); l.href=u; l.download="hoptics-node-"+ndId.slice(1)+".csv"; l.click(); setTimeout(()=>URL.revokeObjectURL(u),1000); };
+// ---- alerts: the list from the radio, the ALERT lamp, and the settings (the link never comes back from the radio)
+let alSeq=null;
+function renderAlerts(){ const a=data.alerts; if(!a||!Array.isArray(a.list)) return;
+  const box=$("alList"); box.replaceChildren(); if(!a.list.length) box.textContent="No alerts yet.";
+  a.list.forEach(x=>{ const r=el("div",null,"kvg"); r.style.gridTemplateColumns="1fr"; const d=el("div"); d.append(el("span",x.text),el("b",ago(x.t))); r.append(d); box.append(r); });
+  if(alSeq!==null&&a.seq>alSeq){ latch("al"); flash("al"); a.list.slice(0,Math.min(3,a.seq-alSeq)).forEach(x=>tick("ALERT",x.text,"#ff5b5b")); }
+  alSeq=a.seq; }
+const AL_F=[1,2,4,8,16];
+async function alLoad(){ const m=$("alMsg"); try{ const r=await fetch("/hoptics/alerts",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok){ m.textContent="Alerts need the newest firmware."; return; }
+    const j=await r.json(); AL_F.forEach(f=>$("alF"+f).checked=!!(j.flags&f)); $("alAll").checked=!!(j.flags&128);
+    $("alBatt").value=j.batt; $("alQuiet").value=j.quiet; $("alLo").value=j.tlo; $("alHi").value=j.thi; $("alUrl").value="";
+    $("alNow").textContent=j.set?("Saved: "+(j.ntfy?"ntfy":"Discord")+" link ending …"+j.hint+" · "+j.today+" sent today"+(j.queued?" · "+j.queued+" waiting":"")+(j.err?" · last problem: "+j.err:"")):"No link saved: alerts show on this page only.";
+    $("alRm").disabled=$("alTest").disabled=!j.set; }
+  catch(e){ m.textContent="Couldn't reach the radio."; } }
+async function alPost(body,ok){ const m=$("alMsg"); m.textContent="Saving...";
+  try{ const r=await fetch("/hoptics/alerts",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain"},body});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); m.textContent=r.ok?ok:(j.error||("Not saved ("+r.status+")")); if(r.ok) alLoad(); }
+  catch(e){ m.textContent="Couldn't reach the radio."; } }
+function alBody(link){ const n=id=>String(Math.round(+$(id).value)); let f=AL_F.reduce((a,x)=>a|($("alF"+x).checked?x:0),0)|($("alAll").checked?128:0);
+  return [link,String(f),n("alBatt"),n("alQuiet"),n("alLo"),n("alHi")].join("\t"); }
+$("alSave").onclick=()=>{ const u=$("alUrl").value.trim(); if(/[\s]/.test(u)){ $("alMsg").textContent="The link can't have spaces."; return; }
+  if(u&&!/^https:\/\/(discord(app)?\.com\/api\/webhooks\/\d{5,}\/[\w-]{20,}|[a-z0-9.-]+\.[a-z]{2,}\/[\w-]{1,64})$/i.test(u)){ $("alMsg").textContent="Use a Discord webhook link or an ntfy topic link (https://ntfy.sh/your-topic)."; return; }
+  alPost(alBody(u),"Saved."+(u?" Press Send test to check it.":"")); };
+$("alTest").onclick=()=>alPost("TEST","Test queued: it should arrive within a minute.");
+$("alRm").onclick=()=>alPost(alBody("-"),"Link removed: alerts show on this page only.");
 let mapPts=[];
 $("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
