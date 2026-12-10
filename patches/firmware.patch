@@ -969,7 +969,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..f5f7b44 100644
+index 7f9fbc4..903471a 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1110,7 +1110,7 @@ index 7f9fbc4..f5f7b44 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1081 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1092 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1158,14 +1158,23 @@ index 7f9fbc4..f5f7b44 100644
 +bool hopticsHttpsUp(void); // WebServer.cpp: the HTTPS server is running
 +
 +// Over HTTPS one write() sends at most one TLS record (about 4 KB), so a bigger body has to go out in a loop
++// A send that fails is tried again for a while: when the radio is short of network buffers, lwIP refuses the next
++// TLS record (mbedTLS keeps it, ready to go, and sends it on the next call with the same data), so giving up at the
++// first refusal cut pages off after their first 4 KB.
 +static bool hxWriteAll(HTTPResponse *res, const uint8_t *data, size_t len)
 +{
 +    size_t sent = 0;
++    int retries = 0;
 +    while (sent < len) {
 +        const size_t remaining = len - sent;
 +        const size_t written = res->write(data + sent, remaining);
-+        if (written == 0 || written > remaining) // an mbedTLS error comes back as a huge count
-+            return false;
++        if (written == 0 || written > remaining) { // an mbedTLS error comes back as a huge count
++            if (++retries > 40)                    // about 2 s with nothing going out: the browser has gone
++                return false;
++            delay(50);
++            continue;
++        }
++        retries = 0;
 +        sent += written;
 +        if (webServerThread)
 +            webServerThread->markActivity();
@@ -1688,7 +1697,8 @@ index 7f9fbc4..f5f7b44 100644
 +                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io https://raw.githubusercontent.com; img-src 'self' data: https:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    hxWriteAll(res, (const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
++    res->setHeader("Content-Encoding", "gzip"); // stored gzipped (tools/embed_web.py --gzip): a third of the bytes to send
++    hxWriteAll(res, HOPTICS_WEB_PAGE_GZ, HOPTICS_WEB_PAGE_GZ_LEN);
 +}
 +
 +static void handleHopticsJson(HTTPRequest *req, HTTPResponse *res)
@@ -1824,7 +1834,8 @@ index 7f9fbc4..f5f7b44 100644
 +                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
-+    hxWriteAll(res, (const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
++    res->setHeader("Content-Encoding", "gzip");
++    hxWriteAll(res, HOPTICS_FILES_PAGE_GZ, HOPTICS_FILES_PAGE_GZ_LEN);
 +}
 +
 +static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
