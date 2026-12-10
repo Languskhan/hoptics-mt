@@ -13270,10 +13270,10 @@ index 0000000..67bbae5
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..0c33ecb
+index 0000000..79b4b98
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2129 @@
+@@ -0,0 +1,2147 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13287,6 +13287,9 @@ index 0000000..0c33ecb
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
++#include <cstring>
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13627,9 +13630,24 @@ index 0000000..0c33ecb
 +
 +#if defined(ARDUINO_ARCH_ESP32)
 +    // one line a minute so memory headroom can be read from the serial log
-+    static time_t lastMemLog = 0;
-+    if (now - lastMemLog >= 60) {
++    // (every 5 s for the first 3 minutes after the clock is set, to see what takes internal RAM after boot)
++    static time_t lastMemLog = 0, firstMemLog = 0;
++    if (!firstMemLog)
++        firstMemLog = now;
++    if (now - lastMemLog >= (now - firstMemLog < 180 ? 5 : 60)) {
 +        lastMemLog = now;
++        ILOG_INFO("Hoptics imem: largest %u, tasks %u", (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
++                  (unsigned)uxTaskGetNumberOfTasks());
++#if (configUSE_TRACE_FACILITY == 1) && (configUSE_STATS_FORMATTING_FUNCTIONS > 0)
++        static bool listed = false;
++        if (!listed && now - firstMemLog >= 90) { // once: every task with its unused stack (words)
++            listed = true;
++            static char tl[1536];
++            vTaskList(tl);
++            for (char *line = strtok(tl, "\n"); line; line = strtok(nullptr, "\n"))
++                ILOG_INFO("Hoptics task: %s", line);
++        }
++#endif
 +        lv_mem_monitor_t mon;
 +        lv_mem_monitor(&mon);
 +        ILOG_INFO("Hoptics mem: heap %u free (min %u), PSRAM %u free (largest %u), LVGL %u/%u KB used",
