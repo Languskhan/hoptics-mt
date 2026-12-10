@@ -68,7 +68,11 @@ body.day .rolepill{color:var(--violet)}
 .kit .an{width:4px;height:42px;top:-46px;left:36px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#0c0e10,#30363c,#0c0e10)}
 .kit .an.x{transform:rotateY(90deg)}
 .kit .sma{width:6px;height:3px;top:-2px;left:35px;border-radius:1px;background:linear-gradient(90deg,#8a6d22,#e3c36a,#8a6d22)}
-@media(prefers-reduced-motion:reduce){.kit{animation:none;transform:rotateX(-12deg) rotateY(-28deg)}.live.on{animation:none}}
+/* the board's own drawing from the flasher page (put in by tools/embed_web.py --device), turning gently */
+.devpic{position:absolute;left:50%;bottom:6px;height:92px;width:auto;max-width:76px;object-fit:contain;transform-origin:50% 60%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55));animation:sway 9s ease-in-out infinite alternate}
+.devwrap:hover .devpic{animation-play-state:paused}.devwrap.off .devpic{filter:drop-shadow(0 8px 10px rgba(0,0,0,.55)) grayscale(.7) brightness(.8)}
+@keyframes sway{from{transform:translateX(-50%) rotateY(-24deg) rotateX(4deg)}to{transform:translateX(-50%) rotateY(24deg) rotateX(4deg)}}
+@media(prefers-reduced-motion:reduce){.devpic{animation:none;transform:translateX(-50%) rotateY(-14deg)}.kit{animation:none;transform:rotateX(-12deg) rotateY(-28deg)}.live.on{animation:none}}
 /* ---- tabs */
 nav{display:flex;gap:4px;padding:4px;margin:0 12px 12px;overflow-x:auto;border-radius:14px}
 nav button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:11px;font:inherit;font-weight:550;cursor:pointer;white-space:nowrap;transition:.15s}
@@ -232,9 +236,9 @@ footer a{color:var(--amber)}
 </section>
 <header class="glass">
   <canvas id="hart" aria-hidden="true"></canvas>
-  <div class="devwrap" id="devwrap" title="This radio" aria-hidden="true"><div class="kit">
+  <div class="devwrap" id="devwrap" title="This radio" aria-hidden="true"><!--HX_DEVICE--><div class="kit">
     <i class="fa"><span class="scr"></span><span class="btn"></span><span class="lbl">MT</span></i><i class="ba"></i><i class="le"></i><i class="ri"></i><i class="to"></i><i class="bo"></i>
-    <i class="sma"></i><i class="an"></i><i class="an x"></i></div></div>
+    <i class="sma"></i><i class="an"></i><i class="an x"></i></div><!--/HX_DEVICE--></div>
   <div class="brandcol"><div class="brand"><span class="wm">HOPTICS</span><span class="fw">MT</span><span class="devname" id="devName">Meshtastic</span></div>
     <h1 id="name">Hoptics MT</h1>
     <div class="eyebrow"><span class="live" id="liveDot"></span><span id="liveTxt">Connecting</span><span class="rolepill" id="rolePill" hidden></span><span class="sub" id="radio">connecting...</span></div></div>
