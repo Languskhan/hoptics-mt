@@ -2976,7 +2976,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..0e3445a 100644
+index 8f53187..b47a4c7 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2989,7 +2989,7 @@ index 8f53187..0e3445a 100644
  static void WiFiEvent(WiFiEvent_t event);
  #elif defined(ARCH_RP2040)
  #include <SimpleMDNS.h>
-@@ -189,6 +192,9 @@ static void onNetworkConnected()
+@@ -189,8 +192,18 @@ static void onNetworkConnected()
      if (!APStartupComplete) {
          // Start web server
          LOG_INFO("Start network services");
@@ -2998,8 +2998,17 @@ index 8f53187..0e3445a 100644
 +#endif
  
          // start mdns
++#if defined(HOPTICS_UI) && !defined(HOPTICS_HEADLESS)
++        // Hoptics MT: mDNS only advertises the TCP API (port 4403), which isn't started with the colour UI (below).
++        // Skipping it saves about 6 KB of internal RAM, which Wi-Fi and the web page need.
++        if (config.display.displaymode == meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
++            LOG_INFO("mDNS off: the TCP API it advertises isn't running");
++        } else
++#endif
          if (!MDNS.begin("Meshtastic")) {
-@@ -210,6 +216,9 @@ static void onNetworkConnected()
+             LOG_ERROR("mDNS setup failed");
+         } else {
+@@ -210,6 +223,9 @@ static void onNetworkConnected()
  #endif
          }
  
@@ -3009,7 +3018,7 @@ index 8f53187..0e3445a 100644
  #ifndef DISABLE_NTP
          LOG_INFO("Start NTP time client");
          timeClient.begin();
-@@ -237,17 +246,34 @@ static void onNetworkConnected()
+@@ -237,17 +253,34 @@ static void onNetworkConnected()
          }
  
  #if defined(ARCH_ESP32) && !MESHTASTIC_EXCLUDE_WEBSERVER
