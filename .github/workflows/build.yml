@@ -45,22 +45,27 @@ jobs:
         include:
           - board: heltec-v4-expansion-kit # original V4 + 2.8" touch kit (2 MB PSRAM)
             env: heltec-v4-tft
+            art: v4kit-thumb # dashboard header drawing, from site/img/radios
             flags: ""
           - board: heltec-v4-r8-expansion-kit-v2 # V4-R8 + Expansion Kit V2 (8 MB PSRAM)
             env: heltec-v4-r8-tft
+            art: v4r8kit-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           # A board still in progress gets `untested: true`: built on every run, but kept out of releases (and so
           # off the website) until checked on the hardware; its site/nodes.json "status" stays "soon" until then.
           # ("-mt" in the ids: site/nodes.json also lists MeshCore builds for the T-Deck Plus and the M9.)
           - board: station-g2-mt # B&Q Station G2: Hoptics MT Lite, the web page with Hoptics info on the OLED (8 MB PSRAM); tested on hardware Dec 4, 2026
             env: station-g2-hx
+            art: g2 # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           - board: lilygo-t-deck-plus-mt # keyboard, trackball, touch, GPS, 320x240 landscape (8 MB PSRAM)
             env: t-deck-plus-tft
+            art: tdeck-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
           - board: elecrow-thinknode-m9-mt # keyboard (no touch), LR1110, GPS, 320x240 landscape (8 MB PSRAM)
             env: thinknode_m9-tft
+            art: m9 # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
     steps:
@@ -93,7 +98,7 @@ jobs:
         run: |
           git -C device-ui apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/device-ui.patch"
           git -C fw apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/firmware.patch"
-          python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h
+          python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h --device "site/img/radios/${{ matrix.art }}.svg"
           python tools/embed_web.py web/files.html fw/src/mesh/http/HopticsFilesPage.h HOPTICS_FILES_PAGE
           # Settings > All Meshtastic settings: every Config / ModuleConfig field of this firmware's protobufs
           python tools/make_all_settings.py fw/src/mesh/generated/meshtastic device-ui/include/graphics/view/TFT/HopticsAllSettings.h

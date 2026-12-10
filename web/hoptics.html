@@ -2,231 +2,384 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="referrer" content="no-referrer">
 <title>Hoptics MT</title>
 <style>
-:root{--bg:#0a0f14;--bar:#0e151c;--card:#131b24;--card2:#1b2531;--line:#243141;--text:#e6edf3;--muted:#8695a5;--dim:#55636f;
---cyan:#22d3ee;--green:#34d399;--amber:#fbbf24;--red:#f87171;--violet:#a78bfa;--pink:#f472b6;--blue:#60a5fa}
-body.day{--bg:#f2f4f7;--bar:#fff;--card:#fff;--card2:#e3e8ee;--line:#b8c2ce;--text:#05090f;--muted:#2e3a48;--dim:#5a6675;
+/* Hoptics MT dashboard, laid out like the Hoptics M7 dashboard: glass header with live mesh art, tabs, a control strip
+   (lamps, ticker, clock) and glass cards. The MT badge is violet so it never looks like an MC node. */
+:root{--bg:#071016;--bar:#0e151c;--card:#101822;--card2:rgba(255,255,255,.08);--line:rgba(255,255,255,.1);--text:#eef3f8;--muted:#9aa7b4;--dim:#6b7885;
+--glass:rgba(16,24,34,.52);--edge:rgba(255,255,255,.12);--faint:rgba(255,255,255,.08);
+--cyan:#3fd6e0;--green:#46e08a;--amber:#f4b740;--red:#ff6b6b;--violet:#a78bfa;--pink:#f778ba;--blue:#5b9dff}
+body.day{--bg:#eef2f6;--bar:#fff;--card:#fff;--card2:#e3e8ee;--line:#c3ccd6;--text:#05090f;--muted:#2e3a48;--dim:#5a6675;
+--glass:rgba(255,255,255,.62);--edge:rgba(0,0,0,.1);--faint:rgba(0,0,0,.08);
 --cyan:#0369a1;--green:#047857;--amber:#b45309;--red:#b91c1c;--violet:#6d28d9;--pink:#be185d;--blue:#1d4ed8}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 16px;background:color-mix(in srgb,var(--bar) 78%,transparent);-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);border-bottom:1px solid var(--line)}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%}
+body{color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Inter,Roboto,sans-serif;
+-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg)}
+#sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;display:block;pointer-events:none}
+[hidden]{display:none!important}
+.glass,.card{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 38%,rgba(255,255,255,.012)),var(--glass);
+-webkit-backdrop-filter:blur(30px) saturate(185%);backdrop-filter:blur(30px) saturate(185%);border:1px solid var(--edge);border-radius:20px;
+box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 -1px 0 rgba(0,0,0,.22),0 22px 50px -18px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.22)}
+body.day .glass,body.day .card{box-shadow:inset 0 1px 0 #fff,0 18px 40px -20px rgba(20,40,60,.35)}
+h1,h2,h3,.tile .v{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI Variable Display","Segoe UI",Inter,Roboto,sans-serif}
+.sub{color:var(--muted);font-size:12.5px}.grow,.sp{flex:1}.dim{color:var(--muted)}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+/* ---- header: the node, live */
+header{position:sticky;top:0;z-index:20;margin:12px;padding:12px 18px 10px 8px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;overflow:hidden}
+header>*:not(#hart){position:relative;z-index:1}
+#hart{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.7;
+-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.5) 35%,#000 65%,rgba(0,0,0,.8));mask-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.5) 35%,#000 65%,rgba(0,0,0,.8))}
+.brandcol{min-width:0}.brand{display:flex;align-items:center;gap:8px;margin-bottom:1px}
+.wm{font:800 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;letter-spacing:3.2px;background:linear-gradient(90deg,#3fd6e0,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
+.fw{font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;padding:3px 6px;border-radius:5px;color:#fff;background:linear-gradient(180deg,#b79cff,#7c5ce0);box-shadow:0 0 12px rgba(167,139,250,.45)}
+.devname{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
+#name{font-size:22px;font-weight:680;letter-spacing:-.3px;margin:0;background:linear-gradient(100deg,#fff 30%,#c6b6ff 70%,#9eeaf0);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.day #name{background:none;color:var(--text)}
+.brandcol .brand,.eyebrow{text-shadow:0 1px 8px rgba(5,12,18,.9)}body.day .brandcol .brand,body.day .eyebrow{text-shadow:none}
+.eyebrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px;font-size:12.5px;color:var(--muted)}
+.live{width:8px;height:8px;border-radius:50%;background:#7c8794;flex:none}.live.on{background:#46e08a;animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(70,224,138,.6)}70%{box-shadow:0 0 0 7px rgba(70,224,138,0)}100%{box-shadow:0 0 0 0 rgba(70,224,138,0)}}
+.rolepill{font-size:11.5px;font-weight:700;letter-spacing:.3px;padding:3px 9px;border-radius:999px;color:#f3eeff;background:linear-gradient(90deg,rgba(167,139,250,.38),rgba(247,120,186,.28));box-shadow:inset 0 0 0 1px rgba(190,160,255,.45)}
+body.day .rolepill{color:var(--violet)}
+.hright{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#status{font-size:12px;max-width:340px;text-align:right}
 .logo{width:64px;height:26px;flex:none;display:block}
-/* background art: hills and radios passing packets, as on the Hoptics site (drawn by HxScene below) */
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.85}
-body.day #bg{opacity:.55}
+/* ---- a small LoRa radio kit (case, colour screen, antenna), turning on its axis */
+.devwrap{width:80px;height:96px;perspective:520px;flex:none;position:relative}
+.devwrap::after{content:"";position:absolute;left:14px;right:14px;bottom:4px;height:8px;border-radius:50%;background:radial-gradient(rgba(0,0,0,.6),transparent 70%)}
+.kit{position:absolute;left:17px;top:52px;width:46px;height:28px;transform-style:preserve-3d;animation:spin 16s linear infinite}
+.devwrap:hover .kit{animation-play-state:paused}
+@keyframes spin{from{transform:rotateX(-12deg) rotateY(0)}to{transform:rotateX(-12deg) rotateY(360deg)}}
+.kit i{position:absolute;display:block}
+.kit .fa,.kit .ba{width:46px;height:28px;border-radius:5px;background:linear-gradient(150deg,#3a4048,#202429 55%,#15181b);border:1px solid rgba(255,255,255,.14)}
+.kit .fa{transform:translateZ(7px)}.kit .ba{transform:rotateY(180deg) translateZ(7px);background:#16191c}
+.kit .le,.kit .ri{width:14px;height:28px;left:16px;border-radius:3px;background:linear-gradient(180deg,#2a2f35,#14171a)}
+.kit .le{transform:rotateY(-90deg) translateZ(23px)}.kit .ri{transform:rotateY(90deg) translateZ(23px)}
+.kit .to,.kit .bo{width:46px;height:14px;top:7px;border-radius:3px;background:linear-gradient(90deg,#33393f,#1d2125)}
+.kit .to{transform:rotateX(90deg) translateZ(14px)}.kit .bo{transform:rotateX(-90deg) translateZ(14px);background:#121417}
+.kit .scr{position:absolute;left:4px;top:4px;width:28px;height:18px;border-radius:2px;background:linear-gradient(160deg,#1b3a52,#0b1824);box-shadow:0 0 6px rgba(63,214,224,.5);overflow:hidden}
+.kit .scr::before{content:"";position:absolute;left:3px;right:3px;top:4px;height:2px;background:#3fd6e0;box-shadow:0 5px 0 #a78bfa,0 10px 0 #46e08a;opacity:.85}
+.kit .btn{position:absolute;right:5px;top:6px;width:5px;height:5px;border-radius:50%;background:#46e08a;box-shadow:0 0 5px #46e08a}
+.devwrap.off .kit .btn{background:#333;box-shadow:none}
+.kit .lbl{position:absolute;right:4px;bottom:3px;font:700 6px/1 -apple-system,"Segoe UI",sans-serif;color:#e9edf1}
+.kit .an{width:4px;height:42px;top:-46px;left:36px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#0c0e10,#30363c,#0c0e10)}
+.kit .an.x{transform:rotateY(90deg)}
+.kit .sma{width:6px;height:3px;top:-2px;left:35px;border-radius:1px;background:linear-gradient(90deg,#8a6d22,#e3c36a,#8a6d22)}
+/* the board's own drawing from the flasher page (put in by tools/embed_web.py --device), turning gently */
+.devpic{position:absolute;left:50%;bottom:6px;height:92px;width:auto;max-width:76px;object-fit:contain;transform-origin:50% 60%;filter:drop-shadow(0 8px 10px rgba(0,0,0,.55));animation:sway 9s ease-in-out infinite alternate}
+.devwrap:hover .devpic{animation-play-state:paused}.devwrap.off .devpic{filter:drop-shadow(0 8px 10px rgba(0,0,0,.55)) grayscale(.7) brightness(.8)}
+@keyframes sway{from{transform:translateX(-50%) rotateY(-24deg) rotateX(4deg)}to{transform:translateX(-50%) rotateY(24deg) rotateX(4deg)}}
+@media(prefers-reduced-motion:reduce){.devpic{animation:none;transform:translateX(-50%) rotateY(-14deg)}.kit{animation:none;transform:rotateX(-12deg) rotateY(-28deg)}.live.on{animation:none}}
+/* ---- tabs */
+nav{display:flex;gap:4px;padding:4px;margin:0 12px 12px;overflow-x:auto;border-radius:14px}
+nav button{border:0;background:transparent;color:var(--muted);padding:8px 14px;border-radius:11px;font:inherit;font-weight:550;cursor:pointer;white-space:nowrap;transition:.15s}
+nav button:hover{color:var(--text)}
+nav button.on{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.08));color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.06),0 6px 16px -6px rgba(0,0,0,.5)}
+body.day nav button.on{background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+/* ---- control strip: alert lamps, live ticker, clock */
+#ctrl{display:flex;align-items:center;gap:12px;margin:0 12px 12px;padding:7px 10px;border-radius:14px;overflow:hidden}
+#ctrl .panel{display:flex;gap:4px;flex:none;padding:3px;border-radius:10px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.5)}
+body.day #ctrl .panel{background:rgba(0,0,0,.06);box-shadow:none}
+.lamp{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:var(--muted);font:600 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.6px;padding:5px 7px;border-radius:7px;cursor:pointer}
+.lamp:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.lamp i{width:9px;height:9px;border-radius:50%;background:color-mix(in srgb,var(--c) 22%,#0b1117);box-shadow:inset 0 1px 1px rgba(255,255,255,.15),inset 0 -1px 2px rgba(0,0,0,.6);transition:background .35s,box-shadow .35s}
+.lamp.on i{background:var(--c);box-shadow:0 0 6px var(--c),0 0 14px var(--c),inset 0 1px 1px rgba(255,255,255,.6);transition:none}
+.lamp.on,.lamp.latch{color:var(--text)}.lamp.latch i{animation:blink 1s steps(2,jump-none) infinite}
+@keyframes blink{0%{background:var(--c);box-shadow:0 0 6px var(--c),0 0 14px var(--c)}100%{background:color-mix(in srgb,var(--c) 30%,#0b1117);box-shadow:none}}
+.onair{flex:none;font:700 11px/1 -apple-system,"Segoe UI",sans-serif;letter-spacing:1px;padding:5px 9px;border-radius:6px;color:#fff;background:linear-gradient(180deg,#ff5f5f,#d62f3a);box-shadow:0 0 14px rgba(255,80,80,.45)}
+.onair.off{background:#3a4450;box-shadow:none;color:#9aa7b4}
+.ticker{flex:1;min-width:0;overflow:hidden;position:relative;height:24px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+#tick{position:absolute;left:0;top:0;height:24px;display:flex;align-items:center;white-space:nowrap;will-change:transform}
+.ti{display:inline-flex;align-items:center;gap:7px;margin-right:30px;font-size:13px;color:var(--text);opacity:.88}.ti::after{content:"◆";margin-left:30px;color:rgba(63,214,224,.35);font-size:9px}
+.ti b{font:700 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.6px;padding:4px 6px;border-radius:5px;color:#061015;background:var(--c,#3fd6e0)}
+.clock{flex:none;font:13px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9eeaf0;letter-spacing:.5px;text-shadow:0 0 8px rgba(63,214,224,.5)}
+body.day .clock{color:var(--cyan);text-shadow:none}
+@media(max-width:900px){.clock{display:none}.lamp{padding:5px 4px}}
+@media(max-width:640px){#ctrl{flex-wrap:wrap}#ctrl .panel{max-width:100%;overflow-x:auto}.ticker{flex-basis:100%}.onair{display:none}}
+/* ---- layout */
+main{padding:0 12px 20px;max-width:1400px;margin:0 auto}
+.tab{display:none;animation:in .25s ease}.tab.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+.card{padding:16px 18px;margin-bottom:12px;min-width:0}
+.card h3{margin:0 0 10px;font-size:15px;font-weight:620;letter-spacing:-.1px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3 small{font-size:12.5px;font-weight:500;color:var(--muted)}
+.gh{margin:12px 2px 6px;font-size:12px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two>.card{margin-bottom:12px}@media(max-width:900px){.two{grid-template-columns:1fr}}
+/* tiles: big numbers, a coloured lamp for each */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.tile{position:relative;overflow:hidden;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid var(--faint)}
+.grid4{margin-bottom:12px}.grid4 .tile{padding:14px 16px;border-radius:20px;transition:transform .2s ease}.grid4 .tile:hover{transform:translateY(-2px)}
+.tile .k{color:var(--muted);font-size:12px;font-weight:550;text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;gap:7px}
+.tile .k::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.tile .v{font-size:28px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.5px;background:linear-gradient(180deg,#fff,#b6c3d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+body.day .tile .v{background:none;color:var(--text)}
+.tile .s{color:var(--muted);font-size:12px}
+.tile::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);pointer-events:none}
+canvas{width:100%;display:block}
+/* buttons and fields */
+button,select,input{font:inherit}
+button{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--edge);border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:550;transition:background .15s,transform .1s}
+button:hover{background:rgba(255,255,255,.14)}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:default}
+body.day button{background:rgba(0,0,0,.05)}
+button.on{border-color:var(--cyan);color:var(--cyan)}
+button.p{background:linear-gradient(180deg,#6ae9f1,#22b2c2);color:#02161a;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px -6px rgba(63,214,224,.6)}
+select,input{background:rgba(255,255,255,.08);color:var(--text);border:1px solid var(--edge);border-radius:10px;padding:7px 10px}
+body.day select,body.day input{background:#fff}
+select option{background:#0e1620;color:#eef3f8}body.day select option{background:#fff;color:#05090f}
+input:focus,select:focus{outline:none;border-color:rgba(63,214,224,.55);box-shadow:0 0 0 3px rgba(63,214,224,.18)}
+input[type=checkbox]{width:auto;padding:0}
+.hlink{font-size:12.5px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--edge);color:var(--text)}
+.hright button{font-size:12.5px;padding:6px 10px}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:550;font-size:12px;cursor:pointer;padding:7px 10px;position:sticky;top:0;background:rgba(14,21,30,.9);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+body.day th{background:rgba(255,255,255,.92)}
+td{padding:7px 10px;border-bottom:1px solid var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+tbody tr:hover{background:rgba(255,255,255,.04)}
+.scroll{max-height:560px;overflow:auto;border-radius:12px}
+.badge{display:inline-block;min-width:44px;text-align:center;border-radius:7px;padding:2px 5px;font-weight:650;font-size:12px}
+.pill{font-size:11px;border-radius:999px;padding:2px 8px;font-weight:600}
+tr.mq td:first-child{box-shadow:inset 3px 0 0 var(--violet)}
+.seg{display:inline-flex;gap:4px;padding:3px;border-radius:11px;background:rgba(0,0,0,.25);margin-bottom:8px}body.day .seg{background:rgba(0,0,0,.06)}
+.seg button{border:0;background:transparent;padding:5px 12px;border-radius:8px}.seg button.on{background:rgba(255,255,255,.14);color:var(--text)}
+/* chat: bubbles over the mesh */
+.meshbox{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 60%,rgba(15,42,51,.55),rgba(6,12,17,.35));border:1px solid rgba(255,255,255,.06)}
+body.day .meshbox{background:rgba(255,255,255,.5)}
+#chatsky{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#chat{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px;min-height:340px;max-height:560px;padding:10px 14px}
+.msg{max-width:78%;align-self:flex-start;padding:8px 13px 9px;margin:4px 0;border-radius:18px;border-bottom-left-radius:6px;background:rgba(22,32,44,.72);border:1px solid rgba(255,255,255,.07);
+-webkit-backdrop-filter:blur(8px) saturate(150%);backdrop-filter:blur(8px) saturate(150%)}
+body.day .msg{background:#fff;border-color:var(--line)}
+.msg.me{align-self:flex-end;border-radius:18px;border-bottom-right-radius:6px;background:linear-gradient(155deg,rgba(167,139,250,.38),rgba(91,157,255,.28));border-color:rgba(190,160,255,.25)}
+body.day .msg.me{background:#ede7ff}
+.msg b{font-size:11.5px;font-weight:600}.msg .sub{font-size:11.5px;margin-top:2px}
 .msg .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .msg .txt a{color:var(--cyan);text-decoration:underline;text-underline-offset:2px}
+.msg .rp{float:right;padding:2px 10px;font-size:12px;margin-left:8px;border-radius:999px}
 .hxpics{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;white-space:normal}
-.hxpic{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.hxpic{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--edge)}
 .hxpic img{display:block;max-width:min(260px,100%);max-height:220px;width:auto;height:auto}
-h1{font-size:16px;letter-spacing:2px;margin:0}
-.sub{color:var(--muted);font-size:12px}
-.grow{flex:1}
-.losf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}
-.losf select,.losf input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 6px;font:inherit}
-.losf input{width:4.5em} .losf select{max-width:14em}
-.losv{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:6px 0} .losv b{font-size:18px} .losk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px}
-.losk div{display:flex;flex-direction:column} .losk small{color:var(--muted);font-size:11px} #losCv{width:100%;display:block}
-button{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;font:inherit}
-button.on{border-color:var(--cyan);color:var(--cyan)}
-main{display:grid;gap:12px;padding:12px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));max-width:1500px;margin:auto}
-.card{background:color-mix(in srgb,var(--card) 76%,transparent);-webkit-backdrop-filter:blur(24px) saturate(185%);backdrop-filter:blur(24px) saturate(185%);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 14px 40px rgba(0,0,0,.3);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
-.card h2{font-size:11px;letter-spacing:1px;color:var(--muted);margin:0 0 8px;font-weight:600}
-.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.tile{background:var(--card2);border-radius:10px;padding:8px 10px;border-left:3px solid var(--c)}
-.tile .k{font-size:10px;color:var(--muted);letter-spacing:1px}
-.tile .v{font-size:28px;font-weight:700;color:var(--c)}
-.tile .s{font-size:11px;color:var(--muted)}
-canvas{width:100%;display:block}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;color:var(--muted);font-weight:600;font-size:11px;cursor:pointer;padding:4px}
-td{padding:5px 4px;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
-.badge{display:inline-block;min-width:44px;text-align:center;border-radius:6px;padding:1px 4px;font-weight:600;font-size:12px}
-.pill{font-size:10px;border-radius:4px;padding:1px 5px;font-weight:600}
-.scroll{max-height:380px;overflow:auto}
-.mq{border-left:3px solid var(--violet)}
-.msg{padding:6px 8px;border-radius:10px;background:var(--card2);margin:4px 0}
-.msg .rp{float:right;padding:1px 8px;font-size:12px;margin-left:6px}
-.compose{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.compose select,.compose input,.login input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit}
+.compose{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .compose input{flex:1;min-width:160px}
-.login{max-width:360px;margin:12vh auto;text-align:center}
-.login input{font-size:28px;letter-spacing:8px;text-align:center;width:100%;margin:12px 0}
+/* sign in */
+.login{max-width:380px;margin:14vh auto;padding:28px;text-align:center}
+.login h2{margin:8px 0 2px;font-size:20px}
+.login input{font-size:28px;letter-spacing:8px;text-align:center;width:100%;margin:14px 0}
 .login button{width:100%;padding:10px}
-body.out main,body.out footer{display:none}
+body.out main,body.out footer,body.out nav,body.out #ctrl{display:none}
+/* settings */
 .setgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:8px}
 .fl{display:block;font-size:12px;color:var(--muted);margin:6px 0}
-.fl input,.fl select{display:block;width:100%;margin-top:3px;background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+.fl input,.fl select{display:block;width:100%;margin-top:3px}
 .ck{display:flex;gap:8px;align-items:center;font-size:13px;margin:6px 0}
 .sfields{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:4px 14px;margin-top:8px}
 .sfields .changed input,.sfields .changed select{border-color:var(--amber)}
-@media (max-width:700px){.setgrid{grid-template-columns:1fr}
-  /* phones: the header wraps into two short rows instead of one tall column, and scrolls away with the page */
-  header{position:static;flex-wrap:wrap;gap:6px 8px;padding:8px 12px}
-  header>div:nth-child(2){flex:1 1 60%;min-width:0} header .grow{display:none}
-  #status{order:9;flex-basis:100%;font-size:11px} header button{padding:5px 9px}}
-.warn{color:var(--amber)}.err{color:var(--red)}
-.msg b{font-size:12px}
-.wide{grid-column:1/-1}
-#status{font-size:12px}
-footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 12px 18px}
-footer a{color:var(--amber);text-decoration:none}
-footer a:hover{text-decoration:underline}
-.envgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:10px}
-.envgrid .cap{font-size:11px;color:var(--muted);margin-top:2px}
-.envgrid h3{font-size:10px;letter-spacing:1px;color:var(--muted);margin:0 0 4px;font-weight:600}
-.envnote{color:var(--muted);font-size:12px;margin-top:8px}
-.kvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px 14px;margin-top:8px}
-.kvg div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--card2);padding:3px 0;font-size:12.5px}
-.kvg b{font-weight:600;color:var(--text,inherit)}.kvg span{color:var(--muted)}
 .sgrp{margin-top:10px;font-size:11px;letter-spacing:.08em;color:var(--muted)}
+.warn{color:var(--amber)}.err{color:var(--red)}
+/* device counters */
+.kvg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 18px;margin-top:4px}
+.kvg div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--faint);padding:4px 0;font-size:13px}
+.kvg b{font-weight:600;font-variant-numeric:tabular-nums}.kvg span{color:var(--muted)}
+/* environment */
+.envgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.envgrid .cap{font-size:11px;color:var(--muted);margin-top:2px}
+.envgrid h4{font-size:11px;letter-spacing:.6px;color:var(--muted);margin:0 0 4px;font-weight:650;text-transform:uppercase}
+.envnote{color:var(--muted);font-size:12px;margin-top:8px}
+/* line of sight */
+.losf{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 6px}
+.losf input{width:4.8em;padding:5px 6px}.losf select{max-width:14em;padding:5px 6px}
+.losv{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin:6px 0}.losv b{font-size:18px}.losk{display:flex;flex-wrap:wrap;gap:6px 18px;margin:4px 0 8px}
+.losk div{display:flex;flex-direction:column}.losk small{color:var(--muted);font-size:11px}#losCv{width:100%;display:block}
 /* reach logger */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chk{font-size:12px;border-radius:999px;padding:3px 10px;border:1px solid var(--line);color:var(--muted)}
-.chk.ok{color:var(--green);border-color:var(--green)}
-.chk.no{color:var(--amber);border-color:var(--amber)}
-.setup{font-size:12px;color:var(--muted);background:var(--card2);border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.chk.ok{color:var(--green);border-color:var(--green)}.chk.no{color:var(--amber);border-color:var(--amber)}
+.setup{font-size:12px;color:var(--muted);background:rgba(255,255,255,.05);border-radius:12px;padding:8px 10px;margin:0 0 10px}
 .setup ol{margin:4px 0 0;padding-left:18px}
-.rtiles{grid-template-columns:repeat(4,1fr);margin-bottom:10px}
-.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px 70px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--line);cursor:pointer}
-.rrow:hover{background:var(--card2)}
+.rtiles{margin-bottom:10px}
+.rrow{display:grid;grid-template-columns:64px minmax(0,1fr) 70px 70px 150px 70px;gap:10px;align-items:center;padding:8px 6px;border-top:1px solid var(--faint);cursor:pointer}
+.rrow:hover{background:rgba(255,255,255,.04)}
 .rrow .when{font-size:12px;color:var(--muted)}
-.rrow .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rrow .txt small{color:var(--muted);margin-right:6px}
-.rrow .n{font-size:20px;font-weight:700;color:var(--cyan);text-align:right}
-.rrow .n small{font-size:11px;font-weight:400;color:var(--muted);margin-left:3px}
+.rrow .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rrow .txt small{color:var(--muted);margin-right:6px}
+.rrow .n{font-size:20px;font-weight:700;color:var(--cyan);text-align:right}.rrow .n small{font-size:11px;font-weight:400;color:var(--muted);margin-left:3px}
 .rrow .far{font-size:12px;color:var(--muted);text-align:right}
 .hops{display:flex;gap:2px;align-items:flex-end;height:26px}
-.hops i{flex:1;background:var(--cyan);border-radius:2px 2px 0 0;min-height:2px;opacity:.9}
-.hops i.z{background:var(--line)}
+.hops i{flex:1;background:var(--cyan);border-radius:2px 2px 0 0;min-height:2px;opacity:.9}.hops i.z{background:var(--line)}
 .rdet{padding:6px 6px 12px 80px;border-top:1px dashed var(--line);font-size:13px}
 .rdet .hb{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;margin:3px 0;font-size:12px;color:var(--muted)}
-.rdet .hb div{height:10px;border-radius:3px;background:var(--card2)}
-.rdet .hb div i{display:block;height:100%;border-radius:3px;background:var(--cyan)}
-.gwline{margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-.gwline b{font-size:12px;color:var(--muted);width:66px}
+.rdet .hb div{height:10px;border-radius:3px;background:var(--card2)}.rdet .hb div i{display:block;height:100%;border-radius:3px;background:var(--cyan)}
+.gwline{margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.gwline b{font-size:12px;color:var(--muted);width:66px}
 .empty{color:var(--muted);padding:14px 6px}
-@media (max-width:700px){.tiles{grid-template-columns:repeat(2,1fr)}.envgrid{grid-template-columns:1fr}
-  .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:6px 12px 22px}
+footer a{color:var(--amber)}
+@media(max-width:700px){
+  header{position:relative;padding:10px 12px 8px 4px;gap:8px}.devwrap{zoom:.8}.brandcol{flex:1 1 180px}#name{font-size:18px}
+  .hright{flex-basis:100%;justify-content:flex-start}#status{text-align:left;max-width:none;flex-basis:100%;order:9}
+  .tiles{grid-template-columns:repeat(2,1fr)}.envgrid,.setgrid{grid-template-columns:1fr}
+  .rrow{grid-template-columns:52px minmax(0,1fr) 56px 56px}.rrow .hops,.rrow .far{display:none}.rdet{padding-left:6px}
+  #hart{opacity:.4}.devname,#mark{display:none}}
 </style>
 </head>
 <body class="out">
-<canvas id="bg" aria-hidden="true"></canvas>
-<header>
-  <canvas class="logo" id="mark" aria-hidden="true"></canvas>
-  <div><h1>HOPTICS MT</h1><div class="sub" id="radio">connecting...</div></div>
-  <div class="grow"></div>
-  <span id="status" class="sub"></span>
-  <a class="sub" href="/hoptics/files" title="The radio's SD card (turn on Files over Wi-Fi on the radio first)" style="color:var(--cyan)">SD card</a>
-  <button id="themeBtn" title="Toggle day / night">Day</button>
-  <button id="setBtn" title="Change the radio's settings" hidden>Settings</button>
-  <button id="outBtn" title="Sign this browser out" hidden>Sign out</button>
-</header>
-<section class="card login" id="login" hidden>
-  <h2>SIGN IN</h2>
+<canvas id="sky" aria-hidden="true"></canvas>
+<section class="glass login" id="login" hidden>
+  <canvas class="logo" id="lmark" aria-hidden="true" style="margin:0 auto;width:96px;height:38px"></canvas>
+  <h2>Hoptics MT</h2>
   <div class="sub">Enter the 6-digit PIN shown on the radio under Settings &gt; Connect &gt; Web page.</div>
   <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" aria-label="PIN from the radio">
-  <button id="pinGo">Sign in</button>
+  <button id="pinGo" class="p">Sign in</button>
   <div class="sub err" id="pinMsg" style="margin-top:8px"></div>
   <div class="sub warn" id="plainNote" style="margin-top:8px" hidden>This connection isn't encrypted yet: the radio is still making its HTTPS certificate, or has no room for it. Try https:// in a minute.</div>
 </section>
+<header class="glass">
+  <canvas id="hart" aria-hidden="true"></canvas>
+  <div class="devwrap" id="devwrap" title="This radio" aria-hidden="true"><!--HX_DEVICE--><div class="kit">
+    <i class="fa"><span class="scr"></span><span class="btn"></span><span class="lbl">MT</span></i><i class="ba"></i><i class="le"></i><i class="ri"></i><i class="to"></i><i class="bo"></i>
+    <i class="sma"></i><i class="an"></i><i class="an x"></i></div><!--/HX_DEVICE--></div>
+  <div class="brandcol"><div class="brand"><span class="wm">HOPTICS</span><span class="fw">MT</span><span class="devname" id="devName">Meshtastic</span></div>
+    <h1 id="name">Hoptics MT</h1>
+    <div class="eyebrow"><span class="live" id="liveDot"></span><span id="liveTxt">Connecting</span><span class="rolepill" id="rolePill" hidden></span><span class="sub" id="radio">connecting...</span></div></div>
+  <span class="sp"></span>
+  <div class="hright">
+    <span id="status" class="sub"></span>
+    <canvas class="logo" id="mark" aria-hidden="true"></canvas>
+    <a class="hlink" href="/hoptics/files" title="The radio's SD card (turn on Files over Wi-Fi on the radio first)">SD card</a>
+    <button id="themeBtn" title="Toggle day / night">Day</button>
+    <button id="setBtn" title="Change the radio's settings" hidden>Settings</button>
+    <button id="outBtn" title="Sign this browser out" hidden>Sign out</button>
+  </div>
+</header>
+<nav id="tabs" class="glass"></nav>
+<div id="ctrl" class="glass">
+  <div class="panel" id="leds">
+    <button class="lamp" data-l="rx" data-go="traffic" style="--c:#46e08a" title="A packet was heard over the air"><i></i>RX</button>
+    <button class="lamp" data-l="tx" data-go="traffic" style="--c:#f4b740" title="This radio sent a packet"><i></i>TX</button>
+    <button class="lamp" data-l="msg" data-go="chat" style="--c:#3fd6e0" title="A channel message came in"><i></i>MSG</button>
+    <button class="lamp" data-l="pos" data-go="map" style="--c:#46e08a" title="A position came in"><i></i>POS</button>
+    <button class="lamp" data-l="info" data-go="nodes" style="--c:#a78bfa" title="Node info came in"><i></i>INFO</button>
+    <button class="lamp" data-l="tele" data-go="sensors" style="--c:#f778ba" title="Telemetry came in"><i></i>TELE</button>
+    <button class="lamp" data-l="mq" data-go="traffic" style="--c:#5b9dff" title="A packet came in over MQTT"><i></i>MQTT</button>
+    <button class="lamp" data-l="al" data-go="overview" style="--c:#ff5b5b" title="The radio stopped answering this page"><i></i>ALERT</button></div>
+  <div class="onair off" id="onair">OFFLINE</div>
+  <div class="ticker" id="ticker"><div id="tick"></div></div>
+  <div class="clock" id="clock"></div>
+</div>
 <main>
-  <section class="card wide" id="setCard" hidden><h2 style="display:flex;align-items:center;gap:8px">SETTINGS<span class="grow"></span><button id="setClose">Close</button></h2>
-    <div class="sub warn">Most changes restart the radio to apply them; sign in again afterwards with the same PIN. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
-    <div class="setgrid">
-      <div><h3>YOUR NODE</h3>
-        <label class="fl">Long name<input id="sLong" maxlength="24"></label>
-        <label class="fl">Short name (4 at most)<input id="sShort" maxlength="4"></label>
-        <button id="sUserGo">Save names</button></div>
-      <div><h3>MQTT ON THE PRIMARY CHANNEL</h3>
-        <label class="ck"><input type="checkbox" id="sUp"> Upload what this radio hears (uplink)</label>
-        <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
-        <button id="sChGo">Save</button></div>
-    </div>
-    <h3 style="margin-top:12px">ALL MESHTASTIC SETTINGS</h3>
-    <div class="compose"><select id="sSec" aria-label="Section"></select><button id="sReload" title="Read this section from the radio again">Reload</button></div>
-    <div id="sFields" class="sfields"></div>
-    <div class="compose"><button id="sSave">Save this section</button></div>
-    <div class="sub" id="sMsg" aria-live="polite"></div>
-    <h3 style="margin-top:12px">FIRMWARE UPDATE - over Wi-Fi</h3>
-    <div class="sub" id="uNow"></div>
-    <div class="compose"><select id="uChan" aria-label="Update channel"><option value="release">Releases</option><option value="test">Testing builds</option></select><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
-    <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
-    <div class="sub">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
-    <div class="sub warn">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
-    <div class="sub" id="uMsg" aria-live="polite"></div>
-  </section>
-  <section class="card wide">
-    <div class="tiles">
-      <div class="tile" style="--c:var(--cyan)"><div class="k">NODES ONLINE</div><div class="v" id="tOnline">-</div><div class="s" id="tOnlineS"></div></div>
-      <div class="tile" style="--c:var(--amber)"><div class="k">CHANNEL UTIL</div><div class="v" id="tCh">-</div><div class="s" id="tChS"></div></div>
-      <div class="tile" style="--c:var(--violet)"><div class="k">AIRTIME TX</div><div class="v" id="tAir">-</div><div class="s">last hour</div></div>
-      <div class="tile" style="--c:var(--green)"><div class="k">PACKETS</div><div class="v" id="tPk">-</div><div class="s" id="tPkS"></div></div>
-    </div>
-  </section>
-  <section class="card wide" id="devCard"><h2>THIS RADIO - device and radio counters</h2>
+<div class="tab" id="t-overview">
+  <div class="tiles grid4">
+    <div class="tile glass" style="--c:var(--cyan)"><div class="k">Nodes online</div><div class="v" id="tOnline">-</div><div class="s" id="tOnlineS"></div></div>
+    <div class="tile glass" style="--c:var(--amber)"><div class="k">Channel util</div><div class="v" id="tCh">-</div><div class="s" id="tChS"></div></div>
+    <div class="tile glass" style="--c:var(--violet)"><div class="k">Airtime TX</div><div class="v" id="tAir">-</div><div class="s">last hour</div></div>
+    <div class="tile glass" style="--c:var(--green)"><div class="k">Packets</div><div class="v" id="tPk">-</div><div class="s" id="tPkS"></div></div>
+  </div>
+  <div class="two">
+    <section class="card"><h3>Channel load <small>% per minute: amber channel use, violet airtime TX</small></h3><canvas id="cUtil" height="140"></canvas>
+      <div class="gh">Packets per minute</div><canvas id="cRate" height="100"></canvas></section>
+    <section class="card"><h3>Signal <small>last packets: cyan RSSI -130..-30 dBm, pink SNR -20..15 dB</small></h3><canvas id="cSig" height="140"></canvas>
+      <div class="gh">Traffic mix</div><div id="mix"></div></section>
+  </div>
+  <section class="card" id="devCard"><h3>This radio <small>device and radio counters</small></h3>
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
-  <section class="card wide" id="envCard"><h2 style="display:flex;align-items:center;gap:8px">ENVIRONMENT - this radio's sensors<span class="grow"></span><button id="envUnits" title="Switch units on this page">&deg;F / inHg</button></h2>
+</div>
+<div class="tab" id="t-map">
+  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
+</div>
+<div class="tab" id="t-traffic">
+  <section class="card"><h3>Live traffic</h3>
+    <div class="seg"><button data-f="all" class="on">All</button><button data-f="rf">RF</button><button data-f="mqtt">MQTT</button></div>
+    <div class="scroll"><table><tbody id="live"></tbody></table></div></section>
+</div>
+<div class="tab" id="t-nodes">
+  <section class="card"><h3>Nodes <small>click a column to sort</small></h3><div class="scroll"><table>
+    <thead><tr><th data-k="short">Node</th><th data-k="long">Name</th><th data-k="role">Role</th><th data-k="hops">Hops</th><th data-k="snr">SNR</th><th data-k="batt">Batt</th><th data-k="volt">Volts</th><th data-k="up">Uptime</th><th data-k="pk">Pkts</th><th data-k="last">Heard</th></tr></thead>
+    <tbody id="nodes"></tbody></table></div></section>
+</div>
+<div class="tab" id="t-chat">
+  <section class="card" id="chatCard" hidden><h3>Channel chat <small>direct messages are never shown here</small></h3>
+    <div class="meshbox"><canvas id="chatsky" aria-hidden="true"></canvas><div id="chat" class="scroll"></div></div>
+    <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend" class="p">Send</button></div>
+    <div class="sub" id="chatMsg"></div><div class="compose" id="chatOffRow" hidden><button id="chatOffBtn">Turn chat off on this page</button></div></section>
+  <section class="card" id="chatOff" hidden><h3>Channel chat</h3><div class="sub" id="chatOffTxt">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div>
+    <div class="compose" id="chatOnRow" hidden><button id="chatOnBtn">Turn on web chat</button></div><div class="sub" id="chatSwMsg"></div></section>
+</div>
+<div class="tab" id="t-sensors">
+  <section class="card" id="envCard"><h3>Environment <small>this radio's sensors</small><span class="grow"></span><button id="envUnits" title="Switch units on this page">&deg;F / inHg</button></h3>
     <div class="tiles">
-      <div class="tile" style="--c:var(--amber)"><div class="k">TEMPERATURE</div><div class="v" id="eT">-</div><div class="s" id="eTS"></div></div>
-      <div class="tile" style="--c:var(--blue)"><div class="k">HUMIDITY</div><div class="v" id="eH">-</div><div class="s" id="eHS"></div></div>
-      <div class="tile" style="--c:var(--violet)"><div class="k">PRESSURE</div><div class="v" id="eP">-</div><div class="s" id="ePS"></div></div>
-      <div class="tile" style="--c:var(--cyan)"><div class="k">UPDATED</div><div class="v" id="eU">-</div><div class="s" id="eUS"></div></div>
+      <div class="tile" style="--c:var(--amber)"><div class="k">Temperature</div><div class="v" id="eT">-</div><div class="s" id="eTS"></div></div>
+      <div class="tile" style="--c:var(--blue)"><div class="k">Humidity</div><div class="v" id="eH">-</div><div class="s" id="eHS"></div></div>
+      <div class="tile" style="--c:var(--violet)"><div class="k">Pressure</div><div class="v" id="eP">-</div><div class="s" id="ePS"></div></div>
+      <div class="tile" style="--c:var(--cyan)"><div class="k">Updated</div><div class="v" id="eU">-</div><div class="s" id="eUS"></div></div>
     </div>
     <div class="envgrid">
-      <div><h3>TEMPERATURE</h3><canvas id="ecT" height="110"></canvas><div class="cap" id="ecTc"></div></div>
-      <div><h3>HUMIDITY</h3><canvas id="ecH" height="110"></canvas><div class="cap" id="ecHc"></div></div>
-      <div><h3>PRESSURE</h3><canvas id="ecP" height="110"></canvas><div class="cap" id="ecPc"></div></div>
+      <div><h4>Temperature</h4><canvas id="ecT" height="110"></canvas><div class="cap" id="ecTc"></div></div>
+      <div><h4>Humidity</h4><canvas id="ecH" height="110"></canvas><div class="cap" id="ecHc"></div></div>
+      <div><h4>Pressure</h4><canvas id="ecP" height="110"></canvas><div class="cap" id="ecPc"></div></div>
     </div>
     <div class="envnote" id="envNote"></div>
     <div id="envAll"></div>
   </section>
-  <section class="card wide" id="reachCard"><h2 style="display:flex;align-items:center;gap:8px">REACH LOGGER - how far your messages got<span class="grow"></span>
-      <button id="reachCsv" title="Download this log as a spreadsheet file">Export CSV</button> <button id="reachClear" title="Forget the history kept in this browser">Clear history</button></h2>
+  <section class="card" id="envMeshCard"><h3>Sensors on the mesh <small>readings other nodes share</small></h3><div class="scroll"><table>
+    <thead><tr><th>Node</th><th>Name</th><th>Temp</th><th>Humidity</th><th>Pressure</th><th>Other sensors</th><th>Updated</th></tr></thead>
+    <tbody id="envMesh"></tbody></table></div></section>
+</div>
+<div class="tab" id="t-reach">
+  <section class="card" id="reachCard"><h3>Reach logger <small>how far your messages got</small><span class="grow"></span>
+      <button id="reachCsv" title="Download this log as a spreadsheet file">Export CSV</button><button id="reachClear" title="Forget the history kept in this browser">Clear history</button></h3>
     <div class="chips" id="reachChips"></div>
     <div class="setup" id="reachSetup" hidden></div>
     <div class="tiles rtiles">
-      <div class="tile" style="--c:var(--cyan)"><div class="k">MESSAGES LOGGED</div><div class="v" id="rN">-</div><div class="s" id="rNS"></div></div>
-      <div class="tile" style="--c:var(--green)"><div class="k">AVG GATEWAYS</div><div class="v" id="rAvg">-</div><div class="s">per message</div></div>
-      <div class="tile" style="--c:var(--violet)"><div class="k">FURTHEST</div><div class="v" id="rFar">-</div><div class="s" id="rFarS"></div></div>
-      <div class="tile" style="--c:var(--amber)"><div class="k">LAST MESSAGE</div><div class="v" id="rLast">-</div><div class="s" id="rLastS"></div></div>
+      <div class="tile" style="--c:var(--cyan)"><div class="k">Messages logged</div><div class="v" id="rN">-</div><div class="s" id="rNS"></div></div>
+      <div class="tile" style="--c:var(--green)"><div class="k">Avg gateways</div><div class="v" id="rAvg">-</div><div class="s">per message</div></div>
+      <div class="tile" style="--c:var(--violet)"><div class="k">Furthest</div><div class="v" id="rFar">-</div><div class="s" id="rFarS"></div></div>
+      <div class="tile" style="--c:var(--amber)"><div class="k">Last message</div><div class="v" id="rLast">-</div><div class="s" id="rLastS"></div></div>
     </div>
     <div id="reachList"></div>
     <div class="sub" id="reachNote" style="margin-top:8px"></div>
   </section>
-  <section class="card"><h2>LIVE MAP - pings show who is talking</h2><canvas id="map" height="360"></canvas><div class="sub" id="mapInfo"></div></section>
-  <section class="card"><h2>LIVE TRAFFIC</h2>
-    <div style="margin-bottom:6px"><button data-f="all" class="on">All</button> <button data-f="rf">RF</button> <button data-f="mqtt">MQTT</button></div>
-    <div class="scroll"><table><tbody id="live"></tbody></table></div></section>
-  <section class="card"><h2>CHANNEL LOAD - % per minute (amber ch util, violet air tx)</h2><canvas id="cUtil" height="120"></canvas>
-    <h2 style="margin-top:10px">PACKETS PER MINUTE</h2><canvas id="cRate" height="90"></canvas></section>
-  <section class="card"><h2>SIGNAL - last packets (cyan RSSI -130..-30 dBm, pink SNR -20..15 dB)</h2><canvas id="cSig" height="120"></canvas>
-    <h2 style="margin-top:10px">TRAFFIC MIX</h2><div id="mix"></div></section>
-  <section class="card wide" id="losCard"><h2>LINE OF SIGHT - terrain and Fresnel zone between two nodes</h2>
+</div>
+<div class="tab" id="t-los">
+  <section class="card" id="losCard"><h3>Line of sight <small>terrain and Fresnel zone between two nodes</small></h3>
     <div class="losf"><label>From <select id="losA"></select></label><label>to <select id="losB"></select></label>
       <label>Masts <input id="losHa" type="number" min="0" max="300" step="1" value="2"> m / <input id="losHb" type="number" min="0" max="300" step="1" value="10"> m</label>
       <label>TX <input id="losTx" type="number" min="0" max="33" step="1" value="22"> dBm</label><label>Antennas <input id="losG" type="number" min="-5" max="15" step="0.5" value="2"> dBi</label>
-      <button id="losGo">Check line of sight</button></div>
+      <button id="losGo" class="p">Check line of sight</button></div>
     <div class="sub" id="losNote"></div><div id="losOut"></div><canvas id="losCv" height="170" hidden></canvas>
-    <div class="sub">The terrain comes from Open-Meteo (Copernicus 90 m elevation): the two positions are sent there, and nothing else. Earth curvature at k = 4/3; a clear path keeps 60% of the first Fresnel zone free.</div></section>
-  <section class="card wide"><h2>NODES - click a column to sort</h2><div class="scroll"><table>
-    <thead><tr><th data-k="short">NODE</th><th data-k="long">NAME</th><th data-k="role">ROLE</th><th data-k="hops">HOPS</th><th data-k="snr">SNR</th><th data-k="batt">BATT</th><th data-k="volt">VOLTS</th><th data-k="up">UPTIME</th><th data-k="pk">PKTS</th><th data-k="last">HEARD</th></tr></thead>
-    <tbody id="nodes"></tbody></table></div></section>
-  <section class="card wide" id="envMeshCard"><h2>SENSORS ON THE MESH - readings other nodes share</h2><div class="scroll"><table>
-    <thead><tr><th>NODE</th><th>NAME</th><th>TEMP</th><th>HUMIDITY</th><th>PRESSURE</th><th>OTHER SENSORS</th><th>UPDATED</th></tr></thead>
-    <tbody id="envMesh"></tbody></table></div></section>
-  <section class="card wide" id="chatCard" hidden><h2>CHANNEL CHAT (direct messages are never shown here)</h2><div id="chat" class="scroll"></div>
-    <div class="compose"><select id="chatCh" aria-label="Channel"></select><input id="chatIn" maxlength="200" placeholder="Message to the channel" aria-label="Message"><button id="chatSend">Send</button></div>
-    <div class="sub" id="chatMsg"></div><div class="compose" id="chatOffRow" hidden><button id="chatOffBtn">Turn chat off on this page</button></div></section>
-  <section class="card wide" id="chatOff" hidden><h2>CHANNEL CHAT</h2><div class="sub" id="chatOffTxt">Off. To read and send channel messages here, turn on <b>Chat on the web page</b> on the radio (Settings &gt; Connect &gt; Web page).</div>
-    <div class="compose" id="chatOnRow" hidden><button id="chatOnBtn">Turn on web chat</button></div><div class="sub" id="chatSwMsg"></div></section>
+    <div class="sub" style="margin-top:8px">The terrain comes from Open-Meteo (Copernicus 90 m elevation): the two positions are sent there, and nothing else. Earth curvature at k = 4/3; a clear path keeps 60% of the first Fresnel zone free.</div></section>
+</div>
+<div class="tab" id="t-settings">
+  <section class="card" id="setCard"><h3>Settings<span class="grow"></span><button id="setClose">Close</button></h3>
+    <div class="sub warn">Most changes restart the radio to apply them; sign in again afterwards with the same PIN. Turning Wi-Fi off, turning Bluetooth on, or changing the display mode cuts this page off until you change it back on the radio.</div>
+    <div class="setgrid">
+      <div><div class="gh">Your node</div>
+        <label class="fl">Long name<input id="sLong" maxlength="24"></label>
+        <label class="fl">Short name (4 at most)<input id="sShort" maxlength="4"></label>
+        <button id="sUserGo">Save names</button></div>
+      <div><div class="gh">MQTT on the primary channel</div>
+        <label class="ck"><input type="checkbox" id="sUp"> Upload what this radio hears (uplink)</label>
+        <label class="ck"><input type="checkbox" id="sDown"> Receive MQTT on the primary channel (downlink)</label>
+        <button id="sChGo">Save</button></div>
+    </div>
+    <div class="gh" style="margin-top:16px">All Meshtastic settings</div>
+    <div class="compose"><select id="sSec" aria-label="Section"></select><button id="sReload" title="Read this section from the radio again">Reload</button></div>
+    <div id="sFields" class="sfields"></div>
+    <div class="compose"><button id="sSave" class="p">Save this section</button></div>
+    <div class="sub" id="sMsg" aria-live="polite"></div>
+    <div class="gh" style="margin-top:16px">Firmware update over Wi-Fi</div>
+    <div class="sub" id="uNow"></div>
+    <div class="compose"><select id="uChan" aria-label="Update channel"><option value="release">Releases</option><option value="test">Testing builds</option></select><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
+    <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
+    <div class="sub" style="margin-top:6px">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
+    <div class="sub warn" style="margin-top:6px">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
+    <div class="sub" id="uMsg" aria-live="polite"></div>
+  </section>
+</div>
 </main>
 <footer>Hoptics MT is free and open source (GPL-3.0). Like it? <a href="https://buymeacoffee.com/Bluffs" target="_blank" rel="noopener noreferrer">Buy me a coffee &#9749;</a> &middot; <a href="https://github.com/Languskhan/hoptics-mt" target="_blank" rel="noopener noreferrer">Project page</a> &middot; <a href="https://discord.gg/sPsYFkdVFq" target="_blank" rel="noopener noreferrer">Help and problem reports: Hoptics Discord</a></footer>
 <script>
-// ---- Hoptics scene: the background and header art. A 3D model of the Sacramento Valley with radios on its towns
-// and hilltops passing packets along, hop by hop, in the Hoptics wireframe style. All made-up; nothing is fetched. It draws at most
+// ---- Hoptics badge: the little contour-and-hop logo in the header and on the sign-in card. It draws at most
 // 30 times a second, stops while the tab is hidden, and holds still for people who ask for reduced motion.
 const HxScene = (() => {
   "use strict";
@@ -246,16 +399,6 @@ const HxScene = (() => {
   let rz = 0;
   addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { for (const j of jobs) j.resize(); redrawAll(); }, 150); });
 
-  // seeded random, so the hills are the same on every visit
-  const seeded = (s) => () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-  const height = (x, z) => {
-    const r1 = Math.exp(-((x - .35) ** 2) / .05 - ((z - .55) ** 2) / .08);
-    const r2 = .8 * Math.exp(-((x + .5) ** 2) / .07 - ((z - .72) ** 2) / .05);
-    const r3 = .6 * Math.exp(-((x - 1.0) ** 2) / .04 - ((z - .3) ** 2) / .05);
-    const r4 = .5 * Math.exp(-((x + 1.05) ** 2) / .05 - ((z - .35) ** 2) / .06);
-    const n = .08 * Math.sin(x * 9 + z * 4) * Math.cos(z * 11 - x * 3) + .05 * Math.sin(x * 23 + z * 17);
-    return Math.max(0, r1 + r2 + r3 + r4 + n + .1);
-  };
   const fit = (cv, w, h) => {
     const dpr = Math.min(2, devicePixelRatio || 1); // sharp on Retina and phone screens
     cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
@@ -264,211 +407,6 @@ const HxScene = (() => {
   const bez = (a, m, b, k) => (1 - k) ** 2 * a + 2 * (1 - k) * k * m + k * k * b;
   const ease = (u) => 1 - (1 - u) ** 3;
 
-  // the page background: colors() returns { line, acc, text, soft, bg, glow (0..1) } from the page's own theme
-  // ---- the Sacramento Valley in 3D, seen from the south: the Coast Range on the left, the Sutter Buttes in the
-  // middle, the Sierra foothills rising on the right, cut by their river canyons. Real heights
-  // (below), stretched 6x so the hills read. Radios sit on real towns and hilltops.
-  const LAT0 = 38.25, LAT1 = 39.45, LON0 = -122.45, LON1 = -120.35, KX = 86.6, KZ = 111; // km per degree here
-  const RIVERS = { // [lat, lon] down to the mouth, roughly
-    sac: [[39.45, -122.02], [39.21, -122.0], [39.0, -121.93], [38.8, -121.72], [38.68, -121.6], [38.58, -121.51], [38.42, -121.52], [38.25, -121.57]],
-    feather: [[39.45, -121.6], [39.14, -121.6], [38.98, -121.57], [38.79, -121.61]],
-    yuba: [[39.42, -120.8], [39.27, -121.2], [39.18, -121.45], [39.14, -121.59]],
-    bear: [[39.12, -120.75], [39.03, -121.2], [38.94, -121.5], [38.94, -121.58]],
-    american: [[38.72, -121.15], [38.64, -121.27], [38.6, -121.42], [38.6, -121.51]],
-  };
-  const RADIOS = [ // name, lat, lon, repeater? (repeaters stand on high ground), label?
-    ["Sutter Buttes", 39.206, -121.82, 1, 1], ["Mt Vaca", 38.4, -122.105, 1, 1], ["Blue Ridge", 38.75, -122.14, 1, 0],
-    ["Pine Hill", 38.716, -120.985, 1, 1], ["Auburn", 38.9, -121.07, 1, 1], ["Grass Valley", 39.22, -121.06, 1, 1],
-    ["Placerville", 38.73, -120.8, 1, 1], ["Georgetown", 38.91, -120.84, 1, 0], ["Sacramento", 38.58, -121.49, 1, 1],
-    ["Davis", 38.545, -121.74, 0, 1], ["Woodland", 38.68, -121.77, 0, 0], ["Dixon", 38.45, -121.82, 0, 0],
-    ["Vacaville", 38.36, -121.99, 0, 0], ["Elk Grove", 38.41, -121.37, 0, 0], ["Rancho Cordova", 38.59, -121.3, 0, 0],
-    ["Folsom", 38.68, -121.17, 0, 1], ["Orangevale", 38.68, -121.22, 0, 0], ["Citrus Heights", 38.71, -121.28, 0, 0],
-    ["Roseville", 38.75, -121.29, 0, 1], ["Rocklin", 38.79, -121.24, 0, 0], ["Lincoln", 38.89, -121.29, 0, 0],
-    ["Yuba City", 39.14, -121.62, 0, 1], ["Marysville", 39.15, -121.58, 0, 0], ["Natomas", 38.65, -121.52, 0, 0],
-    ["Cameron Park", 38.67, -120.99, 0, 0], ["Wheatland", 39.01, -121.42, 0, 0], ["Colusa", 39.21, -122.01, 0, 0],
-    ["Williams", 39.15, -122.15, 0, 0], ["Galt", 38.26, -121.3, 0, 0], ["Winters", 38.52, -121.97, 0, 0],
-  ];
-  // real heights: a 60 x 40 grid over the area above, south to north, west to east, in metres (Open-Meteo elevation API,
-  // 90 m Copernicus DEM; sampled Dec 2026), two base-64 characters a point
-  const DEM = (() => {
-    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", s = "AHAUBZAyAMAGDkF9AgB9AQAJAHAIAKAKAJAIAEACAAAAACAAAAAAAAAAAAACAFAJAOAQAVAWAcAjA8A9BsCOBdCnCKCtEgGJH5GJGDJJJdKdMUMwN8O8T9UlAWBJCpBqAoAMBGE0DWA-AfBRAaAMAcATAMAHAEACABAAAAAAAAABAAAAACAEANAJAPASAWAaAoApA1A8BsBjBQBQCECxCqFlEaGCE0GnKBMfM9LsN3OyRxVHB0D9DGBAAXAdBqGyHVBMBBD4CaD3AdAUAQAAAFADABAAAAAAAAAAAAACADAHAHAKANASATAWAnA3BFA9BDA8BYBqCbE2EWGbE4FtIAHcK5M2MpN1Q2RiRoTjFKE8ClAqAUATDnHCCiB1CKGDBGAxAiAXAPALAIAFADACABAAABAAAAABAEAHAKAKAOASAWAbAeAoBMBXBcBFBRCQDGFWFSGLGjIHIiFvMwM4NoNYNYP2TQX3LuGICwAaAXB0EsDfEYCaGvDrBRBWAfAZARAOAKAHAFAEAEADAAABAJADAFAHALAPASARAXAdAiA2AyBDBqBZBeDADWDmG0GqHYH1JrMZGEJZMMM3O_RPUOYGFZFyA3AZDGIbGxFMHpGBI8HfCQBSAjAaAUAQAMAJAIAHAEABAAAAABACAEAJAOASATAXAjAlAnAoBBA6BEBLCKCWDMFHGzHvH5JWLEMKMJMiNWPTQkQtUlTlIPA7AjCVG7G-IGEhEnKmFHCaCxA6AnAdAXAZAQAMALAHAEADAAAAAAADAFAGANAPAYAdAYAkAsA6AyA8BABoC7DcDaE2FVHdI6HyJmMDOjPJPORDR6UVVAXSBUAuAtGMIYJlE1EcFXHcH5CeBxBKAtAdAZAZAaAOALAHAGADABABACACAFAIANAcAXAcApAcAtAtBKA2BSCXCrDaDyFHGYH_I4JpMdOLL1OyRTRQRdUqOEOvBBBsBfCeGaHKE9B_D0EVEUDsBTAwAnAkAcAXATAQAMAJAHAEACAFADAEAHALAOAQAWAkAiAwAgA0AvA5CMCCCvDwEZEoGwH6JjK6L8N4OIQsSETbVNWPUkWSETD_GqDAGMExGHB_B_ChHREDB2AyAoAjAdAYAWARAMANAGAGADACADAHALALATASASAnAvA1AoAvBHBpCICuB5DSC2EeHZI2KmKRK2MMOTO_Q5S4U9WqZOZqHcIrE0FvFQIzDJB_E0FvHpCkBSBBAoAiAdAbATARAOAMAHAEADAEAGARALAOANASAZAkAzA9A-AxBbCdCeEHEhCxEyEYGNHuKGLkMDOUO-RrR5S-VVVVXcZgJMFqGhDcIAEWB_CmGuKqHoCCBtA6AqAjAgAZAUARAPAGAFAFADAFAGAJATANAWAbAaAjAyA6BXBJB-CKExEbFgD_FXEwHTIiJtKDLlMzQgNcRRT3VRW6ZEYaEsDODSChEQB_B_GcLfIcIWB5BhA1AvAlAgAZAUARALAIAGAEAEAJADAFAJASAYAhArAeAoA8BYBxCJCVE1E5GOEgGuIgE7HcJzJLKcJIPHRvTMUzVIX6Z5cND6DTDpFyC4B_DVI_KzGsFfBnBHA2AsAlAiAaAVAUAMAIAIADAGAEAIAHALASAaAeAsA4BHAyBSBpDeC6FkFGGWGlFxJAGEKXGIIwKlKAMaQFTPW3X-ZIZvbgGVGyDYCqETCCEiLaG5FiCEBdA4AxArAnAkAgAaAVAMAQAHABAFABAIAIANASAcAuAuA0BHBTBXBwDdE6F7F3HJGjHPH4ILKBLRMvL7MsOxRyVeVHXXWjZbanFNEWDqFfDxE4FCHZDuBkBGBCAzAwAuApAiAbAWAPALAKAHAFAGAFAEAIARAZAbAzAxA1BABfCECECiDvFTH7GHFqHBIJIWKZKOLAMTN0P0RMTaTuXdYFZJasFgC8FaG8FrDfKxFyBsBSC5BNA6A1A3BEA6AWAUAQAKAIAIAFAOAFAFALAQAYAhAmArA0BGBeCBCECiCrE2F2E-EzFmHUIVKJM7OIPaP9QfTeRiUnVDV8X2ZJFUDwJfJzEbETIsESBdEcCqBkBEBDA-A8AVARAMALAKAIAGAMAIAFAJALARAWAhAlAsA1BCClCNChD8DWCwD-GNGoHeEYF4GcIxKGO-PeRvQeS1Q6PvQ_SBWUFyE2FJHqHHJgIhCACrHbCSByBLA2AzAdALALAJAJAIAOAGAKAGAGAIAMASAXAaAjAhA8ByBpCpClCEF4GPD7GHDiE2HgKdIgMQOcNpOdRMSYVyW3XtXwaMaMIqG-HoH2J7KBF2B1E7GhC0BrBdAzAtALAHAHAHAHAHAFAFAIAHAIAJANARAYAdAnAoBLBzB3CJDUDrFyGVFBEPG4JRJUK4KULaPuRCT0TaV0SPV7XwYcZmZNK-KDKkIXGcLDDaCrHYD4C-BuBaA-AQAJAGAGAIAHAHAGAFAJAMAIALAPASAYAbAhAqBJCODADEDvFRDrG2HBHdIbKCJ9LRMsNtOtR3T-WqXGWYZ_WYXBX6Y2LdMDGVKZF4H5CeIAG9DyCbBnBQAeAQAIAGAGAJAHAFAFAGAIAKAKANAPAUAZAeAjArA7BZBrCjECFlGgHSHdIiI7KNLrMaNwO2TcTfUrU2U2WGYPZNazYDbUL8FkEBFzLuG7GDFNEkDmCCBcA6AmATAIAGALAIAHAGAGAHAKARALARARAUAaAdAkAtA-BaBrCzF0GuHeHiDAJCKkLnLLNcPGP1TpSVTeSvUkRNYHaKbGa1bwGKHpHTECJrDkEZFOETChBqBLAuAXAOAIAHAKAIAGAGAHAIAKAMAOAQATAWAZAcAfAsBICTDeEwGIGkGxH6GaJIDwDvFkLvLWPsSBIbUHS9V5YCTAViXMZvaiGjJUI7IiIkDMDxEGDKBzBPA5AfAMAIAHAHAIAIAIAIAJAJALANAMAPAVAcAZAhAoBEBJCKDZG7GTGbIIIkIyE2JwL2LXHkP5Q0L8J4Q2UET0YqY3Thb1aKa-KBJcIRHkHUDMC1DjCbBPA3ApAVAJAIAIAIAJALAJAQAKAKAOAOANAQAVAVAZAhAlBWB3CJEaDLG1G0ILH-JwJUEsMIOhPpMBLIM8IaTKP7W3UlZBYgblc-eOIHG8F8FgGACqCeBdBBA6AoAZAQAJALAJALAMAJAJAKALANAQAMAQARAWAZAeAmA0BaChEcF0FUHJG-HcJfKMKXKXI1KzOrRnSxKPPTUPVga6SIZ-YhYPgWlJLFGJGBD8DzBmB9BQAxAkAZATANAJAMALAMALAKAKALAMAOAQAUARASAVAZAeAjA1B6CnEZE0G9HmGoHEIuJWKvImM1MlMLRKTpPQT8V_YDa9WsZqb7arVtV3H8GVDDD8CxBQBJAtAnAfAXASAMALANAQALAKAKALAMANAQASAWATAVAXAYAjApBGBPBmDREMFhIDHkKiJTI_MTHsJJNsRTRUT-TTWBRxXgYzcparYwaJgKh8GzIREhCNBWA1AqAgAeAZATAPAMALAOATAMAOANANAPARARASATAWAXAZAcAsAyB7B7DaG0GhHCIkL7KcJILRLCNKNuIfR1SYT7UuXfXcXXW_ded8dacpbWgdGeHiDhIzBVAvAoAeAWATAQAOANANAPANAUBfCQBWAUARASATATAVAaAeAjA1BbCCD_EQGHHSIcK4KSK7MSMhMPNHNDOERiM0OzQsYxZlaRcLe8bofkg6afhjHiJqG4HAA7AoAfAZAVASAPAOAPASARANAcE1ELCSAhASAUAWAVAVAaAeAmAmBgC0DJE1GNHOGyJELOLbN3MnL8NuOhOPQxU3NgUbLqQxO6VWd7T1awf_d8iJG6J-FTGrBUAqAgAaAUARAPAPARARAQATAiBMC9DEAlAUAVAUAfAYAZAcAjBwBCB3CECqFLGaH8KBLZMhNWPbPVOjPASoRTV0UkVGWRaGc-WzUvdDj9cmhwdnJOIxEtDeBbAqAiAbAWARAQAQAZASAPAPASA7BTAeAUAXAWAdAZAaAeAgBLBuCQCeEaFZHkFuIVKzJ-L1MrM-QGPbPUTNS_VLUpXkZCa4a_drdKbCgmcId8fCI-EjC_CgBPAvAjAeAWATARASAUARAQAQAQAUAXAYAWAYAYAYAcAbAiAlBXBnDBETFsHyHQDvIYFEHmLZMWOPPSSlP0STVqXAXwVbYIaCbXd1clgMgrgOhElJINFwCxBnBmAxAsAbAYATARASAcATASASASATAWAYAYAbAaAdAbAaAjA2BJB2CxEmFkJGJ-EYKsJrJeMrJOL4LkO7TWSySDSpXFWKTeXzZ5bgeGghgHd1gJkXG4DbD0BgB2A3AiAaAZAUATATAXAUATATASAUAVAWAZAbAeAdAcAdAhBABlC3DMEwGcHYIuH2L1JlLTLdNBN_OuPYRCQ_OMNePBUSZ7cOZlapcJhhjgiRikmPJIF4CJB9CIAuAhAcAZAVAUAUAWAWAUAUAUAUAWAWAZAcAfApAgAiAyBXB6DaEiGlI5JMI0KuODLSHsJGJgOUTWUpSzWeWNQ8X1bbbdfDgdhri7gGgThtkQmLGJFaCUCNBgArAkAeAZAZAXAWAXAYAWAVAWAWAXAZAaAhAgAjAjAuA1B6CcDPHSEsLENSKVMTK-JMKDJaP7PVNrNBTcUxXfUjZedubgeZfrecgvinjqm-lPi2EvFYC0B8BkAtAoAjAcAcAZAYAaAYAZAXAYAYAZAbAdAhAiAkA7A1BmCdD9FwGeHfJPJ2MhMbMoKGKDNXQKSZTVU1SLVWScQFXTbcdOaZbtjKgCfdjVh4hVlj";
-    const v = new Float32Array(s.length / 2);
-    for (let i = 0; i < v.length; i++) v[i] = A.indexOf(s[2 * i]) * 64 + A.indexOf(s[2 * i + 1]);
-    return v;
-  })(), DC = 60, DR = 40;
-  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const vnoise = (x, y) => {
-    const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
-    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-  };
-  const cr = (p0, p1, p2, p3, t) => p1 + .5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
-  const elev = (lat, lon) => { // the real grid, smooth in between (Catmull-Rom), with a little roughness that grows with height
-    const fx = Math.max(0, Math.min(DC - 1.001, (lon - LON0) / (LON1 - LON0) * (DC - 1))), fy = Math.max(0, Math.min(DR - 1.001, (lat - LAT0) / (LAT1 - LAT0) * (DR - 1)));
-    const i = Math.floor(fx), j = Math.floor(fy), u = fx - i, v = fy - j;
-    const g = (x, y) => DEM[Math.max(0, Math.min(DR - 1, y)) * DC + Math.max(0, Math.min(DC - 1, x))];
-    const row = (y) => cr(g(i - 1, y), g(i, y), g(i + 1, y), g(i + 2, y), u);
-    const h = Math.max(0, cr(row(j - 1), row(j), row(j + 1), row(j + 2), v));
-    return h + Math.min(h, 1500) * .035 * (vnoise(lat * 60, lon * 48) - .5);
-  };
-
-  function backdrop(cv, colors) {
-    const ctx = cv.getContext("2d"), NX = 210, NZ = 140;
-    const grid = new Float32Array((NX + 1) * (NZ + 1)), at = (i, j) => grid[j * (NX + 1) + i];
-    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) grid[j * (NX + 1) + i] = elev(LAT0 + (LAT1 - LAT0) * j / NZ, LON0 + (LON1 - LON0) * i / NX);
-    const lerpH = (lat, lon) => { // from the grid, so radios sit exactly on the drawn ground
-      const fi = Math.max(0, Math.min(NX - 1e-6, (lon - LON0) / (LON1 - LON0) * NX)), fj = Math.max(0, Math.min(NZ - 1e-6, (lat - LAT0) / (LAT1 - LAT0) * NZ));
-      const i = Math.floor(fi), j = Math.floor(fj), u = fi - i, v = fj - j;
-      return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
-    };
-    const XMID = (LON0 + LON1) / 2, XMAX = (LON1 - LON0) / 2 * KX, ZMAX = (LAT1 - LAT0) * KZ, EX = 6, CY = 62, CZ = 70;
-    const nodes = RADIOS.map(([name, lat, lon, rpt, label]) => ({ name, lat, lon, rpt: !!rpt, label: !!label, h: lerpH(lat, lon) }));
-    const near = nodes.map(() => []);
-    nodes.forEach((a, i) => nodes.forEach((b, j) => {
-      if (j <= i) return;
-      const d = Math.hypot((a.lon - b.lon) * KX, (a.lat - b.lat) * KZ), reach = a.rpt && b.rpt ? 62 : a.rpt || b.rpt ? 20 + (a.h + b.h) / 90 : 10;
-      if (d < reach) { near[i].push(j); near[j].push(i); }
-    }));
-    nodes.forEach((n, i) => { // every radio hears at least one repeater
-      if (near[i].some((j) => nodes[j].rpt)) return;
-      let b = -1, bd = 1e9;
-      nodes.forEach((m, j) => { const d = Math.hypot((n.lon - m.lon) * KX, (n.lat - m.lat) * KZ); if (m.rpt && j !== i && d < bd) { bd = d; b = j; } });
-      near[i].push(b); near[b].push(i);
-    });
-
-    let W = 0, H = 0, dpr = 1, col = {}, hills = null, F = 1, FX = 1, HZ = 0;
-    const proj = (lat, lon, hm) => {
-      const x = (lon - XMID) * KX, z = (lat - LAT0) * KZ, d = z + CZ;
-      return [W / 2 + x * FX / d, HZ + (CY - hm / 1000 * EX) * F / d, CZ / d];
-    };
-    const rgb = (c) => { const t = document.createElement("canvas").getContext("2d"); t.fillStyle = c; t.fillRect(0, 0, 1, 1); return [...t.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-    function drawHills() {
-      hills = document.createElement("canvas"); fit(hills, W, H);
-      const t = hills.getContext("2d"); t.scale(dpr, dpr);
-      const bg = rgb(col.bg), ln = rgb(col.line), tx = rgb(col.text), g = .4 + .6 * col.glow, dx = (LON1 - LON0) / NX * KX, dz = (LAT1 - LAT0) / NZ * KZ;
-      const mix = (a, b, k) => a.map((c, n) => c + (b[n] - c) * k);
-      const low = mix(bg, ln, .2), mid = ln, high = mix(ln, tx, .55); // valley floor, foothills, ridge tops
-      const P = new Array((NX + 1) * (NZ + 1)), S = new Float32Array((NX + 1) * (NZ + 1));
-      const L = [-.55, .62, .56]; // light from the north-west, above
-      for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
-        P[j * (NX + 1) + i] = proj(LAT0 + (LAT1 - LAT0) * j / NZ, LON0 + (LON1 - LON0) * i / NX, at(i, j));
-        const hx = (at(Math.min(NX, i + 1), j) - at(Math.max(0, i - 1), j)) / 2000 * EX / dx, hz = (at(i, Math.min(NZ, j + 1)) - at(i, Math.max(0, j - 1))) / 2000 * EX / dz;
-        S[j * (NX + 1) + i] = Math.max(0, (-hx * L[0] + L[1] - hz * L[2]) / Math.hypot(hx, 1, hz));
-      }
-      for (let j = NZ - 1; j >= 0; j--) { // far to near, so nearer ground covers what's behind it
-        const fade = .4 + .6 * (1 - j / NZ);
-        for (let i = 0; i < NX; i++) {
-          const q = [j * (NX + 1) + i, j * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i + 1, (j + 1) * (NX + 1) + i];
-          const shade = (S[q[0]] + S[q[1]] + S[q[2]] + S[q[3]]) / 4, up = Math.min(1, (at(i, j) + at(i + 1, j + 1)) / 2 / 2000);
-          const base = up < .25 ? mix(low, mid, up / .25 * .55) : mix(mix(low, mid, .55), high, Math.min(1, (up - .25) / .75));
-          const lit = Math.max(.42, Math.min(1.3, .68 + 1.15 * (shade - .62) + .3 * up));
-          const c = mix(bg, base, Math.min(1, lit * fade * g));
-          t.fillStyle = t.strokeStyle = `rgb(${c.map(Math.round).join(",")})`;
-          const a = P[q[0]], b = P[q[1]], cc = P[q[2]], d = P[q[3]];
-          t.beginPath(); t.moveTo(a[0], a[1]); t.lineTo(b[0], b[1]); t.lineTo(cc[0], cc[1]); t.lineTo(d[0], d[1]); t.closePath(); t.fill(); t.lineWidth = .5; t.stroke();
-        }
-      }
-      t.strokeStyle = col.line; // the Hoptics wireframe over the ground
-      for (let j = NZ; j >= 0; j -= 3) {
-        t.globalAlpha = (.06 + .26 * (1 - j / NZ)) * g; t.lineWidth = .4 + .5 * (1 - j / NZ);
-        t.beginPath(); for (let i = 0; i <= NX; i++) { const p = P[j * (NX + 1) + i]; i ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1]); } t.stroke();
-      }
-      t.globalAlpha = .07 * g; t.lineWidth = .5;
-      for (let i = 0; i <= NX; i += 5) { t.beginPath(); for (let j = 0; j <= NZ; j++) { const p = P[j * (NX + 1) + i]; j ? t.lineTo(p[0], p[1]) : t.moveTo(p[0], p[1]); } t.stroke(); }
-      t.strokeStyle = col.acc; t.lineCap = t.lineJoin = "round"; t.shadowColor = col.acc; t.shadowBlur = 6 * col.glow; // rivers, glowing, following the ground
-      for (const r of Object.values(RIVERS)) {
-        t.globalAlpha = .7 * g; t.beginPath();
-        for (let k = 1, first = 1; k < r.length; k++) for (let s = 0; s <= 12; s++) {
-          const la = r[k - 1][0] + (r[k][0] - r[k - 1][0]) * s / 12, lo = r[k - 1][1] + (r[k][1] - r[k - 1][1]) * s / 12;
-          if (la < LAT0 || la > LAT1 || lo < LON0 || lo > LON1) { first = 1; continue; }
-          const p = proj(la, lo, lerpH(la, lo) + 15); t.lineWidth = .5 + 1.2 * p[2];
-          first ? t.moveTo(p[0], p[1]) : t.lineTo(p[0], p[1]); first = 0;
-        }
-        t.stroke();
-      }
-      const lake = proj(38.74, -121.12, 160); // Folsom Lake
-      t.globalAlpha = .35 * g; t.fillStyle = col.acc; t.beginPath(); t.ellipse(lake[0], lake[1], 16 * lake[2], 5 * lake[2], -.4, 0, 7); t.fill();
-      t.shadowBlur = 0; t.globalAlpha = 1;
-    }
-    function resize() {
-      W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight;
-      dpr = fit(cv, W, H); col = colors();
-      const yFar = H * (W < 720 ? .3 : .24), yNear = H * 1.02; // where the far and near edges of the flat valley fall
-      F = (yNear - yFar) / (CY / CZ - CY / (CZ + ZMAX)); HZ = yFar - CY * F / (CZ + ZMAX); FX = (W < 720 ? .95 : .62) * W * CZ / XMAX;
-      drawHills();
-      nodes.forEach((n) => { [n.gx, n.gy, n.p] = proj(n.lat, n.lon, n.h); n.sx = n.gx; n.sy = n.gy - (n.rpt ? 16 : 8) * n.p; });
-    }
-
-    // a packet leaves a radio in town; repeaters pass it on, up to three hops, as MeshCore does
-    const HOP = 650, waves = [];
-    let next = 0, from = 0;
-    function wave(now) {
-      do from = (from + 11) % nodes.length; while (nodes[from].rpt);
-      const at = new Map([[from, { t: 0, by: -1, hop: 0 }]]), q = [from];
-      while (q.length) {
-        const i = q.shift(), me = at.get(i);
-        if (me.hop >= 3 || (i !== from && !nodes[i].rpt)) continue;
-        for (const j of near[i]) if (!at.has(j)) { at.set(j, { t: me.t + HOP + ((j * 97) % 23) * 12, by: i, hop: me.hop + 1 }); q.push(j); }
-      }
-      waves.push({ at, t0: now, end: Math.max(...[...at.values()].map((v) => v.t)) + 1300 });
-    }
-    function frame(now) {
-      if (!W) resize();
-      if (still.matches) { waves.length = 0; wave(0); now = 1600; waves[0].t0 = 0; } // one packet, caught mid-way
-      else if (now >= next) { wave(now); next = now + 2800; }
-      while (waves.length && now - waves[0].t0 > waves[0].end) waves.shift();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); ctx.drawImage(hills, 0, 0, W, H);
-      ctx.lineWidth = 1; ctx.strokeStyle = col.soft; // who can hear whom
-      nodes.forEach((a, i) => near[i].forEach((j) => {
-        if (j < i) return; const b = nodes[j];
-        ctx.globalAlpha = .12 * Math.min(a.p, b.p) + .05; ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
-      }));
-      const lit = new Map();
-      for (const w of waves) {
-        const t = now - w.t0, fade = Math.min(1, (w.end - t) / 900);
-        for (const [j, v] of w.at) {
-          if (t >= v.t) lit.set(j, Math.min(lit.get(j) ?? 1e9, t - v.t));
-          if (v.by < 0) continue;
-          const a = nodes[v.by], b = nodes[j], t0 = w.at.get(v.by).t, u = Math.min(1, Math.max(0, (t - t0) / (v.t - t0)));
-          if (u <= 0) continue;
-          const mx = (a.sx + b.sx) / 2, my = Math.min(a.sy, b.sy) - 40 * Math.min(a.p, b.p) - 6, e = ease(u), n = Math.ceil(18 * e);
-          ctx.strokeStyle = col.acc; ctx.lineWidth = 1.5; ctx.globalAlpha = .7 * fade;
-          ctx.beginPath(); ctx.moveTo(a.sx, a.sy);
-          for (let s = 1; s <= n; s++) { const k = Math.min(e, s / 18); ctx.lineTo(bez(a.sx, mx, b.sx, k), bez(a.sy, my, b.sy, k)); }
-          ctx.stroke();
-          if (u < 1) {
-            ctx.globalAlpha = fade; ctx.fillStyle = col.text; ctx.shadowColor = col.acc; ctx.shadowBlur = 14 * col.glow;
-            ctx.beginPath(); ctx.arc(bez(a.sx, mx, b.sx, e), bez(a.sy, my, b.sy, e), 2.8, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
-          }
-        }
-      }
-      const font = (p) => `600 ${Math.round(9 + 4 * p)}px system-ui,-apple-system,"Segoe UI",sans-serif`;
-      nodes.forEach((n, i) => {
-        const age = lit.has(i) ? lit.get(i) : -1, on = age >= 0 && age < 2400, r = (n.rpt ? 4.4 : 2.8) * (.55 + .7 * n.p);
-        ctx.globalAlpha = .5; ctx.strokeStyle = on ? col.acc : col.soft; ctx.lineWidth = 1; // the pin, from the ground up
-        ctx.beginPath(); ctx.moveTo(n.gx, n.gy); ctx.lineTo(n.sx, n.sy); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(n.gx, n.gy, 4 * n.p + 1, 1.6 * n.p + .5, 0, 0, 7); ctx.stroke();
-        if (age >= 0 && age < 1200) {
-          ctx.strokeStyle = col.acc; ctx.globalAlpha = (1 - age / 1200) * .85; ctx.lineWidth = 1.4;
-          ctx.beginPath(); ctx.ellipse(n.gx, n.gy, r + age / 1200 * 34 * n.p + 2, (r + age / 1200 * 34 * n.p + 2) * .38, 0, 0, 7); ctx.stroke();
-        }
-        ctx.globalAlpha = on ? 1 : .7; ctx.fillStyle = on ? col.acc : col.soft;
-        ctx.shadowColor = col.acc; ctx.shadowBlur = on ? 14 * col.glow : 0;
-        ctx.beginPath();
-        if (n.rpt) { ctx.moveTo(n.sx, n.sy - r * 1.3); ctx.lineTo(n.sx + r, n.sy); ctx.lineTo(n.sx, n.sy + r * 1.3); ctx.lineTo(n.sx - r, n.sy); ctx.closePath(); }
-        else ctx.arc(n.sx, n.sy, r, 0, 7);
-        ctx.fill(); ctx.shadowBlur = 0;
-        if (n.label && n.p > .36) {
-          ctx.globalAlpha = on ? .95 : .55; ctx.fillStyle = on ? col.text : col.soft; ctx.font = font(n.p);
-          ctx.lineJoin = "round"; ctx.lineWidth = 3; ctx.strokeStyle = col.bg; ctx.strokeText(n.name, n.sx + r + 5, n.sy + 3); ctx.fillText(n.name, n.sx + r + 5, n.sy + 3);
-        }
-      });
-      ctx.globalAlpha = 1;
-    }
-    return { frame, resize };
-  }
-
-  // the header mark: a ridge line with four radios, a packet hopping along it and back
   function badge(cv, colors) {
     const ctx = cv.getContext("2d");
     let W = 0, H = 0, dpr = 1, col = {};
@@ -508,7 +446,6 @@ const HxScene = (() => {
 
   const start = (job) => { jobs.add(job); job.resize(); job.frame(performance.now()); run(); return job; };
   return {
-    backdrop: (cv, colors) => cv && cv.getContext ? start(backdrop(cv, colors)) : null,
     badge: (cv, colors) => cv && cv.getContext ? start(badge(cv, colors)) : null,
     recolor() { for (const j of jobs) j.resize(); redrawAll(); }, // after a day / night switch
     pause(on) { for (const j of jobs) j.paused = !!on; }, // e.g. while a map fills the screen
@@ -619,8 +556,9 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill])
-    try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } }
+  for(const f of [renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
+    if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")) continue;
+    try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
 const LOS={sig:"",raw:null,busy:false};
@@ -881,8 +819,8 @@ function renderTiles(){
   $("tAir").textContent= s.airtx>=0? s.airtx.toFixed(1)+"%":"-";
   $("tPk").textContent=s.pkts; $("tPkS").textContent="direct "+s.direct+" - MQTT "+s.mqtt;
   const me=data.nodes.find(n=>n.me);
-  $("radio").textContent=(me?me.long+" ("+me.short+")  -  ":"")+r.region+"  -  "+r.preset+(r.mhz?"  -  "+r.mhz.toFixed(3)+" MHz":"")+"  -  "+data.fw;
-  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString();
+  $("radio").textContent=(me?me.short+" · ":"")+r.region+" · "+r.preset+(r.mhz?" · "+r.mhz.toFixed(3)+" MHz":"")+" · "+data.fw;
+  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
 function renderLive(){
   const tb=$("live"); tb.replaceChildren();
@@ -934,7 +872,7 @@ function renderChat(){
   const sig=JSON.stringify(rows.map(r=>[r.who,r.m.text,r.rch,r.m.from,r.m.ci]));
   if(sig!==box.dataset.sig){ box.dataset.sig=sig;
   const atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-20; box.replaceChildren();
-  rows.forEach(({m,n,who:w,rch})=>{ const d=el("div",null,"msg");
+  rows.forEach(({m,n,who:w,rch})=>{ const d=el("div",null,m.from===data.me?"msg me":"msg");
     if(m.from!==data.me&&Number.isInteger(m.ci)){ const rp=el("button","Reply","rp"); rp.title="Reply on #"+m.ch; rp.onclick=()=>replyTo(m,n); d.append(rp); }
     const who=el("b",w); who.style.color=nodeColor(m.from);
     const tx=el("div",null,"txt"); tx.append(HxRich.render(m.text)); // links open in a new tab; a picture link shows the picture
@@ -978,7 +916,7 @@ async function getJSON(u){ for(let i=0;i<8;i++){ const r=await fetch(u,{cache:"n
   if(r.status===503){ await new Promise(x=>setTimeout(x,1000)); continue; } if(!r.ok) throw new Error(r.status); return r.json(); } throw new Error("the radio is busy"); }
 async function loadVals(){ sv=await getJSON("/hoptics/settings?part=values"); }
 async function openSettings(){
-  $("setCard").hidden=false; $("setCard").scrollIntoView({behavior:"smooth"}); $("sMsg").textContent="Loading...";
+  setTab("settings"); scrollTo({top:0,behavior:"smooth"}); $("sMsg").textContent="Loading...";
   try{ if(!schema) schema=await getJSON("/hoptics/settings?part=schema"); await loadVals(); }
   catch(e){ $("sMsg").textContent="Couldn't load the settings: "+e.message; return; }
   const sel=$("sSec"); if(!sel.options.length) sel.replaceChildren(...schema.sections.map((n,i)=>{ const o=el("option",n); o.value=String(i); return o; }));
@@ -1028,7 +966,7 @@ async function saveLines(body, what){
     else m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute.";
   }catch(e){ m.textContent="Couldn't reach the radio: it may be restarting to apply the change."; }
 }
-$("setBtn").onclick=()=>{ openSettings(); upState(); }; $("setClose").onclick=()=>{ $("setCard").hidden=true; };
+$("setBtn").onclick=()=>{ openSettings(); upState(); }; $("setClose").onclick=()=>setTab(prevTab);
 $("sSec").onchange=renderSection;
 $("sReload").onclick=async()=>{ $("sMsg").textContent="Reading..."; try{ await loadVals(); renderSection(); $("sMsg").textContent=""; }catch(e){ $("sMsg").textContent="Couldn't load: "+e.message; } };
 $("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
@@ -1108,7 +1046,7 @@ $("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking.
 
 // sign-in with the PIN on the radio's screen; the session lives in an HttpOnly cookie this script never sees
 let signedIn=false;
-function showLogin(){ signedIn=false; document.body.classList.add("out"); $("outBtn").hidden=true; $("setBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
+function showLogin(){ signedIn=false; if(tab==="settings") setTab("overview"); document.body.classList.add("out"); $("outBtn").hidden=true; $("setBtn").hidden=true; $("login").hidden=false; $("plainNote").hidden=location.protocol!=="http:"; $("pin").focus(); }
 async function login(){
   const pin=$("pin").value.trim(), m=$("pinMsg"); if(!/^\d{6}$/.test(pin)){ m.textContent="The PIN is 6 digits."; return; }
   $("pinGo").disabled=true; m.textContent="Signing in...";
@@ -1151,16 +1089,119 @@ async function poll(){
   try{
     const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
     const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
-    d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first) pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); } });
+    d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first){ pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); onLive(l); } } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
-    render();
-  }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; }
+    okAt=Date.now(); latch("al",false); onChat(); render();
+  }catch(e){ $("status").textContent="node not reachable ("+e.message+") - retrying"; if(signedIn) latch("al"); }
   pollTimer=setTimeout(poll, 3000);
 }
 let lastW=window.innerWidth, resizeLater=0;
 window.addEventListener("resize",()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(resizeLater); resizeLater=setTimeout(render,250); });
 poll();
-HxScene.backdrop($("bg"),sceneColors); HxScene.badge($("mark"),sceneColors);
+let okAt=0;
+// ================================================================ the M7-style shell: mesh graphics, tabs, control strip
+// makeMesh(canvas,{bg,me}) draws drifting nodes and links, packets hopping along them and LoRa ripples (as on the M7
+// dashboard); .ping(hops,colour) sends one packet hop by hop into "me" (this radio). Made-up art: nothing is fetched.
+function makeMesh(cv,o){const c=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)").matches,cols=["#3fd6e0","#46e08a","#a78bfa","#5b9dff"];
+  let W=0,H=0,pts=[],pk=[],rip=[],last=0,idle=0,me=null;const day=()=>document.body.classList.contains("day");
+  function size(){const w=o.bg?innerWidth:cv.clientWidth,h=o.bg?innerHeight:cv.clientHeight;if(w<20||h<20)return false;if(w===W&&h===H)return true;
+    W=w;H=h;const dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;c.setTransform(dpr,0,0,dpr,0,0);
+    const n=Math.max(14,Math.min(150,Math.round(W*H/(o.bg?16000:6000))));pts=Array.from({length:n},()=>({x:Math.random()*W,y:Math.random()*H,r:.8+Math.random()*1.9,c:cols[Math.random()*4|0],
+      vx:(Math.random()-.5)*.08,vy:(Math.random()-.5)*.08,p:Math.random()*6.28}));
+    me={x:W*(o.me?o.me[0]:.5),y:H*(o.me?o.me[1]:.42),r:3.2,c:"#a78bfa",fix:1,p:0};pts.push(me);return true}
+  const LINK=o.bg?26000:9000,near=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy<LINK};
+  function route(hops,toMe){hops=Math.max(0,Math.min(12,hops|0));let cur=pts[Math.random()*(pts.length-1)|0];const path=[cur];
+    for(let i=0;i<hops+1&&path.length<14;i++){const tgt=toMe?me:pts[Math.random()*pts.length|0];
+      const nb=pts.filter(q=>q!==cur&&!path.includes(q)&&near(q,cur)).sort((a,b)=>Math.hypot(a.x-tgt.x,a.y-tgt.y)-Math.hypot(b.x-tgt.x,b.y-tgt.y));
+      const nx=nb[Math.min(nb.length-1,Math.random()*2|0)];if(!nx)break;path.push(nx);cur=nx;if(nx===me)break}
+    if(toMe&&path[path.length-1]!==me)path.push(me);return path}
+  function send(hops,col,toMe,bright){if(still||!W||pk.length>40)return;const path=route(hops,toMe);if(path.length<2)return;
+    pk.push({path,i:0,t:0,col:col||"#3fd6e0",a:bright?1:.45,sp:bright?.05:.03});rip.push({x:path[0].x,y:path[0].y,r:2,a:bright?.7:.3,col:col||"#3fd6e0"})}
+  function draw(t){const dy=day();c.clearRect(0,0,W,H);
+    if(o.bg){const g=c.createRadialGradient(me.x,me.y,0,me.x,me.y,Math.max(W,H)*.75);
+      if(dy){g.addColorStop(0,"#ffffff");g.addColorStop(.6,"#eef2f6");g.addColorStop(1,"#dde5ee")}else{g.addColorStop(0,"#16213a");g.addColorStop(.55,"#0b1624");g.addColorStop(1,"#060c11")}
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      for(const[x,y,r,col]of[[.85,.08,.55,dy?"rgba(167,139,250,.12)":"rgba(167,139,250,.18)"],[.08,.92,.6,dy?"rgba(63,214,224,.1)":"rgba(63,214,224,.12)"],[.5,1.05,.5,"rgba(91,157,255,.08)"]]){
+        const a=c.createRadialGradient(W*x,H*y,0,W*x,H*y,Math.max(W,H)*r);a.addColorStop(0,col);a.addColorStop(1,"rgba(0,0,0,0)");c.fillStyle=a;c.fillRect(0,0,W,H)}}
+    const ring=dy?"3,105,161":"167,139,250";c.lineWidth=1;const R=Math.min(W,H)*(o.bg?.16:.22);
+    for(let i=1;i<=4;i++){c.strokeStyle=`rgba(${ring},${o.bg?.06:.08})`;c.beginPath();c.arc(me.x,me.y,R*i,0,6.283);c.stroke()}
+    if(!still){const k=(t/5200)%1;c.strokeStyle=`rgba(${ring},${.16*(1-k)})`;c.beginPath();c.arc(me.x,me.y,R*4*k,0,6.283);c.stroke()}
+    for(const p of pts){if(p.fix)continue;p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x+=W;if(p.x>W)p.x-=W;if(p.y<0)p.y+=H;if(p.y>H)p.y-=H}
+    const lk=dy?"40,80,120":"120,200,220";
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){const a=pts[i],b=pts[j],ddx=a.x-b.x,ddy=a.y-b.y,d=ddx*ddx+ddy*ddy;
+      if(d<LINK){c.strokeStyle=`rgba(${lk},${(o.bg?.16:.22)*(1-d/LINK)})`;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.stroke()}}
+    for(let i=pk.length-1;i>=0;i--){const q=pk[i],a=q.path[q.i],b=q.path[q.i+1];q.t+=q.sp;
+      if(q.t>=1){rip.push({x:b.x,y:b.y,r:2,a:.6*q.a,col:q.col});q.i++;q.t=0;if(q.i>=q.path.length-1)pk.splice(i,1);continue}
+      const x=a.x+(b.x-a.x)*q.t,y=a.y+(b.y-a.y)*q.t,tg=c.createLinearGradient(a.x,a.y,x,y);tg.addColorStop(0,"rgba(0,0,0,0)");tg.addColorStop(1,q.col);
+      c.globalAlpha=.55*q.a;c.strokeStyle=tg;c.lineWidth=2;c.beginPath();c.moveTo(a.x,a.y);c.lineTo(x,y);c.stroke();
+      c.globalAlpha=q.a;c.shadowColor=q.col;c.shadowBlur=14;c.fillStyle=dy?q.col:"#fff";c.beginPath();c.arc(x,y,2.3,0,6.283);c.fill();c.shadowBlur=0}
+    c.lineWidth=1.2;for(let i=rip.length-1;i>=0;i--){const r=rip[i];r.r+=1.1;r.a*=.94;if(r.a<.02){rip.splice(i,1);continue}c.globalAlpha=r.a;c.strokeStyle=r.col;c.beginPath();c.arc(r.x,r.y,r.r,0,6.283);c.stroke()}
+    c.globalAlpha=1;c.lineWidth=1;
+    for(const p of pts){c.globalAlpha=p.fix?1:.65+.35*Math.sin(t/900+p.p);c.shadowColor=p.c;c.shadowBlur=dy?0:p.fix?18:10;c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.r,0,6.283);c.fill()}
+    c.globalAlpha=1;c.shadowBlur=0;const hg=c.createRadialGradient(me.x,me.y,0,me.x,me.y,16);hg.addColorStop(0,"rgba(167,139,250,.4)");hg.addColorStop(1,"rgba(167,139,250,0)");
+    c.fillStyle=hg;c.beginPath();c.arc(me.x,me.y,16,0,6.283);c.fill();c.strokeStyle="rgba(198,182,255,.65)";c.beginPath();c.arc(me.x,me.y,7,0,6.283);c.stroke()}
+  function loop(t){const show=!document.hidden&&(o.bg||cv.offsetParent!==null);
+    if(show&&t-last>33&&size()){draw(t);last=t;if(t-idle>(o.bg?2600:3400)){idle=t;send(1+Math.random()*3|0,cols[Math.random()*4|0],Math.random()<.35,false)}}requestAnimationFrame(loop)}
+  addEventListener("resize",()=>{W=H=0});
+  if(still){const f=()=>{if(size())draw(0);else setTimeout(f,500)};f();addEventListener("resize",()=>setTimeout(f,100))}else requestAnimationFrame(loop);
+  return{ping:(hops,col)=>send(hops,col,true,true),tx:()=>{if(!still&&W)rip.push({x:me.x,y:me.y,r:3,a:.9,col:"#c6b6ff"},{x:me.x,y:me.y,r:.5,a:.6,col:"#a78bfa"})}}}
+const SKY=makeMesh($("sky"),{bg:1}), HART=makeMesh($("hart"),{me:[.58,.5]}), CHATSKY=makeMesh($("chatsky"),{me:[.5,.62]});
+
+// tabs (the open one is kept in the address, e.g. /hoptics#map); Settings opens from the header button
+const TABS=[["overview","Overview"],["map","Live map"],["traffic","Traffic"],["nodes","Nodes"],["chat","Chat"],["sensors","Sensors"],["reach","Reach"],["los","Line of sight"]];
+let tab="overview", prevTab="overview";
+TABS.forEach(([id,label])=>{ const b=el("button",label); b.id="b-"+id; b.onclick=()=>setTab(id); $("tabs").append(b); });
+function setTab(id){ if(id!=="settings"&&!TABS.some(t=>t[0]===id)) id="overview"; if(id==="settings"&&!signedIn) id="overview";
+  if(id!==tab&&tab!=="settings") prevTab=tab; tab=id;
+  document.querySelectorAll("main>.tab").forEach(s=>s.classList.toggle("on",s.id==="t-"+id));
+  TABS.forEach(([t])=>$("b-"+t).classList.toggle("on",t===id));
+  if(id==="chat") latch("msg",false);
+  try{ history.replaceState(null,"","#"+id); }catch(e){}
+  render(); }
+addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h&&h!==tab) setTab(h==="settings"?"overview":h); });
+
+// control strip: lamps that flash with traffic, a news-style ticker (all text goes in with textContent), a clock
+const LAMP={}; document.querySelectorAll(".lamp").forEach(b=>LAMP[b.dataset.l]=b);
+function flash(l){ const b=LAMP[l]; if(!b) return; b.classList.add("on"); clearTimeout(b._t); b._t=setTimeout(()=>b.classList.remove("on"),160); }
+function latch(l,on){ const b=LAMP[l]; if(b) b.classList.toggle("latch",on!==false); }
+$("leds").onclick=e=>{ const b=e.target.closest(".lamp"); if(!b) return; latch(b.dataset.l,false); setTab(b.dataset.go); };
+const TK={q:[],x:0,last:0,idle:0,hover:false}, TKstill=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tick(tag,text,col){ text=String(text).replace(/\s+/g," ").trim(); if(!text) return; if(TK.q.length>40) TK.q.shift(); TK.q.push({tag,text:text.length>110?text.slice(0,108)+"…":text,col}); }
+function tickEl(it){ const e=el("span",null,"ti"), b=el("b",it.tag); if(/^#[0-9a-f]{6}$/i.test(it.col||"")) b.style.setProperty("--c",it.col); e.append(b,el("span",it.text)); return e; }
+function tickFill(){ if(!data) return null; const s=data.stats, others=data.nodes.filter(n=>!n.me), on=others.filter(n=>n.last&&data.now-n.last<=7200).length;
+  const f=[["STATUS",`${on} of ${others.length} nodes online · channel ${s.chutil>=0?Math.round(s.chutil)+" %":"-"} · airtime ${s.airtx>=0?s.airtx.toFixed(1)+" %":"-"}`,"#46e08a"],
+    ["RADIO",`${data.radio.region} ${data.radio.preset}${data.radio.mhz?" · "+data.radio.mhz.toFixed(3)+" MHz":""} · ${s.pkts} packets · MQTT ${s.mqttUp?"up":"off"}`,"#5b9dff"]];
+  return f[(TK.idle++)%f.length]; }
+(()=>{ const box=$("ticker"), tr=$("tick"); box.onmouseenter=()=>TK.hover=true; box.onmouseleave=()=>TK.hover=false;
+  function frame(t){ const dt=Math.min(100,t-(TK.last||t)); TK.last=t;
+    if(!document.hidden&&!document.body.classList.contains("out")){
+      if(TKstill){ if(TK.q.length){ tr.replaceChildren(tickEl(TK.q.pop())); TK.q.length=0; } }
+      else{ if(!TK.hover) TK.x-=dt*(0.055+Math.min(TK.q.length,15)*.012);
+        const f=tr.firstElementChild; if(f&&TK.x+f.offsetWidth<0){ TK.x+=f.offsetWidth; f.remove(); }
+        if(TK.x+tr.scrollWidth<box.clientWidth+40){ const it=TK.q.shift()||tickFill(); if(it){ if(!tr.firstElementChild) TK.x=box.clientWidth; tr.append(tickEl(it)); } }
+        tr.style.transform=`translate3d(${TK.x.toFixed(1)}px,0,0)`; } }
+    requestAnimationFrame(frame); } requestAnimationFrame(frame); })();
+setInterval(()=>{ $("clock").textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  const fresh=Date.now()-okAt<12000; $("liveDot").classList.toggle("on",fresh); $("liveTxt").textContent=fresh?"Live":"Offline";
+  $("onair").classList.toggle("off",!fresh); $("onair").textContent=fresh?"MESH LIVE":"OFFLINE"; $("devwrap").classList.toggle("off",!fresh); },1000);
+// a new packet in the live list: its lamp, a packet hopping into this radio on the backgrounds, a ticker line
+const LAMP_OF={TEXT:"msg",POS:"pos",MAP:"pos",WAYPT:"pos",INFO:"info",TELEM:"tele"};
+function onLive(l){ const mine=data&&l.from===data.me, col=css(portCol[l.port]||"--blue")||"#5b9dff", n=byId(l.from), who=n?n.long:l.from;
+  if(mine){ flash("tx"); SKY.tx(); HART.tx(); } else { flash(l.mqtt?"mq":"rx"); if(LAMP_OF[l.port]) flash(LAMP_OF[l.port]);
+    const h=l.mqtt?2:(l.hops===null?1:l.hops); SKY.ping(h,col); HART.ping(h,col); }
+  if(pings.length>60) pings.splice(0,pings.length-60);
+  if(l.port==="TEXT") return; // channel messages reach the ticker from the chat, with their text
+  tick(mine?"TX":l.port||"RX", `${who}${mine?"":" · "+(l.mqtt?"via MQTT":l.hops===0?"direct":l.hops===null?"? hops":l.hops+" hop"+(l.hops===1?"":"s"))}${l.rssi!==null&&!l.mqtt?" · "+l.snr.toFixed(1)+" dB SNR":""}`, /^#[0-9a-f]{6}$/i.test(col)?col:"#46e08a"); }
+let chatSeen=null;
+function onChat(){ if(!data||!data.chat) return; const keys=new Set(data.chat.map(m=>m.from+"|"+m.t+"|"+m.text));
+  if(chatSeen) data.chat.forEach(m=>{ const k=m.from+"|"+m.t+"|"+m.text; if(chatSeen.has(k)) return; const n=byId(m.from);
+    tick("#"+m.ch, (n?n.long:m.from)+": "+m.text, "#3fd6e0"); if(m.from!==data.me){ flash("msg"); if(tab!=="chat") latch("msg"); CHATSKY.ping(typeof m.hops==="number"?m.hops:1,"#3fd6e0"); } });
+  chatSeen=keys; }
+// header: this node's name, its board and role
+function renderHead(){ const me=data.nodes.find(n=>n.me)||{}; $("name").textContent=me.long||"Hoptics MT"; document.title=(me.long?me.long+" · ":"")+"Hoptics MT";
+  $("devName").textContent=data.board||"Meshtastic"; $("rolePill").hidden=!me.role; $("rolePill").textContent=me.role||""; }
+setTab((location.hash.slice(1)==="settings"?"":location.hash.slice(1))||"overview");
+HxScene.badge($("mark"),sceneColors); HxScene.badge($("lmark"),sceneColors);
 </script>
 </body>
 </html>
