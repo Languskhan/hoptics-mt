@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.11: a new web dashboard",
+      "text": "The Hoptics MT web page gets the look of the Hoptics M7 dashboard: tabs instead of one long page, a live header with your radio's own picture, traffic lamps, a news ticker and chat bubbles. Everything it did before still works the same."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.10: clearer freeze reports",
       "text": "When a radio freezes and restarts, its crash report now names the part of the firmware that was stuck, so freezes can be tracked down. The Heltec V4-R8 Expansion Kit goes back to drawing its screen in smaller pieces to leave more memory free; the smoother flicks from 0.3.9 stay."
     },
