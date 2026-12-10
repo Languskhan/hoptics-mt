@@ -1,8 +1,8 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..5848bb8 100644
+index 586a93e..7cfa84a 100644
 --- a/platformio.ini
 +++ b/platformio.ini
-@@ -151,6 +151,16 @@ custom_sdkconfig =
+@@ -151,6 +151,25 @@ custom_sdkconfig =
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
@@ -12,10 +12,19 @@ index 586a93e..5848bb8 100644
 +	; running that RAM is nearly full, the allocation failed (esp-aes: Failed to allocate memory) and HTTPS
 +	; replies went out empty. Software AES needs no DMA buffer.
 +	'# CONFIG_MBEDTLS_HARDWARE_AES is not set'
-+	; Hoptics MT: internal RAM fell to about 7 KB within a minute of boot. Put Wi-Fi/lwIP buffers and any
-+	; allocation over 1 KB in PSRAM (32 KB stays reserved in internal RAM for DMA).
++	; Hoptics MT: with Wi-Fi, MQTT and the web page running, internal RAM fell from 133 KB to under 10 KB within
++	; 20 s of boot, and network sends then stalled until the watchdog restarted the radio. Move what can live in
++	; PSRAM there: Wi-Fi/lwIP buffers, Wi-Fi TX buffers (dynamic, so they come from PSRAM), every allocation over
++	; 64 bytes (the ESP-IDF default is 16; Arduino uses 4096), and keep 32 KB of internal RAM for code that asks
++	; for it by name (Wi-Fi, DMA, task stacks). Fewer static Wi-Fi RX buffers; CSI (Wi-Fi sensing) is unused.
 +	CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
-+	CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=1024
++	CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=64
++	CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=32768
++	CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
++	'# CONFIG_ESP_WIFI_STATIC_TX_BUFFER is not set'
++	CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER=y
++	CONFIG_ESP_WIFI_TX_BUFFER_TYPE=1
++	'# CONFIG_ESP_WIFI_CSI_ENABLED is not set'
  ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
