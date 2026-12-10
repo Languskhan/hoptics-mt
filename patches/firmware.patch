@@ -3218,14 +3218,14 @@ index ea1d5dd..373fb69 100644
  }
 diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
 new file mode 100644
-index 0000000..e82631a
+index 0000000..c750930
 --- /dev/null
 +++ b/src/platform/esp32/HopticsSockets.cpp
-@@ -0,0 +1,26 @@
+@@ -0,0 +1,27 @@
 +// Hoptics MT: receive/send time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
 +// the main loop on a silent client; without a limit the task watchdog restarts the radio after 90 s.
 +// Linked with -Wl,--wrap=lwip_accept (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
-+#if defined(ARCH_ESP32) && defined(HOPTICS_UI)
++#if defined(ARDUINO_ARCH_ESP32) && defined(HOPTICS_UI)
 +#include "lwip/sockets.h"
 +
 +namespace
@@ -3235,7 +3235,8 @@ index 0000000..e82631a
 +
 +extern "C" int __real_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen);
 +
-+extern "C" int __wrap_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
++// used: the only callers reach it through the linker's renaming, which link-time optimisation cannot see
++extern "C" __attribute__((used, externally_visible)) int __wrap_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 +{
 +    const int c = __real_lwip_accept(s, addr, addrlen);
 +    if (c >= 0) {
