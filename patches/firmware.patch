@@ -1,13 +1,17 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..76b9dff 100644
+index 586a93e..57e026d 100644
 --- a/platformio.ini
 +++ b/platformio.ini
-@@ -151,6 +151,8 @@ custom_sdkconfig =
+@@ -151,6 +151,12 @@ custom_sdkconfig =
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
 +	; Hoptics MT: a firmware update over Wi-Fi that doesn't stay up goes back to the build before it
 +	CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
++	; Hoptics MT: TLS used the AES accelerator, whose DMA needs a buffer in internal RAM. With the touch UI
++	; running that RAM is nearly full, the allocation failed (esp-aes: Failed to allocate memory) and HTTPS
++	; replies went out empty. Software AES needs no DMA buffer.
++	'# CONFIG_MBEDTLS_HARDWARE_AES is not set'
  ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
