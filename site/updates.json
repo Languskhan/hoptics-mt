@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.12: the TV and the Pi desktop",
+      "text": "With the TV dashboard on, the Cardputer Zero now boots straight to it, and ctrl + D swaps the TV between Hoptics and the Pi desktop (your USB keyboard goes with it). A TV plugged in later is picked up within seconds, and a radio left unplugged no longer fills the log. Update with ctrl + U."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.11: a new web dashboard",
       "text": "The Hoptics MT web page gets the look of the Hoptics M7 dashboard: tabs instead of one long page, a live header with your radio's own picture, traffic lamps, a news ticker and chat bubbles. Everything it did before still works the same."
     },
