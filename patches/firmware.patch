@@ -2976,7 +2976,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..32551c3 100644
+index 8f53187..0e3445a 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2989,7 +2989,27 @@ index 8f53187..32551c3 100644
  static void WiFiEvent(WiFiEvent_t event);
  #elif defined(ARCH_RP2040)
  #include <SimpleMDNS.h>
-@@ -237,9 +240,20 @@ static void onNetworkConnected()
+@@ -189,6 +192,9 @@ static void onNetworkConnected()
+     if (!APStartupComplete) {
+         // Start web server
+         LOG_INFO("Start network services");
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u before network services", (unsigned)ESP.getFreeHeap()); // where internal RAM goes
++#endif
+ 
+         // start mdns
+         if (!MDNS.begin("Meshtastic")) {
+@@ -210,6 +216,9 @@ static void onNetworkConnected()
+ #endif
+         }
+ 
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after mDNS", (unsigned)ESP.getFreeHeap());
++#endif
+ #ifndef DISABLE_NTP
+         LOG_INFO("Start NTP time client");
+         timeClient.begin();
+@@ -237,17 +246,34 @@ static void onNetworkConnected()
          }
  
  #if defined(ARCH_ESP32) && !MESHTASTIC_EXCLUDE_WEBSERVER
@@ -3010,7 +3030,11 @@ index 8f53187..32551c3 100644
  #endif
  #if !MESHTASTIC_EXCLUDE_SOCKETAPI
          if (config.display.displaymode != meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
-@@ -248,6 +262,9 @@ static void onNetworkConnected()
+             initApiServer();
+         }
++#endif
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after web server", (unsigned)ESP.getFreeHeap());
  #endif
          APStartupComplete = true;
      }
@@ -3247,7 +3271,7 @@ index 86bb942..2ae2616 100644
      static constexpr uint16_t nodeInfoTargetEntries() { return kNodeInfoCacheEntries; }
  
 diff --git a/src/mqtt/MQTT.cpp b/src/mqtt/MQTT.cpp
-index ea1d5dd..373fb69 100644
+index ea1d5dd..acce792 100644
 --- a/src/mqtt/MQTT.cpp
 +++ b/src/mqtt/MQTT.cpp
 @@ -50,6 +50,12 @@
@@ -3276,8 +3300,13 @@ index ea1d5dd..373fb69 100644
      if (strcmp(e.gateway_id, nodeId.c_str()) == 0) {
          // Generate an implicit ACK towards ourselves (handled and processed only locally!) for this message.
          // We do this because packets are not rebroadcasted back into MQTT anymore and we assume that at least one node
-@@ -309,7 +321,13 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
+@@ -307,9 +319,18 @@ bool connectPubSub(const PubSubConfig &config, PubSubClient &pubSub, Client &cli
+     if (connected) {
+         isConnected = true;
          LOG_INFO("MQTT connected");
++#ifdef ARCH_ESP32
++        LOG_INFO("Hoptics imem: %u after MQTT connect", (unsigned)ESP.getFreeHeap());
++#endif
      } else {
          isConnected = false;
 +#ifdef HOPTICS_UI
