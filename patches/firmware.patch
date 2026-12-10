@@ -977,10 +977,18 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..9766279 100644
+index 7f9fbc4..bfda3ff 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
-@@ -38,6 +38,26 @@
+@@ -21,6 +21,7 @@
+ 
+ #ifdef ARCH_ESP32
+ #include "esp_task_wdt.h"
++#include "lwip/sockets.h"
+ #endif
+ 
+ /*
+@@ -38,6 +39,26 @@
  // Includes for the https server
  //   https://github.com/fhessel/esp32_https_server
  #include <HTTPRequest.hpp>
@@ -1007,7 +1015,7 @@ index 7f9fbc4..9766279 100644
  #include <HTTPResponse.hpp>
  #include <HTTPSServer.hpp>
  #include <HTTPServer.hpp>
-@@ -86,6 +106,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -86,6 +107,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      ResourceNode *nodeJsonFsBrowseStatic = new ResourceNode("/json/fs/browse/static", "GET", &handleFsBrowseStatic);
      ResourceNode *nodeJsonDelete = new ResourceNode("/json/fs/delete/static", "DELETE", &handleFsDeleteStatic);
  
@@ -1022,7 +1030,7 @@ index 7f9fbc4..9766279 100644
      ResourceNode *nodeRoot = new ResourceNode("/*", "GET", &handleStatic);
  
      // Secure nodes
-@@ -108,11 +136,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -108,11 +137,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      insecureServer->registerNode(nodeAPIv1ToRadio);
      insecureServer->registerNode(nodeAPIv1FromRadioOptions);
      insecureServer->registerNode(nodeAPIv1FromRadio);
@@ -1038,7 +1046,7 @@ index 7f9fbc4..9766279 100644
      insecureServer->registerNode(nodeJsonReport);
      insecureServer->registerNode(nodeAdmin);
      insecureServer->registerNode(nodeRoot); // This has to be last
-@@ -139,7 +171,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -139,7 +172,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
  
      // Status code is 200 OK by default.
      res->setHeader("Content-Type", "application/x-protobuf");
@@ -1047,7 +1055,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -189,7 +221,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -189,7 +222,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
  
      res->setHeader("Content-Type", "application/x-protobuf");
      res->setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -1056,7 +1064,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -349,7 +381,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
+@@ -349,7 +382,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
  void handleFsBrowseStatic(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1065,7 +1073,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      std::string fileList;
-@@ -383,7 +415,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
+@@ -383,7 +416,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
      std::string paramValDelete;
  
      res->setHeader("Content-Type", "application/json");
@@ -1074,7 +1082,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "DELETE");
  
      if (params->getQueryParameter("delete", paramValDelete)) {
-@@ -648,7 +680,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
+@@ -648,7 +681,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1083,7 +1091,7 @@ index 7f9fbc4..9766279 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -780,7 +812,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -780,7 +813,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1092,7 +1100,7 @@ index 7f9fbc4..9766279 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -860,7 +892,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -860,7 +893,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1101,7 +1109,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -872,7 +904,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
+@@ -872,7 +905,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  void handleRestart(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1110,7 +1118,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -885,7 +917,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
+@@ -885,7 +918,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
  void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1119,7 +1127,7 @@ index 7f9fbc4..9766279 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +956,1098 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +957,1111 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1198,10 +1206,23 @@ index 7f9fbc4..9766279 100644
 +
 +// every Hoptics handler starts here: the headers, a refusal for a request under another site's name, and once the
 +// radio's HTTPS server is up, nothing over plain HTTP (pages are sent on to https://, everything else is refused)
++// A reply is sent from the main loop. When internal RAM runs short, lwIP waits for buffer space, and a socket with no
++// send timeout waits forever: the loop stops and the watchdog restarts the radio. The HTTPS library doesn't expose its
++// sockets, so every open socket gets a 5 s send timeout (unused numbers just fail; MQTT reconnects if one times out).
++static void hxSendTimeouts()
++{
++#ifdef ARCH_ESP32
++    const struct timeval tv = {5, 0};
++    for (int fd = LWIP_SOCKET_OFFSET; fd < LWIP_SOCKET_OFFSET + CONFIG_LWIP_MAX_SOCKETS; fd++)
++        setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
++#endif
++}
++
 +static bool hopticsGuard(HTTPRequest *req, HTTPResponse *res, bool page = false)
 +{
 +    if (webServerThread)
 +        webServerThread->markActivity();
++    hxSendTimeouts();
 +    hopticsSecurityHeaders(res);
 +    const std::string host = req->getHeader("Host");
 +    if (!hopticsLocalHost(host)) {
