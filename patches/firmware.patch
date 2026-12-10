@@ -3289,10 +3289,21 @@ index 6f2bb57..230b19f 100644
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index a0a51a7..228275c 100644
+index a0a51a7..a73914d 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
-@@ -83,6 +83,7 @@ build_flags =
+@@ -63,7 +63,9 @@ build_flags =
+   -D RADIOLIB_DEBUG_PROTOCOL=0
+   -D RADIOLIB_DEBUG_BASIC=0
+   -D RADIOLIB_VERBOSE_ASSERT=0
+-  -D CONFIG_DISABLE_HAL_LOCKS=1
++  ; Hoptics: HAL locks stay ON here. The R8 kit's touch chip shares the Wire bus (I2C 17/18) with the
++  ; sensor board, read from two cores; without Wire's lock the two mix their buffers (touch dies until a
++  ; reboot, or a sensor read spins on core 1 until the task watchdog fires)
+   -D INPUTDRIVER_BUTTON_TYPE=0
+   -D HAS_SCREEN=1
+   -D HAS_TFT=1
+@@ -83,6 +85,7 @@ build_flags =
    -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
    -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
    -D VIEW_240x320
@@ -3300,7 +3311,7 @@ index a0a51a7..228275c 100644
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=false
-@@ -136,7 +137,11 @@ build_flags =
+@@ -136,7 +139,11 @@ build_flags =
    -D SPI_MISO=LGFX_PIN_MISO
    -D SPI_CS=3
    -D SDCARD_CS=SPI_CS
@@ -3313,7 +3324,7 @@ index a0a51a7..228275c 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +153,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +155,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
