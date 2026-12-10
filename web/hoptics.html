@@ -150,6 +150,11 @@ footer a:hover{text-decoration:underline}
     <div id="sFields" class="sfields"></div>
     <div class="compose"><button id="sSave">Save this section</button></div>
     <div class="sub" id="sMsg" aria-live="polite"></div>
+    <h3 style="margin-top:12px">BACKUP - keep your settings, or move to Hoptics-MC</h3>
+    <div class="sub">A backup file holds this radio's names, position, the primary channel's MQTT switches and every setting above. It never holds passwords (Wi-Fi, MQTT) or keys, and private channels aren't in it: share those from the Meshtastic app's channel QR code before you switch. Restoring puts it all back with one restart; the Wi-Fi, Bluetooth and display-mode settings this page needs stay as they are. On Hoptics-MC, Backup &gt; Restore with only Settings ticked takes the name and position from the same file.</div>
+    <div class="compose"><button id="bkMake">Download backup</button></div>
+    <div class="compose"><input type="file" id="bkFile" accept=".json,application/json" aria-label="Backup file"><button id="bkGo">Restore</button></div>
+    <div class="sub" id="bkMsg" aria-live="polite"></div>
     <h3 style="margin-top:12px">FIRMWARE UPDATE - over Wi-Fi</h3>
     <div class="sub" id="uNow"></div>
     <div class="compose"><select id="uChan" aria-label="Update channel"><option value="release">Releases</option><option value="test">Testing builds</option></select><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
@@ -1041,6 +1046,86 @@ $("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value
   if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
   if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
 $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown").checked?"1":"0"), "the MQTT switches");
+
+// backup and restore: a JSON file made here from the same table, with no passwords or keys in it (the page never gets
+// them). Restore sends only what differs as one "R" change, which the radio applies in one settings edit: one restart.
+// Hoptics-MC reads "hoptics_backup" and "settings" (name, position) from the same file; everything Meshtastic is in "mt".
+const BK_KEEP=/^(Network\t(Wi-Fi enabled|Wi-Fi network name|Address mode|IPv4 config .*|Ethernet enabled)|Bluetooth\tEnabled|Display\tDisplaymode|Security\tIs managed)$/; // this page needs them, or they lock it out
+const BK_HW=/GPIO|pin|^RXD$|^TXD$|^I2S |^Output|INA address|ADC multiplier|^OLED$|PA fan|FEM LNA|^TX power$/i; // wiring: same board only
+function cutBytes(t,n){ let o=""; for(const c of Array.from(t)){ if(bytes(o+c)>n) break; o+=c; } return o; }
+const own=(o,k)=>o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
+async function bkLoad(){ if(!schema) schema=await getJSON("/hoptics/settings?part=schema"); await loadVals(); }
+$("bkMake").onclick=async()=>{
+  const m=$("bkMsg"); m.textContent="Reading the settings...";
+  try{ await bkLoad(); }catch(e){ m.textContent="Couldn't read the settings: "+e.message; return; }
+  const cfg={}, miss=schema.sections.filter((n,i)=>!sv.loaded[i]); let n=0;
+  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret") return; const v=sv.v[i]; let out;
+    if(kind==="bool") out=v==="1"; else if(kind==="enum"){ out=f[3].split("\n")[+v]; if(out===undefined) return; } else out=v;
+    const sec=schema.sections[f[0]]; (cfg[sec]=cfg[sec]||{})[f[1]]=out; n++; });
+  const p=sv.pos, b={hoptics_backup:1, fw:(data&&data.ui)||"Hoptics MT", made:Math.floor(Date.now()/1000), board:(data&&data.board)||"",
+    settings:{name:cutBytes(sv.user.long,31)}, mt:{v:1, user:sv.user, ch0:sv.ch0||null, config:cfg}};
+  if(p){ b.settings.lat=p.lat/1e7; b.settings.lon=p.lon/1e7; b.mt.pos=p; }
+  const a=el("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify(b,null,1)],{type:"application/json"}));
+  a.download="hoptics-mt-backup-"+(sv.user.short||"node").replace(/[^A-Za-z0-9_-]/g,"")+"-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  m.textContent="Backup downloaded: "+n+" settings"+(p?", the position":"")+" and the names."+(miss.length?" Not read from the radio yet, so left out: "+miss.join(", ")+". Press Reload and back up again to include them.":"");
+};
+// what a backup would change here: lines for the radio, how many settings, and what was left out
+function bkPlan(b){
+  const cfg=b.mt.config, same=!b.board||!data||b.board===data.board, lines=[], skip={kept:0,board:0,unknown:0,loading:[]}; let n=0;
+  schema.sections.forEach((sec,si)=>{ if(!own(cfg,sec)||typeof cfg[sec]!=="object") return; const ch=[];
+    schema.fields.forEach((f,i)=>{ if(f[0]!==si||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
+      if(kind==="secret") return;
+      if(BK_KEEP.test(sec+"\t"+f[1])){ skip.kept++; return; }
+      if(!same&&BK_HW.test(f[1])){ skip.board++; return; }
+      if(kind==="bool"&&typeof v==="boolean") t=v?"1":"0";
+      else if(kind==="enum"&&typeof v==="string"){ const k=f[3].split("\n").indexOf(v); if(k>=0) t=String(k); }
+      else if(kind==="num"&&typeof v==="string"&&/^-?\d{1,10}$/.test(v)) t=v;
+      else if(kind==="float"&&typeof v==="string"&&/^-?\d{1,10}(\.\d{1,9})?(e[-+]?\d{1,2})?$/i.test(v)) t=v;
+      else if(kind==="ip"&&typeof v==="string"&&/^((\d{1,3}\.){3}\d{1,3})?$/.test(v)) t=v;
+      else if(kind==="str"&&typeof v==="string"&&!/[\x00-\x1f\x7f]/.test(v)&&(!f[4]||bytes(v)<=f[4])) t=v;
+      if(t===null){ skip.unknown++; return; }
+      if(t!==sv.v[i]) ch.push(i+"\t"+t); });
+    if(!ch.length) return; if(!sv.loaded[si]){ skip.loading.push(sec); return; }
+    lines.push("S\t"+si, ...ch); n+=ch.length; });
+  const u=b.mt.user;
+  if(u&&typeof u.long==="string"&&typeof u.short==="string"&&u.long&&u.short&&bytes(u.long)<=39&&bytes(u.short)<=4&&!/[\x00-\x1f\x7f]/.test(u.long+u.short)&&
+     (u.long!==sv.user.long||u.short!==sv.user.short)){ lines.push("U\t"+u.long+"\t"+u.short); n++; }
+  const c=b.mt.ch0;
+  if(c&&sv.ch0&&typeof c.up==="boolean"&&typeof c.down==="boolean"&&(c.up!==sv.ch0.up||c.down!==sv.ch0.down)){ lines.push("C\t"+(c.up?"1":"0")+"\t"+(c.down?"1":"0")); n++; }
+  const p=b.mt.pos, fixed=own(cfg,"Position")&&cfg.Position["Fixed position"]===true, int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+  if(fixed&&p&&int(p.lat,-9e8,9e8)&&int(p.lon,-18e8,18e8)&&int(p.alt,-1000,10000)&&!(sv.pos&&sv.pos.lat===p.lat&&sv.pos.lon===p.lon)){ lines.push("P\t"+p.lat+"\t"+p.lon+"\t"+p.alt); n++; }
+  return {lines, n, skip, same};
+}
+let bkArmed=0;
+$("bkGo").onclick=async()=>{
+  const m=$("bkMsg"), f=$("bkFile").files[0];
+  if(!f){ m.textContent="Choose a backup file first."; return; }
+  if(f.size>262144){ m.textContent="That file is too big to be a Hoptics backup."; return; }
+  let b; try{ b=JSON.parse(await f.text()); }catch(e){ m.textContent="That isn't a backup file (it isn't JSON)."; return; }
+  if(!b||b.hoptics_backup!==1){ m.textContent="That isn't a Hoptics backup."; return; }
+  if(!b.mt||b.mt.v!==1||typeof b.mt.config!=="object"||!b.mt.config){ m.textContent="That's a Hoptics-MC backup: MeshCore settings can't go on a Meshtastic radio. Use a backup made on Hoptics MT."; return; }
+  try{ await bkLoad(); }catch(e){ m.textContent="Couldn't read this radio's settings: "+e.message; return; }
+  const plan=bkPlan(b), sk=plan.skip;
+  const notes=[sk.kept?sk.kept+" kept as they are (Wi-Fi, Bluetooth, display mode, managed mode)":"", sk.board?sk.board+" wiring settings left out (the backup is from a "+b.board+")":"",
+    sk.unknown?sk.unknown+" not on this firmware":"", sk.loading.length?"not read from the radio yet: "+sk.loading.join(", ")+" (press Reload, then restore again)":""].filter(Boolean);
+  if(!plan.lines.length){ m.textContent="Nothing to change: this radio already matches the backup."+(notes.length?" ("+notes.join("; ")+")":""); return; }
+  const body="R\n"+plan.lines.join("\n");
+  if(bytes(body)>8000){ m.textContent="This backup changes too much at once for the radio. Restore it in two goes: save a few sections by hand first."; return; }
+  if(Date.now()-bkArmed>8000){ bkArmed=Date.now(); $("bkGo").textContent="Tap again to restore";
+    m.textContent="Backup from "+(b.board||"a radio")+", "+(b.fw||"Hoptics MT")+(Number.isFinite(b.made)?", made "+new Date(b.made*1000).toLocaleString():"")+". It changes "+plan.n+" settings, then the radio restarts once."+(notes.length?" Left out: "+notes.join("; ")+".":"");
+    setTimeout(()=>{ if(bkArmed&&Date.now()-bkArmed>=8000){ bkArmed=0; $("bkGo").textContent="Restore"; } },8100); return; }
+  bkArmed=0; $("bkGo").textContent="Restore"; $("bkGo").disabled=true; m.textContent="Restoring "+plan.n+" settings...";
+  try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent="Not restored: "+(j.error||r.status); return; }
+    for(let k=0;k<20;k++){ await new Promise(x=>setTimeout(x,1000)); try{ await loadVals(); }catch(e){ break; } if(sv.save.id>=j.id) break; }
+    const rc=sv&&sv.save.id>=j.id?sv.save.rc:null;
+    m.textContent=rc===0?"Restored. The radio restarts once to apply it: sign in again in a minute with the same PIN."
+      :rc>0?"Restored, except \""+schema.fields[rc-1][1]+"\", which this radio doesn't take. It restarts once to apply the rest: sign in again in a minute."
+      :rc===-1?"Partly restored: a section hadn't come from the radio yet. After it restarts, sign in and restore again."
+      :"Sent. The radio is restarting to apply it: sign in again in a minute with the same PIN.";
+  }catch(e){ m.textContent="Sent. The radio may be restarting to apply it: sign in again in a minute."; }
+  finally{ $("bkGo").disabled=false; }
+};
 
 // firmware update over Wi-Fi: this board's newest release from the Hoptics site (checked against its SHA-256 here),
 // or a chosen file; either way the radio checks the image and its board tag, then asks on its own screen

@@ -969,7 +969,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..dc18312 100644
+index 7f9fbc4..d0c3a8f 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1500,7 +1500,7 @@ index 7f9fbc4..dc18312 100644
 +    if (!hopticsGuard(req, res) || !hxWriteOk(req, res) || !hxSignedIn(req, res))
 +        return;
 +    std::string body;
-+    if (!hxBody(req, body, 4096))
++    if (!hxBody(req, body, 8192)) // a restore sends many sections at once
 +        return hxJson(res, 400, "{\"error\":\"Too much at once\"}");
 +    // UTF-8 text with tabs and newlines only (the separators); no other control characters
 +    for (size_t i = 0; i < body.size(); i++) {
