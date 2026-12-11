@@ -3218,11 +3218,11 @@ index ea1d5dd..373fb69 100644
  }
 diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
 new file mode 100644
-index 0000000..c750930
+index 0000000..65409b2
 --- /dev/null
 +++ b/src/platform/esp32/HopticsSockets.cpp
 @@ -0,0 +1,27 @@
-+// Hoptics MT: receive/send time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
++// Hoptics MT: receive time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
 +// the main loop on a silent client; without a limit the task watchdog restarts the radio after 90 s.
 +// Linked with -Wl,--wrap=lwip_accept (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
 +#if defined(ARDUINO_ARCH_ESP32) && defined(HOPTICS_UI)
@@ -3243,8 +3243,8 @@ index 0000000..c750930
 +        struct timeval tv;
 +        tv.tv_sec = kTimeoutSecs;
 +        tv.tv_usec = 0;
++        // Receive only: lwIP turns SO_SNDTIMEO into non-blocking sends, which cut replies over 4 KB short
 +        lwip_setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-+        lwip_setsockopt(c, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 +    }
 +    return c;
 +}
