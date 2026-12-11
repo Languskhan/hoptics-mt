@@ -8,6 +8,7 @@
 #include "graphics/view/TFT/HopticsReport.h"
 #include "graphics/view/TFT/HopticsReach.h"
 #include "lvgl.h"
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -181,6 +182,39 @@ static void shot(const char *name)
     }
     fclose(f);
     printf("wrote %s\n", path.c_str());
+}
+
+// panning: a drag over tiles already drawn copies kept tiles, it doesn't read and decode them again
+static int panCheck(void)
+{
+    auto &tm = hoptics::TileMap::get();
+    const int16_t w = 320, h = 240;
+    tm.buffer(w, h);
+    auto waitIdle = [&] {
+        for (int i = 0; i < 600 && !tm.idle(); i++)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    };
+    hoptics::TileMap::hostSetOnline(true);
+    hoptics::MapView a;
+    a.z = 12, a.ox = 263163 - w / 2, a.oy = 397728 - h / 2, a.w = w, a.h = h, a.style = hoptics::MapStyle::Dark;
+    tm.request(a);
+    waitIdle();
+    const uint32_t d0 = tm.decodes();
+    int pf = 0;
+    hoptics::MapView v = a;
+    for (int step = 0; step < 20; step++) { // a 200 px drag and back, 20 px at a time
+        const int32_t dx = step < 10 ? 20 : -20;
+        v.ox += dx;
+        tm.shiftAndRequest(-dx, 0, v);
+        waitIdle();
+    }
+    const uint32_t d1 = tm.decodes();
+    pf += d1 - d0 > 3; // at most the one new column of tiles the drag uncovered
+    tm.request(a);
+    waitIdle();
+    pf += tm.decodes() != d1; // back where it started: nothing decoded
+    printf("map panning: %u decodes for a 200 px drag and back, %d failed checks\n", (unsigned)(d1 - d0), pf);
+    return pf ? 1 : 0;
 }
 
 int main(int argc, char **argv)
@@ -1465,5 +1499,5 @@ int main(int argc, char **argv)
         pump(50);
         shot("78b_location_fix");
     }
-    return 0;
+    return panCheck();
 }
