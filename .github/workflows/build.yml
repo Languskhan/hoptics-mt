@@ -189,19 +189,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # every board builds at once: upload with retries, and let only the first job upload files the boards share
+          # (two jobs replacing the same asset at the same moment made one of them fail)
+          up() { for n in 1 2 3 4; do gh release upload "${{ github.event.release.tag_name }}" "$1" --clobber -R "${{ github.repository }}" && return 0; sleep $((n * 10)); done; return 1; }
           cd out/hoptics-mt-${{ matrix.board }}
-          for f in *.bin; do gh release upload "${{ github.event.release.tag_name }}" "$f" --clobber -R "${{ github.repository }}"; done
+          for f in *.bin; do
+            if [ "$f" = mt-esp32s3-ota.bin ] && [ "${{ strategy.job-index }}" != "0" ]; then continue; fi
+            up "$f"
+          done
           # symbols too, so crash reports for this release can always be decoded
-          for e in ../../elf/*.elf; do [ -f "$e" ] && gh release upload "${{ github.event.release.tag_name }}" "$e" --clobber -R "${{ github.repository }}"; done
+          for e in ../../elf/*.elf; do [ -f "$e" ] && up "$e"; done
           mv SHA256SUMS.txt SHA256SUMS-${{ matrix.board }}.txt
-          gh release upload "${{ github.event.release.tag_name }}" SHA256SUMS-${{ matrix.board }}.txt --clobber -R "${{ github.repository }}"
+          up SHA256SUMS-${{ matrix.board }}.txt
           # the user guide and the install guide live in docs/release (only the newest guide PDF is attached)
           if [ "${{ strategy.job-index }}" = "0" ]; then
             cd "$GITHUB_WORKSPACE/docs/release"
-            [ -f START-HERE-Hoptics-MT-install-guide.html ] && gh release upload "${{ github.event.release.tag_name }}" START-HERE-Hoptics-MT-install-guide.html --clobber -R "${{ github.repository }}"
+            [ -f START-HERE-Hoptics-MT-install-guide.html ] && up START-HERE-Hoptics-MT-install-guide.html
             for pat in 'Hoptics-MT-User-Guide-*.pdf' 'Hoptics-MT-T-Deck-Plus-M9-Guide-*.pdf'; do
               g=$(ls $pat 2>/dev/null | sort -V | tail -1)
-              [ -n "$g" ] && gh release upload "${{ github.event.release.tag_name }}" "$g" --clobber -R "${{ github.repository }}"
+              [ -n "$g" ] && up "$g"
             done
           fi
 
