@@ -875,7 +875,7 @@ function renderTiles(){
   $("tPk").textContent=s.pkts; $("tPkS").textContent="direct "+s.direct+" - MQTT "+s.mqtt;
   const me=data.nodes.find(n=>n.me);
   $("radio").textContent=(me?me.short+" · ":"")+r.region+" · "+r.preset+(r.mhz?" · "+r.mhz.toFixed(3)+" MHz":"")+" · "+data.fw;
-  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery!==null?"battery "+s.battery+"%  -  ":"")+"updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+  $("status").textContent=(location.protocol==="http:"?"not encrypted (HTTPS not ready)  -  ":"")+(s.mqttUp?"MQTT up  -  ":"")+(s.battery===null||s.battery===undefined?"":s.battery>100?"on USB power  -  ":"battery "+s.battery+"%  -  ")+"updated "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
 }
 function renderLive(){
   const tb=$("live"); tb.replaceChildren();
