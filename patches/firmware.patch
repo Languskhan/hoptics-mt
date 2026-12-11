@@ -3224,35 +3224,78 @@ index ea1d5dd..373fb69 100644
  }
 diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
 new file mode 100644
-index 0000000..65409b2
+index 0000000..f1c8647
 --- /dev/null
 +++ b/src/platform/esp32/HopticsSockets.cpp
-@@ -0,0 +1,27 @@
-+// Hoptics MT: receive time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
-+// the main loop on a silent client; without a limit the task watchdog restarts the radio after 90 s.
-+// Linked with -Wl,--wrap=lwip_accept (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
+@@ -0,0 +1,70 @@
++// Hoptics MT: time limits on the web server's sockets, so a silent client or a full network stack can't hold
++// the main loop (where the HTTPS server runs) until the 90 s task watchdog restarts the radio.
++// Linked with -Wl,--wrap=lwip_accept,--wrap=mbedtls_net_send (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
 +#if defined(ARDUINO_ARCH_ESP32) && defined(HOPTICS_UI)
++#include "esp_timer.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
 +#include "lwip/sockets.h"
++#include "mbedtls/net_sockets.h"
++#include <errno.h>
 +
 +namespace
 +{
-+constexpr int kTimeoutSecs = 5; // a LAN client answers in milliseconds; a handshake needs a few round trips
-+}
++constexpr int kRecvSecs = 5;         // a LAN client answers in milliseconds; a handshake needs a few round trips
++constexpr int64_t kSendUs = 5000000; // longest one send may wait for the client or for network buffers
++} // namespace
 +
 +extern "C" int __real_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen);
 +
-+// used: the only callers reach it through the linker's renaming, which link-time optimisation cannot see
++// used: the only callers reach these through the linker's renaming, which link-time optimisation cannot see
 +extern "C" __attribute__((used, externally_visible)) int __wrap_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 +{
 +    const int c = __real_lwip_accept(s, addr, addrlen);
 +    if (c >= 0) {
 +        struct timeval tv;
-+        tv.tv_sec = kTimeoutSecs;
++        tv.tv_sec = kRecvSecs;
 +        tv.tv_usec = 0;
 +        // Receive only: lwIP turns SO_SNDTIMEO into non-blocking sends, which cut replies over 4 KB short
 +        lwip_setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 +    }
 +    return c;
++}
++
++// A blocking send waits as long as the client keeps its window shut or lwIP has no buffers (a low heap), so the
++// main loop could stall for minutes. Here: wait for room with a deadline, send what fits without blocking, retry
++// briefly while buffers are short, then give up; mbedTLS takes partial sends and the connection closes on failure.
++extern "C" __attribute__((used, externally_visible)) int __wrap_mbedtls_net_send(void *ctx, const unsigned char *buf, size_t len)
++{
++    const int fd = ((mbedtls_net_context *)ctx)->fd;
++    if (fd < 0)
++        return MBEDTLS_ERR_NET_INVALID_CONTEXT;
++    const int64_t deadline = esp_timer_get_time() + kSendUs;
++    for (;;) {
++        const int64_t left = deadline - esp_timer_get_time();
++        if (left <= 0)
++            return MBEDTLS_ERR_NET_SEND_FAILED;
++        fd_set w;
++        FD_ZERO(&w);
++        FD_SET(fd, &w);
++        struct timeval tv;
++        tv.tv_sec = (time_t)(left / 1000000);
++        tv.tv_usec = (suseconds_t)(left % 1000000);
++        const int ready = lwip_select(fd + 1, nullptr, &w, nullptr, &tv);
++        if (ready <= 0)
++            return MBEDTLS_ERR_NET_SEND_FAILED; // no room before the deadline, or the socket broke
++        const int n = lwip_send(fd, buf, len, MSG_DONTWAIT);
++        if (n >= 0)
++            return n;
++        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOMEM) {
++            vTaskDelay(pdMS_TO_TICKS(10)); // writable but no buffers right now: let the stack free some
++            continue;
++        }
++        if (errno == EPIPE || errno == ECONNRESET)
++            return MBEDTLS_ERR_NET_CONN_RESET;
++        if (errno == EINTR)
++            return MBEDTLS_ERR_SSL_WANT_WRITE;
++        return MBEDTLS_ERR_NET_SEND_FAILED;
++    }
 +}
 +#endif
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
