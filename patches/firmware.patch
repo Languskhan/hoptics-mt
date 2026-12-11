@@ -2932,7 +2932,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..32551c3 100644
+index 8f53187..9a71ef2 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2976,6 +2976,41 @@ index 8f53187..32551c3 100644
  
  #if HAS_UDP_MULTICAST
      if (udpHandler && config.network.enabled_protocols & meshtastic_Config_NetworkConfig_ProtocolFlags_UDP_BROADCAST) {
+@@ -256,6 +273,9 @@ static void onNetworkConnected()
+ #endif
+ }
+ 
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++static uint32_t wifiNotJoinedSince = 0; // millis() when Wi-Fi was first seen not joined (0 = joined)
++#endif
+ static int32_t reconnectWiFi()
+ {
+     const char *wifiName = config.network.wifi_ssid;
+@@ -324,9 +344,24 @@ static int32_t reconnectWiFi()
+     if (config.network.wifi_enabled && !WiFi.isConnected()) {
+ #ifdef ARCH_RP2040 // (ESP32 handles this in WiFiEvent)
+         needReconnect = APStartupComplete;
++#endif
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        // Hoptics MT: on ESP32 a retry only starts from a "disconnected" event. A join that ends without one (seen
++        // after a night on battery: "Wi-Fi connecting..." until a restart) never tried again. Not joined for 60 s
++        // with no retry under way: start one, the same way the event does.
++        if (!wifiNotJoinedSince)
++            wifiNotJoinedSince = Time::skipZero(millis());
++        else if (!needReconnect && !wifiReconnectPending && !isReconnecting && millis() - wifiNotJoinedSince > 60000) {
++            LOG_WARN("Hoptics: WiFi not joined for 60 s, trying again");
++            wifiNotJoinedSince = 0;
++            needReconnect = true;
++        }
+ #endif
+         return 1000; // check once per second
+     } else {
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        wifiNotJoinedSince = 0;
++#endif
+         onNetworkConnected(); // will only do anything once (guarded by APStartupComplete)
+ #ifndef DISABLE_NTP
+         if (lastrun_ntp == 0)
 diff --git a/src/modules/ExternalNotificationModule.cpp b/src/modules/ExternalNotificationModule.cpp
 index 704813c..0a3d431 100644
 --- a/src/modules/ExternalNotificationModule.cpp
