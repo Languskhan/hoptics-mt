@@ -1,0 +1,14 @@
+diff --git a/src/HTTPConnection.cpp b/src/HTTPConnection.cpp
+index 828cd22..2396283 100644
+--- a/src/HTTPConnection.cpp
++++ b/src/HTTPConnection.cpp
+@@ -329,6 +329,9 @@ void HTTPConnection::readLine(int lengthLimit) {
+           return;
+         }
+       }
++      // Hoptics: the \n has not arrived yet (the \r was the last byte read). Wait for the next round instead of
++      // spinning here forever, which froze the whole firmware until the watchdog restarted it.
++      return;
+     } else {
+       _parserLine.text += newChar;
+       _bufferProcessed += 1;
