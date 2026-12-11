@@ -727,7 +727,7 @@ function renderReach(){
   if(missing){ su.append(el("b","To turn on the reach check, on the radio open Settings > MQTT:"));
     const ol=el("ol"); ["Turn Wi-Fi on (Settings > Wi-Fi).","Enter your local mesh group's MQTT server, username, password and root topic. Leave the server blank for the public Meshtastic server (root msh/US).",
       "Turn on 'Others may upload my messages'. Gateways on public servers drop messages from radios that don't allow it.",
-      "Turn on 'Receive MQTT on the primary channel'. That is how copies of your messages come back.","Save. These checks turn green once it works, then send a message from the radio."].forEach(t=>ol.append(el("li",t)));
+      "Turn on 'Receive MQTT on the primary channel'. That is how copies of your messages come back. Hoptics never relays that traffic over LoRa, so it can't flood your local mesh.","Save. These checks turn green once it works, then send a message from the radio."].forEach(t=>ol.append(el("li",t)));
     su.append(ol); }
   const L=reachLog, withGw=L.filter(m=>m.gw>0);
   $("rN").textContent=L.length; $("rNS").textContent=withGw.length+" reached a gateway";
