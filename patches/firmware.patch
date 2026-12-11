@@ -1,5 +1,5 @@
 diff --git a/platformio.ini b/platformio.ini
-index 586a93e..72f58d2 100644
+index 586a93e..6daeb95 100644
 --- a/platformio.ini
 +++ b/platformio.ini
 @@ -148,9 +148,14 @@ lib_deps =
@@ -8,7 +8,7 @@ index 586a93e..72f58d2 100644
  	CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 +	; Hoptics MT: with TLS buffers in PSRAM the AES engine borrows an internal DMA bounce buffer per record;
 +	; on a full heap that fails ("esp-aes: Failed to allocate memory") and cuts web replies at 4 KB. Software AES needs none.
-+	# CONFIG_MBEDTLS_HARDWARE_AES is not set
++	CONFIG_MBEDTLS_HARDWARE_AES=n
  	; not an IDF symbol; read by extra_scripts/esp32_fatfs_exfat.py to patch ffconf.h
  	CONFIG_FATFS_FS_EXFAT=y
  	CONFIG_FATFS_LFN_STACK=y
