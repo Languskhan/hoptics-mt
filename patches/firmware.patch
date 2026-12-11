@@ -990,7 +990,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..1c81a49 100644
+index 7f9fbc4..e597b03 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1131,7 +1131,7 @@ index 7f9fbc4..1c81a49 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1064 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1073 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2120,8 +2120,16 @@ index 7f9fbc4..1c81a49 100644
 +    static uint8_t buf[4096];
 +    size_t total = 0;
 +    bool ok = true, first = true;
-+    uint32_t lastData = millis();
++    // the upload runs in the main loop, which the 90 s watchdog guards: a 6 MB image (each 4 KB erased as it goes)
++    // takes longer than that on most Wi-Fi, so feed it here, with a 5-minute cap of our own instead
++    const uint32_t started = millis();
++    uint32_t lastData = started;
 +    while (ok && !req->requestComplete() && total < len) {
++        esp_task_wdt_reset();
++        if (millis() - started > 300000) {
++            ok = false;
++            break;
++        }
 +        const size_t n = req->readBytes(buf, sizeof(buf));
 +        if (!n) {
 +            if (millis() - lastData > 15000) // the browser went away
@@ -2154,6 +2162,7 @@ index 7f9fbc4..1c81a49 100644
 +        hxuBusy = false;
 +        return hxJson(res, 400, err);
 +    }
++    esp_task_wdt_reset();
 +    if (esp_ota_end(h) != ESP_OK) { // checks the whole image and its hash
 +        hxuWipe();
 +        hxuBusy = false;
