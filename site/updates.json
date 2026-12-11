@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.12: steadier with the web page open",
+      "text": "Fixes a restart that could happen about ten minutes in while the web page was open, and web pages that stopped loading partway on busy radios. On every Hoptics MT board, tapping a page's title now goes back too."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.12: the TV and the Pi desktop",
       "text": "With the TV dashboard on, the Cardputer Zero now boots straight to it, and ctrl + D swaps the TV between Hoptics and the Pi desktop (your USB keyboard goes with it). A TV plugged in later is picked up within seconds, and a radio left unplugged no longer fills the log. Update with ctrl + U."
     },
