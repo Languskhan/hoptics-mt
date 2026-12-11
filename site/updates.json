@@ -5,7 +5,7 @@
       "date": "Dec 2026",
       "tag": "released",
       "title": "v0.3.12: steadier with the web page open",
-      "text": "Fixes a restart that could happen about ten minutes in while the web page was open, and web pages that stopped loading partway on busy radios. On every Hoptics MT board, tapping a page's title now goes back too."
+      "text": "Fixes a restart that could happen about ten minutes in while the web page was open, a crash after a few hours on busy meshes (V4 and V4-R8 kits ran low on memory), and web pages that stopped loading partway. On every Hoptics MT board, tapping a page's title now goes back too."
     },
     {
       "date": "Dec 2026",
