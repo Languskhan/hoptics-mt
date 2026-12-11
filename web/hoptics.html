@@ -298,7 +298,7 @@ footer a{color:var(--amber)}
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
 </div>
 <div class="tab" id="t-map">
-  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
+  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><div class="compose" style="margin:0 0 8px"><select id="mapLayer" aria-label="Map layer"><option value="">No map</option><option value="dark">Dark map</option><option value="topo">Topo</option><option value="sat">Satellite</option><option value="relief">Terrain relief</option></select><button id="mapIn" title="Zoom in">+</button><button id="mapOut" title="Zoom out">&minus;</button><button id="mapHome" title="Back to the whole mesh">Reset</button><span class="sub">scroll or pinch to zoom, drag to move</span></div><canvas id="map" height="560" style="touch-action:none;cursor:grab"></canvas><div class="sub" id="mapInfo"></div></section>
 </div>
 <div class="tab" id="t-traffic">
   <section class="card"><h3>Live traffic</h3>
@@ -1123,13 +1123,19 @@ function drawMap(){
   const kx=111.32*Math.cos(clat*Math.PI/180), ky=110.574;
   let maxKm=.5; pos.forEach(n=>{ if(n.me) return; if(data.clock && (!n.last||data.now-n.last>86400)) return; const d=Math.hypot((n.lon-clon)*kx,(n.lat-clat)*ky); if(d<400) maxKm=Math.max(maxKm,d); });
   const R=Math.min(w,h)/2-16; if(!(R>8)) return; // canvas not laid out (hidden or zero width): a negative radius throws
-  const kmpp=maxKm*1.08/R, P=n=>[w/2+(n.lon-clon)*kx/kmpp, h/2-(n.lat-clat)*ky/kmpp];
-  const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/3)||1000;
-  g.strokeStyle=css("--line"); g.fillStyle=css("--dim"); g.font="11px system-ui";
-  for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.beginPath(); g.arc(w/2,h/2,r,0,7); g.stroke(); g.fillText((st*i<1?st*i*1000+" m":st*i+" km"),w/2+4,h/2-r+12); }
-  const mp=me?P(me):null;
+  // Web Mercator, so nodes sit on the map tiles; mapZ zooms, mapPan (screen px) moves
+  const kmpp=maxKm*1.08/R/mapZ, S=156543.03392*Math.cos(clat*Math.PI/180)/(kmpp*1000), [c0x,c0y]=merc(clat,clon);
+  const cwx=c0x-mapPan[0]/S, cwy=c0y-mapPan[1]/S, P=n=>{ const [x,y]=merc(n.lat,n.lon); return [w/2+(x-cwx)*S, h/2+(y-cwy)*S]; };
+  const L=MAPL[mapLayer]; if(L) mapTilesDraw(g,w,h,S,cwx,cwy,L);
+  const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/mapZ/3)||1000;
+  const mp=me?P(me):null, rc=mp||P({lat:clat,lon:clon});
+  // text on a map gets a dark outline so it reads on light and dark layers alike
+  const tx=(t,x,y)=>{ if(L){ g.save(); g.lineWidth=3; g.lineJoin="round"; g.strokeStyle="rgba(0,0,0,.8)"; g.strokeText(t,x,y); g.restore(); } g.fillText(t,x,y); };
+  g.font="11px system-ui";
+  for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.strokeStyle=css(L?"--cyan":"--line"); g.globalAlpha=L?.6:1; g.beginPath(); g.arc(rc[0],rc[1],r,0,7); g.stroke(); g.globalAlpha=1; g.fillStyle=L?"#fff":css("--dim"); tx((st*i<1?st*i*1000+" m":st*i+" km"),rc[0]+4,rc[1]-r+12); }
   pos.forEach(n=>{ if(n.me||!mp||n.hops!==0||n.snr===null||n.mqtt) return; const p=P(n); g.strokeStyle=css(n.snr>=5?"--green":n.snr>=-5?"--amber":"--red"); g.globalAlpha=.6; g.lineWidth=2; g.beginPath(); g.moveTo(...mp); g.lineTo(...p); g.stroke(); g.globalAlpha=1; });
-  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
+  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=L?"#fff":css("--muted"); tx(n.short,x+8,y+4); g.globalAlpha=1; });
+  if(L){ g.font="10px system-ui"; g.fillStyle="#fff"; g.textAlign="right"; tx("Map: USGS The National Map",w-8,h-8); g.textAlign="left"; }
   if(mp){ g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=12; g.beginPath(); g.arc(...mp,7,0,7); g.fill(); g.shadowBlur=0; }
   const now=performance.now(); pings=pings.filter(p=>now-p.t0<1400);
   pings.forEach(p=>{ const n=byId(p.id); if(!n||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
@@ -1241,7 +1247,38 @@ $("alSave").onclick=()=>{ const u=$("alUrl").value.trim(); if(/[\s]/.test(u)){ $
 $("alTest").onclick=()=>alPost("TEST","Test queued: it should arrive within a minute.");
 $("alRm").onclick=()=>alPost(alBody("-"),"Link removed: alerts show on this page only.");
 let mapPts=[];
-$("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
+// map layers: The National Map (USGS) tiles, public domain with no use restrictions, fetched by this browser only when a
+// layer is picked (the radio never fetches them); "Dark" is the topo map with its colours turned round
+const MAPL={dark:["USGSTopo","invert(1) hue-rotate(180deg) brightness(.7) contrast(.9) saturate(.4)"],topo:["USGSTopo",""],sat:["USGSImageryOnly",""],relief:["USGSShadedReliefOnly",""]};
+let mapZ=1, mapPan=[0,0], mapLayer="", mapRaf=0, mapDrag=null, mapDown=null, mapMoved=false; const mapTiles=new Map(), mapPtr=new Map();
+try{ mapLayer=localStorage.getItem("hxMapLayer")||""; }catch(e){} if(!MAPL[mapLayer]) mapLayer=""; $("mapLayer").value=mapLayer;
+function merc(lat,lon){ const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180); return [(lon+180)/360*256, (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256]; }
+function mapRedraw(){ if(!mapRaf) mapRaf=requestAnimationFrame(()=>{ mapRaf=0; if(tab==="map") drawMap(); }); }
+function mapTilesDraw(g,w,h,S,cwx,cwy,L){
+  const z=Math.max(0,Math.min(16,Math.round(Math.log2(S)))), n=2**z, ts=256*S/n, f=n/256;
+  const x0=Math.floor((cwx-w/2/S)*f), x1=Math.floor((cwx+w/2/S)*f), y0=Math.max(0,Math.floor((cwy-h/2/S)*f)), y1=Math.min(n-1,Math.floor((cwy+h/2/S)*f));
+  g.save(); g.filter=L[1]||"none"; g.globalAlpha=.9;
+  for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++){
+    const u="https://basemap.nationalmap.gov/arcgis/rest/services/"+L[0]+"/MapServer/tile/"+z+"/"+ty+"/"+(((tx%n)+n)%n);
+    let im=mapTiles.get(u); if(!im){ if(mapTiles.size>400) mapTiles.clear(); im=new Image(); im.referrerPolicy="no-referrer"; im.onload=mapRedraw; im.src=u; mapTiles.set(u,im); }
+    if(im.complete&&im.naturalWidth) g.drawImage(im,w/2+(tx/f-cwx)*S,h/2+(ty/f-cwy)*S,ts+.5,ts+.5); }
+  g.restore(); }
+// zoom by k around a point of the canvas (px from its top left), keeping what is under it in place
+function mapZoom(k,mx,my){ const c=$("map"), w=c.getBoundingClientRect().width, h=+c.getAttribute("height"); if(mx===undefined){ mx=w/2; my=h/2; }
+  const nz=Math.max(1,Math.min(2000,mapZ*k)); k=nz/mapZ; mapZ=nz;
+  mapPan=[(mx-w/2)*(1-k)+mapPan[0]*k, (my-h/2)*(1-k)+mapPan[1]*k]; mapRedraw(); }
+$("mapLayer").onchange=()=>{ mapLayer=MAPL[$("mapLayer").value]?$("mapLayer").value:""; try{ localStorage.setItem("hxMapLayer",mapLayer); }catch(e){} mapRedraw(); };
+$("mapIn").onclick=()=>mapZoom(2); $("mapOut").onclick=()=>mapZoom(.5); $("mapHome").onclick=()=>{ mapZ=1; mapPan=[0,0]; mapRedraw(); };
+$("map").addEventListener("wheel",e=>{ e.preventDefault(); const r=$("map").getBoundingClientRect(); mapZoom(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+$("map").addEventListener("pointerdown",e=>{ $("map").setPointerCapture(e.pointerId); mapPtr.set(e.pointerId,[e.clientX,e.clientY]); mapDrag=mapDown=[e.clientX,e.clientY]; mapMoved=false; });
+$("map").addEventListener("pointermove",e=>{ if(!mapPtr.has(e.pointerId)) return; const was=mapPtr.get(e.pointerId); mapPtr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(mapPtr.size===2){ const [a,b]=[...mapPtr.values()], o=mapPtr.get([...mapPtr.keys()].find(k=>k!==e.pointerId)), d0=Math.hypot(was[0]-o[0],was[1]-o[1]), d1=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const r=$("map").getBoundingClientRect(); if(d0>0) mapZoom(d1/d0,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top); mapMoved=true; return; }
+  if(!mapDrag) return; const dx=e.clientX-mapDrag[0], dy=e.clientY-mapDrag[1]; if(!dx&&!dy) return;
+  mapPan=[mapPan[0]+dx,mapPan[1]+dy]; mapDrag=[e.clientX,e.clientY]; if(Math.hypot(e.clientX-mapDown[0],e.clientY-mapDown[1])>5) mapMoved=true; mapRedraw(); });
+function mapUp(e){ mapPtr.delete(e.pointerId); mapDrag=mapPtr.size===1?[...mapPtr.values()][0]:null; }
+$("map").addEventListener("pointerup",mapUp); $("map").addEventListener("pointercancel",mapUp);
+$("map").onclick=e=>{ if(mapMoved){ mapMoved=false; return; } const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
 let pollTimer=0;
 async function poll(){
