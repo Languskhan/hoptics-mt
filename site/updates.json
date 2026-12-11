@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.14: themes for the web page",
+      "text": "Pick a look for the web dashboard from the palette button: Hellfire, Tokyo Midnight, Grid Runner, Outrun, Geometry, Terminal, Prism, Dracula, Nord and Catppuccin, each with its own artwork. With internet, an optional switch loads sharper hi-res art from this site. Your pick is saved in your browser. The header also says 'on USB power' instead of a battery reading over 100%."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.13: smoother map, Wi-Fi that comes back",
       "text": "Dragging the map is smooth now: tiles you've already seen show straight away. If Wi-Fi drops, the radio keeps trying until it's back on the network, so the web page returns without a restart. Message tones play cleanly every time, the screen does no work while it's off (better battery), Wi-Fi updates on the V4-R8 no longer time out, and the Nodes page refreshes faster."
     },
