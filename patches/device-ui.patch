@@ -9347,7 +9347,7 @@ index 0000000..fe0c5eb
 +                          "3. Turn on 'Others may upload my messages'. Gateways on public servers drop messages from "
 +                          "radios that don't allow it.\n"
 +                          "4. Turn on 'Receive MQTT on the primary channel'. That is how the copies of your messages "
-+                          "come back to this radio.\n"
++                          "come back to this radio. Hoptics never relays that traffic over LoRa.\n"
 +                          "5. Save. The list above turns green when it's working.\n"
 +                          "A home base that should feed the server (a gateway) turns on 'Upload what I hear'; many "
 +                          "regional groups also ask gateways to turn receiving off. Portable radios: leave uploading off. "

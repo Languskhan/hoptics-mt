@@ -790,33 +790,16 @@ index 6e96d20..b8afe81 100644
      /// Allows the bluetooth handler to free packets after they have been sent
      void releaseToPool(meshtastic_MeshPacket *p) { packetPool.release(p); }
 diff --git a/src/mesh/NextHopRouter.cpp b/src/mesh/NextHopRouter.cpp
-index 9f5c691..08b7e9f 100644
+index 9f5c691..71d88ee 100644
 --- a/src/mesh/NextHopRouter.cpp
 +++ b/src/mesh/NextHopRouter.cpp
-@@ -1,4 +1,9 @@
+@@ -1,4 +1,5 @@
  #include "NextHopRouter.h"
 +
-+#if defined(HOPTICS_UI)
-+// Hoptics MT reach check (device-ui HopticsReach.cpp)
-+void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
-+#endif
  #include "Default.h"
  #include "MeshTypes.h"
  #include "Throttle.h"
-@@ -138,6 +143,12 @@ bool NextHopRouter::shouldFilterReceived(const meshtastic_MeshPacket *p)
-     bool wasUpgraded = false;
-     bool seenRecently = wasSeenRecently(p, true, &wasFallback, &weWereNextHop,
-                                         &wasUpgraded); // Updates history; returns false when an upgrade is detected
-+#if defined(HOPTICS_UI)
-+    // Hoptics MT: one of our own packets heard again on LoRa means another node passed it on. Count it for the
-+    // reach check before it is dropped as a duplicate (header fields only: nothing is decoded here)
-+    if ((seenRecently || wasUpgraded) && isFromUs(p) && p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA)
-+        hoptics_rf_echo(p->id, (uint8_t)p->hop_start, (uint8_t)p->hop_limit);
-+#endif
- 
-     // Handle hop_limit upgrade scenario for rebroadcasters
-     if (wasUpgraded && perhapsHandleUpgradedPacket(p)) {
-@@ -246,6 +257,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
+@@ -246,6 +247,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
  /* Check if we should be rebroadcasting this packet if so, do so. */
  bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
  {
@@ -945,6 +928,34 @@ index b83c4fa..2af1630 100644
      float savedFreq;
      uint32_t savedChannelNum;
  
+diff --git a/src/mesh/ReliableRouter.cpp b/src/mesh/ReliableRouter.cpp
+index 52a8105..2761934 100644
+--- a/src/mesh/ReliableRouter.cpp
++++ b/src/mesh/ReliableRouter.cpp
+@@ -1,4 +1,9 @@
+ #include "ReliableRouter.h"
++
++#if defined(HOPTICS_UI)
++// Hoptics MT reach check (device-ui HopticsReach.cpp)
++void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
++#endif
+ #include "AckProof.h"
+ #include "Default.h"
+ #include "MeshTypes.h"
+@@ -96,6 +101,13 @@ void ReliableRouter::perhapsGenerateImplicitAckForOwnOverheard(const meshtastic_
+ bool ReliableRouter::shouldFilterReceived(const meshtastic_MeshPacket *p)
+ {
+     perhapsGenerateImplicitAckForOwnOverheard(p);
++#if defined(HOPTICS_UI)
++    // Hoptics MT: a radio can't hear its own transmission, so one of our packets heard on LoRa means another node
++    // passed it on. Counted here, before the broadcast/DM split below: channel messages go to FloodingRouter and
++    // never reach NextHopRouter's filter. Header fields only; Reach ignores ids it isn't tracking.
++    if (isFromUs(p) && p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_LORA)
++        hoptics_rf_echo(p->id, (uint8_t)p->hop_start, (uint8_t)p->hop_limit);
++#endif
+ 
+     /* At this point we have already deleted the pending retransmission if this packet was an (implicit) ACK to it.
+        Now for all other pending retransmissions, we have to add the airtime of this received packet to the retransmission timer,
 diff --git a/src/mesh/api/PacketAPI.cpp b/src/mesh/api/PacketAPI.cpp
 index 3590cfd..319d1e6 100644
 --- a/src/mesh/api/PacketAPI.cpp
