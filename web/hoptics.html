@@ -1246,8 +1246,12 @@ $("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.le
 let pollTimer=0;
 async function poll(){
   clearTimeout(pollTimer);
+  // a hidden tab doesn't ask: each answer is tens of KB of TLS work for the radio's main loop
+  if(document.hidden && data){ pollTimer=setTimeout(poll, 3000); return; }
   try{
-    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; } if(!r.ok) throw new Error(r.status);
+    const r=await fetch("/json/hoptics",{cache:"no-store"}); if(r.status===401){ showLogin(); return; }
+    if(r.status===503){ if(!data) $("status").textContent="the radio is starting..."; pollTimer=setTimeout(poll, 800); return; } // the radio is making a fresh snapshot
+    if(!r.ok) throw new Error(r.status);
     const d=await r.json(); const first=!data; data=d; signedIn=true; $("login").hidden=true; document.body.classList.remove("out"); $("outBtn").hidden=false; $("setBtn").hidden=false;
     d.live.forEach(l=>{ const k=l.from+l.t+l.port; if(!seen.has(k)){ seen.add(k); if(!first){ pings.push({id:l.from,port:l.port,mqtt:l.mqtt,hops:l.hops,t0:performance.now()}); onLive(l); } } });
     if(seen.size>500) seen=new Set([...seen].slice(-200));
@@ -1258,6 +1262,7 @@ async function poll(){
 let lastW=window.innerWidth, resizeLater=0;
 window.addEventListener("resize",()=>{ if(window.innerWidth===lastW) return; lastW=window.innerWidth; clearTimeout(resizeLater); resizeLater=setTimeout(render,250); });
 poll();
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden && signedIn) poll(); });
 let okAt=0;
 // ================================================================ the M7-style shell: mesh graphics, tabs, control strip
 // makeMesh(canvas,{bg,me}) draws drifting nodes and links, packets hopping along them and LoRa ripples (as on the M7

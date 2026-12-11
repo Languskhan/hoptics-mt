@@ -2968,10 +2968,127 @@ index 8f53187..32551c3 100644
  #if HAS_UDP_MULTICAST
      if (udpHandler && config.network.enabled_protocols & meshtastic_Config_NetworkConfig_ProtocolFlags_UDP_BROADCAST) {
 diff --git a/src/modules/ExternalNotificationModule.cpp b/src/modules/ExternalNotificationModule.cpp
-index 704813c..13bb361 100644
+index 704813c..0a3d431 100644
 --- a/src/modules/ExternalNotificationModule.cpp
 +++ b/src/modules/ExternalNotificationModule.cpp
-@@ -643,6 +643,11 @@ void ExternalNotificationModule::handleSetRingtone(const char *from_msg)
+@@ -68,6 +68,84 @@ bool ascending = true;
+ 
+ #define EXT_NOTIFICATION_FAST_THREAD_MS 25
+ 
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32) && !MESHTASTIC_EXCLUDE_RTTTL
++// Hoptics: the ringtone plays on a small task of its own. Stepped from this module's thread (25 ms at best, later
++// when the mesh loop is busy) every note came late and uneven, so tones sounded like they were struggling.
++// Each song also left the buzzer pin on a PWM timer at its last note's pitch; the next begin() attaches at 1 kHz,
++// needs a fresh timer for that, and after a few messages there was none left ("No free timers available").
++// The pin is now let go when a song ends or is replaced.
++namespace
++{
++SemaphoreHandle_t hxToneLock = nullptr;
++bool hxToneRunning = false; // the player task exists (guarded by hxToneLock)
++bool hxToneAttached = false;
++uint8_t hxTonePin = 0;
++
++void hxToneRelease(void) // with hxToneLock held
++{
++    if (hxToneAttached) {
++        ledcDetach(hxTonePin);
++        hxToneAttached = false;
++    }
++}
++
++void hxToneLoop(void *)
++{
++    for (;;) {
++        xSemaphoreTake(hxToneLock, portMAX_DELAY);
++        if (!rtttl::isPlaying()) {
++            hxToneRelease();
++            hxToneRunning = false; // in the same hold as the check, so a song started now gets a new task
++            xSemaphoreGive(hxToneLock);
++            break;
++        }
++        rtttl::play();
++        xSemaphoreGive(hxToneLock);
++        vTaskDelay(pdMS_TO_TICKS(2));
++    }
++    vTaskDelete(nullptr);
++}
++
++void hxRtttlBegin(uint8_t pin, const char *song)
++{
++    if (!hxToneLock && !(hxToneLock = xSemaphoreCreateMutex()))
++        return;
++    xSemaphoreTake(hxToneLock, portMAX_DELAY);
++    rtttl::stop();
++    hxToneRelease();
++    hxTonePin = pin;
++    rtttl::begin(pin, song); // attaches the pin (1 kHz, 10 bit)
++    hxToneAttached = true;
++    const bool start = !hxToneRunning;
++    if (start)
++        hxToneRunning = true;
++    xSemaphoreGive(hxToneLock);
++    if (start && xTaskCreatePinnedToCore(hxToneLoop, "hx-tone", 3072, nullptr, 5, nullptr, 1) != pdPASS) {
++        xSemaphoreTake(hxToneLock, portMAX_DELAY);
++        rtttl::stop();
++        hxToneRelease();
++        hxToneRunning = false;
++        xSemaphoreGive(hxToneLock);
++    }
++}
++
++void hxRtttlStop(void)
++{
++    if (!hxToneLock)
++        return;
++    xSemaphoreTake(hxToneLock, portMAX_DELAY);
++    rtttl::stop(); // the player task sees it, lets the pin go and ends
++    xSemaphoreGive(hxToneLock);
++}
++} // namespace
++#define HX_RTTTL_BEGIN(pin, song) hxRtttlBegin((pin), (song))
++#define HX_RTTTL_STOP() hxRtttlStop()
++#define HX_RTTTL_OWN_TASK 1
++#else
++#define HX_RTTTL_BEGIN(pin, song) rtttl::begin((pin), (song))
++#define HX_RTTTL_STOP() rtttl::stop()
++#endif
++
+ #define ASCII_BELL 0x07
+ 
+ #if !MESHTASTIC_EXCLUDE_RTTTL
+@@ -186,10 +264,12 @@ int32_t ExternalNotificationModule::runOnce()
+         // now let the PWM buzzer play
+         if (moduleConfig.external_notification.use_pwm && config.device.buzzer_gpio && canBuzz() && buzzerShouldAlert) {
+             if (rtttl::isPlaying()) {
++#ifndef HX_RTTTL_OWN_TASK
+                 rtttl::play();
++#endif
+             } else if (isNagging && !Throttle::deadlinePassed(nagCycleCutoff)) {
+                 // start the song again if we have time left
+-                rtttl::begin(config.device.buzzer_gpio, rtttlConfig.ringtone);
++                HX_RTTTL_BEGIN(config.device.buzzer_gpio, rtttlConfig.ringtone);
+             }
+             // we need fast updates to play the RTTTL
+             delay = EXT_NOTIFICATION_FAST_THREAD_MS;
+@@ -304,7 +384,7 @@ void ExternalNotificationModule::stopNow()
+ {
+     LOG_INFO("Turning off external notification: ");
+     LOG_INFO("Stop RTTTL playback");
+-    rtttl::stop();
++    HX_RTTTL_STOP();
+ #ifdef HAS_I2S
+     LOG_INFO("Stop audioThread playback");
+     audioThread->stop();
+@@ -515,7 +595,7 @@ void ExternalNotificationModule::triggerBuzzerOutput()
+ #endif
+     } else if (moduleConfig.external_notification.use_pwm) {
+ #if !MESHTASTIC_EXCLUDE_RTTTL
+-        rtttl::begin(config.device.buzzer_gpio, rtttlConfig.ringtone);
++        HX_RTTTL_BEGIN(config.device.buzzer_gpio, rtttlConfig.ringtone);
+ #endif
+     } else {
+         setExternalState(2, true);
+@@ -643,6 +723,11 @@ void ExternalNotificationModule::handleSetRingtone(const char *from_msg)
      if (changed) {
          nodeDB->saveProto(rtttlConfigFile, meshtastic_RTTTLConfig_size, &meshtastic_RTTTLConfig_msg, &rtttlConfig);
      }
