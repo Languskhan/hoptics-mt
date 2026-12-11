@@ -624,7 +624,7 @@ index a4b7c3f..215bae9 100644
  #include "SPILock.h"
  #include "sleep.h"
 diff --git a/src/main.cpp b/src/main.cpp
-index d5951c1..825247f 100644
+index d5951c1..878252b 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -65,6 +65,13 @@
@@ -650,7 +650,22 @@ index d5951c1..825247f 100644
  extern void tftSetup(void);
  #endif
  
-@@ -881,9 +888,18 @@ void setup()
+@@ -473,9 +480,14 @@ void setup()
+ 
+ #if defined(ARCH_ESP32) && defined(BOARD_HAS_PSRAM)
+ #ifndef SENSECAP_INDICATOR
++#if defined(HOPTICS_UI) && defined(CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL) && CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL < 2048
++    // Hoptics MT: keep the board's lower PSRAM threshold (set in its sdkconfig) instead of raising it to 2 KB
++    heap_caps_malloc_extmem_enable(CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL);
++#else
+     // use PSRAM for malloc calls > 2048 bytes
+     heap_caps_malloc_extmem_enable(2048);
+ #endif
++#endif
+ #endif
+ 
+     // The DEBUG_MUTE "we are muted, FYI" banner spills APP_VERSION / APP_ENV /
+@@ -881,9 +893,18 @@ void setup()
      // Initialize transmit history to persist broadcast throttle timers across reboots
      TransmitHistory::getInstance()->loadFromDisk();
  #if HAS_TFT
@@ -669,7 +684,7 @@ index d5951c1..825247f 100644
  #endif
  
      router = new ReliableRouter();
-@@ -1465,6 +1481,21 @@ void loop()
+@@ -1465,6 +1486,21 @@ void loop()
  
      // The single writer of the monotonic wrap carry; every other caller only reads it.
      Time::serviceMonotonic();
@@ -3224,35 +3239,78 @@ index ea1d5dd..373fb69 100644
  }
 diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
 new file mode 100644
-index 0000000..65409b2
+index 0000000..f1c8647
 --- /dev/null
 +++ b/src/platform/esp32/HopticsSockets.cpp
-@@ -0,0 +1,27 @@
-+// Hoptics MT: receive time limit on every accepted server socket. The HTTPS server's TLS handshake blocks
-+// the main loop on a silent client; without a limit the task watchdog restarts the radio after 90 s.
-+// Linked with -Wl,--wrap=lwip_accept (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
+@@ -0,0 +1,70 @@
++// Hoptics MT: time limits on the web server's sockets, so a silent client or a full network stack can't hold
++// the main loop (where the HTTPS server runs) until the 90 s task watchdog restarts the radio.
++// Linked with -Wl,--wrap=lwip_accept,--wrap=mbedtls_net_send (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
 +#if defined(ARDUINO_ARCH_ESP32) && defined(HOPTICS_UI)
++#include "esp_timer.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
 +#include "lwip/sockets.h"
++#include "mbedtls/net_sockets.h"
++#include <errno.h>
 +
 +namespace
 +{
-+constexpr int kTimeoutSecs = 5; // a LAN client answers in milliseconds; a handshake needs a few round trips
-+}
++constexpr int kRecvSecs = 5;         // a LAN client answers in milliseconds; a handshake needs a few round trips
++constexpr int64_t kSendUs = 5000000; // longest one send may wait for the client or for network buffers
++} // namespace
 +
 +extern "C" int __real_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen);
 +
-+// used: the only callers reach it through the linker's renaming, which link-time optimisation cannot see
++// used: the only callers reach these through the linker's renaming, which link-time optimisation cannot see
 +extern "C" __attribute__((used, externally_visible)) int __wrap_lwip_accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 +{
 +    const int c = __real_lwip_accept(s, addr, addrlen);
 +    if (c >= 0) {
 +        struct timeval tv;
-+        tv.tv_sec = kTimeoutSecs;
++        tv.tv_sec = kRecvSecs;
 +        tv.tv_usec = 0;
 +        // Receive only: lwIP turns SO_SNDTIMEO into non-blocking sends, which cut replies over 4 KB short
 +        lwip_setsockopt(c, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 +    }
 +    return c;
++}
++
++// A blocking send waits as long as the client keeps its window shut or lwIP has no buffers (a low heap), so the
++// main loop could stall for minutes. Here: wait for room with a deadline, send what fits without blocking, retry
++// briefly while buffers are short, then give up; mbedTLS takes partial sends and the connection closes on failure.
++extern "C" __attribute__((used, externally_visible)) int __wrap_mbedtls_net_send(void *ctx, const unsigned char *buf, size_t len)
++{
++    const int fd = ((mbedtls_net_context *)ctx)->fd;
++    if (fd < 0)
++        return MBEDTLS_ERR_NET_INVALID_CONTEXT;
++    const int64_t deadline = esp_timer_get_time() + kSendUs;
++    for (;;) {
++        const int64_t left = deadline - esp_timer_get_time();
++        if (left <= 0)
++            return MBEDTLS_ERR_NET_SEND_FAILED;
++        fd_set w;
++        FD_ZERO(&w);
++        FD_SET(fd, &w);
++        struct timeval tv;
++        tv.tv_sec = (time_t)(left / 1000000);
++        tv.tv_usec = (suseconds_t)(left % 1000000);
++        const int ready = lwip_select(fd + 1, nullptr, &w, nullptr, &tv);
++        if (ready <= 0)
++            return MBEDTLS_ERR_NET_SEND_FAILED; // no room before the deadline, or the socket broke
++        const int n = lwip_send(fd, buf, len, MSG_DONTWAIT);
++        if (n >= 0)
++            return n;
++        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ENOMEM) {
++            vTaskDelay(pdMS_TO_TICKS(10)); // writable but no buffers right now: let the stack free some
++            continue;
++        }
++        if (errno == EPIPE || errno == ECONNRESET)
++            return MBEDTLS_ERR_NET_CONN_RESET;
++        if (errno == EINTR)
++            return MBEDTLS_ERR_SSL_WANT_WRITE;
++        return MBEDTLS_ERR_NET_SEND_FAILED;
++    }
 +}
 +#endif
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
@@ -3295,7 +3353,7 @@ index fa2b4a5..8005355 100644
  extra_scripts =
    ${esp32s3_base.extra_scripts}
 diff --git a/variants/esp32s3/heltec_v4/platformio.ini b/variants/esp32s3/heltec_v4/platformio.ini
-index 6f2bb57..230b19f 100644
+index 6f2bb57..65bf39e 100644
 --- a/variants/esp32s3/heltec_v4/platformio.ini
 +++ b/variants/esp32s3/heltec_v4/platformio.ini
 @@ -69,7 +69,7 @@ build_flags =
@@ -3315,7 +3373,7 @@ index 6f2bb57..230b19f 100644
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=true
-@@ -140,3 +141,11 @@ lib_deps = ${heltec_v4_base.lib_deps}
+@@ -140,3 +141,16 @@ lib_deps = ${heltec_v4_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -3327,8 +3385,13 @@ index 6f2bb57..230b19f 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: malloc() puts anything over 256 bytes in PSRAM (4 KB by default, and main.cpp's 2 KB) and keeps
++  ; 48 KB of internal RAM for what has to be there (Wi-Fi, locks, task stacks, DMA). Small allocations used to fill
++  ; internal RAM over hours until opening a file aborted ("fopen" -> lock_init -> abort, 2 KB internal left).
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index a0a51a7..a73914d 100644
+index a0a51a7..636129b 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
 @@ -63,7 +63,9 @@ build_flags =
@@ -3363,7 +3426,7 @@ index a0a51a7..a73914d 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +155,14 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +155,19 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -3375,6 +3438,11 @@ index a0a51a7..a73914d 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: malloc() puts anything over 256 bytes in PSRAM (4 KB by default, and main.cpp's 2 KB) and keeps
++  ; 48 KB of internal RAM for what has to be there (Wi-Fi, locks, task stacks, DMA). Small allocations used to fill
++  ; internal RAM over hours until opening a file aborted ("fopen" -> lock_init -> abort, 2 KB internal left).
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
  
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}
