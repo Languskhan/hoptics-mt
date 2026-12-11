@@ -1233,7 +1233,9 @@ document.querySelectorAll("button[data-f]").forEach(b=>b.onclick=()=>{filter=b.d
 document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{ if(sortKey===th.dataset.k) sortDir=-sortDir; else {sortKey=th.dataset.k; sortDir=(sortKey==="short"||sortKey==="long"||sortKey==="role"||sortKey==="hops")?1:-1;} renderNodes(); });
 
 // a canvas is only resized when its size really changed: resizing clears and reallocates it (a flash on phones)
-function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; const h=+c.getAttribute("height"); const W=Math.round(r.width*dpr), H=Math.round(h*dpr);
+// the canvas's height attribute is its size in CSS pixels; keep that in data-h, because setting c.height below (device
+// pixels) rewrites the attribute, and reading it back made every redraw 2-3x taller on phones until the canvas broke
+function fit(c){ const r=c.getBoundingClientRect(), dpr=window.devicePixelRatio||1; if(!c.dataset.h) c.dataset.h=c.getAttribute("height")||"150"; const h=+c.dataset.h; const W=Math.round(r.width*dpr), H=Math.round(h*dpr);
   if(c.width!==W||c.height!==H){ c.width=W; c.height=H; c.style.height=h+"px"; } const g=c.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,r.width,h); return [g,r.width,h]; }
 function line(c, series, lo, hi, bars){
   const [g,w,h]=fit(c); g.clearRect(0,0,w,h); g.strokeStyle=css("--line"); g.lineWidth=1;
