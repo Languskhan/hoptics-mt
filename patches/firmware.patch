@@ -790,7 +790,7 @@ index 6e96d20..b8afe81 100644
      /// Allows the bluetooth handler to free packets after they have been sent
      void releaseToPool(meshtastic_MeshPacket *p) { packetPool.release(p); }
 diff --git a/src/mesh/NextHopRouter.cpp b/src/mesh/NextHopRouter.cpp
-index 9f5c691..71d88ee 100644
+index 9f5c691..3f188d2 100644
 --- a/src/mesh/NextHopRouter.cpp
 +++ b/src/mesh/NextHopRouter.cpp
 @@ -1,4 +1,5 @@
@@ -799,7 +799,20 @@ index 9f5c691..71d88ee 100644
  #include "Default.h"
  #include "MeshTypes.h"
  #include "Throttle.h"
-@@ -246,6 +247,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
+@@ -31,6 +32,12 @@ bool NextHopRouter::relayOpaquePacket(const meshtastic_MeshPacket *p)
+ {
+     // Opaque traffic never reaches PacketHistory, NodeDB, modules, phone, or ACK handling (a PKI DM still
+     // goes to MQTT). Relay only from the immutable outer routing header and let hop exhaustion bound it.
++#if defined(HOPTICS_UI)
++    // Hoptics MT: same rule as perhapsRebroadcast() - nothing pulled in from an MQTT broker goes out over LoRa,
++    // including DMs between other nodes that this radio can't decrypt
++    if (p->transport_mechanism == meshtastic_MeshPacket_TransportMechanism_TRANSPORT_MQTT)
++        return false;
++#endif
+     const auto mode = config.device.rebroadcast_mode;
+     if (!iface || isToUs(p) || isFromUs(p) || p->id == 0 || p->hop_limit == 0 || !isRebroadcaster() || owner.is_licensed ||
+         !IS_ONE_OF(mode, meshtastic_Config_DeviceConfig_RebroadcastMode_ALL,
+@@ -246,6 +253,15 @@ void NextHopRouter::sniffReceived(const meshtastic_MeshPacket *p, const meshtast
  /* Check if we should be rebroadcasting this packet if so, do so. */
  bool NextHopRouter::perhapsRebroadcast(const meshtastic_MeshPacket *p)
  {
