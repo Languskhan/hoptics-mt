@@ -20,6 +20,7 @@ static int WD = 240, HT = 320;
 static std::string outDir = "shots";
 static uint16_t fb[320 * 320];
 static uint32_t fakeMs = 0;
+static int flushes = 0; // areas sent to the "panel"
 
 static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
 {
@@ -27,6 +28,7 @@ static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
     for (int y = area->y1; y <= area->y2; y++)
         for (int x = area->x1; x <= area->x2; x++)
             fb[y * WD + x] = *src++;
+    flushes++;
     lv_display_flush_ready(disp);
 }
 static uint32_t tick_cb(void) { return fakeMs; }
@@ -824,6 +826,29 @@ int main(int argc, char **argv)
                 return 1;
         }
         if (rfails)
+            return 1;
+    }
+    { // screen asleep: packets and the 1 s tick send nothing to the panel; waking redraws with the news
+        int sf = 0;
+        ui.selectTab(HopticsUI::T_HOME);
+        pump(50);
+        const uint32_t before = ui.pktTotal;
+        ui.setAsleep(true);
+        const int f0 = flushes;
+        for (int i = 0; i < 5; i++) {
+            ui.onPacket(0x1234abcd, 0xffffffff, 1, 1, -90, 5.5f, ui.nowTs, false);
+            ui.tick(ui.nowTs + 1);
+            pump(200);
+        }
+        sf += flushes != f0; // nothing drawn while dark
+        ui.setAsleep(false);
+        pump(50);
+        sf += flushes == f0; // drawn again on wake
+        char want[16];
+        snprintf(want, sizeof(want), "%u total", (unsigned)(before + 5));
+        sf += strcmp(lv_label_get_text(ui.homeRateSub), want) != 0; // and up to date
+        printf("screen asleep: %d failed checks\n", sf);
+        if (sf)
             return 1;
     }
     setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);

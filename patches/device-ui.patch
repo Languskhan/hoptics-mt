@@ -1136,10 +1136,10 @@ index 0000000..579a414
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..733b04d
+index 0000000..85d0b7a
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,809 @@
+@@ -0,0 +1,813 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1397,6 +1397,9 @@ index 0000000..733b04d
 +    void showMainScreen(void);
 +    bool isMainBuilt(void) const { return mainScreen != nullptr; }
 +    void tick(uint32_t now); // call ~1x per second with unix time (or uptime if no clock)
++    // the panel is off (screen timeout): nothing is redrawn until it wakes, then the whole screen is
++    void setAsleep(bool on);
++    bool isAsleep(void) const { return asleep; }
 +
 +    // --- model updates ---
 +    void setMyNode(uint32_t num);
@@ -1808,6 +1811,7 @@ index 0000000..733b04d
 +    uint32_t myFixTime = 0; // when this node's position last came in
 +    uint16_t mySats = 0;
 +    lv_obj_t *mainScreen = nullptr;
++    bool asleep = false;
 +    lv_obj_t *statusTime = nullptr, *statusName = nullptr, *statusBatt = nullptr, *statusMsg = nullptr, *statusLink = nullptr,
 +             *statusMqtt = nullptr, *statusBt = nullptr;
 +    lv_obj_t *content = nullptr;
@@ -1951,11 +1955,12 @@ index 0000000..733b04d
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..f6e4bce
+index 0000000..2c2e4a1
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,128 @@
+@@ -0,0 +1,134 @@
 +#pragma once
++#include <atomic>
 +/**
 + * HopticsView - adapts the device-ui MeshtasticView/ViewController plumbing (node DB, packets,
 + * telemetry, messages, config) to the protobuf-free HopticsUI. Selected by -D HOPTICS_UI.
@@ -2025,6 +2030,9 @@ index 0000000..f6e4bce
 +
 +    // web page / logger snapshot (thread-safe copy; produced on the UI task)
 +    static bool copySnapshot(std::string &out);
++    // the panel went to sleep / woke up: stop drawing what nobody can see
++    void screenSaving(bool enabled) override { ui.setAsleep(enabled); }
++    void blankScreen(bool enable) override { ui.setAsleep(enable); }
 +
 +  protected:
 +    HopticsView(const DisplayDriverConfig *cfg, DisplayDriver *driver);
@@ -2082,6 +2090,8 @@ index 0000000..f6e4bce
 +
 +    static std::mutex snapMutex;
 +    static std::string snapshot;
++    static std::atomic<uint32_t> snapWantedMs; // when the web page last asked (steady ms); 0 = never
++    static std::atomic<uint32_t> snapBuiltMs;  // when the snapshot above was built
 +};
 diff --git a/include/lv_conf.h b/include/lv_conf.h
 index 71cbee1..0df91fc 100644
@@ -4218,10 +4228,10 @@ index 0000000..a0e483a
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..227ab15
+index 0000000..525b9b8
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8911 @@
+@@ -0,0 +1,8938 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4244,6 +4254,9 @@ index 0000000..227ab15
 +#include "esp_heap_caps.h"
 +#include "util/ILog.h"
 +#include "nvs.h"
++#endif
++#ifndef ILOG_INFO
++#define ILOG_INFO(...) ((void)0) // the PC harness has no serial log
 +#endif
 +// the street map redraws into the same pixel buffer, so its image-cache entry is dropped on each update
 +#if __has_include("misc/cache/instance/lv_image_cache.h")
@@ -10538,6 +10551,30 @@ index 0000000..227ab15
 +    dirtyStats = dirtyHome = true;
 +}
 +
++void HopticsUI::setAsleep(bool on)
++{
++    if (on == asleep)
++        return;
++    asleep = on;
++    // While the panel sleeps LVGL would still lay out, draw and send every changed label over SPI (a bus the radio
++    // and SD card share on some boards). With invalidation off nothing is drawn; waking redraws the whole screen.
++    lv_display_t *d = lv_display_get_default();
++    if (on) {
++        if (d)
++            lv_display_enable_invalidation(d, false);
++        return;
++    }
++    if (d) {
++        lv_display_enable_invalidation(d, true);
++        lv_obj_invalidate(lv_screen_active());
++    }
++    if (!mainScreen)
++        return;
++    dirtyLive = dirtyMap = dirtyChats = dirtyNodes = dirtyStats = true;
++    lastNodesRefresh = 0;
++    tick(nowTs); // fresh page before the first frame
++}
++
 +void HopticsUI::tick(uint32_t now)
 +{
 +    setTime(now);
@@ -10549,7 +10586,7 @@ index 0000000..227ab15
 +    } else if (now + 120 < lastMinute) { // clock jumped backwards (time sync)
 +        lastMinute = now;
 +    }
-+    if (!mainScreen)
++    if (!mainScreen || asleep) // a dark panel: the dirty flags stay set and setAsleep(false) catches up
 +        return;
 +    refreshStatusBar();
 +    if (!keysOn)
@@ -11272,7 +11309,7 @@ index 0000000..227ab15
 +
 +void HopticsUI::mapPing(uint32_t num, uint16_t port, bool viaMqtt, int8_t hops)
 +{
-+    if (!mainScreen || activeTab != T_MAP || mapPings >= 12 || mapDragging || !lv_obj_has_flag(chatOv, LV_OBJ_FLAG_HIDDEN) ||
++    if (!mainScreen || asleep || activeTab != T_MAP || mapPings >= 12 || mapDragging || !lv_obj_has_flag(chatOv, LV_OBJ_FLAG_HIDDEN) ||
 +        !lv_obj_has_flag(nodeOv, LV_OBJ_FLAG_HIDDEN) || !lv_obj_has_flag(setOv, LV_OBJ_FLAG_HIDDEN))
 +        return;
 +    const Node *n = findNode(num);
@@ -13135,14 +13172,15 @@ index 0000000..227ab15
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..c1508b4
+index 0000000..2425e09
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1793 @@
+@@ -0,0 +1,1810 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
 +#include "graphics/view/TFT/HopticsView.h"
++#include <chrono>
 +#include <cmath>
 +#include "graphics/view/TFT/HopticsInput.h"
 +#include "graphics/view/TFT/HopticsReport.h"
@@ -13374,6 +13412,14 @@ index 0000000..c1508b4
 +HopticsView *HopticsView::gui = nullptr;
 +std::mutex HopticsView::snapMutex;
 +std::string HopticsView::snapshot;
++std::atomic<uint32_t> HopticsView::snapWantedMs{0};
++std::atomic<uint32_t> HopticsView::snapBuiltMs{0};
++
++// a clock that never jumps (the wall clock does at time sync)
++static uint32_t steadyMs(void)
++{
++    return (uint32_t)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
++}
 +
 +HopticsView *HopticsView::instance(void)
 +{
@@ -13628,20 +13674,28 @@ index 0000000..c1508b4
 +        o += b;
 +        webSetValues.swap(o);
 +    }
-+    // refresh the web snapshot every 3 s (built here, on the UI task, so no locking of UI state is needed)
-+    if (mainShown && now - lastSnapshot >= 3) {
-+        lastSnapshot = now;
-+        std::string s;
-+        ui.buildSnapshotJson(s);
-+        std::lock_guard<std::mutex> lk(snapMutex);
-+        snapshot.swap(s);
++    // refresh the web snapshot every 3 s (built here, on the UI task, so no locking of UI state is needed), but only
++    // while a web page is reading it: the JSON is tens of KB, so building it for nobody wasted CPU and PSRAM
++    if (mainShown && (now - lastSnapshot >= 3 || now < lastSnapshot)) {
++        const uint32_t ms = steadyMs(), want = snapWantedMs.load();
++        if (want && ms - want < 20000) {
++            lastSnapshot = now;
++            std::string s;
++            ui.buildSnapshotJson(s);
++            std::lock_guard<std::mutex> lk(snapMutex);
++            snapshot.swap(s);
++            snapBuiltMs = steadyMs();
++        }
 +    }
 +}
 +
 +bool HopticsView::copySnapshot(std::string &out)
 +{
++    const uint32_t ms = steadyMs();
++    snapWantedMs = ms ? ms : 1;
 +    std::lock_guard<std::mutex> lk(snapMutex);
-+    if (snapshot.empty())
++    // nobody asked for a while, so it was not kept fresh: "starting" (503) until the UI task builds a new one
++    if (snapshot.empty() || ms - snapBuiltMs.load() > 10000)
 +        return false;
 +    out = snapshot;
 +    return true;
