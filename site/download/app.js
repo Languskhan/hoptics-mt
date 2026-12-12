@@ -215,6 +215,7 @@ const GUIDES = {
   "mc-lite": { after: ["With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
       "With no screen, the Bluetooth PIN for the MeshCore app is 123456.",
       "Wi-Fi goes in over USB: Set up this radio over USB above, the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN), or hx ssid / hx pass in a serial terminal. hx status shows the address and PINs.",
+      "Internet feed (what the region's observers hear): tick Also turn on the internet feed when you set it up above, or on the web page press Device > Internet feed > Turn it on on the node. Off by default: it uses more power.",
       "Name, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
     update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
       "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
