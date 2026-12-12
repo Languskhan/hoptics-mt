@@ -155,11 +155,13 @@ If a board is running on a battery and the figure on the Home page looks wrong, 
 <p class="sub">The testers' page sends these for you. To do it by hand, open a serial terminal on the board's port at 115200 and type a line, then Enter. The board answers with lines starting <span class="mono">hx:</span>.</p>
 <table class="keys">
 <tr><th>Command</th><th>What it does</th></tr>
-<tr><td class="mono">hx status</td><td>Web page on or off, Wi-Fi state, the address, the certificate's fingerprint, the web PIN and the Bluetooth PIN</td></tr>
+<tr><td class="mono">hx status</td><td>Web page on or off, Wi-Fi state, the address, the certificate's fingerprint, the internet feed, the web PIN and the Bluetooth PIN</td></tr>
 <tr><td class="mono">hx ssid &lt;name&gt;</td><td>The Wi-Fi name. Follow it with the next line</td></tr>
 <tr><td class="mono">hx pass &lt;password&gt;</td><td>The Wi-Fi password (leave it off for an open network). Saves, joins and turns the web page on</td></tr>
 <tr><td class="mono">hx web on</td><td>Turn Wi-Fi and the web page on (same for <span class="mono">hx web off</span>)</td></tr>
 <tr><td class="mono">hx newpin</td><td>A new web sign-in PIN</td></tr>
+<tr><td class="mono">hx feed on</td><td>The internet feed: the board pulls in what the region's observers hear over Wi-Fi (same for <span class="mono">hx feed off</span>). Receive only; uses more power</td></tr>
+<tr><td class="mono">hx feed server &lt;address&gt;</td><td>Use another CoreScope server for the feed, e.g. <span class="mono">scope.sacmesh.org</span> (the default)</td></tr>
 <tr><td class="mono">hx tz &lt;minutes&gt;</td><td>The clock's time zone as minutes from UTC: <span class="mono">-480</span> for Pacific standard time, <span class="mono">60</span> for central Europe</td></tr>
 <tr><td class="mono">hx help</td><td>Lists these</td></tr>
 </table>

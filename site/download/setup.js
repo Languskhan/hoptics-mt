@@ -71,6 +71,13 @@
     const name = kind === "cli" ? field("Node name", inp("text", 31, "e.g. Ridge Repeater")) : null;
     const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
     const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
+    // Lite: the radio's own connection to the region's live feed (observers), like a kit's More > Connect > Live feed
+    let feed = null;
+    if (kind === "hx") {
+      feed = el("input"); feed.type = "checkbox";
+      const l = el("label", "check"); l.append(feed, document.createTextNode(" Also turn on the internet feed (see what the region's observers hear; uses more power)"));
+      f.append(l);
+    }
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
     // a room server's (or repeater's) guest password: the factory one is "hello" on every board, so offer to change it here
     const guest = kind === "cli" ? field("Room / guest password (optional, up to 15)", inp("password", 15, "leave empty to keep")) : null;
@@ -121,6 +128,7 @@
       } else if (!wifiOptional) throw new Error("Enter your Wi-Fi name: the radio needs it to show its page.");
       if (kind === "hx") {
         c.push(["hx tz " + String(-new Date().getTimezoneOffset()), "Clock"], ["hx ssid " + s, "Wi-Fi name"], ["hx pass" + (p ? " " + p : ""), "Wi-Fi password", true], ["hx web on", "Web page"]);
+        if (feed && feed.checked) c.push(["hx feed on", "Internet feed", false, true]); // last: older builds don't know it
         return c;
       }
       const a = admin.value;
@@ -188,13 +196,20 @@
         say("Talking to the radio…");
         if (!(await wake(s))) { say("The radio didn't answer. Is this build from this page installed, and the installer window closed?", "bad"); return; }
         if (doSetup) {
-          for (const [cmd, what, secret] of cmds) {
+          let old = false;
+          for (const [cmd, what, secret, optional] of cmds) {
             say(what + "…");
             const r = await s.send(cmd, 3000);
             if (secret) s.got.length = 0; // a password's echo-back reply is never kept
+            if (optional && r && /no such command/i.test(r)) { old = true; continue; } // a build from before the feed switch
             if (r === null || /^(error|err\b|unknown)/i.test(r)) { say(what + ": the radio said no" + (secret || r === null ? "." : " (" + r + ").") + " Nothing after this was sent.", "bad"); return; }
           }
-          if (kind === "hx") { say("Saved. Waiting for it to join Wi-Fi…"); if (!(await waitAddr(s, 25))) say("Saved, but it hasn't joined Wi-Fi yet. Check the name and password, then press Find its address.", "bad"); return; }
+          if (kind === "hx") {
+            say("Saved. Waiting for it to join Wi-Fi…");
+            if (!(await waitAddr(s, 25))) say("Saved, but it hasn't joined Wi-Fi yet. Check the name and password, then press Find its address.", "bad");
+            else if (old) say(out.textContent + " The internet feed needs a newer build: install the latest from this page, then press Set up again with the box ticked.", "bad");
+            return;
+          }
           say("Saved. Restarting the radio…");
           await s.send("reboot", 800); await s.close(); try { await port.close(); } catch (e) {}
           // the board drops off USB while it restarts; the same port comes back
