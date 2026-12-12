@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.15: no more web-server freeze, map fixed on phones",
+      "text": "Fixes a freeze where the radio could lock up and restart itself while the web page was open. On phones the live map and charts no longer keep growing until they break."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.14: themes for the web page",
       "text": "Pick a look for the web dashboard from the palette button: Hellfire, Tokyo Midnight, Grid Runner, Outrun, Geometry, Terminal, Prism, Dracula, Nord and Catppuccin, each with its own artwork. With internet, an optional switch loads sharper hi-res art from this site. Your pick is saved in your browser. The header also says 'on USB power' instead of a battery reading over 100%."
     },
