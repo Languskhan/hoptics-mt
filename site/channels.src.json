@@ -627,6 +627,27 @@
        "guide": "mc-lite"
       },
       {
+       "name": "Companion, USB (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite with the MeshCore app over the USB cable instead of Bluetooth, and the Hoptics web page over Wi-Fi. No Bluetooth in this build.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "With the app closed, Set up this radio over USB saves Wi-Fi and shows the address and PIN",
+        "The MeshCore web app (app.meshcore.nz) connects over USB; the small screen's Home says App on USB cable",
+        "Contacts sync, and messages send and arrive as on stock MeshCore",
+        "With the app connected, the web page signs in and both show the same channel messages",
+        "Close the app with the cable still in, let messages arrive for a few minutes, then reconnect: it works straight away",
+        "Pull the cable during a contact sync, plug it back in and reconnect",
+        "Left plugged into a computer overnight with no app open, then the app connects",
+        "Web page > Check for updates (Testing) offers this USB build, not the Bluetooth one",
+        "Anything stops: note the time and download the log from the web page's Log tab (this build prints nothing on USB)"
+       ],
+       "key": "hoptics-usb",
+       "factory": "hoptics-usb.factory.bin",
+       "update": "hoptics-usb.update.bin",
+       "sums": "SHA256SUMS-hoptics-usb.txt",
+       "guide": "mc-lite-usb"
+      },
+      {
        "name": "Companion, USB",
        "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
        "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
@@ -754,6 +775,27 @@
        "update": "companion-ble.update.bin",
        "sums": "SHA256SUMS-companion-ble.txt",
        "guide": "mc-lite"
+      },
+      {
+       "name": "Companion, USB (with the Hoptics web page)",
+       "note": "Hoptics-MC Lite with the MeshCore app over the USB cable instead of Bluetooth, and the Hoptics web page over Wi-Fi. No Bluetooth in this build.",
+       "status": "New code. Builds, never run on a board. You may be the first.",
+       "try": [
+        "With the app closed, Set up this radio over USB saves Wi-Fi and shows the address and PIN",
+        "The MeshCore web app (app.meshcore.nz) connects over USB; the small screen's Home says App on USB cable",
+        "Contacts sync, and messages send and arrive as on stock MeshCore",
+        "With the app connected, the web page signs in and both show the same channel messages",
+        "Close the app with the cable still in, let messages arrive for a few minutes, then reconnect: it works straight away",
+        "Pull the cable during a contact sync, plug it back in and reconnect",
+        "Left plugged into a computer overnight with no app open, then the app connects",
+        "Web page > Check for updates (Testing) offers this USB build, not the Bluetooth one",
+        "Anything stops: note the time and download the log from the web page's Log tab (this build prints nothing on USB)"
+       ],
+       "key": "hoptics-usb",
+       "factory": "hoptics-usb.factory.bin",
+       "update": "hoptics-usb.update.bin",
+       "sums": "SHA256SUMS-hoptics-usb.txt",
+       "guide": "mc-lite-usb"
       },
       {
        "name": "Companion, USB",
