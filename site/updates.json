@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics-MC 0.3.2-beta: internet feed on the bare Heltec V4 and V4-R8",
+      "text": "The Lite companion can now pull in the internet feed itself, like the kits: channel messages your radio missed show up, and your own messages say how many observers heard them. Turn it on from the web page (Device, Internet feed) or tick the box when you set the radio up over USB."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.15: no more web-server freeze, map fixed on phones",
       "text": "Fixes a freeze where the radio could lock up and restart itself while the web page was open. On phones the live map and charts no longer keep growing until they break."
     },
