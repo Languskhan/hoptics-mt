@@ -1154,7 +1154,7 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..3758bda
+index 0000000..77e4950
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,814 @@
@@ -13364,10 +13364,10 @@ index 0000000..fe0c5eb
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..2425e09
+index 0000000..ffe57aa
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1810 @@
+@@ -0,0 +1,1840 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13382,6 +13382,8 @@ index 0000000..2425e09
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13701,6 +13703,34 @@ index 0000000..2425e09
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
 +                  (unsigned)((mon.total_size - mon.free_size) / 1024), (unsigned)(mon.total_size / 1024));
++        // every 5 minutes: the biggest single free piece of internal RAM, and how close each task has come to the
++        // end of its stack (fewest bytes it ever had left), so stack sizes can be cut to what is really used
++        static uint8_t memTicks = 0;
++        if (memTicks++ % 5 == 0) {
++            char line[700];
++            int n = snprintf(line, sizeof(line), "Hoptics stacks (min free bytes): internal largest block %u;",
++                             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
++#if configUSE_TRACE_FACILITY
++            const UBaseType_t want = uxTaskGetNumberOfTasks() + 4;
++            TaskStatus_t *ts = (TaskStatus_t *)heap_caps_malloc(want * sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
++            if (ts) {
++                const UBaseType_t got = uxTaskGetSystemState(ts, want, nullptr);
++                for (UBaseType_t i = 0; i < got && n > 0 && n < (int)sizeof(line) - 40; i++)
++                    n += snprintf(line + n, sizeof(line) - n, " %.16s %u", ts[i].pcTaskName,
++                                  (unsigned)ts[i].usStackHighWaterMark);
++                heap_caps_free(ts);
++            }
++#else
++            static const char *const names[] = {"loopTask", "tft", "hoptics-map", "hx_alerts", "RxReadout", "tiT",
++                                                "wifi", "sys_evt", "esp_timer", "ipc0", "ipc1", "messageLog"};
++            for (const char *nm : names) {
++                TaskHandle_t t = xTaskGetHandle(nm);
++                if (t && n > 0 && n < (int)sizeof(line) - 40)
++                    n += snprintf(line + n, sizeof(line) - n, " %s %u", nm, (unsigned)uxTaskGetStackHighWaterMark(t));
++            }
++#endif
++            ILOG_INFO("%s", line);
++        }
 +    }
 +#endif
 +
