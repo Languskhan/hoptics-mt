@@ -990,7 +990,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..e597b03 100644
+index 7f9fbc4..d4de37e 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -2932,7 +2932,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..9a71ef2 100644
+index 8f53187..369f9f1 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -2976,17 +2976,55 @@ index 8f53187..9a71ef2 100644
  
  #if HAS_UDP_MULTICAST
      if (udpHandler && config.network.enabled_protocols & meshtastic_Config_NetworkConfig_ProtocolFlags_UDP_BROADCAST) {
-@@ -256,6 +273,9 @@ static void onNetworkConnected()
+@@ -256,6 +273,14 @@ static void onNetworkConnected()
  #endif
  }
  
 +#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
 +static uint32_t wifiNotJoinedSince = 0; // millis() when Wi-Fi was first seen not joined (0 = joined)
++// Hoptics MT: the 5 s pause before a join is for an established link that dropped. A join that failed (seen on every
++// restart: the router still holds the old, now dead link and refuses the first try) or the first join after boot has
++// nothing to settle, so wait 1 s instead, for up to 3 tries in a row; then back to 5 s so a missing router isn't hammered.
++static bool wifiJoinedSinceBegin = false;
++static uint8_t wifiQuickTries = 0;
 +#endif
  static int32_t reconnectWiFi()
  {
      const char *wifiName = config.network.wifi_ssid;
-@@ -324,9 +344,24 @@ static int32_t reconnectWiFi()
+@@ -281,17 +306,31 @@ static int32_t reconnectWiFi()
+         wifiReconnectStartMillis = millis();
+         wifiReconnectPending = true;
+         // Do not attempt to connect yet, wait for the next invocation
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        return (!wifiJoinedSinceBegin && wifiQuickTries < 3) ? 1000 : 5000;
++#else
+         return 5000; // Schedule next check soon
++#endif
+     }
+ 
+     // Check if we are ready to proceed with the WiFi connection after the 5s wait
+     if (wifiReconnectPending) {
+-        if (millis() - wifiReconnectStartMillis >= 5000) {
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        const uint32_t wifiWaitMs = (!wifiJoinedSinceBegin && wifiQuickTries < 3) ? 1000 : 5000;
++#else
++        const uint32_t wifiWaitMs = 5000;
++#endif
++        if (millis() - wifiReconnectStartMillis >= wifiWaitMs) {
+             if (!WiFi.isConnected()) {
+ #ifdef CONFIG_IDF_TARGET_ESP32C3
+                 WiFi.mode(WIFI_MODE_NULL);
+                 WiFi.useStaticBuffers(true);
+                 WiFi.mode(WIFI_STA);
++#endif
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++                if (!wifiJoinedSinceBegin && wifiQuickTries < 255)
++                    wifiQuickTries++;
++                wifiJoinedSinceBegin = false;
+ #endif
+                 WiFi.begin(wifiName, wifiPsw);
+             }
+@@ -324,9 +363,24 @@ static int32_t reconnectWiFi()
      if (config.network.wifi_enabled && !WiFi.isConnected()) {
  #ifdef ARCH_RP2040 // (ESP32 handles this in WiFiEvent)
          needReconnect = APStartupComplete;
@@ -3011,6 +3049,17 @@ index 8f53187..9a71ef2 100644
          onNetworkConnected(); // will only do anything once (guarded by APStartupComplete)
  #ifndef DISABLE_NTP
          if (lastrun_ntp == 0)
+@@ -522,6 +576,10 @@ static void WiFiEvent(WiFiEvent_t event)
+         break;
+     case ARDUINO_EVENT_WIFI_STA_GOT_IP:
+         LOG_INFO("Obtained IP address: %s", WiFi.localIP().toString().c_str());
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        wifiJoinedSinceBegin = true;
++        wifiQuickTries = 0;
++#endif
+         onNetworkConnected();
+         break;
+     case ARDUINO_EVENT_WIFI_STA_GOT_IP6:
 diff --git a/src/modules/ExternalNotificationModule.cpp b/src/modules/ExternalNotificationModule.cpp
 index 704813c..0a3d431 100644
 --- a/src/modules/ExternalNotificationModule.cpp
