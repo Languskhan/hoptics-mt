@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.16: Wi-Fi comes up faster",
+      "text": "After a restart the radio now joins Wi-Fi in about 10 seconds instead of 18, so the web page and MQTT are back sooner."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.15: no more web-server freeze, map fixed on phones",
       "text": "Fixes a freeze where the radio could lock up and restart itself while the web page was open. On phones the live map and charts no longer keep growing until they break."
     },
