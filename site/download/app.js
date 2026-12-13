@@ -224,6 +224,15 @@ const GUIDES = {
       "It restarts on the new build; refresh the page and sign in again. If the new build doesn't start properly, the node goes back to the one before.",
       OLDER,
       "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
+  "mc-lite-usb": { after: ["Plug it into the computer or phone that runs the MeshCore web app (app.meshcore.nz) and connect over USB. There is no Bluetooth in this build.",
+      "With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
+      "Wi-Fi goes in over the same cable: Set up this radio over USB above, or the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN). Close the MeshCore app first, so only one program uses the port. hx status shows the address and PIN.",
+      "Name, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
+    update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
+      "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install. It only offers USB builds, so the node stays a USB companion.",
+      "When it has arrived and checked out, the LED blinks fast: double-click the button (USER, not RST) within two minutes to install. A hold turns it down; so does waiting. With a screen, the question shows there too.",
+      "It restarts on the new build; refresh the page and sign in again. If the new build doesn't start properly, the node goes back to the one before.",
+      "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
   "dash-m7": { after: ["Plug in Ethernet (PoE powers it). With no Ethernet, hold the button 5 s for the setup hotspot and join it from a phone.",
       "Open http://<the node's address>/hoptics and set a new admin password before anything else."],
     update: ["Over the network: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
@@ -270,7 +279,7 @@ const GUIDES = {
       "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
 // builds the page can set up over USB right after installing (setup.js): their serial command set
-const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx" };
+const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx", "mc-lite-usb": "hx" };
 function guideBox(id) {
   const g = GUIDES[id];
   const d = el("details", "guide"); d.open = true;
