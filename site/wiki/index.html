@@ -360,6 +360,13 @@
 <p>Observers are radios around the region that report what they hear to a server. The live feed (off by default) brings that into your radio over Wi-Fi, from a CoreScope server's public feed.</p>
 <h4>How it works</h4>
 <p>Your radio decodes those packets with its own channel keys, so your channels keep coming in when you can't hear the mesh directly ("via internet"), the map draws routes across the whole region, and your messages say how many observers heard them. It is <b>receive only</b>: nothing is sent over the internet. Names and positions come from signed adverts, checked before they're shown.</p>
+<h4>Turning it on</h4>
+<ul>
+<li><b>Boards with a screen:</b> More → Connect → Live feed.</li>
+<li><b>Any board, from its web page:</b> Device tab → Internet feed → <b>Turn it on on the node</b>. The same card shows whether it's live.</li>
+<li><b>Bare Heltec V4 / V4-R8 (Lite), easiest:</b> tick <b>Also turn on the internet feed</b> when you <a href="#usb-setup">set the radio up over USB</a>, or press <b>Internet feed on</b> in the Wi-Fi box on the <a href="../testers/#wifi">Testers page</a>. By hand: <code>hx feed on</code> (<code>hx feed off</code> to stop) in a serial terminal.</li>
+</ul>
+<p>The web page also tries the feed in your browser by itself, but some servers refuse browsers from other sites: turning it on on the node gets round that. Older builds need updating first for the node switch.</p>
 </article>
 
 <article class="entry" id="sitecheck" data-only="mc">
