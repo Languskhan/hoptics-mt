@@ -10,6 +10,18 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "✓ Verified: know your message got out",
+      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed (such as SacMesh) heard it: 2 by default, or pick 1, 3 or 5. In Hoptics Scope 0.8.3 (MeshCore chat; your own boards don't count; Settings > Chat and alerts) and on the Hoptics-MC web page's channel chat (pick the level at the top of the Reach log). Turn on the live feed first. Thanks to Crecken for the idea."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.16: Wi-Fi comes up faster",
+      "text": "After a restart the radio now joins Wi-Fi in about 10 seconds instead of 18, so the web page and MQTT are back sooner."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.15: no more web-server freeze, map fixed on phones",
       "text": "Fixes a freeze where the radio could lock up and restart itself while the web page was open. On phones the live map and charts no longer keep growing until they break."
     },
