@@ -3633,18 +3633,20 @@ index 6f2bb57..65bf39e 100644
 +  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
 +  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index a0a51a7..d75000d 100644
+index a0a51a7..b3acd3f 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
-@@ -51,6 +51,7 @@ board_level = release
+@@ -51,6 +51,9 @@ board_level = release
  build_flags = 
    ${heltec_v4_r8_base.build_flags} ;-Os
    -D HELTEC_V4_R8_TFT
 +  -D HOPTICS_HEAP_TRACE=1 ; TEST BUILD ONLY: internal RAM leak finder
++  ; the heap component asks for these link wraps, but the Arduino build doesn't pass them on (trace stayed empty)
++  -Wl,--wrap=heap_caps_malloc_base -Wl,--wrap=heap_caps_realloc_base -Wl,--wrap=heap_caps_aligned_alloc_base -Wl,--wrap=heap_caps_free
    -D I2C_SDA=17
    -D I2C_SCL=18
    -D PIN_BUTTON2=46
-@@ -63,7 +64,9 @@ build_flags =
+@@ -63,7 +66,9 @@ build_flags =
    -D RADIOLIB_DEBUG_PROTOCOL=0
    -D RADIOLIB_DEBUG_BASIC=0
    -D RADIOLIB_VERBOSE_ASSERT=0
@@ -3655,7 +3657,7 @@ index a0a51a7..d75000d 100644
    -D INPUTDRIVER_BUTTON_TYPE=0
    -D HAS_SCREEN=1
    -D HAS_TFT=1
-@@ -83,6 +86,7 @@ build_flags =
+@@ -83,6 +88,7 @@ build_flags =
    -D LGFX_DRIVER=LGFX_HELTEC_V4_TFT
    -D GFX_DRIVER_INC=\"graphics/LGFX/LGFX_HELTEC_V4_TFT.h\"
    -D VIEW_240x320
@@ -3663,7 +3665,7 @@ index a0a51a7..d75000d 100644
    -D DISPLAY_SET_RESOLUTION
    -D DISPLAY_SIZE=240x320 ; portrait mode
    -D LGFX_SPI_3WIRE=false
-@@ -136,7 +140,11 @@ build_flags =
+@@ -136,7 +142,11 @@ build_flags =
    -D SPI_MISO=LGFX_PIN_MISO
    -D SPI_CS=3
    -D SDCARD_CS=SPI_CS
@@ -3676,7 +3678,7 @@ index a0a51a7..d75000d 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +156,23 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +158,23 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
