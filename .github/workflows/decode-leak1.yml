@@ -1,0 +1,29 @@
+name: decode leak trace
+on:
+  push:
+    branches: [decode/leak1]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hoptics-mt-heltec-v4-r8-expansion-kit-v2-symbols
+          run-id: 49335826784
+          github-token: ${{ github.token }}
+          path: elf
+      - run: |
+          sudo apt-get install -y -qq binutils-multiarch >/dev/null
+          E=$(ls elf/*.elf | head -1)
+          decode() { echo "=== $1"; shift; for a in "$@"; do addr2line -pfiaC -e "$E" 0x$a | sed 's|/home/runner/work/[^ ]*/||'; done; }
+          decode G1 40375a5c 42259c4c 4225b67c
+          decode G2 420d8c56 420da70c 42107cac 42106d98 420ea631 420ea965 420eac98
+          decode G345 42090226 4209036c 42090568 42093944 42092231 4208fb6d 4215a696 42094b5c 42094ebd
+          decode G6 42012c50 42012c85 4212d65d 420ea8f4 420ea965 420eac98 420d5819
+          decode G7 420d8d72 4214f63a 42112df5 42112e0c 42106b69
+          decode G8 40375a5c 4205a168 4205beba 420599c5 4205a3de 42095e1c 4209803c 42025794 42027a18 4206a8ca
+          decode G9 420132d1 420134a8
+          decode WRAP 40375aaf 40386dd0 42216714
