@@ -3067,7 +3067,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..369f9f1 100644
+index 8f53187..588091f 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -3126,7 +3126,7 @@ index 8f53187..369f9f1 100644
  static int32_t reconnectWiFi()
  {
      const char *wifiName = config.network.wifi_ssid;
-@@ -281,17 +306,31 @@ static int32_t reconnectWiFi()
+@@ -281,17 +306,42 @@ static int32_t reconnectWiFi()
          wifiReconnectStartMillis = millis();
          wifiReconnectPending = true;
          // Do not attempt to connect yet, wait for the next invocation
@@ -3156,10 +3156,21 @@ index 8f53187..369f9f1 100644
 +                if (!wifiJoinedSinceBegin && wifiQuickTries < 255)
 +                    wifiQuickTries++;
 +                wifiJoinedSinceBegin = false;
++                // Seen on the V4-R8: after a drop every join failed (reason 2, auth expired) for over an hour until a
++                // restart. After 8 failed joins in a row (about a minute) restart the Wi-Fi driver itself, as a
++                // restart does; not with a static IP, which the driver restart would drop.
++                if (wifiQuickTries >= 8 && wifiQuickTries % 8 == 0 &&
++                    config.network.address_mode != meshtastic_Config_NetworkConfig_AddressMode_STATIC) {
++                    LOG_WARN("Wi-Fi: %u joins failed, restarting the Wi-Fi driver", (unsigned)wifiQuickTries);
++                    WiFi.mode(WIFI_MODE_NULL);
++                    WiFi.mode(WIFI_STA);
++                    WiFi.setHostname(ourHost);
++                    WiFi.setSleep(false);
++                }
  #endif
                  WiFi.begin(wifiName, wifiPsw);
              }
-@@ -324,9 +363,24 @@ static int32_t reconnectWiFi()
+@@ -324,9 +374,24 @@ static int32_t reconnectWiFi()
      if (config.network.wifi_enabled && !WiFi.isConnected()) {
  #ifdef ARCH_RP2040 // (ESP32 handles this in WiFiEvent)
          needReconnect = APStartupComplete;
@@ -3184,7 +3195,7 @@ index 8f53187..369f9f1 100644
          onNetworkConnected(); // will only do anything once (guarded by APStartupComplete)
  #ifndef DISABLE_NTP
          if (lastrun_ntp == 0)
-@@ -522,6 +576,10 @@ static void WiFiEvent(WiFiEvent_t event)
+@@ -522,6 +587,10 @@ static void WiFiEvent(WiFiEvent_t event)
          break;
      case ARDUINO_EVENT_WIFI_STA_GOT_IP:
          LOG_INFO("Obtained IP address: %s", WiFi.localIP().toString().c_str());
