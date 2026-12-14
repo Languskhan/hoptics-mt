@@ -832,6 +832,95 @@ index 9f5c691..08b7e9f 100644
  #if USERPREFS_BLOCK_POSITION_ON_EVENT_CHANNEL
      // Never relay coordinate-bearing packets on the event ("everyone") channel.
      // Closes the reliable-retransmit-dupe path that runs before handleReceived().
+diff --git a/src/mesh/NodeDB.cpp b/src/mesh/NodeDB.cpp
+index 4c6a887..6f98681 100644
+--- a/src/mesh/NodeDB.cpp
++++ b/src/mesh/NodeDB.cpp
+@@ -255,31 +255,31 @@ bool nv3001bPanelPresent(uint8_t cs, uint8_t sck, uint8_t mosi, uint8_t dc, uint
+ namespace
+ {
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-std::map<NodeNum, meshtastic_PositionLite> *s_decodePositionsTarget = nullptr;
++NodeMap<NodeNum, meshtastic_PositionLite> *s_decodePositionsTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-std::map<NodeNum, meshtastic_DeviceMetrics> *s_decodeTelemetryTarget = nullptr;
++NodeMap<NodeNum, meshtastic_DeviceMetrics> *s_decodeTelemetryTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-std::map<NodeNum, PackedEnvironmentMetrics> *s_decodeEnvironmentTarget = nullptr;
++NodeMap<NodeNum, PackedEnvironmentMetrics> *s_decodeEnvironmentTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-std::map<NodeNum, meshtastic_StatusMessage> *s_decodeStatusTarget = nullptr;
++NodeMap<NodeNum, meshtastic_StatusMessage> *s_decodeStatusTarget = nullptr;
+ #endif
+ 
+ // When armed by saveNodeDatabaseToDisk, the encode callback reads satellite entries straight from these maps, so a
+ // save never builds a second, contiguous copy of them. Nullptr = encode from the vectors.
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-const std::map<NodeNum, meshtastic_PositionLite> *s_encodePositionsSource = nullptr;
++const NodeMap<NodeNum, meshtastic_PositionLite> *s_encodePositionsSource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-const std::map<NodeNum, meshtastic_DeviceMetrics> *s_encodeTelemetrySource = nullptr;
++const NodeMap<NodeNum, meshtastic_DeviceMetrics> *s_encodeTelemetrySource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-const std::map<NodeNum, PackedEnvironmentMetrics> *s_encodeEnvironmentSource = nullptr;
++const NodeMap<NodeNum, PackedEnvironmentMetrics> *s_encodeEnvironmentSource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-const std::map<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullptr;
++const NodeMap<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullptr;
+ #endif
+ 
+ // Keys that can never name a real node.
+@@ -289,9 +289,9 @@ const std::map<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullpt
+ }
+ 
+ // Encode a satellite map as repeated entries, building one entry at a time on the stack.
+-template <typename Entry, typename Value, typename Fill>
++template <typename Entry, typename Map, typename Fill>
+ [[maybe_unused]] bool encodeSatelliteMap(pb_ostream_t *ostream, const pb_field_iter_t *iter, const pb_msgdesc_t *fields,
+-                                         const std::map<NodeNum, Value> &source, Fill fill)
++                                         const Map &source, Fill fill)
+ {
+     for (const auto &kv : source) {
+         Entry entry = {};
+diff --git a/src/mesh/NodeDB.h b/src/mesh/NodeDB.h
+index 4e79231..3acac5c 100644
+--- a/src/mesh/NodeDB.h
++++ b/src/mesh/NodeDB.h
+@@ -11,6 +11,7 @@
+ #include <vector>
+ 
+ #include "MeshTypes.h"
++#include "PsramAllocator.h"
+ #include "NodeStatus.h"
+ #include "WarmNodeStore.h"
+ #include "concurrency/Lock.h"
+@@ -328,16 +329,16 @@ class NodeDB
+     // Satellite per-NodeNum maps. std::map avoids unordered_map's bucket-array
+     // preallocation; O(log N) lookup is fine at these sizes.
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-    std::map<NodeNum, meshtastic_PositionLite> nodePositions;
++    NodeMap<NodeNum, meshtastic_PositionLite> nodePositions;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-    std::map<NodeNum, meshtastic_DeviceMetrics> nodeTelemetry;
++    NodeMap<NodeNum, meshtastic_DeviceMetrics> nodeTelemetry;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-    std::map<NodeNum, PackedEnvironmentMetrics> nodeEnvironment;
++    NodeMap<NodeNum, PackedEnvironmentMetrics> nodeEnvironment;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-    std::map<NodeNum, meshtastic_StatusMessage> nodeStatus;
++    NodeMap<NodeNum, meshtastic_StatusMessage> nodeStatus;
+ #endif
+ 
+     bool keyIsLowEntropy = false;
 diff --git a/src/mesh/PhoneAPI.cpp b/src/mesh/PhoneAPI.cpp
 index 6e6e533..a6ea563 100644
 --- a/src/mesh/PhoneAPI.cpp
@@ -913,6 +1002,52 @@ index a5fa87c..bf15761 100644
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
      // No per-instance auth members - see method-level note. All state lives
      // in a file-scope slot table in PhoneAPI.cpp keyed by `this` pointer.
+diff --git a/src/mesh/PsramAllocator.h b/src/mesh/PsramAllocator.h
+new file mode 100644
+index 0000000..b0f5ded
+--- /dev/null
++++ b/src/mesh/PsramAllocator.h
+@@ -0,0 +1,40 @@
++#pragma once
++
++// Hoptics MT: per-node maps (positions, device telemetry) grow by one small entry for every node heard. Each entry
++// is below the size malloc() keeps in internal RAM, so a few hundred nodes used tens of KB of the radio's scarce
++// internal RAM. NodeMap puts them in PSRAM (internal RAM only if PSRAM is full); other builds get a plain std::map.
++
++#include <cstddef>
++#include <cstdlib>
++#include <map>
++#if defined(ARCH_ESP32) && defined(HOPTICS_UI)
++#include "esp_heap_caps.h"
++
++template <class T> struct PsramAllocator {
++    using value_type = T;
++
++    PsramAllocator() = default;
++    template <class U> constexpr PsramAllocator(const PsramAllocator<U> &) noexcept {}
++
++    T *allocate(size_t n)
++    {
++        if (n > (size_t)-1 / sizeof(T))
++            std::abort();
++        void *p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++        if (!p)
++            p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_8BIT);
++        if (!p)
++            std::abort(); // same end as std::allocator without exceptions
++        return static_cast<T *>(p);
++    }
++
++    void deallocate(T *p, size_t) noexcept { heap_caps_free(p); }
++
++    template <class U> bool operator==(const PsramAllocator<U> &) const noexcept { return true; }
++    template <class U> bool operator!=(const PsramAllocator<U> &) const noexcept { return false; }
++};
++
++template <class K, class V> using NodeMap = std::map<K, V, std::less<K>, PsramAllocator<std::pair<const K, V>>>;
++#else
++template <class K, class V> using NodeMap = std::map<K, V>;
++#endif
 diff --git a/src/mesh/RadioInterface.cpp b/src/mesh/RadioInterface.cpp
 index 9172406..216c7d4 100644
 --- a/src/mesh/RadioInterface.cpp
