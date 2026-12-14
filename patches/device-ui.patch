@@ -13364,10 +13364,10 @@ index 0000000..fe0c5eb
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..ffe57aa
+index 0000000..bb726f4
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1840 @@
+@@ -0,0 +1,1910 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13384,6 +13384,11 @@ index 0000000..ffe57aa
 +#include "esp_heap_caps.h"
 +#include "freertos/FreeRTOS.h"
 +#include "freertos/task.h"
++#if defined(HOPTICS_HEAP_TRACE)
++#include "esp_heap_trace.h"
++#include "esp_memory_utils.h"
++#include "esp_timer.h"
++#endif
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13731,6 +13736,71 @@ index 0000000..ffe57aa
 +#endif
 +            ILOG_INFO("%s", line);
 +        }
++#if defined(HOPTICS_HEAP_TRACE)
++        // TEST BUILD ONLY: record every allocation made from 2 minutes after start that is still not freed, and
++        // every 30 minutes print the biggest groups of them that live in internal RAM, with who allocated them
++        static heap_trace_record_t *traceBuf = nullptr;
++        static uint32_t traceStart = 0;
++        static const size_t TRACE_N = 3000;
++        const uint32_t upS = (uint32_t)(esp_timer_get_time() / 1000000ULL);
++        if (!traceBuf && upS > 120) {
++            traceBuf = (heap_trace_record_t *)heap_caps_calloc(TRACE_N, sizeof(heap_trace_record_t), MALLOC_CAP_SPIRAM);
++            if (traceBuf && heap_trace_init_standalone(traceBuf, TRACE_N) == ESP_OK &&
++                heap_trace_start(HEAP_TRACE_LEAKS) == ESP_OK) {
++                traceStart = upS;
++                ILOG_INFO("Hoptics leak trace: started (%u records)", (unsigned)TRACE_N);
++            } else {
++                ILOG_ERROR("Hoptics leak trace: could not start");
++            }
++        } else if (traceStart && (upS - traceStart) >= 1800 && ((upS - traceStart) / 60) % 30 == 0) {
++            struct Group {
++                void *by[CONFIG_HEAP_TRACING_STACK_DEPTH];
++                uint32_t n, bytes;
++            };
++            static const size_t GROUPS = 64;
++            Group *g = (Group *)heap_caps_calloc(GROUPS, sizeof(Group), MALLOC_CAP_SPIRAM);
++            if (g) {
++                size_t used = 0, recs = heap_trace_get_count(), inRecs = 0, inBytes = 0;
++                heap_trace_record_t r;
++                for (size_t i = 0; i < recs; i++) {
++                    if (heap_trace_get(i, &r) != ESP_OK || !r.address || !esp_ptr_internal(r.address))
++                        continue;
++                    inRecs++;
++                    inBytes += r.size;
++                    size_t k = 0;
++                    while (k < used && memcmp(g[k].by, r.alloced_by, sizeof(g[k].by)) != 0)
++                        k++;
++                    if (k == used) {
++                        if (used == GROUPS)
++                            continue;
++                        memcpy(g[k].by, r.alloced_by, sizeof(g[k].by));
++                        used++;
++                    }
++                    g[k].n++;
++                    g[k].bytes += r.size;
++                }
++                ILOG_INFO("Hoptics leak trace: %u min, %u records held, %u in internal RAM = %u bytes, %u groups",
++                          (unsigned)((upS - traceStart) / 60), (unsigned)recs, (unsigned)inRecs, (unsigned)inBytes,
++                          (unsigned)used);
++                for (int top = 0; top < 15; top++) {
++                    size_t best = used;
++                    for (size_t k = 0; k < used; k++)
++                        if (g[k].bytes && (best == used || g[k].bytes > g[best].bytes))
++                            best = k;
++                    if (best == used)
++                        break;
++                    char bt[CONFIG_HEAP_TRACING_STACK_DEPTH * 11 + 1];
++                    int m = 0;
++                    for (int d = 0; d < CONFIG_HEAP_TRACING_STACK_DEPTH; d++)
++                        m += snprintf(bt + m, sizeof(bt) - m, " %08x", (unsigned)(uintptr_t)g[best].by[d]);
++                    ILOG_INFO("Hoptics leak #%d: %u allocs %u bytes by%s", top + 1, (unsigned)g[best].n,
++                              (unsigned)g[best].bytes, bt);
++                    g[best].bytes = 0;
++                }
++                heap_caps_free(g);
++            }
++        }
++#endif
 +    }
 +#endif
 +
