@@ -1,0 +1,21 @@
+name: decode b358 crash
+on:
+  push:
+    branches: [decode/b358]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: hoptics-mt-heltec-v4-r8-expansion-kit-v2-symbols
+          run-id: 49136273990
+          github-token: ${{ github.token }}
+          path: elf
+      - run: |
+          sudo apt-get install -y -qq binutils-multiarch >/dev/null
+          E=$(ls elf/*.elf | head -1); ls -la elf
+          for a in 0x4037f30f 0x42258a09 0x4225a383 0x4225973e; do echo "== $a"; addr2line -pfiaC -e "$E" $a; done
