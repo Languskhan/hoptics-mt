@@ -990,7 +990,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..d4de37e 100644
+index 7f9fbc4..365ccbc 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1131,7 +1131,7 @@ index 7f9fbc4..d4de37e 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1073 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1105 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1393,25 +1393,32 @@ index 7f9fbc4..d4de37e 100644
 +    return true;
 +}
 +
-+// the request body, at most max bytes (false: bigger, or the browser stopped sending)
++// the request body, at most max bytes (false: no or bad Content-Length, bigger than max, or not all here within
++// 1.5 s). This runs on the main loop, which also serves the radio, so the wait has one deadline for the whole body,
++// not one per byte: a client dribbling a byte every few seconds can't hold the loop. Anything left unread is
++// dropped by the web server library, which gives up on a stalled client too (patches/https-server.patch).
 +static bool hxBody(HTTPRequest *req, std::string &out, size_t max)
 +{
 +    out.clear();
++    const std::string cl = req->getHeader("Content-Length");
++    if (cl.empty() || cl.size() > 6 || cl.find_first_not_of("0123456789") != std::string::npos)
++        return false;
++    const size_t want = req->getContentLength();
++    if (want > max)
++        return false;
++    out.reserve(want);
 +    uint8_t buf[128];
-+    uint32_t last = millis();
++    const uint32_t start = millis();
 +    while (!req->requestComplete()) {
++        if (millis() - start > 1500)
++            return false;
 +        size_t n = req->readBytes(buf, sizeof(buf));
 +        if (!n) {
-+            if (millis() - last > 5000)
-+                return false;
 +            delay(1);
 +            continue;
 +        }
-+        last = millis();
-+        if (out.size() + n > max) {
-+            req->discardRequestBody();
++        if (out.size() + n > max) // can't happen: readBytes stops at Content-Length, which is <= max
 +            return false;
-+        }
 +        out.append((const char *)buf, n);
 +    }
 +    return true;
@@ -1919,19 +1926,35 @@ index 7f9fbc4..d4de37e 100644
 +    std::string p;
 +    if (!filesPath(req, p) || p == "/")
 +        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    // the browser always sends the size; without it the end of the file can't be told from a pause
++    const std::string cl = req->getHeader("Content-Length");
++    if (cl.empty() || cl.size() > 10 || cl.find_first_not_of("0123456789") != std::string::npos)
++        return filesJson(res, 411, "{\"error\":\"Missing file size\"}");
 +    filesMkdirs(p);
++    // write to name.part and swap it in only when the whole file arrived, so a failed or cut-off upload never
++    // destroys a file that was already there
++    const std::string tmp = p + ".part";
 +    File f;
 +    {
 +        concurrency::LockGuard g(spiLock);
-+        f = SD.open(p.c_str(), "w");
++        f = SD.open(tmp.c_str(), "w");
 +    }
 +    if (!f)
 +        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
 +    static uint8_t buf[4096];
 +    size_t total = 0;
-+    bool ok = true;
-+    uint32_t lastData = millis();
++    bool ok = true, late = false;
++    const uint32_t started = millis();
++    uint32_t lastData = started;
 +    while (!req->requestComplete()) {
++        // this runs on the main loop: keep its watchdog fed so a long upload isn't mistaken for a hang (the radio
++        // waits until the file is in), and give up on a browser that went away or an upload that never ends
++        esp_task_wdt_reset();
++        if (millis() - started > 600000) {
++            ok = false;
++            late = true;
++            break;
++        }
 +        const size_t n = req->readBytes(buf, sizeof(buf));
 +        if (!n) {
 +            if (millis() - lastData > 15000) { // the browser went away mid-file
@@ -1951,14 +1974,23 @@ index 7f9fbc4..d4de37e 100644
 +        }
 +        total += n;
 +    }
++    bool swapped = false;
 +    {
 +        concurrency::LockGuard g(spiLock);
 +        f.close();
-+        if (!ok)
-+            SD.remove(p.c_str());
++        if (ok) {
++            SD.remove(p.c_str()); // a FAT card can't rename over an existing file
++            swapped = SD.rename(tmp.c_str(), p.c_str());
++        } else {
++            SD.remove(tmp.c_str());
++        }
 +    }
++    if (late)
++        return filesJson(res, 408, "{\"error\":\"Upload took longer than 10 minutes\"}");
 +    if (!ok)
 +        return filesJson(res, 507, "{\"error\":\"The card is full or failed\"}");
++    if (!swapped) // the whole file is on the card, under its .part name: keep it rather than lose both copies
++        return filesJson(res, 500, "{\"error\":\"Uploaded, but couldn't rename it: it's saved with .part on the end\"}");
 +    char b[48];
 +    snprintf(b, sizeof(b), "{\"ok\":1,\"bytes\":%u}", (unsigned)total);
 +    filesJson(res, 200, b);

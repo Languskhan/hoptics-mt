@@ -1,5 +1,5 @@
 diff --git a/src/HTTPConnection.cpp b/src/HTTPConnection.cpp
-index 828cd22..2396283 100644
+index 828cd22..9790af0 100644
 --- a/src/HTTPConnection.cpp
 +++ b/src/HTTPConnection.cpp
 @@ -329,6 +329,9 @@ void HTTPConnection::readLine(int lengthLimit) {
@@ -12,3 +12,47 @@ index 828cd22..2396283 100644
      } else {
        _parserLine.text += newChar;
        _bufferProcessed += 1;
+@@ -547,6 +550,11 @@ void HTTPConnection::loop() {
+             req.discardRequestBody();
+           }
+ 
++          // Hoptics: a body the client stopped sending was abandoned (see discardRequestBody) and the connection
++          // aborted. Send nothing more and don't keep it alive: the server drops it on its next pass.
++          if (isError()) {
++            HTTPS_LOGW("Request body abandoned, connection dropped");
++          } else
+           // Finally, after the handshake is done, we create the WebsocketHandler and change the internal state.
+           if(websocketRequested) {
+             _wsHandler = ((WebsocketNode*)resolvedResource.getMatchingNode())->newHandler();
+diff --git a/src/HTTPRequest.cpp b/src/HTTPRequest.cpp
+index 2a83a09..0b9ce02 100644
+--- a/src/HTTPRequest.cpp
++++ b/src/HTTPRequest.cpp
+@@ -114,9 +114,25 @@ bool HTTPRequest::requestComplete() {
+  * This function will drop whatever is remaining of the request body
+  */
+ void HTTPRequest::discardRequestBody() {
+-  byte buf[16];
++  // Hoptics: the body is read without blocking, so a client that promises more bytes than it sends used to keep
++  // this loop spinning forever, freezing the radio until the watchdog restarted it. Give up when the client goes
++  // quiet for 1 s or the whole drain takes 5 s, and drop the connection: the rest can't be told apart from the
++  // next request.
++  byte buf[64];
++  const unsigned long start = millis();
++  unsigned long last = start;
+   while(!requestComplete()) {
+-    readBytes(buf, 16);
++    const unsigned long now = millis();
++    if (now - start > 5000 || now - last > 1000) {
++      _remainingContent = 0;
++      _con->abortConnection();
++      return;
++    }
++    if (readBytes(buf, sizeof(buf)) > 0) {
++      last = now;
++    } else {
++      delay(1);
++    }
+   }
+ }
+ 
