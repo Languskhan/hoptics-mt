@@ -8,6 +8,7 @@
 #include "graphics/view/TFT/HopticsReport.h"
 #include "graphics/view/TFT/HopticsReach.h"
 #include "lvgl.h"
+#include <thread>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -20,6 +21,7 @@ static int WD = 240, HT = 320;
 static std::string outDir = "shots";
 static uint16_t fb[320 * 320];
 static uint32_t fakeMs = 0;
+static int flushes = 0; // areas sent to the "panel"
 
 static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
 {
@@ -27,6 +29,7 @@ static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
     for (int y = area->y1; y <= area->y2; y++)
         for (int x = area->x1; x <= area->x2; x++)
             fb[y * WD + x] = *src++;
+    flushes++;
     lv_display_flush_ready(disp);
 }
 static uint32_t tick_cb(void) { return fakeMs; }
@@ -179,6 +182,39 @@ static void shot(const char *name)
     }
     fclose(f);
     printf("wrote %s\n", path.c_str());
+}
+
+// panning: a drag over tiles already drawn copies kept tiles, it doesn't read and decode them again
+static int panCheck(void)
+{
+    auto &tm = hoptics::TileMap::get();
+    const int16_t w = 320, h = 240;
+    tm.buffer(w, h);
+    auto waitIdle = [&] {
+        for (int i = 0; i < 600 && !tm.idle(); i++)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    };
+    hoptics::TileMap::hostSetOnline(true);
+    hoptics::MapView a;
+    a.z = 12, a.ox = 263163 - w / 2, a.oy = 397728 - h / 2, a.w = w, a.h = h, a.style = hoptics::MapStyle::Dark;
+    tm.request(a);
+    waitIdle();
+    const uint32_t d0 = tm.decodes();
+    int pf = 0;
+    hoptics::MapView v = a;
+    for (int step = 0; step < 20; step++) { // a 200 px drag and back, 20 px at a time
+        const int32_t dx = step < 10 ? 20 : -20;
+        v.ox += dx;
+        tm.shiftAndRequest(-dx, 0, v);
+        waitIdle();
+    }
+    const uint32_t d1 = tm.decodes();
+    pf += d1 - d0 > 3; // at most the one new column of tiles the drag uncovered
+    tm.request(a);
+    waitIdle();
+    pf += tm.decodes() != d1; // back where it started: nothing decoded
+    printf("map panning: %u decodes for a 200 px drag and back, %d failed checks\n", (unsigned)(d1 - d0), pf);
+    return pf ? 1 : 0;
 }
 
 int main(int argc, char **argv)
@@ -826,6 +862,29 @@ int main(int argc, char **argv)
         if (rfails)
             return 1;
     }
+    { // screen asleep: packets and the 1 s tick send nothing to the panel; waking redraws with the news
+        int sf = 0;
+        ui.selectTab(HopticsUI::T_HOME);
+        pump(50);
+        const uint32_t before = ui.pktTotal;
+        ui.setAsleep(true);
+        const int f0 = flushes;
+        for (int i = 0; i < 5; i++) {
+            ui.onPacket(0x1234abcd, 0xffffffff, 1, 1, -90, 5.5f, ui.nowTs, false);
+            ui.tick(ui.nowTs + 1);
+            pump(200);
+        }
+        sf += flushes != f0; // nothing drawn while dark
+        ui.setAsleep(false);
+        pump(50);
+        sf += flushes == f0; // drawn again on wake
+        char want[16];
+        snprintf(want, sizeof(want), "%u total", (unsigned)(before + 5));
+        sf += strcmp(lv_label_get_text(ui.homeRateSub), want) != 0; // and up to date
+        printf("screen asleep: %d failed checks\n", sf);
+        if (sf)
+            return 1;
+    }
     setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
     pump(20);
     shot("44_settings_wifi");
@@ -1440,5 +1499,5 @@ int main(int argc, char **argv)
         pump(50);
         shot("78b_location_fix");
     }
-    return 0;
+    return panCheck();
 }

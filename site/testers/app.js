@@ -39,7 +39,9 @@ async function hx(cmds,follow){
     let there=false;
     for(let i=0;i<10&&!there;i++)there=await send("hx help",1500); // it may still be starting
     if(!there)out.textContent="The board didn't answer. Is it running Hoptics-MC Lite from this page?";
-    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);out.textContent=got.join("\n");
+    else{got.length=0;for(const c of cmds)await send(c,2500);await sleep(300);
+      if(cmds.some(c=>c.startsWith("hx feed"))&&got.some(l=>/no such command/i.test(l)))got.push("The internet feed needs a newer build: install the latest from the Download page, then try again.");
+      out.textContent=got.join("\n");
       if(!showLink(got)&&follow)for(let t=0;t<40&&!showLink(got);t++){await sleep(1500);if(t%4===3){got.length=0;await send("hx status",2500);out.textContent=got.join("\n");}}}
   }finally{try{await rd.cancel();}catch(e){}await closed;try{w.releaseLock();await port.close();}catch(e){}}
 }
@@ -51,8 +53,12 @@ $("wfsave").onclick=async()=>{
   if(!s||bytes(s)>32||ctl(s)){out.textContent="Enter the Wi-Fi name (up to 32 characters).";return;}
   if(ctl(p)||(p&&(bytes(p)<8||bytes(p)>63))){out.textContent="A Wi-Fi password is 8 to 63 characters (leave it empty for an open network).";return;}
   pe.value="";
-  await hx(["hx tz "+tzNow(),"hx ssid "+s,"hx pass"+(p?" "+p:""),"hx web on","hx status"],true);
+  const c=["hx tz "+tzNow(),"hx ssid "+s,"hx pass"+(p?" "+p:""),"hx web on"];
+  if($("wffeed").checked)c.push("hx feed on");
+  await hx(c.concat("hx status"),true);
 };
+$("wffeedon").onclick=()=>hx(["hx feed on","hx status"]);
+$("wffeedoff").onclick=()=>hx(["hx feed off","hx status"]);
 $("wfstat").onclick=()=>hx(["hx status"]);
 $("wftz").onclick=()=>hx(["hx tz "+tzNow()]);
 

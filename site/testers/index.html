@@ -66,11 +66,15 @@ Chrome or Edge on a computer, with a USB data cable. Hold the USER button (marke
 <h2 id="wifi">Wi-Fi over USB</h2>
 <p class="sub">For the Bluetooth companion (Hoptics-MC Lite) only, which has no keyboard on these boards: the Wi-Fi name and password go in over the cable, and nothing is sent over the air.
 Install first, leave the board plugged in, then fill this in. Saving also sets the board's clock to this computer's time zone,
-waits for the board to join your Wi-Fi, and then gives you a link to its page and the PIN to sign in with: no need to look up its address.</p>
+waits for the board to join your Wi-Fi, and then gives you a link to its page and the PIN to sign in with: no need to look up its address.
+Tick the internet feed box (or press Internet feed on later) and the board pulls in what the region's observers hear: channel messages your radio missed show up as via internet,
+and your own messages say how many observers heard them. It's off unless you turn it on, because it uses more memory and power.</p>
 <div class="infobox">
 <div class="wf"><label>Wi-Fi name <input id="wfssid" maxlength="32" autocomplete="off"></label>
-<label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label></div>
-<div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button><button class="btn ghost" id="wftz">Set the clock's time zone</button></div>
+<label>Password <input id="wfpass" type="password" maxlength="63" autocomplete="off"></label>
+<label class="check"><input id="wffeed" type="checkbox"> Also turn on the internet feed (see what the region's observers hear; uses more power)</label></div>
+<div class="acts"><button class="btn" id="wfsave">Save and turn the web page on</button><button class="btn ghost" id="wfstat">Show address and PINs</button><button class="btn ghost" id="wftz">Set the clock's time zone</button>
+<button class="btn ghost" id="wffeedon">Internet feed on</button><button class="btn ghost" id="wffeedoff">Internet feed off</button></div>
 <pre id="wfout" class="out mono" aria-live="polite"></pre>
 <div id="wflink" class="acts" hidden></div>
 </div>
