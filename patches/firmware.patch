@@ -828,6 +828,95 @@ index 9f5c691..3f188d2 100644
  #if USERPREFS_BLOCK_POSITION_ON_EVENT_CHANNEL
      // Never relay coordinate-bearing packets on the event ("everyone") channel.
      // Closes the reliable-retransmit-dupe path that runs before handleReceived().
+diff --git a/src/mesh/NodeDB.cpp b/src/mesh/NodeDB.cpp
+index 4c6a887..6f98681 100644
+--- a/src/mesh/NodeDB.cpp
++++ b/src/mesh/NodeDB.cpp
+@@ -255,31 +255,31 @@ bool nv3001bPanelPresent(uint8_t cs, uint8_t sck, uint8_t mosi, uint8_t dc, uint
+ namespace
+ {
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-std::map<NodeNum, meshtastic_PositionLite> *s_decodePositionsTarget = nullptr;
++NodeMap<NodeNum, meshtastic_PositionLite> *s_decodePositionsTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-std::map<NodeNum, meshtastic_DeviceMetrics> *s_decodeTelemetryTarget = nullptr;
++NodeMap<NodeNum, meshtastic_DeviceMetrics> *s_decodeTelemetryTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-std::map<NodeNum, PackedEnvironmentMetrics> *s_decodeEnvironmentTarget = nullptr;
++NodeMap<NodeNum, PackedEnvironmentMetrics> *s_decodeEnvironmentTarget = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-std::map<NodeNum, meshtastic_StatusMessage> *s_decodeStatusTarget = nullptr;
++NodeMap<NodeNum, meshtastic_StatusMessage> *s_decodeStatusTarget = nullptr;
+ #endif
+ 
+ // When armed by saveNodeDatabaseToDisk, the encode callback reads satellite entries straight from these maps, so a
+ // save never builds a second, contiguous copy of them. Nullptr = encode from the vectors.
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-const std::map<NodeNum, meshtastic_PositionLite> *s_encodePositionsSource = nullptr;
++const NodeMap<NodeNum, meshtastic_PositionLite> *s_encodePositionsSource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-const std::map<NodeNum, meshtastic_DeviceMetrics> *s_encodeTelemetrySource = nullptr;
++const NodeMap<NodeNum, meshtastic_DeviceMetrics> *s_encodeTelemetrySource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-const std::map<NodeNum, PackedEnvironmentMetrics> *s_encodeEnvironmentSource = nullptr;
++const NodeMap<NodeNum, PackedEnvironmentMetrics> *s_encodeEnvironmentSource = nullptr;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-const std::map<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullptr;
++const NodeMap<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullptr;
+ #endif
+ 
+ // Keys that can never name a real node.
+@@ -289,9 +289,9 @@ const std::map<NodeNum, meshtastic_StatusMessage> *s_encodeStatusSource = nullpt
+ }
+ 
+ // Encode a satellite map as repeated entries, building one entry at a time on the stack.
+-template <typename Entry, typename Value, typename Fill>
++template <typename Entry, typename Map, typename Fill>
+ [[maybe_unused]] bool encodeSatelliteMap(pb_ostream_t *ostream, const pb_field_iter_t *iter, const pb_msgdesc_t *fields,
+-                                         const std::map<NodeNum, Value> &source, Fill fill)
++                                         const Map &source, Fill fill)
+ {
+     for (const auto &kv : source) {
+         Entry entry = {};
+diff --git a/src/mesh/NodeDB.h b/src/mesh/NodeDB.h
+index 4e79231..3acac5c 100644
+--- a/src/mesh/NodeDB.h
++++ b/src/mesh/NodeDB.h
+@@ -11,6 +11,7 @@
+ #include <vector>
+ 
+ #include "MeshTypes.h"
++#include "PsramAllocator.h"
+ #include "NodeStatus.h"
+ #include "WarmNodeStore.h"
+ #include "concurrency/Lock.h"
+@@ -328,16 +329,16 @@ class NodeDB
+     // Satellite per-NodeNum maps. std::map avoids unordered_map's bucket-array
+     // preallocation; O(log N) lookup is fine at these sizes.
+ #if !MESHTASTIC_EXCLUDE_POSITIONDB
+-    std::map<NodeNum, meshtastic_PositionLite> nodePositions;
++    NodeMap<NodeNum, meshtastic_PositionLite> nodePositions;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_TELEMETRYDB
+-    std::map<NodeNum, meshtastic_DeviceMetrics> nodeTelemetry;
++    NodeMap<NodeNum, meshtastic_DeviceMetrics> nodeTelemetry;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_ENVIRONMENTDB
+-    std::map<NodeNum, PackedEnvironmentMetrics> nodeEnvironment;
++    NodeMap<NodeNum, PackedEnvironmentMetrics> nodeEnvironment;
+ #endif
+ #if !MESHTASTIC_EXCLUDE_STATUSDB
+-    std::map<NodeNum, meshtastic_StatusMessage> nodeStatus;
++    NodeMap<NodeNum, meshtastic_StatusMessage> nodeStatus;
+ #endif
+ 
+     bool keyIsLowEntropy = false;
 diff --git a/src/mesh/PhoneAPI.cpp b/src/mesh/PhoneAPI.cpp
 index 6e6e533..a6ea563 100644
 --- a/src/mesh/PhoneAPI.cpp
@@ -909,6 +998,52 @@ index a5fa87c..bf15761 100644
  #ifdef MESHTASTIC_PHONEAPI_ACCESS_CONTROL
      // No per-instance auth members - see method-level note. All state lives
      // in a file-scope slot table in PhoneAPI.cpp keyed by `this` pointer.
+diff --git a/src/mesh/PsramAllocator.h b/src/mesh/PsramAllocator.h
+new file mode 100644
+index 0000000..b0f5ded
+--- /dev/null
++++ b/src/mesh/PsramAllocator.h
+@@ -0,0 +1,40 @@
++#pragma once
++
++// Hoptics MT: per-node maps (positions, device telemetry) grow by one small entry for every node heard. Each entry
++// is below the size malloc() keeps in internal RAM, so a few hundred nodes used tens of KB of the radio's scarce
++// internal RAM. NodeMap puts them in PSRAM (internal RAM only if PSRAM is full); other builds get a plain std::map.
++
++#include <cstddef>
++#include <cstdlib>
++#include <map>
++#if defined(ARCH_ESP32) && defined(HOPTICS_UI)
++#include "esp_heap_caps.h"
++
++template <class T> struct PsramAllocator {
++    using value_type = T;
++
++    PsramAllocator() = default;
++    template <class U> constexpr PsramAllocator(const PsramAllocator<U> &) noexcept {}
++
++    T *allocate(size_t n)
++    {
++        if (n > (size_t)-1 / sizeof(T))
++            std::abort();
++        void *p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++        if (!p)
++            p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_8BIT);
++        if (!p)
++            std::abort(); // same end as std::allocator without exceptions
++        return static_cast<T *>(p);
++    }
++
++    void deallocate(T *p, size_t) noexcept { heap_caps_free(p); }
++
++    template <class U> bool operator==(const PsramAllocator<U> &) const noexcept { return true; }
++    template <class U> bool operator!=(const PsramAllocator<U> &) const noexcept { return false; }
++};
++
++template <class K, class V> using NodeMap = std::map<K, V, std::less<K>, PsramAllocator<std::pair<const K, V>>>;
++#else
++template <class K, class V> using NodeMap = std::map<K, V>;
++#endif
 diff --git a/src/mesh/RadioInterface.cpp b/src/mesh/RadioInterface.cpp
 index 9172406..216c7d4 100644
 --- a/src/mesh/RadioInterface.cpp
@@ -1014,7 +1149,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..e597b03 100644
+index 7f9fbc4..365ccbc 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1155,7 +1290,7 @@ index 7f9fbc4..e597b03 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1073 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1105 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -1417,25 +1552,32 @@ index 7f9fbc4..e597b03 100644
 +    return true;
 +}
 +
-+// the request body, at most max bytes (false: bigger, or the browser stopped sending)
++// the request body, at most max bytes (false: no or bad Content-Length, bigger than max, or not all here within
++// 1.5 s). This runs on the main loop, which also serves the radio, so the wait has one deadline for the whole body,
++// not one per byte: a client dribbling a byte every few seconds can't hold the loop. Anything left unread is
++// dropped by the web server library, which gives up on a stalled client too (patches/https-server.patch).
 +static bool hxBody(HTTPRequest *req, std::string &out, size_t max)
 +{
 +    out.clear();
++    const std::string cl = req->getHeader("Content-Length");
++    if (cl.empty() || cl.size() > 6 || cl.find_first_not_of("0123456789") != std::string::npos)
++        return false;
++    const size_t want = req->getContentLength();
++    if (want > max)
++        return false;
++    out.reserve(want);
 +    uint8_t buf[128];
-+    uint32_t last = millis();
++    const uint32_t start = millis();
 +    while (!req->requestComplete()) {
++        if (millis() - start > 1500)
++            return false;
 +        size_t n = req->readBytes(buf, sizeof(buf));
 +        if (!n) {
-+            if (millis() - last > 5000)
-+                return false;
 +            delay(1);
 +            continue;
 +        }
-+        last = millis();
-+        if (out.size() + n > max) {
-+            req->discardRequestBody();
++        if (out.size() + n > max) // can't happen: readBytes stops at Content-Length, which is <= max
 +            return false;
-+        }
 +        out.append((const char *)buf, n);
 +    }
 +    return true;
@@ -1714,7 +1856,7 @@ index 7f9fbc4..e597b03 100644
 +    // the page talks to this node, to Open-Meteo for the line-of-sight tool's terrain (two positions, nothing
 +    // else), and to the Hoptics site for "Check for updates" (read only; the radio checks every image itself); inline code is ours and renders data with textContent only; img-src https: shows pictures linked in chat
 +    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-+                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io https://raw.githubusercontent.com; img-src 'self' data: https:; base-uri 'none'; "
++                                              "connect-src 'self' https://api.open-meteo.com https://languskhan.github.io https://raw.githubusercontent.com; img-src 'self' data: https:; font-src data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
 +    hxWriteAll(res, (const uint8_t *)HOPTICS_WEB_PAGE, strlen(HOPTICS_WEB_PAGE));
@@ -1850,7 +1992,7 @@ index 7f9fbc4..e597b03 100644
 +    if (!hopticsGuard(req, res, true))
 +        return;
 +    res->setHeader("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-+                                              "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
++                                              "connect-src 'self'; img-src 'self' data:; font-src data:; base-uri 'none'; "
 +                                              "form-action 'none'; frame-ancestors 'none'");
 +    res->setHeader("Content-Type", "text/html; charset=utf-8");
 +    hxWriteAll(res, (const uint8_t *)HOPTICS_FILES_PAGE, strlen(HOPTICS_FILES_PAGE));
@@ -1943,19 +2085,35 @@ index 7f9fbc4..e597b03 100644
 +    std::string p;
 +    if (!filesPath(req, p) || p == "/")
 +        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    // the browser always sends the size; without it the end of the file can't be told from a pause
++    const std::string cl = req->getHeader("Content-Length");
++    if (cl.empty() || cl.size() > 10 || cl.find_first_not_of("0123456789") != std::string::npos)
++        return filesJson(res, 411, "{\"error\":\"Missing file size\"}");
 +    filesMkdirs(p);
++    // write to name.part and swap it in only when the whole file arrived, so a failed or cut-off upload never
++    // destroys a file that was already there
++    const std::string tmp = p + ".part";
 +    File f;
 +    {
 +        concurrency::LockGuard g(spiLock);
-+        f = SD.open(p.c_str(), "w");
++        f = SD.open(tmp.c_str(), "w");
 +    }
 +    if (!f)
 +        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
 +    static uint8_t buf[4096];
 +    size_t total = 0;
-+    bool ok = true;
-+    uint32_t lastData = millis();
++    bool ok = true, late = false;
++    const uint32_t started = millis();
++    uint32_t lastData = started;
 +    while (!req->requestComplete()) {
++        // this runs on the main loop: keep its watchdog fed so a long upload isn't mistaken for a hang (the radio
++        // waits until the file is in), and give up on a browser that went away or an upload that never ends
++        esp_task_wdt_reset();
++        if (millis() - started > 600000) {
++            ok = false;
++            late = true;
++            break;
++        }
 +        const size_t n = req->readBytes(buf, sizeof(buf));
 +        if (!n) {
 +            if (millis() - lastData > 15000) { // the browser went away mid-file
@@ -1975,14 +2133,23 @@ index 7f9fbc4..e597b03 100644
 +        }
 +        total += n;
 +    }
++    bool swapped = false;
 +    {
 +        concurrency::LockGuard g(spiLock);
 +        f.close();
-+        if (!ok)
-+            SD.remove(p.c_str());
++        if (ok) {
++            SD.remove(p.c_str()); // a FAT card can't rename over an existing file
++            swapped = SD.rename(tmp.c_str(), p.c_str());
++        } else {
++            SD.remove(tmp.c_str());
++        }
 +    }
++    if (late)
++        return filesJson(res, 408, "{\"error\":\"Upload took longer than 10 minutes\"}");
 +    if (!ok)
 +        return filesJson(res, 507, "{\"error\":\"The card is full or failed\"}");
++    if (!swapped) // the whole file is on the card, under its .part name: keep it rather than lose both copies
++        return filesJson(res, 500, "{\"error\":\"Uploaded, but couldn't rename it: it's saved with .part on the end\"}");
 +    char b[48];
 +    snprintf(b, sizeof(b), "{\"ok\":1,\"bytes\":%u}", (unsigned)total);
 +    filesJson(res, 200, b);
@@ -2956,7 +3123,7 @@ index 8fabab2..cd5df4d 100644
    protected:
      virtual int32_t runOnce() override;
 diff --git a/src/mesh/wifi/WiFiAPClient.cpp b/src/mesh/wifi/WiFiAPClient.cpp
-index 8f53187..9a71ef2 100644
+index 8f53187..588091f 100644
 --- a/src/mesh/wifi/WiFiAPClient.cpp
 +++ b/src/mesh/wifi/WiFiAPClient.cpp
 @@ -33,6 +33,9 @@
@@ -3000,17 +3167,66 @@ index 8f53187..9a71ef2 100644
  
  #if HAS_UDP_MULTICAST
      if (udpHandler && config.network.enabled_protocols & meshtastic_Config_NetworkConfig_ProtocolFlags_UDP_BROADCAST) {
-@@ -256,6 +273,9 @@ static void onNetworkConnected()
+@@ -256,6 +273,14 @@ static void onNetworkConnected()
  #endif
  }
  
 +#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
 +static uint32_t wifiNotJoinedSince = 0; // millis() when Wi-Fi was first seen not joined (0 = joined)
++// Hoptics MT: the 5 s pause before a join is for an established link that dropped. A join that failed (seen on every
++// restart: the router still holds the old, now dead link and refuses the first try) or the first join after boot has
++// nothing to settle, so wait 1 s instead, for up to 3 tries in a row; then back to 5 s so a missing router isn't hammered.
++static bool wifiJoinedSinceBegin = false;
++static uint8_t wifiQuickTries = 0;
 +#endif
  static int32_t reconnectWiFi()
  {
      const char *wifiName = config.network.wifi_ssid;
-@@ -324,9 +344,24 @@ static int32_t reconnectWiFi()
+@@ -281,17 +306,42 @@ static int32_t reconnectWiFi()
+         wifiReconnectStartMillis = millis();
+         wifiReconnectPending = true;
+         // Do not attempt to connect yet, wait for the next invocation
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        return (!wifiJoinedSinceBegin && wifiQuickTries < 3) ? 1000 : 5000;
++#else
+         return 5000; // Schedule next check soon
++#endif
+     }
+ 
+     // Check if we are ready to proceed with the WiFi connection after the 5s wait
+     if (wifiReconnectPending) {
+-        if (millis() - wifiReconnectStartMillis >= 5000) {
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        const uint32_t wifiWaitMs = (!wifiJoinedSinceBegin && wifiQuickTries < 3) ? 1000 : 5000;
++#else
++        const uint32_t wifiWaitMs = 5000;
++#endif
++        if (millis() - wifiReconnectStartMillis >= wifiWaitMs) {
+             if (!WiFi.isConnected()) {
+ #ifdef CONFIG_IDF_TARGET_ESP32C3
+                 WiFi.mode(WIFI_MODE_NULL);
+                 WiFi.useStaticBuffers(true);
+                 WiFi.mode(WIFI_STA);
++#endif
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++                if (!wifiJoinedSinceBegin && wifiQuickTries < 255)
++                    wifiQuickTries++;
++                wifiJoinedSinceBegin = false;
++                // Seen on the V4-R8: after a drop every join failed (reason 2, auth expired) for over an hour until a
++                // restart. After 8 failed joins in a row (about a minute) restart the Wi-Fi driver itself, as a
++                // restart does; not with a static IP, which the driver restart would drop.
++                if (wifiQuickTries >= 8 && wifiQuickTries % 8 == 0 &&
++                    config.network.address_mode != meshtastic_Config_NetworkConfig_AddressMode_STATIC) {
++                    LOG_WARN("Wi-Fi: %u joins failed, restarting the Wi-Fi driver", (unsigned)wifiQuickTries);
++                    WiFi.mode(WIFI_MODE_NULL);
++                    WiFi.mode(WIFI_STA);
++                    WiFi.setHostname(ourHost);
++                    WiFi.setSleep(false);
++                }
+ #endif
+                 WiFi.begin(wifiName, wifiPsw);
+             }
+@@ -324,9 +374,24 @@ static int32_t reconnectWiFi()
      if (config.network.wifi_enabled && !WiFi.isConnected()) {
  #ifdef ARCH_RP2040 // (ESP32 handles this in WiFiEvent)
          needReconnect = APStartupComplete;
@@ -3035,6 +3251,17 @@ index 8f53187..9a71ef2 100644
          onNetworkConnected(); // will only do anything once (guarded by APStartupComplete)
  #ifndef DISABLE_NTP
          if (lastrun_ntp == 0)
+@@ -522,6 +587,10 @@ static void WiFiEvent(WiFiEvent_t event)
+         break;
+     case ARDUINO_EVENT_WIFI_STA_GOT_IP:
+         LOG_INFO("Obtained IP address: %s", WiFi.localIP().toString().c_str());
++#if defined(HOPTICS_UI) && defined(ARCH_ESP32)
++        wifiJoinedSinceBegin = true;
++        wifiQuickTries = 0;
++#endif
+         onNetworkConnected();
+         break;
+     case ARDUINO_EVENT_WIFI_STA_GOT_IP6:
 diff --git a/src/modules/ExternalNotificationModule.cpp b/src/modules/ExternalNotificationModule.cpp
 index 704813c..0a3d431 100644
 --- a/src/modules/ExternalNotificationModule.cpp
