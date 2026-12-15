@@ -4452,10 +4452,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..24f46fe
+index 0000000..4087be7
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9194 @@
+@@ -0,0 +1,9200 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -6250,9 +6250,15 @@ index 0000000..24f46fe
 +    scopeStops.clear();
 +    scopeRoot = nullptr;
 +    mapPan = false;
++    // the old screen goes first, then the new one is built: building beside it needed twice the screen's memory, which
++    // the V4 kit's smaller LVGL pool (RAM_SIZE 1152) doesn't have once hundreds of nodes are listed
++    lv_obj_t *blank = lv_obj_create(nullptr);
++    lv_obj_set_style_bg_color(blank, C_BG, 0);
++    lv_screen_load(blank);
++    lv_obj_delete(old);
 +    buildMainScreen();
 +    lv_screen_load(mainScreen);
-+    lv_obj_delete(old);
++    lv_obj_delete(blank);
 +    selectTab(tab);
 +    if (settingsOpen) {
 +        openSettings();
