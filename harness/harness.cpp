@@ -1477,6 +1477,19 @@ int main(int argc, char **argv)
         pump(30);
         kshot("73_keys_phone_mode");
         printf("key navigation: %d failed checks\n", fails);
+        // landscape: the fixed-position editor sits under the facts, beside the buttons
+        ui.cbs.setFixedPosition = [](int32_t, int32_t, int32_t) { return true; };
+        if (lv_obj_t *phone = ui.phoneScreen) {
+            ui.phoneScreen = nullptr;
+            lv_screen_load(ui.mainScreen);
+            lv_obj_delete(phone);
+        }
+        ui.closeSettings();
+        ui.openLocation();
+        lv_obj_send_event(ui.locFixBtn, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        shot("79_location_fixed_editor");
+        ui.closeLocation();
         if (fails)
             return 1;
     } else {
@@ -1498,6 +1511,35 @@ int main(int argc, char **argv)
         ui.refreshLocation();
         pump(50);
         shot("78b_location_fix");
+        // fixed position: the editor (starts from where we are), a bad latitude refused, then saved and cleared
+        ui.setFixedPosition(false);
+        ui.refreshLocation();
+        lv_obj_send_event(ui.locFixBtn, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        shot("78c_location_fixed_editor");
+        static int fixedCalls = 0, clearCalls = 0;
+        ui.cbs.setFixedPosition = [](int32_t, int32_t, int32_t) { return ++fixedCalls > 0; };
+        ui.cbs.clearFixedPosition = []() { return ++clearCalls > 0; };
+        lv_textarea_set_text(ui.locFixLat, "91.5");
+        lv_obj_send_event(ui.locFixSave, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        shot("78d_location_fixed_bad_lat");
+        lv_textarea_set_text(ui.locFixLat, "37.77493");
+        lv_textarea_set_text(ui.locFixLon, "-122.41942");
+        lv_textarea_set_text(ui.locFixAlt, "61");
+        lv_obj_send_event(ui.locFixSave, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        shot("78e_location_fixed_saved");
+        printf("fixed position: %d set, saved state %d\n", fixedCalls, (int)ui.fixedPos);
+        if (fixedCalls != 1 || !ui.fixedPos)
+            return 1;
+        lv_obj_send_event(ui.locFixBtn, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        lv_obj_send_event(ui.locFixClear, LV_EVENT_CLICKED, nullptr);
+        pump(50);
+        printf("fixed position: %d cleared, state %d\n", clearCalls, (int)ui.fixedPos);
+        if (clearCalls != 1 || ui.fixedPos)
+            return 1;
     }
     return panCheck();
 }

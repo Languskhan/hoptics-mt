@@ -40,6 +40,12 @@ MODULES = [
     ("TAK", "meshtastic_ModuleConfig_TAKConfig", "tak"),
     ("Mesh beacon", "meshtastic_ModuleConfig_MeshBeaconConfig", "mesh_beacon"),
 ]
+# Left out by name:
+# - gps_enabled: deprecated by a field option in the .proto, which the nanopb comments don't repeat. It looked
+#   editable but did nothing lasting: the firmware turns it into gps_mode and clears it on every boot.
+# - fixed_position: only means something together with coordinates, which go through their own admin message
+#   (set / remove_fixed_position). Set it on the Location screen instead.
+HIDDEN_FIELDS = {"meshtastic_Config_PositionConfig.gps_enabled", "meshtastic_Config_PositionConfig.fixed_position"}
 KEEP_CAPS = {"RegionCode"}  # enum names shown as the firmware spells them (US, EU_868, ...)
 WORDS = {"gps": "GPS", "gpio": "GPIO", "led": "LED", "mqtt": "MQTT", "tls": "TLS", "json": "JSON", "ntp": "NTP",
          "ipv4": "IPv4", "ipv6": "IPv6", "ip": "IP", "dns": "DNS", "psk": "password", "ssid": "network name", "wifi": "Wi-Fi", "eth": "Ethernet", "lora": "LoRa", "ble": "BLE",
@@ -105,6 +111,8 @@ def fields_of(struct, structs, enums, prefix="", cexpr=""):
     members = structs.get(struct, [])
     names = {n for _, n, _, _ in members}
     for ctype, name, arr, dep in members:
+        if struct + "." + name in HIDDEN_FIELDS or ctype.startswith("meshtastic_") and "_Deprecated" in ctype:
+            continue
         if dep or name.startswith("has_") or name.endswith("_count") or name == "which_payload_variant":
             continue
         if (name + "_count") in names:
