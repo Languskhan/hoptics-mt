@@ -4,6 +4,66 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.17: steady memory, Wi-Fi recovers by itself",
+      "text": "No more freezing after a few hours on the V4 and V4-R8 kits: memory now stays steady as the radio hears more nodes. If Wi-Fi gets stuck, the radio restarts it by itself."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.2-beta: internet feed on the bare Heltec V4 and V4-R8",
+      "text": "The Lite companion can now pull in the internet feed itself, like the kits: channel messages your radio missed show up, and your own messages say how many observers heard them. Turn it on from the web page (Device, Internet feed) or tick the box when you set the radio up over USB."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "✓ Verified: know your message got out",
+      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed (such as SacMesh) heard it: 2 by default, or pick 1, 3 or 5. In Hoptics Scope 0.8.3 (MeshCore chat; your own boards don't count; Settings > Chat and alerts) and on the Hoptics-MC web page's channel chat (pick the level at the top of the Reach log). Turn on the live feed first. Thanks to Crecken for the idea."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.16: Wi-Fi comes up faster",
+      "text": "After a restart the radio now joins Wi-Fi in about 10 seconds instead of 18, so the web page and MQTT are back sooner."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.15: no more web-server freeze, map fixed on phones",
+      "text": "Fixes a freeze where the radio could lock up and restart itself while the web page was open. On phones the live map and charts no longer keep growing until they break."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.14: themes for the web page",
+      "text": "Pick a look for the web dashboard from the palette button: Hellfire, Tokyo Midnight, Grid Runner, Outrun, Geometry, Terminal, Prism, Dracula, Nord and Catppuccin, each with its own artwork. With internet, an optional switch loads sharper hi-res art from this site. Your pick is saved in your browser. The header also says 'on USB power' instead of a battery reading over 100%."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.13: smoother map, Wi-Fi that comes back",
+      "text": "Dragging the map is smooth now: tiles you've already seen show straight away. If Wi-Fi drops, the radio keeps trying until it's back on the network, so the web page returns without a restart. Message tones play cleanly every time, the screen does no work while it's off (better battery), Wi-Fi updates on the V4-R8 no longer time out, and the Nodes page refreshes faster."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.12: steadier with the web page open",
+      "text": "Fixes a restart that could happen about ten minutes in while the web page was open, a crash after a few hours on busy meshes (V4 and V4-R8 kits ran low on memory), and web pages that stopped loading partway. On every Hoptics MT board, tapping a page's title now goes back too."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.12: the TV and the Pi desktop",
+      "text": "With the TV dashboard on, the Cardputer Zero now boots straight to it, and ctrl + D swaps the TV between Hoptics and the Pi desktop (your USB keyboard goes with it). A TV plugged in later is picked up within seconds, and a radio left unplugged no longer fills the log. Update with ctrl + U."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.3.11: a new web dashboard and node tools",
+      "text": "The Hoptics MT web page gets the look of the Hoptics M7 dashboard: tabs, a live header with your radio's own picture, traffic lamps, a news ticker and chat bubbles. New too: click any node for its details, sensors and history charts, with tools to traceroute it or ask for its position and telemetry."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.10: clearer freeze reports",
       "text": "When a radio freezes and restarts, its crash report now names the part of the firmware that was stuck, so freezes can be tracked down. The Heltec V4-R8 Expansion Kit goes back to drawing its screen in smaller pieces to leave more memory free; the smoother flicks from 0.3.9 stay."
     },

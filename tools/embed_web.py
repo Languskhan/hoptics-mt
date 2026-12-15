@@ -1,15 +1,35 @@
 #!/usr/bin/env python3
 """Embed a page (web/hoptics.html, web/files.html) into a C++ header for the firmware web server.
 
-usage: embed_web.py web/hoptics.html <firmware>/src/mesh/http/HopticsWebPage.h [VARIABLE]
-       (VARIABLE defaults to HOPTICS_WEB_PAGE)
+usage: embed_web.py web/hoptics.html <firmware>/src/mesh/http/HopticsWebPage.h [VARIABLE] [--device site/img/radios/X.svg]
+       (VARIABLE defaults to HOPTICS_WEB_PAGE; --device puts that board's flasher drawing in the dashboard header,
+        in place of the <!--HX_DEVICE-->...<!--/HX_DEVICE--> block, as an <img> so nothing in it can run)
 """
+import base64
 import re
 import sys
 
-src, dst = sys.argv[1], sys.argv[2]
-var = sys.argv[3] if len(sys.argv) > 3 else "HOPTICS_WEB_PAGE"
+args = sys.argv[1:]
+device = None
+if "--device" in args:
+    i = args.index("--device")
+    device = args[i + 1]
+    del args[i:i + 2]
+src, dst = args[0], args[1]
+var = args[2] if len(args) > 2 else "HOPTICS_WEB_PAGE"
 html = open(src, encoding="utf-8").read()
+
+if device:
+    if not device.endswith(".svg"):
+        sys.exit("--device takes an .svg drawing")
+    svg = open(device, encoding="utf-8").read()
+    if re.search(r"<script|<foreignObject|\son\w+\s*=|javascript:", svg, re.I):
+        sys.exit(f"{device}: scripts, event handlers or foreignObject are not allowed in the device drawing")
+    svg = re.sub(r">\s+<", "><", svg.strip())
+    pic = '<img class="devpic" alt="" src="data:image/svg+xml;base64,' + base64.b64encode(svg.encode("utf-8")).decode("ascii") + '">'
+    html, n = re.subn(r"<!--HX_DEVICE-->.*?<!--/HX_DEVICE-->", lambda _: pic, html, flags=re.S)
+    if n != 1:
+        sys.exit("device block not found in the page")
 
 # light minify: drop leading indentation and blank lines (keeps the JS valid - no line joining)
 html = "\n".join(line.strip() for line in html.splitlines() if line.strip())

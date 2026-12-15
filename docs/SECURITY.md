@@ -25,9 +25,33 @@ meshtastic/firmware at `e42ae674` (2.8.3) unless noted.
   except back to the node. Also `X-Frame-Options: DENY`, `nosniff`, `no-referrer` and `no-store`.
 - New `/json/hoptics`: read-only, GET only, no CORS header (other sites can't read it from your browser).
 
-**Not fixed (upstream design)**: anyone *on your Wi-Fi* can still use `/api/v1/toradio` and the TCP API
-(port 4403) without a password. That's how the official apps connect. Keep Wi-Fi-enabled nodes on a
-trusted network (or a separate IoT VLAN).
+**Since then**: Hoptics builds don't start the stock web server at all, so `/api/v1/toradio`, `/restart`,
+`/upload` and the rest above aren't there. The colour boards and Hoptics MT Lite (Station G2) run only the
+Hoptics dashboard, behind its PIN (`initHopticsWebServer` in `src/mesh/wifi/WiFiAPClient.cpp`).
+
+**Not fixed (upstream design)**: on Hoptics MT Lite (Station G2) only, the TCP API (port 4403) is open to
+anyone *on your Wi-Fi* without a password. That's how the official apps connect over Wi-Fi. The colour boards
+don't start it. Keep Wi-Fi-enabled nodes on a trusted network (or a separate IoT VLAN).
+
+## 1a. A client that stops sending could freeze the radio (fixed)
+
+**Evidence**
+- The web server runs on the main loop, which also serves the radio. When a request's body is shorter than
+  its `Content-Length`, the web server library (`esp32_https_server`, `HTTPRequest::discardRequestBody`)
+  waited for the rest in a loop with no pause and no time limit. A client that promised 100 bytes, sent 40
+  and stopped froze the radio until the 90 s watchdog restarted it. No PIN was needed: the library does this
+  after every request, so any URL worked.
+- `hxBody` reset its 5 s timeout on every byte, so a client sending one byte every few seconds held the
+  loop for minutes.
+- File uploads never fed the watchdog, so an upload longer than 90 s restarted the radio part-way through.
+
+**What Hoptics MT does**
+- `patches/https-server.patch`: the library gives up when the client is quiet for 1 s or the body takes
+  more than 5 s, and drops the connection instead of reusing it.
+- `hxBody` needs a valid `Content-Length` no bigger than the endpoint allows, and has one 3 s deadline
+  for the whole body.
+- File uploads feed the watchdog, stop after 10 minutes, and write to `name.part` first, so a failed upload
+  never destroys the file that was there.
 
 ## 2. Hostile names and messages can't inject code into the web page
 

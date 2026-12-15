@@ -45,22 +45,27 @@ jobs:
         include:
           - board: heltec-v4-expansion-kit # original V4 + 2.8" touch kit (2 MB PSRAM)
             env: heltec-v4-tft
+            art: v4kit-thumb # dashboard header drawing, from site/img/radios
             flags: ""
           - board: heltec-v4-r8-expansion-kit-v2 # V4-R8 + Expansion Kit V2 (8 MB PSRAM)
             env: heltec-v4-r8-tft
+            art: v4r8kit-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           # A board still in progress gets `untested: true`: built on every run, but kept out of releases (and so
           # off the website) until checked on the hardware; its site/nodes.json "status" stays "soon" until then.
           # ("-mt" in the ids: site/nodes.json also lists MeshCore builds for the T-Deck Plus and the M9.)
           - board: station-g2-mt # B&Q Station G2: Hoptics MT Lite, the web page with Hoptics info on the OLED (8 MB PSRAM); tested on hardware Dec 4, 2026
             env: station-g2-hx
+            art: g2 # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           - board: lilygo-t-deck-plus-mt # keyboard, trackball, touch, GPS, 320x240 landscape (8 MB PSRAM)
             env: t-deck-plus-tft
+            art: tdeck-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
           - board: elecrow-thinknode-m9-mt # keyboard (no touch), LR1110, GPS, 320x240 landscape (8 MB PSRAM)
             env: thinknode_m9-tft
+            art: m9 # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
     steps:
@@ -93,7 +98,7 @@ jobs:
         run: |
           git -C device-ui apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/device-ui.patch"
           git -C fw apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/firmware.patch"
-          python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h
+          python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h --device "site/img/radios/${{ matrix.art }}.svg"
           python tools/embed_web.py web/files.html fw/src/mesh/http/HopticsFilesPage.h HOPTICS_FILES_PAGE
           # Settings > All Meshtastic settings: every Config / ModuleConfig field of this firmware's protobufs
           python tools/make_all_settings.py fw/src/mesh/generated/meshtastic device-ui/include/graphics/view/TFT/HopticsAllSettings.h
@@ -128,10 +133,21 @@ jobs:
       - name: Build
         working-directory: fw
         env:
-          PLATFORMIO_BUILD_FLAGS: -DHOPTICS_UI -DHOPTICS_BUILD=${{ github.run_number }} ${{ matrix.flags }} # build number shows in problem reports
+          PLATFORMIO_BUILD_FLAGS: -DHOPTICS_UI -DHOPTICS_BUILD=${{ github.run_number }} -Wl,--wrap=lwip_accept,--wrap=mbedtls_net_send ${{ matrix.flags }} # build number shows in problem reports
           UV_CONSTRAINT: ${{ runner.temp }}/pio-constraints.txt # the platform installs its own tools with uv
           PIP_CONSTRAINT: ${{ runner.temp }}/pio-constraints.txt # ...or pip as a fallback
-        run: pio run -e ${{ matrix.env }}
+        run: |
+          # the web server library has a bug that can freeze the radio (see patches/https-server.patch): fetch the
+          # libraries first, fix it, and stop the build if the fix no longer applies
+          pio pkg install -e ${{ matrix.env }}
+          L=.pio/libdeps/${{ matrix.env }}/esp32_https_server
+          [ -d "$L" ] || { echo "::error::esp32_https_server not found in $L"; exit 1; }
+          if true; then
+            if patch -R -p1 -s -f --dry-run -d "$L" < "$GITHUB_WORKSPACE/patches/https-server.patch" >/dev/null; then echo "web server fix already in"
+            else patch -p1 -f -d "$L" < "$GITHUB_WORKSPACE/patches/https-server.patch" || { echo "::error::patches/https-server.patch no longer applies"; exit 1; }; fi
+            grep -q "Hoptics: the" "$L/src/HTTPConnection.cpp" || { echo "::error::web server fix missing"; exit 1; }
+          fi
+          pio run -e ${{ matrix.env }}
 
       - name: Collect binaries
         run: |
@@ -184,19 +200,25 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # every board builds at once: upload with retries, and let only the first job upload files the boards share
+          # (two jobs replacing the same asset at the same moment made one of them fail)
+          up() { for n in 1 2 3 4; do gh release upload "${{ github.event.release.tag_name }}" "$1" --clobber -R "${{ github.repository }}" && return 0; sleep $((n * 10)); done; return 1; }
           cd out/hoptics-mt-${{ matrix.board }}
-          for f in *.bin; do gh release upload "${{ github.event.release.tag_name }}" "$f" --clobber -R "${{ github.repository }}"; done
+          for f in *.bin; do
+            if [ "$f" = mt-esp32s3-ota.bin ] && [ "${{ strategy.job-index }}" != "0" ]; then continue; fi
+            up "$f"
+          done
           # symbols too, so crash reports for this release can always be decoded
-          for e in ../../elf/*.elf; do [ -f "$e" ] && gh release upload "${{ github.event.release.tag_name }}" "$e" --clobber -R "${{ github.repository }}"; done
+          for e in ../../elf/*.elf; do [ -f "$e" ] && up "$e"; done
           mv SHA256SUMS.txt SHA256SUMS-${{ matrix.board }}.txt
-          gh release upload "${{ github.event.release.tag_name }}" SHA256SUMS-${{ matrix.board }}.txt --clobber -R "${{ github.repository }}"
+          up SHA256SUMS-${{ matrix.board }}.txt
           # the user guide and the install guide live in docs/release (only the newest guide PDF is attached)
           if [ "${{ strategy.job-index }}" = "0" ]; then
             cd "$GITHUB_WORKSPACE/docs/release"
-            [ -f START-HERE-Hoptics-MT-install-guide.html ] && gh release upload "${{ github.event.release.tag_name }}" START-HERE-Hoptics-MT-install-guide.html --clobber -R "${{ github.repository }}"
+            [ -f START-HERE-Hoptics-MT-install-guide.html ] && up START-HERE-Hoptics-MT-install-guide.html
             for pat in 'Hoptics-MT-User-Guide-*.pdf' 'Hoptics-MT-T-Deck-Plus-M9-Guide-*.pdf'; do
               g=$(ls $pat 2>/dev/null | sort -V | tail -1)
-              [ -n "$g" ] && gh release upload "${{ github.event.release.tag_name }}" "$g" --clobber -R "${{ github.repository }}"
+              [ -n "$g" ] && up "$g"
             done
           fi
 

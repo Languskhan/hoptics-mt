@@ -200,8 +200,9 @@ const GUIDES = {
     after: ["Set your region first: More > Radio > Preset. A new radio sends no adverts by itself.",
       "Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
+      "TV dashboard on: ctrl + D gives the TV to the Pi desktop and back.",
       "To stop Hoptics and get the stock M5Stack launcher back: sudo systemctl disable --now hoptics-zero hoptics-radio"],
-    update: ["Download the new file here and install it the same way. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay."] },
+    update: ["Press ctrl + U on the Zero: C checks for a newer build, I installs it after you confirm. Or download the new file here and install it the same way. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset under More > Radio (the Sacramento / Foothills mesh, SMF, has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Connect > Web page turns it on and shows the address and PIN."],
@@ -214,6 +215,7 @@ const GUIDES = {
   "mc-lite": { after: ["With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
       "With no screen, the Bluetooth PIN for the MeshCore app is 123456.",
       "Wi-Fi goes in over USB: Set up this radio over USB above, the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN), or hx ssid / hx pass in a serial terminal. hx status shows the address and PINs.",
+      "Internet feed (what the region's observers hear): tick Also turn on the internet feed when you set it up above, or on the web page press Device > Internet feed > Turn it on on the node. Off by default: it uses more power.",
       "Name, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
     update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
       "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
@@ -221,6 +223,15 @@ const GUIDES = {
       "A slow blink is something else: the node is still joining Wi-Fi.",
       "It restarts on the new build; refresh the page and sign in again. If the new build doesn't start properly, the node goes back to the one before.",
       OLDER,
+      "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
+  "mc-lite-usb": { after: ["Plug it into the computer or phone that runs the MeshCore web app (app.meshcore.nz) and connect over USB. There is no Bluetooth in this build.",
+      "With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
+      "Wi-Fi goes in over the same cable: Set up this radio over USB above, or the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN). Close the MeshCore app first, so only one program uses the port. hx status shows the address and PIN.",
+      "Name, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
+    update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
+      "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install. It only offers USB builds, so the node stays a USB companion.",
+      "When it has arrived and checked out, the LED blinks fast: double-click the button (USER, not RST) within two minutes to install. A hold turns it down; so does waiting. With a screen, the question shows there too.",
+      "It restarts on the new build; refresh the page and sign in again. If the new build doesn't start properly, the node goes back to the one before.",
       "No Wi-Fi? Install the new build from this page over USB, as for a first install."] },
   "dash-m7": { after: ["Plug in Ethernet (PoE powers it). With no Ethernet, hold the button 5 s for the setup hotspot and join it from a phone.",
       "Open http://<the node's address>/hoptics and set a new admin password before anything else."],
@@ -268,7 +279,7 @@ const GUIDES = {
       "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
 // builds the page can set up over USB right after installing (setup.js): their serial command set
-const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx" };
+const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx", "mc-lite-usb": "hx" };
 function guideBox(id) {
   const g = GUIDES[id];
   const d = el("details", "guide"); d.open = true;
