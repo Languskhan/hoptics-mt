@@ -13652,10 +13652,10 @@ index 0000000..24f46fe
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..eddc138
+index 0000000..faaa4cb
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1901 @@
+@@ -0,0 +1,1909 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -14860,13 +14860,19 @@ index 0000000..eddc138
 +        if (m.map_reporting_enabled) { // the map needs a location to show: an approximate one unless set otherwise
 +            m.has_map_report_settings = true;
 +            m.map_report_settings.should_report_location = true;
-+            if (!m.map_report_settings.position_precision)
++            // the firmware takes 12..15 only (else it falls back and logs a warning on every report)
++            if (m.map_report_settings.position_precision < 12 || m.map_report_settings.position_precision > 15)
 +                m.map_report_settings.position_precision = 14; // about 1.5 km
 +        }
 +        const bool changed = !haveMqtt || m.enabled != mqtt.enabled || strcmp(m.address, mqtt.address) ||
 +                             m.encryption_enabled != mqtt.encryption_enabled || m.tls_enabled != mqtt.tls_enabled ||
 +                             m.json_enabled != mqtt.json_enabled || m.proxy_to_client_enabled != mqtt.proxy_to_client_enabled ||
 +                             m.map_reporting_enabled != mqtt.map_reporting_enabled ||
++                             // map reporting already on (phone app, an older build) but without the location consent:
++                             // the radio never reported, and this save has to send the consent
++                             m.has_map_report_settings != mqtt.has_map_report_settings ||
++                             m.map_report_settings.should_report_location != mqtt.map_report_settings.should_report_location ||
++                             m.map_report_settings.position_precision != mqtt.map_report_settings.position_precision ||
 +                             strcmp(m.username, mqtt.username) || strcmp(m.root, mqtt.root) || pass ||
 +                             (blankServer && strcmp(mqtt.password, "large4cats"));
 +        if (changed) {
@@ -15377,7 +15383,9 @@ index 0000000..eddc138
 +    // the firmware's own default server shows as blank: "blank = public Meshtastic server"
 +    const bool isDefault = strcmp(cfg.address, "mqtt.meshtastic.org") == 0;
 +    const uint8_t flags = (cfg.encryption_enabled ? HopticsUI::MQTT_ENC : 0) | (cfg.tls_enabled ? HopticsUI::MQTT_TLS : 0) |
-+                          (cfg.json_enabled ? HopticsUI::MQTT_JSON : 0) | (cfg.map_reporting_enabled ? HopticsUI::MQTT_MAP : 0) |
++                          (cfg.json_enabled ? HopticsUI::MQTT_JSON : 0) |
++                          // the radio only reports to the map with both: shown on only when it really does
++                          (cfg.map_reporting_enabled && cfg.map_report_settings.should_report_location ? HopticsUI::MQTT_MAP : 0) |
 +                          (cfg.proxy_to_client_enabled ? HopticsUI::MQTT_PROXY : 0);
 +    ui.setMqttConfig(cfg.enabled, isDefault ? "" : cfg.address, isDefault && strcmp(cfg.username, "meshdev") == 0 ? "" : cfg.username,
 +                     cfg.password[0] != 0, cfg.root, flags);
