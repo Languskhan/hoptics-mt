@@ -213,8 +213,9 @@ Short version (details and sources in [docs/SECURITY.md](docs/SECURITY.md)):
 - Bluetooth pairing uses a **new random 6-digit PIN** each time you enable it, shown in Settings.
 - The Discord webhook stays on the computer running the bridge, never on the radio. The bridge
   blocks `@everyone` / role pings and escapes Discord markdown.
-- Not fixed (it's upstream Meshtastic): the TCP API on port 4403 has no authentication when Wi-Fi is
-  on. Keep Wi-Fi-enabled nodes on a network you trust.
+- Not fixed (it's upstream Meshtastic): on Hoptics MT Lite (Station G2), the TCP API on port 4403 has no
+  authentication when Wi-Fi is on. The colour boards don't start it. Keep Wi-Fi-enabled nodes on a network
+  you trust.
 
 ## Discord / logging
 
