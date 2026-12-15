@@ -1,8 +1,16 @@
 diff --git a/include/graphics/common/MeshtasticView.h b/include/graphics/common/MeshtasticView.h
-index 15806b2..23e6afa 100644
+index 15806b2..91f867d 100644
 --- a/include/graphics/common/MeshtasticView.h
 +++ b/include/graphics/common/MeshtasticView.h
-@@ -90,8 +90,11 @@ class MeshtasticView : public DeviceGUI
+@@ -1,6 +1,7 @@
+ #pragma once
+ 
+ #include "graphics/DeviceGUI.h"
++#include "graphics/common/PsramAllocator.h"
+ #include "graphics/common/ResponseHandler.h"
+ #include "graphics/driver/DisplayDriverConfig.h"
+ #include "lvgl.h"
+@@ -90,8 +91,11 @@ class MeshtasticView : public DeviceGUI
      virtual void updateEnvironmentMetrics(uint32_t nodeNum, const meshtastic_EnvironmentMetrics &metrics) {}
      virtual void updateAirQualityMetrics(uint32_t nodeNum, const meshtastic_AirQualityMetrics &metrics) {}
      virtual void updatePowerMetrics(uint32_t nodeNum, const meshtastic_PowerMetrics &metrics) {}
@@ -14,7 +22,7 @@ index 15806b2..23e6afa 100644
      virtual void updateConnectionStatus(const meshtastic_DeviceConnectionStatus &status) {}
  
      // methods to update device config
-@@ -120,6 +123,9 @@ class MeshtasticView : public DeviceGUI
+@@ -120,6 +124,9 @@ class MeshtasticView : public DeviceGUI
      virtual void updateAmbientLightingModule(const meshtastic_ModuleConfig_AmbientLightingConfig &cfg) {}
      virtual void updateDetectionSensorModule(const meshtastic_ModuleConfig_DetectionSensorConfig &cfg) {}
      virtual void updatePaxCounterModule(const meshtastic_ModuleConfig_PaxcounterConfig &cfg) {}
@@ -24,6 +32,71 @@ index 15806b2..23e6afa 100644
      virtual void updateFileinfo(const meshtastic_FileInfo &fileinfo) {}
      virtual void updateRingtone(const char rtttl[231]) {}
  
+@@ -173,7 +180,10 @@ class MeshtasticView : public DeviceGUI
+ 
+     ViewController *controller;
+     ResponseHandler requests;
+-    std::unordered_map<uint32_t, lv_obj_t *> nodes;       // node panels
++    // node panels (one entry per node heard: in PSRAM, see PsramAllocator.h)
++    std::unordered_map<uint32_t, lv_obj_t *, std::hash<uint32_t>, std::equal_to<uint32_t>,
++                       PsramAllocator<std::pair<const uint32_t, lv_obj_t *>>>
++        nodes;
+     std::unordered_map<uint32_t, lv_obj_t *> messages;    // message containers (within ui_MessagesPanel)
+     std::unordered_map<uint32_t, lv_obj_t *> chats;       // active chats (within ui_ChatPanel)
+     std::array<lv_obj_t *, c_max_channels> channel;       // TODO channel name and info
+diff --git a/include/graphics/common/PsramAllocator.h b/include/graphics/common/PsramAllocator.h
+new file mode 100644
+index 0000000..b98ff63
+--- /dev/null
++++ b/include/graphics/common/PsramAllocator.h
+@@ -0,0 +1,47 @@
++#pragma once
++
++// Hoptics MT: an allocator for per-node containers that grow with every node heard. Their nodes are a few bytes
++// each, below the size malloc() keeps in internal RAM, so a few hundred nodes used tens of KB of the radio's scarce
++// internal RAM. This puts them in PSRAM (internal RAM only if PSRAM is full). On a PC build it is std::allocator.
++
++#include <cstddef>
++#include <cstdlib>
++#include <new>
++#if defined(ARDUINO_ARCH_ESP32)
++#include "esp_heap_caps.h"
++#endif
++
++template <class T> struct PsramAllocator {
++    using value_type = T;
++
++    PsramAllocator() = default;
++    template <class U> constexpr PsramAllocator(const PsramAllocator<U> &) noexcept {}
++
++    T *allocate(size_t n)
++    {
++        if (n > (size_t)-1 / sizeof(T))
++            std::abort();
++#if defined(ARDUINO_ARCH_ESP32)
++        void *p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
++        if (!p)
++            p = heap_caps_malloc(n * sizeof(T), MALLOC_CAP_8BIT);
++#else
++        void *p = std::malloc(n * sizeof(T));
++#endif
++        if (!p)
++            std::abort(); // same end as std::allocator without exceptions
++        return static_cast<T *>(p);
++    }
++
++    void deallocate(T *p, size_t) noexcept
++    {
++#if defined(ARDUINO_ARCH_ESP32)
++        heap_caps_free(p);
++#else
++        std::free(p);
++#endif
++    }
++
++    template <class U> bool operator==(const PsramAllocator<U> &) const noexcept { return true; }
++    template <class U> bool operator!=(const PsramAllocator<U> &) const noexcept { return false; }
++};
 diff --git a/include/graphics/common/ViewController.h b/include/graphics/common/ViewController.h
 index 2203d9a..8fd2d76 100644
 --- a/include/graphics/common/ViewController.h
@@ -1154,7 +1227,7 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..3758bda
+index 0000000..77e4950
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,814 @@
@@ -1974,10 +2047,10 @@ index 0000000..3758bda
 +};
 diff --git a/include/graphics/view/TFT/HopticsView.h b/include/graphics/view/TFT/HopticsView.h
 new file mode 100644
-index 0000000..2c2e4a1
+index 0000000..ec537f2
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsView.h
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,140 @@
 +#pragma once
 +#include <atomic>
 +/**
@@ -2104,8 +2177,14 @@ index 0000000..2c2e4a1
 +    bool haveExtNotif = false;
 +    meshtastic_ModuleConfig_TelemetryConfig telemetry{};
 +    bool haveTelemetry = false;
-+    std::unordered_map<uint32_t, uint8_t> nodeChannels;
-+    std::unordered_map<uint32_t, bool> nodeHasKey;
++    // per node: its channel and whether it has a public key (one entry per node heard: in PSRAM)
++    struct NodeInfoSmall {
++        uint8_t channel = 0;
++        bool hasKey = false;
++    };
++    std::unordered_map<uint32_t, NodeInfoSmall, std::hash<uint32_t>, std::equal_to<uint32_t>,
++                       PsramAllocator<std::pair<const uint32_t, NodeInfoSmall>>>
++        nodeInfo;
 +
 +    static std::mutex snapMutex;
 +    static std::string snapshot;
@@ -13364,10 +13443,10 @@ index 0000000..fe0c5eb
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..2425e09
+index 0000000..4bcdf0d
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1810 @@
+@@ -0,0 +1,1840 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13382,6 +13461,8 @@ index 0000000..2425e09
 +#include "graphics/common/Ringtones.h"
 +#if defined(ARDUINO_ARCH_ESP32)
 +#include "esp_heap_caps.h"
++#include "freertos/FreeRTOS.h"
++#include "freertos/task.h"
 +#endif
 +#include "graphics/common/ViewController.h"
 +#include "graphics/driver/DisplayDriver.h"
@@ -13701,6 +13782,34 @@ index 0000000..2425e09
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
 +                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_SPIRAM), (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM),
 +                  (unsigned)((mon.total_size - mon.free_size) / 1024), (unsigned)(mon.total_size / 1024));
++        // every 5 minutes: the biggest single free piece of internal RAM, and how close each task has come to the
++        // end of its stack (fewest bytes it ever had left), so stack sizes can be cut to what is really used
++        static uint8_t memTicks = 0;
++        if (memTicks++ % 5 == 0) {
++            char line[700];
++            int n = snprintf(line, sizeof(line), "Hoptics stacks (min free bytes): internal largest block %u;",
++                             (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
++#if configUSE_TRACE_FACILITY
++            const UBaseType_t want = uxTaskGetNumberOfTasks() + 4;
++            TaskStatus_t *ts = (TaskStatus_t *)heap_caps_malloc(want * sizeof(TaskStatus_t), MALLOC_CAP_SPIRAM);
++            if (ts) {
++                const UBaseType_t got = uxTaskGetSystemState(ts, want, nullptr);
++                for (UBaseType_t i = 0; i < got && n > 0 && n < (int)sizeof(line) - 40; i++)
++                    n += snprintf(line + n, sizeof(line) - n, " %.16s %u", ts[i].pcTaskName,
++                                  (unsigned)ts[i].usStackHighWaterMark);
++                heap_caps_free(ts);
++            }
++#else
++            static const char *const names[] = {"loopTask", "tft", "hoptics-map", "hx_alerts", "RxReadout", "tiT",
++                                                "wifi", "sys_evt", "esp_timer", "ipc0", "ipc1", "messageLog"};
++            for (const char *nm : names) {
++                TaskHandle_t t = xTaskGetHandle(nm);
++                if (t && n > 0 && n < (int)sizeof(line) - 40)
++                    n += snprintf(line + n, sizeof(line) - n, " %s %u", nm, (unsigned)uxTaskGetStackHighWaterMark(t));
++            }
++#endif
++            ILOG_INFO("%s", line);
++        }
 +    }
 +#endif
 +
@@ -14283,8 +14392,8 @@ index 0000000..2425e09
 +        } else {
 +            to = key;
 +            ch = nodeChannel(to);
-+            auto it = nodeHasKey.find(to);
-+            usePkc = it != nodeHasKey.end() && it->second; // end-to-end encrypted DM when the peer has a public key
++            auto it = nodeInfo.find(to);
++            usePkc = it != nodeInfo.end() && it->second.hasKey; // end-to-end encrypted DM when the peer has a public key
 +            requestId = requests.addRequest(to, ResponseHandler::TextMessageRequest, (void *)(uintptr_t)to);
 +        }
 +        controller->sendTextMessage(to, ch, hopLimit, (uint32_t)time(nullptr), requestId, usePkc, text);
@@ -14655,8 +14764,7 @@ index 0000000..2425e09
 +void HopticsView::addOrUpdateNode(uint32_t nodeNum, uint8_t channel, uint32_t lastHeard, const meshtastic_User &cfg)
 +{
 +    nodes[nodeNum] = nullptr; // lets the base class know this node exists
-+    nodeChannels[nodeNum] = channel;
-+    nodeHasKey[nodeNum] = cfg.public_key.size == 32;
++    nodeInfo[nodeNum] = NodeInfoSmall{channel, cfg.public_key.size == 32};
 +    if (nodeNum == ownNode) {
 +        myUser = cfg;
 +        ui.setLicensed(cfg.is_licensed);
@@ -14680,6 +14788,7 @@ index 0000000..2425e09
 +void HopticsView::removeNode(uint32_t nodeNum)
 +{
 +    nodes.erase(nodeNum);
++    nodeInfo.erase(nodeNum); // was kept forever before
 +    ui.removeNode(nodeNum);
 +}
 +
@@ -15043,8 +15152,8 @@ index 0000000..2425e09
 +
 +uint8_t HopticsView::nodeChannel(uint32_t num) const
 +{
-+    auto it = nodeChannels.find(num);
-+    return it == nodeChannels.end() ? 0 : it->second;
++    auto it = nodeInfo.find(num);
++    return it == nodeInfo.end() ? 0 : it->second.channel;
 +}
 +
 +uint32_t HopticsView::convKeyFor(uint32_t from, uint32_t to, uint8_t ch) const
