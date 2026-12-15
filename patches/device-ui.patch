@@ -13652,10 +13652,10 @@ index 0000000..24f46fe
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..1009184
+index 0000000..eddc138
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1878 @@
+@@ -0,0 +1,1901 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13783,6 +13783,10 @@ index 0000000..1009184
 +};
 +static std::deque<WebSave> webSaves;
 +static uint32_t webSaveSeq = 0, webSaveDone = 0;
++// Fingerprint of the settings table the page was given (FNV-1a of it). A page opened before a firmware update
++// still holds the old table, whose field numbers can point at different settings now: its changes are refused
++// (HOPTICS_WEB_STALE) and the page reads the table again.
++static uint32_t webSchemaStamp = 0;
 +static int webSaveRc = 0;
 +static void jsonStr(std::string &o, const char *s) // as the snapshot writes strings (HopticsUI.cpp)
 +{
@@ -13819,7 +13823,9 @@ index 0000000..1009184
 +// a change from the page, already checked by the web server for size and control characters. Lines, split by
 +// tabs: "S <section>" then "<field> <value>" lines; or "U <long name> <short name>"; or "C <uplink 0/1> <downlink 0/1>";
 +// or, only on a board with no screen to do it on (HOPTICS_HEADLESS), "W <0/1>": channel chat on the web page off/on.
-+// Returns the change's id (the values report when it was applied), or 0 if it is malformed or too many are waiting.
++// Returns the change's id (the values report when it was applied), 0 if it is malformed or too many are waiting,
++// or HOPTICS_WEB_STALE when an "S" change was made against another settings table (see webSchemaStamp).
++#define HOPTICS_WEB_STALE 0xFFFFFFFFu
 +extern "C" uint32_t hoptics_web_settings_save(const char *body, size_t len)
 +{
 +    std::string t(body, len);
@@ -13854,7 +13860,13 @@ index 0000000..1009184
 +    };
 +    long v;
 +    if (w.kind == 'S') {
-+        if (head.size() != 2 || !num(head[1], 0, hxall::NUM_SECTIONS - 1, v) || lines.size() < 2 || lines.size() > 80)
++        // "S <section> <stamp>": a page without the stamp (opened on an older build) or with another one is stale
++        {
++            std::lock_guard<std::mutex> lk(webSetMtx);
++            if (head.size() != 3 || !webSchemaStamp || head[2] != std::to_string(webSchemaStamp))
++                return HOPTICS_WEB_STALE;
++        }
++        if (!num(head[1], 0, hxall::NUM_SECTIONS - 1, v) || lines.size() < 2 || lines.size() > 80)
 +            return 0;
 +        w.section = (int)v;
 +        for (size_t i = 1; i < lines.size(); i++) {
@@ -13884,7 +13896,9 @@ index 0000000..1009184
 +    std::lock_guard<std::mutex> lk(webSetMtx);
 +    if (webSaves.size() >= 2)
 +        return 0;
-+    w.id = ++webSaveSeq;
++    if (++webSaveSeq == HOPTICS_WEB_STALE || webSaveSeq == 0)
++        webSaveSeq = 1;
++    w.id = webSaveSeq;
 +    webSaves.push_back(std::move(w));
 +    return webSaveSeq;
 +}
@@ -14451,9 +14465,18 @@ index 0000000..1009184
 +            snprintf(b, sizeof(b), ",%u]", (unsigned)fields[i].maxLen);
 +            o += b;
 +        }
-+        o += "]}";
++        o += ']';
++        uint32_t h = 2166136261u; // FNV-1a over the table as sent
++        for (unsigned char c : o)
++            h = (h ^ c) * 16777619u;
++        if (!h)
++            h = 1;
++        o += ",\"stamp\":";
++        o += std::to_string(h);
++        o += '}';
 +        std::lock_guard<std::mutex> lk(webSetMtx);
 +        webSetSchema.swap(o);
++        webSchemaStamp = h;
 +    }
 +    ui.setAllSchema(std::move(names), std::move(fields));
 +    cb.allLoaded = [this](int s) {
