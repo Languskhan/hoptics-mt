@@ -1227,10 +1227,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..77e4950
+index 0000000..d0516fb
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,814 @@
+@@ -0,0 +1,823 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1466,6 +1466,9 @@ index 0000000..77e4950
 +        std::function<void(bool on)> setGps;
 +        // broadcast this node's position now (Location card); false when no channel shares positions
 +        std::function<bool(int32_t lat, int32_t lon, int32_t alt)> sendPosition;
++        // AdminMessage.set_fixed_position (1e-7 degrees, metres) / remove_fixed_position. No restart.
++        std::function<bool(int32_t lat, int32_t lon, int32_t alt)> setFixedPosition;
++        std::function<bool(void)> clearFixedPosition;
 +        // what the arrow keys should do now (KeyContext), for keyboard drivers that turn UP/DOWN into
 +        // "next/previous control" unless told otherwise (the ThinkNode M9's input policy)
 +        std::function<void(int context)> setKeyContext;
@@ -1543,6 +1546,7 @@ index 0000000..77e4950
 +    void closeReach(void);
 +    void setLnaMode(int mode); // FEM_LNA_Mode: 0 off, 1 on, 2 not present, 3 auto
 +    void setGpsMode(int mode);
++    void setFixedPosition(bool on); // PositionConfig.fixed_position
 +    void setLicensed(bool on); // our node's User.is_licensed
 +    void setTransmit(bool on); // LoRaConfig.tx_enabled
 +    void setSigPolicy(int p);  // SecurityConfig.packet_signature_policy
@@ -1654,6 +1658,8 @@ index 0000000..77e4950
 +    void closeLocation(void);
 +    void refreshLocation(void);
 +    void toggleGps(void);
++    void openFixedEditor(void);
++    void saveFixedPosition(void);
 +    std::string reportStatus(void) const;
 +    void buildEnvOverlay(void);
 +    void openEnv(void);
@@ -1896,9 +1902,12 @@ index 0000000..77e4950
 +    bool licensed = false;     // our User.is_licensed
 +    uint32_t hamArmedUntil = 0; // licensed mode asks twice: the first flip arms it for 5 s
 +    int gpsMode = -1; // not reported yet: no GPS switch
++    bool fixedPos = false; // the radio uses a typed-in position instead of the GPS
 +    // Location card (M9 location key, or the Home location card)
 +    lv_obj_t *locOv = nullptr, *locState = nullptr, *locInfo = nullptr, *locMapBtn = nullptr, *locSendBtn = nullptr,
 +             *locGpsBtn = nullptr;
++    lv_obj_t *locFixBtn = nullptr, *locFixCard = nullptr, *locFixLat = nullptr, *locFixLon = nullptr, *locFixAlt = nullptr,
++             *locFixSave = nullptr, *locFixClear = nullptr;
 +    uint32_t myFixTime = 0; // when this node's position last came in
 +    uint16_t mySats = 0;
 +    lv_obj_t *mainScreen = nullptr;
@@ -4443,10 +4452,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..fe0c5eb
+index 0000000..24f46fe
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,8994 @@
+@@ -0,0 +1,9194 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -6629,10 +6638,13 @@ index 0000000..fe0c5eb
 +            else
 +                hxSetText(homeLocSub, buf);
 +            lv_obj_remove_flag(homeLoc, LV_OBJ_FLAG_HIDDEN);
-+        } else if (hoptics::board::kGps && gpsMode >= 0) {
-+            // a board with a receiver: say why there is no position (and the card leads to the GPS switch)
++        } else if (myNode) {
++            // no position: say why, and the card leads to the GPS switch and the fixed position
 +            hxSetText(homeLocCity, LV_SYMBOL_GPS "  No position yet");
-+            hxSetText(homeLocSub, gpsMode == 1 ? "GPS on - waiting for a fix" : "GPS is off");
++            hxSetText(homeLocSub, gpsMode == 1                                       ? "GPS on - waiting for a fix"
++                                  : gpsMode == 0                                     ? "GPS is off - tap to turn it on"
++                                  : gpsMode == 2 && hoptics::board::kGps             ? "GPS not set up - tap to turn it on"
++                                                                                     : "Tap to set a fixed position");
 +            lv_obj_remove_flag(homeLoc, LV_OBJ_FLAG_HIDDEN);
 +        } else
 +            lv_obj_add_flag(homeLoc, LV_OBJ_FLAG_HIDDEN);
@@ -9991,8 +10003,8 @@ index 0000000..fe0c5eb
 +    if (wizOv && !lv_obj_has_flag(wizOv, LV_OBJ_FLAG_HIDDEN) && wizBar)
 +        lv_obj_add_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    // shrink the overlay that owns the textarea so it sits above the keyboard
-+    for (lv_obj_t *ov : {chatOv, setOv, wizOv}) {
-+        if (!lv_obj_has_flag(ov, LV_OBJ_FLAG_HIDDEN)) {
++    for (lv_obj_t *ov : {chatOv, setOv, wizOv, locOv}) {
++        if (ov && !lv_obj_has_flag(ov, LV_OBJ_FLAG_HIDDEN)) {
 +            lv_obj_set_height(ov, H() - kbH);
 +            lv_obj_update_layout(ov);
 +        }
@@ -10019,6 +10031,8 @@ index 0000000..fe0c5eb
 +    lv_obj_set_height(setOv, H());
 +    if (wizOv)
 +        lv_obj_set_height(wizOv, H());
++    if (locOv)
++        lv_obj_set_height(locOv, H());
 +    if (wizBar)
 +        lv_obj_remove_flag(wizBar, LV_OBJ_FLAG_HIDDEN);
 +    keyScope(kbTargetWas);
@@ -10609,7 +10623,18 @@ index 0000000..fe0c5eb
 +
 +void HopticsUI::setGpsMode(int mode)
 +{
++    if (mode != gpsMode)
++        dirtyHome = true;
 +    gpsMode = mode;
++    if (locOv && !lv_obj_has_flag(locOv, LV_OBJ_FLAG_HIDDEN))
++        refreshLocation();
++}
++
++void HopticsUI::setFixedPosition(bool on)
++{
++    if (on != fixedPos)
++        dirtyHome = true;
++    fixedPos = on;
 +}
 +
 +void HopticsUI::setLicensed(bool on)
@@ -12723,6 +12748,80 @@ index 0000000..fe0c5eb
 +    lv_label_set_long_mode(locInfo, LV_LABEL_LONG_MODE_WRAP);
 +    lv_obj_set_style_text_line_space(locInfo, 3, 0);
 +
++    // fixed position: typed-in coordinates the radio uses (and shares) instead of the GPS. Opened by its button.
++    locFixCard = plain(info);
++    lv_obj_set_size(locFixCard, LV_PCT(100), LV_SIZE_CONTENT);
++    column(locFixCard, 6);
++    lv_obj_set_style_pad_top(locFixCard, 6, 0);
++    // label above its field in both orientations: in landscape this card is only half the screen wide
++    lv_obj_t **fields[3] = {&locFixLat, &locFixLon, &locFixAlt};
++    const char *names[3] = {"Latitude (-90 to 90)", "Longitude (-180 to 180)", "Altitude in m (optional)"};
++    for (int i = 0; i < 3; i++) {
++        label(locFixCard, &F12, C_MUTED, names[i]);
++        *fields[i] = lv_textarea_create(locFixCard);
++    }
++    for (lv_obj_t *ta : {locFixLat, locFixLon, locFixAlt}) {
++        lv_textarea_set_one_line(ta, true);
++        lv_textarea_set_max_length(ta, 12);
++        lv_textarea_set_accepted_chars(ta, ta == locFixAlt ? "0123456789-" : "0123456789-.");
++        lv_obj_set_width(ta, LV_PCT(100));
++        styleTextarea(ta);
++        stop(ta);
++        lv_obj_add_event_cb(
++            ta,
++            [](lv_event_t *e) {
++                ((HopticsUI *)lv_event_get_user_data(e))->showKeyboard((lv_obj_t *)lv_event_get_current_target(e));
++            },
++            LV_EVENT_CLICKED, this);
++        lv_obj_add_event_cb(
++            ta,
++            [](lv_event_t *e) {
++                HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++                ui->hideKeyboard();
++                ui->keyNext();
++            },
++            LV_EVENT_READY, this);
++    }
++    lv_textarea_set_placeholder_text(locFixLat, "e.g. 37.77493");
++    lv_textarea_set_placeholder_text(locFixLon, "e.g. -122.41942");
++    lv_textarea_set_placeholder_text(locFixAlt, "0");
++    locFixSave = flatButton(locFixCard, LAND ? LV_SYMBOL_SAVE " Save" : LV_SYMBOL_SAVE " Save fixed position", C_CYAN, LV_PCT(100),
++                            34);
++    locFixClear = flatButton(locFixCard, LAND ? LV_SYMBOL_TRASH " Stop using" : LV_SYMBOL_TRASH " Stop using it", C_RED,
++                             LV_PCT(100), 34);
++    for (lv_obj_t *b : {locFixSave, locFixClear})
++        stop(b);
++    lv_obj_add_event_cb(
++        locFixSave,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            ui->hideKeyboard();
++            ui->saveFixedPosition();
++        },
++        LV_EVENT_CLICKED, this);
++    lv_obj_add_event_cb(
++        locFixClear,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            ui->hideKeyboard();
++            if (!ui->cbs.clearFixedPosition || !ui->cbs.clearFixedPosition()) {
++                ui->showToast(LV_SYMBOL_WARNING " Not changed - try again", 4000);
++                return;
++            }
++            ui->fixedPos = false;
++            ui->myFixTime = 0; // the radio forgets the typed-in position: from now on only the GPS counts
++            if (ui->findNode(ui->myNode)) {
++                ui->nodeRef(ui->myNode).hasPos = false; // nor is it shown on Home or the map any more
++                ui->dirtyHome = ui->dirtyMap = ui->dirtyNodes = true;
++            }
++            lv_obj_add_flag(ui->locFixCard, LV_OBJ_FLAG_HIDDEN);
++            ui->showToast(LV_SYMBOL_OK " Fixed position removed", 4000);
++            ui->refreshLocation();
++            ui->keyScope(ui->locFixBtn);
++        },
++        LV_EVENT_CLICKED, this);
++    lv_obj_add_flag(locFixCard, LV_OBJ_FLAG_HIDDEN);
++
 +    lv_obj_t *acts = plain(body);
 +    lv_obj_set_size(acts, LAND ? 140 : LV_PCT(100), LV_SIZE_CONTENT);
 +    column(acts, PAD);
@@ -12730,7 +12829,8 @@ index 0000000..fe0c5eb
 +    locSendBtn = flatButton(acts, LAND ? LV_SYMBOL_UPLOAD " Send position" : LV_SYMBOL_UPLOAD " Send my position", C_GREEN,
 +                            LV_PCT(100), 34);
 +    locGpsBtn = flatButton(acts, "", C_AMBER, LV_PCT(100), 34);
-+    for (lv_obj_t *b : {locMapBtn, locSendBtn, locGpsBtn}) {
++    locFixBtn = flatButton(acts, "", C_VIOLET, LV_PCT(100), 34);
++    for (lv_obj_t *b : {locMapBtn, locSendBtn, locGpsBtn, locFixBtn}) {
 +        stop(b);
 +        lv_obj_set_style_opa(b, LV_OPA_40, LV_STATE_DISABLED);
 +    }
@@ -12777,7 +12877,103 @@ index 0000000..fe0c5eb
 +            lv_timer_set_repeat_count(t, 1);
 +        },
 +        LV_EVENT_CLICKED, this);
++    lv_obj_add_event_cb(
++        locFixBtn,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (lv_obj_has_flag(ui->locFixCard, LV_OBJ_FLAG_HIDDEN)) {
++                ui->openFixedEditor();
++            } else {
++                ui->hideKeyboard();
++                lv_obj_add_flag(ui->locFixCard, LV_OBJ_FLAG_HIDDEN);
++                ui->refreshLocation();
++            }
++        },
++        LV_EVENT_CLICKED, this);
 +    lv_obj_add_flag(locOv, LV_OBJ_FLAG_HIDDEN);
++}
++
++// the editor starts from where the radio is now (a GPS fix or the fixed position), else empty
++void HopticsUI::openFixedEditor(void)
++{
++    const Node *me = findNode(myNode);
++    char b[16];
++    if (me && me->hasPos) {
++        snprintf(b, sizeof(b), "%.5f", me->lat / 1e7);
++        lv_textarea_set_text(locFixLat, b);
++        snprintf(b, sizeof(b), "%.5f", me->lon / 1e7);
++        lv_textarea_set_text(locFixLon, b);
++        snprintf(b, sizeof(b), "%d", (int)me->alt);
++        lv_textarea_set_text(locFixAlt, me->alt ? b : "");
++    } else {
++        for (lv_obj_t *ta : {locFixLat, locFixLon, locFixAlt})
++            lv_textarea_set_text(ta, "");
++    }
++    lv_obj_remove_flag(locFixCard, LV_OBJ_FLAG_HIDDEN);
++    refreshLocation();
++    lv_obj_update_layout(locOv);
++    lv_obj_scroll_to_view_recursive(locFixCard, LV_ANIM_OFF);
++    keyScope(locFixLat);
++}
++
++namespace
++{
++// a whole decimal number in [lo, hi] and nothing after it; blank only where allowed (then 0)
++bool parseCoord(const char *t, double lo, double hi, bool blankOk, double &out)
++{
++    while (*t == ' ')
++        t++;
++    if (!*t) {
++        out = 0;
++        return blankOk;
++    }
++    char *end = nullptr;
++    const double v = strtod(t, &end);
++    if (end == t)
++        return false;
++    while (*end == ' ')
++        end++;
++    if (*end || !std::isfinite(v) || v < lo || v > hi)
++        return false;
++    out = v;
++    return true;
++}
++} // namespace
++
++void HopticsUI::saveFixedPosition(void)
++{
++    double lat, lon, alt;
++    if (!parseCoord(lv_textarea_get_text(locFixLat), -90, 90, false, lat)) {
++        showToast(LV_SYMBOL_WARNING " Latitude: a number from -90 to 90", 4000);
++        keyScope(locFixLat);
++        return;
++    }
++    if (!parseCoord(lv_textarea_get_text(locFixLon), -180, 180, false, lon)) {
++        showToast(LV_SYMBOL_WARNING " Longitude: a number from -180 to 180", 4000);
++        keyScope(locFixLon);
++        return;
++    }
++    if (!parseCoord(lv_textarea_get_text(locFixAlt), -500, 9000, true, alt)) {
++        showToast(LV_SYMBOL_WARNING " Altitude: whole metres, -500 to 9000", 4000);
++        keyScope(locFixAlt);
++        return;
++    }
++    const int32_t la = (int32_t)lround(lat * 1e7), lo = (int32_t)lround(lon * 1e7), al = (int32_t)lround(alt);
++    if (la == 0 && lo == 0) { // the radio reads 0, 0 as "no position"
++        showToast(LV_SYMBOL_WARNING " 0, 0 can't be used as a position", 4000);
++        return;
++    }
++    if (!cbs.setFixedPosition || !cbs.setFixedPosition(la, lo, al)) {
++        showToast(LV_SYMBOL_WARNING " Not saved - try again", 4000);
++        return;
++    }
++    fixedPos = true;
++    updatePosition(myNode, la, lo, al, 0); // shown at once; the radio also sends it to the mesh now
++    lv_obj_add_flag(locFixCard, LV_OBJ_FLAG_HIDDEN);
++    showToast(LV_SYMBOL_OK " Fixed position saved", 4000);
++    refreshLocation();
++    lv_obj_scroll_to_y(lv_obj_get_child(locOv, 1), 0, LV_ANIM_OFF); // back up to the state line
++    keyScope(locFixBtn);
 +}
 +
 +void HopticsUI::refreshLocation(void)
@@ -12790,14 +12986,17 @@ index 0000000..fe0c5eb
 +    const bool fix = gpsMode == 1 && pos && myFixTime && nowTs - std::min(nowTs, myFixTime) < 180;
 +    char t[272], ago[8]; // each piece below is capped, and together they fit
 +    agoString(myFixTime, ago, sizeof(ago));
-+    hxSetText(locState, fix            ? LV_SYMBOL_GPS " GPS fix"
++    hxSetText(locState, fixedPos       ? LV_SYMBOL_GPS " Fixed position"
++                        : fix            ? LV_SYMBOL_GPS " GPS fix"
 +                                : gpsMode == 1 ? "No fix yet"
 +                                : gpsMode == 0 ? "GPS is off"
 +                                : noGps        ? "No GPS"
 +                                               : "GPS not found");
-+    hxTextColor(locState, fix ? C_GREEN : gpsMode == 1 ? C_AMBER : C_MUTED, 0);
++    hxTextColor(locState, fixedPos ? C_VIOLET : fix ? C_GREEN : gpsMode == 1 ? C_AMBER : C_MUTED, 0);
 +    int n = snprintf(t, 24, "GPS: %s", gpsMode == 1 ? "on" : gpsMode == 0 ? "off" : "not present");
-+    if (fix)
++    if (fixedPos)
++        n += snprintf(t + n, 64, "\nUsing the position typed in below");
++    else if (fix)
 +        n += snprintf(t + n, 64, mySats ? "\nFix: yes, %s ago\nSatellites: %u" : "\nFix: yes, %s ago", ago, (unsigned)mySats);
 +    else if (gpsMode == 1)
 +        n += snprintf(t + n, 64, myFixTime ? "\nFix: none (last %s ago)" : "\nFix: none yet\nNeeds a view of the sky", ago);
@@ -12822,12 +13021,22 @@ index 0000000..fe0c5eb
 +        setButtonText(locGpsBtn, noGps          ? LV_SYMBOL_POWER " No GPS"
 +                                 : gpsMode == 1 ? LV_SYMBOL_POWER " Turn GPS off"
 +                                                : LV_SYMBOL_POWER " Turn GPS on");
++    const bool editing = !lv_obj_has_flag(locFixCard, LV_OBJ_FLAG_HIDDEN);
++    setButtonText(locFixBtn, editing    ? LV_SYMBOL_CLOSE " Cancel"
++                             : fixedPos ? LV_SYMBOL_EDIT " Change fixed position"
++                                        : LV_SYMBOL_EDIT " Set fixed position");
++    lv_obj_set_state(locFixBtn, LV_STATE_DISABLED, myNode == 0 || !cbs.setFixedPosition);
++    if (fixedPos)
++        lv_obj_remove_flag(locFixClear, LV_OBJ_FLAG_HIDDEN);
++    else
++        lv_obj_add_flag(locFixClear, LV_OBJ_FLAG_HIDDEN);
 +}
 +
 +void HopticsUI::openLocation(void)
 +{
 +    if (!locOv)
 +        return;
++    lv_obj_add_flag(locFixCard, LV_OBJ_FLAG_HIDDEN);
 +    refreshLocation();
 +    lv_obj_scroll_to_y(lv_obj_get_child(locOv, 1), 0, LV_ANIM_OFF);
 +    lv_obj_remove_flag(locOv, LV_OBJ_FLAG_HIDDEN);
@@ -12835,7 +13044,7 @@ index 0000000..fe0c5eb
 +    lv_obj_move_to_index(toast, -1);
 +    // keys start on the first button that can do something (else on Back)
 +    lv_obj_t *first = lv_obj_get_child(lv_obj_get_child(locOv, 0), 0);
-+    for (lv_obj_t *b : {locGpsBtn, locSendBtn, locMapBtn})
++    for (lv_obj_t *b : {locFixBtn, locGpsBtn, locSendBtn, locMapBtn})
 +        if (!lv_obj_has_state(b, LV_STATE_DISABLED))
 +            first = b;
 +    keyScope(first);
@@ -13443,10 +13652,10 @@ index 0000000..fe0c5eb
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..4bcdf0d
+index 0000000..eddc138
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,1840 @@
+@@ -0,0 +1,1901 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13574,6 +13783,10 @@ index 0000000..4bcdf0d
 +};
 +static std::deque<WebSave> webSaves;
 +static uint32_t webSaveSeq = 0, webSaveDone = 0;
++// Fingerprint of the settings table the page was given (FNV-1a of it). A page opened before a firmware update
++// still holds the old table, whose field numbers can point at different settings now: its changes are refused
++// (HOPTICS_WEB_STALE) and the page reads the table again.
++static uint32_t webSchemaStamp = 0;
 +static int webSaveRc = 0;
 +static void jsonStr(std::string &o, const char *s) // as the snapshot writes strings (HopticsUI.cpp)
 +{
@@ -13610,7 +13823,9 @@ index 0000000..4bcdf0d
 +// a change from the page, already checked by the web server for size and control characters. Lines, split by
 +// tabs: "S <section>" then "<field> <value>" lines; or "U <long name> <short name>"; or "C <uplink 0/1> <downlink 0/1>";
 +// or, only on a board with no screen to do it on (HOPTICS_HEADLESS), "W <0/1>": channel chat on the web page off/on.
-+// Returns the change's id (the values report when it was applied), or 0 if it is malformed or too many are waiting.
++// Returns the change's id (the values report when it was applied), 0 if it is malformed or too many are waiting,
++// or HOPTICS_WEB_STALE when an "S" change was made against another settings table (see webSchemaStamp).
++#define HOPTICS_WEB_STALE 0xFFFFFFFFu
 +extern "C" uint32_t hoptics_web_settings_save(const char *body, size_t len)
 +{
 +    std::string t(body, len);
@@ -13645,7 +13860,13 @@ index 0000000..4bcdf0d
 +    };
 +    long v;
 +    if (w.kind == 'S') {
-+        if (head.size() != 2 || !num(head[1], 0, hxall::NUM_SECTIONS - 1, v) || lines.size() < 2 || lines.size() > 80)
++        // "S <section> <stamp>": a page without the stamp (opened on an older build) or with another one is stale
++        {
++            std::lock_guard<std::mutex> lk(webSetMtx);
++            if (head.size() != 3 || !webSchemaStamp || head[2] != std::to_string(webSchemaStamp))
++                return HOPTICS_WEB_STALE;
++        }
++        if (!num(head[1], 0, hxall::NUM_SECTIONS - 1, v) || lines.size() < 2 || lines.size() > 80)
 +            return 0;
 +        w.section = (int)v;
 +        for (size_t i = 1; i < lines.size(); i++) {
@@ -13675,7 +13896,9 @@ index 0000000..4bcdf0d
 +    std::lock_guard<std::mutex> lk(webSetMtx);
 +    if (webSaves.size() >= 2)
 +        return 0;
-+    w.id = ++webSaveSeq;
++    if (++webSaveSeq == HOPTICS_WEB_STALE || webSaveSeq == 0)
++        webSaveSeq = 1;
++    w.id = webSaveSeq;
 +    webSaves.push_back(std::move(w));
 +    return webSaveSeq;
 +}
@@ -14242,9 +14465,18 @@ index 0000000..4bcdf0d
 +            snprintf(b, sizeof(b), ",%u]", (unsigned)fields[i].maxLen);
 +            o += b;
 +        }
-+        o += "]}";
++        o += ']';
++        uint32_t h = 2166136261u; // FNV-1a over the table as sent
++        for (unsigned char c : o)
++            h = (h ^ c) * 16777619u;
++        if (!h)
++            h = 1;
++        o += ",\"stamp\":";
++        o += std::to_string(h);
++        o += '}';
 +        std::lock_guard<std::mutex> lk(webSetMtx);
 +        webSetSchema.swap(o);
++        webSchemaStamp = h;
 +    }
 +    ui.setAllSchema(std::move(names), std::move(fields));
 +    cb.allLoaded = [this](int s) {
@@ -14697,13 +14929,47 @@ index 0000000..4bcdf0d
 +        armRebootFallback();
 +    };
 +    cb.setGps = [this](bool on) {
-+        if (!havePosition)
++        if (!havePosition) {
++            ILOG_WARN("Hoptics: GPS switch ignored - the radio hasn't sent its position settings yet");
 +            return;
++        }
 +        meshtastic_Config_PositionConfig p = position;
 +        p.gps_mode = on ? meshtastic_Config_PositionConfig_GpsMode_ENABLED : meshtastic_Config_PositionConfig_GpsMode_DISABLED;
++        ILOG_INFO("Hoptics: GPS %s from the screen (gps_mode %d -> %d)", on ? "on" : "off", (int)position.gps_mode,
++                  (int)p.gps_mode);
 +        position = p;
 +        controller->sendConfig(meshtastic_Config_PositionConfig{p}, ownNode); // the radio saves and restarts
 +        armRebootFallback();
++    };
++    // Fixed position: AdminMessage.set_fixed_position. The radio stores it, sets fixed_position, sends it to the
++    // mesh and keeps running (no restart). The UI checks the ranges; checked again here, it is what leaves the screen.
++    cb.setFixedPosition = [this](int32_t lat, int32_t lon, int32_t alt) {
++        if (lat < -900000000 || lat > 900000000 || lon < -1800000000 || lon > 1800000000 || alt < -500 || alt > 9000 ||
++            (lat == 0 && lon == 0))
++            return false;
++        meshtastic_Position p = meshtastic_Position_init_zero;
++        p.has_latitude_i = true;
++        p.latitude_i = lat;
++        p.has_longitude_i = true;
++        p.longitude_i = lon;
++        p.has_altitude = true;
++        p.altitude = alt;
++        p.location_source = meshtastic_Position_LocSource_LOC_MANUAL;
++        if (!controller->sendConfig(meshtastic_Position{p}, ownNode))
++            return false;
++        position.fixed_position = true;
++        ILOG_INFO("Hoptics: fixed position set from the screen");
++        return true;
++    };
++    cb.clearFixedPosition = [this]() {
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        a.which_payload_variant = meshtastic_AdminMessage_remove_fixed_position_tag;
++        a.remove_fixed_position = true;
++        if (!controller->sendAdminMessage(a, ownNode))
++            return false;
++        position.fixed_position = false;
++        ILOG_INFO("Hoptics: fixed position removed from the screen");
++        return true;
 +    };
 +    cb.sendPosition = [this](int32_t, int32_t, int32_t) {
 +        for (uint8_t ch = 0; ch < 8; ch++) // only if some channel shares position (the radio's own rule)
@@ -15013,9 +15279,13 @@ index 0000000..4bcdf0d
 +
 +void HopticsView::updatePositionConfig(const meshtastic_Config_PositionConfig &cfg)
 +{
++    if (!havePosition || cfg.gps_mode != position.gps_mode || cfg.fixed_position != position.fixed_position)
++        ILOG_INFO("Hoptics: position settings - gps_mode %d (0 off, 1 on, 2 not present), fixed position %s",
++                  (int)cfg.gps_mode, cfg.fixed_position ? "yes" : "no");
 +    position = cfg;
 +    havePosition = true;
 +    ui.setGpsMode((int)cfg.gps_mode); // Settings shows the GPS switch from now on
++    ui.setFixedPosition(cfg.fixed_position);
 +}
 +
 +void HopticsView::updateSecurityConfig(const meshtastic_Config_SecurityConfig &cfg)

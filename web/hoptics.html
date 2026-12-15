@@ -1654,7 +1654,9 @@ async function saveLines(body, what){
   const m=$("sMsg"); if(/[\x00-\x08\x0b-\x1f\x7f]/.test(body)){ m.textContent="Remove the special characters and try again."; return; }
   m.textContent="Saving "+what+"...";
   try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
-    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({}));
+    if(r.status===409&&j.stale){ const keep=$("sSec").value; schema=null; $("sSec").replaceChildren(); await openSettings(); if(schema&&+keep<schema.sections.length){ $("sSec").value=keep; renderSection(); } $("sMsg").textContent="This radio was updated and its settings list changed. Nothing was saved: make the change again and Save."; return; }
+    if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
     for(let k=0;k<12;k++){ await new Promise(x=>setTimeout(x,1000)); await loadVals(); if(sv.save.id>=j.id) break; }
     const rc=sv.save.id>=j.id?sv.save.rc:null;
     if(rc===0){ m.textContent="Saved "+what+". If the radio restarts to apply it, sign in again with the same PIN."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
@@ -1671,7 +1673,7 @@ $("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
     if(v!==inp.dataset.orig && !(kind==="secret"&&v==="")) lines.push(l.dataset.i+"\t"+v); });
   if(!lines.length){ $("sMsg").textContent="Nothing changed."; return; }
   if(lines.some(x=>x.includes("\n",1))){ $("sMsg").textContent="A value can't have line breaks."; return; }
-  saveLines("S\t"+sec+"\n"+lines.join("\n"), schema.sections[+sec]); };
+  saveLines("S\t"+sec+"\t"+(schema.stamp||0)+"\n"+lines.join("\n"), schema.sections[+sec]); };
 $("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value.trim();
   if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
   if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
