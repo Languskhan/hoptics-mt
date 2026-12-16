@@ -13,6 +13,7 @@ fetches it at a pinned commit and applies our patches.
 - `site/try/web-mt.html` is made from `web/hoptics.html` by `tools/make_web_demo.py` (rerun after changing the page);
   `site/try/web-m7.html` by hoptics-mc `m7/tools/make_page.py --demo`, `site/mc-test/web-demo.html` by hoptics-mc
   `tools/make_web.py --preview`.
+- `site/img/radios/m9.svg` and `site/try/m9-keys.js` (where its buttons are) come from `tools/make_m9_art.py`: edit that, not the SVG.
 - `.github/workflows/build.yml`: the real build recipe. Pinned upstream ref is `FIRMWARE_REF` there.
 
 ## Boards (PlatformIO env)
