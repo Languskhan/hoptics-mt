@@ -1930,17 +1930,19 @@ let mapZ=1, mapPan=[0,0], mapLayer="", mapRaf=0, mapDrag=null, mapDown=null, map
 try{ mapLayer=localStorage.getItem("hxMapLayer")||""; }catch(e){} if(!MAPL[mapLayer]) mapLayer=""; $("mapLayer").value=mapLayer;
 function merc(lat,lon){ const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180); return [(lon+180)/360*256, (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256]; }
 function mapRedraw(){ if(!mapRaf) mapRaf=requestAnimationFrame(()=>{ mapRaf=0; if(tab==="map") drawMap(); }); }
-function mapTilesDraw(g,w,h,S,cwx,cwy,L){
+function mapTilesDraw(g,w,h,S,cwx,cwy,L,alpha){
   const z=Math.max(0,Math.min(16,Math.round(Math.log2(S)))), n=2**z, ts=256*S/n, f=n/256;
   const x0=Math.floor((cwx-w/2/S)*f), x1=Math.floor((cwx+w/2/S)*f), y0=Math.max(0,Math.floor((cwy-h/2/S)*f)), y1=Math.min(n-1,Math.floor((cwy+h/2/S)*f));
-  g.save(); g.filter=L[1]||"none"; g.globalAlpha=.9;
+  g.save(); g.filter=L[1]||"none"; g.globalAlpha=alpha||.9;
+  // tile edges on whole device pixels, each tile reaching the next one's edge: no hairline seams at any zoom or screen scale
+  const d=g.getTransform().a||1, X=t=>Math.round((w/2+(t/f-cwx)*S)*d)/d, Y=t=>Math.round((h/2+(t/f-cwy)*S)*d)/d;
   for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++){
     const u="https://basemap.nationalmap.gov/arcgis/rest/services/"+L[0]+"/MapServer/tile/"+z+"/"+ty+"/"+(((tx%n)+n)%n);
     let im=mapTiles.get(u);
     if(im){ mapTiles.delete(u); mapTiles.set(u,im); } // most recently used goes last
     else{ while(mapTiles.size>=400) mapTiles.delete(mapTiles.keys().next().value);
       im=new Image(); im.referrerPolicy="no-referrer"; im.decoding="async"; im.onload=()=>{ mapRedraw(); exRedraw(); }; im.src=u; mapTiles.set(u,im); }
-    if(im.complete&&im.naturalWidth) g.drawImage(im,w/2+(tx/f-cwx)*S,h/2+(ty/f-cwy)*S,ts+.5,ts+.5); }
+    if(im.complete&&im.naturalWidth) g.drawImage(im,X(tx),Y(ty),X(tx+1)-X(tx),Y(ty+1)-Y(ty)); }
   g.restore(); }
 // zoom by k around a point of the canvas (px from its top left), keeping what is under it in place
 function mapZoom(k,mx,my){ const c=$("map"), w=c.getBoundingClientRect().width, h=+c.getAttribute("height"); if(mx===undefined){ mx=w/2; my=h/2; }
@@ -1984,7 +1986,10 @@ function exFit(list){
   if(!list.length){ if(me){ exC=merc(me.lat,me.lon); exZ=12; } else { exC=merc(39.5,-98.35); exZ=4; } return; }
   const mid=k=>{ const v=list.map(n=>n[k]).sort((a,b)=>a-b); return v[v.length>>1]; }, m={lat:mid("lat"),lon:mid("lon")};
   const near=list.filter(n=>kmBetween(m,n)<=500); const use=near.length?near:list;
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; use.forEach(n=>{ const [x,y]=merc(n.lat,n.lon); x0=Math.min(x0,x); x1=Math.max(x1,x); y0=Math.min(y0,y); y1=Math.max(y1,y); });
+  // the middle 90% of them each way: a stray fix out at sea or one far node no longer pulls the whole view over
+  const ps=use.map(n=>merc(n.lat,n.lon)), cut=(v,q)=>{ v.sort((a,b)=>a-b); return v[Math.min(v.length-1,Math.max(0,Math.round(q*(v.length-1))))]; };
+  const xs=ps.map(p=>p[0]), ys=ps.map(p=>p[1]), trim=use.length>=20?.05:0;
+  const x0=cut(xs.slice(),trim), x1=cut(xs.slice(),1-trim), y0=cut(ys.slice(),trim), y1=cut(ys.slice(),1-trim);
   exC=[(x0+x1)/2,(y0+y1)/2]; const sx=Math.max(x1-x0,1e-7), sy=Math.max(y1-y0,1e-7);
   exZ=Math.max(EX_MINZ,Math.min(14,Math.log2(Math.min((w-80)/sx,(h-80)/sy)))); }
 // zoom by dz levels around a point of the canvas (px from its top left), keeping what is under it in place
@@ -1996,7 +2001,7 @@ function drawEx(){
   const c=$("ex"); const [g,w,h]=fit(c); g.clearRect(0,0,w,h); if(!data) return;
   const list=exNodes(); if(!exC) exFit(list.filter(n=>!n.me||list.length===1));
   exC[1]=Math.max(0,Math.min(256,exC[1])); exC[0]=((exC[0]%256)+256)%256;
-  const S=2**exZ, L=MAPL[exLayer]; if(L) mapTilesDraw(g,w,h,S,exC[0],exC[1],L);
+  const S=2**exZ, L=MAPL[exLayer]; if(L) mapTilesDraw(g,w,h,S,exC[0],exC[1],L,1);
   const P=n=>{ const [x,y]=merc(n.lat,n.lon); let dx=x-exC[0]; if(dx>128) dx-=256; if(dx<-128) dx+=256; return [w/2+dx*S, h/2+(y-exC[1])*S]; };
   const tx=(t,x,y)=>{ g.save(); g.lineWidth=3; g.lineJoin="round"; g.strokeStyle="rgba(0,0,0,.85)"; g.strokeText(t,x,y); g.restore(); g.fillText(t,x,y); };
   // nodes close together on screen share one bubble until zoomed in; click a bubble to zoom into it
