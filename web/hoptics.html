@@ -2001,7 +2001,9 @@ function drawEx(){
   const c=$("ex"); const [g,w,h]=fit(c); g.clearRect(0,0,w,h); if(!data) return;
   const list=exNodes(); if(!exC) exFit(list.filter(n=>!n.me||list.length===1));
   exC[1]=Math.max(0,Math.min(256,exC[1])); exC[0]=((exC[0]%256)+256)%256;
-  const S=2**exZ, L=MAPL[exLayer]; if(L) mapTilesDraw(g,w,h,S,exC[0],exC[1],L,1);
+  const S=2**exZ, L=MAPL[exLayer];
+  if(exLayer==="sat"||exLayer==="relief"){ g.fillStyle=exLayer==="sat"?"#0b1d2b":"#c9d6de"; g.fillRect(0,0,w,h); } // no tiles over the sea
+  if(L) mapTilesDraw(g,w,h,S,exC[0],exC[1],L,1);
   const P=n=>{ const [x,y]=merc(n.lat,n.lon); let dx=x-exC[0]; if(dx>128) dx-=256; if(dx<-128) dx+=256; return [w/2+dx*S, h/2+(y-exC[1])*S]; };
   const tx=(t,x,y)=>{ g.save(); g.lineWidth=3; g.lineJoin="round"; g.strokeStyle="rgba(0,0,0,.85)"; g.strokeText(t,x,y); g.restore(); g.fillText(t,x,y); };
   // nodes close together on screen share one bubble until zoomed in; click a bubble to zoom into it
@@ -2039,7 +2041,7 @@ function exRenderPop(){
   rows.push(n.me?"This radio":(n.last?"Heard "+ago(n.last)+" ago":"Not heard yet")+(n.mqtt?" via MQTT":n.hops===0?", directly":Number.isFinite(n.hops)?", "+n.hops+" hop"+(n.hops===1?"":"s")+" away":""));
   if(!n.me&&!n.mqtt&&num(n.snr)!==null) rows.push("Signal "+(n.snr>0?"+":"")+n.snr.toFixed(1)+" dB"+(num(n.rssi)!==null?", "+n.rssi+" dBm":""));
   if(me&&!n.me) rows.push(fmtKm(kmBetween(me,n))+" "+bearing(me,n)+" of this radio");
-  if(n.city) rows.push("Near "+n.city);
+  if(n.city) rows.push(/^\d/.test(n.city)?n.city:"Near "+n.city); // the radio already says "7 km S of Watsonville" when it isn't in town
   if(num(n.batt)!==null) rows.push("Battery "+(n.batt>100?"on USB power":n.batt+"%"));
   rows.push(n.lat.toFixed(5)+", "+n.lon.toFixed(5));
   // rebuilt only when something in it changed: a refresh mustn't swap the buttons out from under a click
