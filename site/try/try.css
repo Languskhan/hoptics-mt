@@ -1,0 +1,46 @@
+/* The Try page. MIT licence. */
+.try{padding-bottom:80px}
+.try-head{padding:64px 0 28px}
+.try-head .kicker{margin:0 0 10px;color:var(--cyan);letter-spacing:3px;font-size:12px}
+.try-head h1{margin:0;font-size:clamp(34px,5vw,62px);line-height:1.02;letter-spacing:-1.8px;font-weight:700}
+.try-head h1 span{color:var(--cyan)}
+.try-head .sub{margin:16px 0 0;font-size:18px;max-width:64ch;color:var(--soft)}
+.try-grid{display:grid;grid-template-columns:280px 1fr;gap:36px;align-items:start}
+.try-side h2{margin:0 0 12px;font-size:12px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted,#8c9bab);font-weight:600}
+.ty-picker{display:flex;flex-direction:column;gap:8px}
+.ty-group{margin:14px 0 2px;font-size:11.5px;letter-spacing:1.5px;color:var(--muted)}
+.ty-group:first-child{margin-top:0}
+.try-links{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ty-pick{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ty-pick:hover{border-color:var(--cyan)}
+.ty-pick[aria-pressed="true"]{border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 10%,transparent);box-shadow:0 0 24px color-mix(in srgb,var(--cyan) 18%,transparent)}
+.ty-pick .ty-fw{flex:none;font:600 11px/1 ui-monospace,Menlo,Consolas,monospace;padding:5px 6px;border-radius:6px;background:color-mix(in srgb,var(--violet) 22%,transparent);color:var(--violet)}
+.ty-pick[data-fw="mt"] .ty-fw{background:color-mix(in srgb,var(--mint) 20%,transparent);color:var(--mint)}
+.try-web{margin-top:30px;padding-top:24px;border-top:1px solid var(--line2)}
+.try-web p{margin:0 0 14px;color:var(--soft)}
+.try-main{display:flex;flex-direction:column;align-items:center}
+.ty-stage{position:relative;overflow:hidden;height:min(76vh,760px);aspect-ratio:var(--ar,1/2);max-width:100%;outline:none;border-radius:18px}
+.ty-stage:focus-visible{box-shadow:0 0 0 2px var(--cyan)}
+.ty-stage img{position:absolute;max-width:none;user-select:none;pointer-events:none;filter:drop-shadow(0 30px 60px rgba(0,0,0,.5))}
+.ty-stage canvas{position:absolute;touch-action:none;cursor:pointer;border-radius:2px;image-rendering:auto;background:#05080c;outline:none}
+.ty-status{min-height:1.4em;margin:12px 0 0;color:var(--amber)}
+.ty-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+.ty-keys[hidden],.ty-keys [hidden]{display:none}
+.ty-keys button{min-width:44px;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;cursor:pointer}
+.ty-keys button:hover{border-color:var(--cyan)}
+.ty-keys button:active{background:color-mix(in srgb,var(--cyan) 16%,transparent)}
+.ty-hint{margin:16px 0 0;max-width:56ch;text-align:center;color:var(--soft)}
+.ty-fine{margin:10px 0 0;max-width:62ch;text-align:center;font-size:13px;color:var(--muted,#8c9bab)}
+@media (max-width:860px){
+  .try-grid{grid-template-columns:1fr}
+  .try-main{order:-1} /* the radio first; the list of radios under it */
+  .ty-picker{flex-direction:row;flex-wrap:wrap}
+  .ty-group{margin:14px 0 2px;font-size:11.5px;letter-spacing:1.5px;color:var(--muted)}
+.ty-group:first-child{margin-top:0}
+.try-links{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.ty-pick{width:auto}
+  .ty-stage{height:auto;width:min(100%,420px)}
+}
+.ty-web{margin-top:16px}
+.ty-web[hidden]{display:none}
+.ty-stage.ty-noscreen{cursor:default}
