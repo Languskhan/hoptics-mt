@@ -1404,7 +1404,9 @@ function renderReach(){
   });
   $("reachNote").textContent="rpt = times this radio heard your message passed on over LoRa (no MQTT needed). gw = gateways on "+s.server+" that uploaded it: direct = a gateway heard your radio itself; each hop is one relay in between. History is kept in this browser (up to 300 messages).";
 }
-$("reachCsv").onclick=()=>{ const q=v=>'"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';
+$("reachCsv").onclick=()=>{
+  // text from the mesh starting = + - @ would run as a formula in a spreadsheet: a leading ' keeps it plain text
+  const q=v=>{ let t=String(v===null||v===undefined?"":v); if(typeof v==="string"&&/^[=+\-@\t\r]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; };
   const rows=[["sent","channel","text","gateways","direct","1 hop","2 hops","3 hops","4 hops","5 hops","6 hops","7 hops","unknown hops","own gateway","gateway ids"].map(q).join(",")];
   reachLog.forEach(m=>rows.push([new Date(m.t*1000).toISOString(),m.ch||"DM",m.text,m.gw,...m.byHop,m.unk,m.self?"yes":"no",(m.gws||[]).map(g=>g.id+":"+(g.hops===null?"?":g.hops)).join(" ")].map(q).join(",")));
   const a=el("a"); a.href=URL.createObjectURL(new Blob([rows.join("\r\n")],{type:"text/csv"})); a.download="hoptics-reach.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
