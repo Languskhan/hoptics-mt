@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.18: map tab, fixed position, map reporting",
+      "text": "The web page gets a Map tab you can move and zoom, with Light, Dark, Topo, Satellite and Terrain maps and a card for every node you click; the live map gets the same maps. On the radio you can now type in a fixed position on the Location screen. Map reporting to the online maps really turns on, and changing the colour theme no longer freezes the V4 kit."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.17: steady memory, Wi-Fi recovers by itself",
       "text": "No more freezing after a few hours on the V4 and V4-R8 kits: memory now stays steady as the radio hears more nodes. If Wi-Fi gets stuck, the radio restarts it by itself, and after a restart it joins Wi-Fi in about 10 seconds instead of 18."
     },
