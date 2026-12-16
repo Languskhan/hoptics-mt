@@ -39,6 +39,9 @@ const RADIOS = [
     specs: ["ESP32-S3, 8 MB PSRAM", '1.08" screen or none', "USB-C power", "Hoptics web dashboard", "Switch roles over Wi-Fi"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
+// the Try page's demo of each radio, per firmware (../try/devices.js)
+const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32" },
+  mt: { tdeck: "mt-tdeck", m9: "mt-m9", v4kit: "mt-v4kit", v4r8kit: "mt-v4r8kit", g2: "mt-g2" } };
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
 
 // Which radio a build is for: its "radio" field if it has a known one, else worked out from its name (most specific first).
@@ -163,6 +166,8 @@ function panel(c, r) {
     h.append(el("b", null, g.project || "Hoptics"), cp); o.append(h, el("div", "v mono", verLine(g)));
     t.append(o); info.append(t);
   }
+  const tryId = TRY[g.platform === "meshtastic" ? "mt" : "mc"][r.id];
+  if (tryId) { const a = el("a", "btn ghost trybtn", "Try it in your browser first"); a.href = "../try/#" + tryId; info.append(a); }
   if (g.note) info.append(el("div", "tipbox", g.note));
   const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.package) || okFile(x.factory));
   if (!roles.length) { info.append(el("p", "miss", "No files for this build right now.")); return p; }

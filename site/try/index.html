@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Try Hoptics in your browser</title>
+<meta name="description" content="The real Hoptics screens running in your browser, inside each radio. Tap, type and look around before you flash. Everything in the demo is made up.">
+<meta name="theme-color" content="#070b10">
+<meta property="og:title" content="Try Hoptics in your browser">
+<meta property="og:description" content="The real Hoptics screens running in your browser, inside each radio. Tap, type and look around before you flash.">
+<meta property="og:image" content="https://languskhan.github.io/hoptics-mt/img/og.png?v=2">
+<meta property="og:type" content="website">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<link rel="stylesheet" href="try.css">
+<script src="../js/site.js" defer></script>
+<script src="devices.js" defer></script>
+<script src="try.js" defer></script>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Expect rough edges, keep a way to flash back, and tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="../wiki/">Wiki</a>
+<a href="../learn/">Learn</a>
+<a href="../download/">Download</a>
+<a href="../try/" aria-current="page">Try it</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../scope/">Scope</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+</div>
+<div class="navend">
+<a class="btn" href="../download/">Get Hoptics</a>
+</div>
+</nav>
+</div>
+</header>
+<main id="main" class="try">
+<div class="wrap">
+<section class="try-head">
+<p class="kicker mono">LIVE DEMO</p>
+<h1>Try Hoptics <span>before you flash.</span></h1>
+<p class="sub">This is the real firmware's screen code, built for your browser and running inside a drawing of each radio. Tap, drag and type: it boots, hears made-up traffic, and you can send messages. There is no radio here and nothing leaves this page.</p>
+</section>
+<div class="try-grid">
+<aside class="try-side">
+<h2 class="mono">Pick a radio</h2>
+<div id="picker" class="ty-picker" role="group" aria-label="Radio"></div>
+<div class="try-web">
+<h2 class="mono">The web dashboard</h2>
+<p>Every Hoptics radio with Wi-Fi also serves a web page to your phone or computer. Each radio here has its own web page demo, with the same made-up mesh: pick one, then open its web page.</p>
+</div>
+</aside>
+<section class="try-main" aria-label="Demo">
+<div id="stage" class="ty-stage" tabindex="0" aria-label="The radio. Click it, then type to use its keyboard.">
+<img id="art" alt="" draggable="false">
+<canvas id="screen" tabindex="-1" aria-label="The radio's screen"></canvas>
+</div>
+<p id="status" class="ty-status" role="status" aria-live="polite"></p>
+<div class="ty-keys" role="group" aria-label="Radio buttons">
+<button type="button" data-key="tab:home">Home</button>
+<button type="button" data-key="tab:map">Map</button>
+<button type="button" data-key="tab:live">Live</button>
+<button type="button" data-key="tab:nodes">Nodes</button>
+<button type="button" data-key="tab:chats">Chats</button>
+<button type="button" data-key="tab:more">More</button>
+<button type="button" data-key="BACK">Back</button>
+</div>
+<div class="ty-keys" role="group" aria-label="Trackball" data-only="mc-tdeck mc-m9 mt-tdeck mt-m9">
+<button type="button" data-key="UP" aria-label="Up">▲</button>
+<button type="button" data-key="DOWN" aria-label="Down">▼</button>
+<button type="button" data-key="LEFT" aria-label="Left">◀</button>
+<button type="button" data-key="RIGHT" aria-label="Right">▶</button>
+<button type="button" data-key="ENTER">Enter</button>
+<button type="button" data-key="QUICK" data-only="mc-m9">Quick message</button>
+<button type="button" data-key="ADVERT" data-only="mc-m9">Advert</button>
+</div>
+<p id="hint" class="ty-hint"></p>
+<a id="webBtn" class="btn ty-web" hidden>Open this radio's web page demo</a>
+<p class="ty-fine">Everything in the demo is invented: nodes, names, messages and signal readings. Settings you change are forgotten when you leave. The street map needs internet tiles on a real radio, so the demo shows the node map on its own.</p>
+</section>
+</div>
+</div>
+</main>
+<footer class="site">
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source. Map data © OpenStreetMap contributors.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../try/">Try it</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
+</div>
+</footer>
+</body>
+</html>
