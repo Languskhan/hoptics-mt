@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.20: back up and restore your settings",
+      "text": "The web page can save all your radio's settings to a file and put them back later, on the same radio or another one. Passwords, keys, the Bluetooth PIN and the radio's wiring stay out of the file, and before a restore the page names any change to the region, power, role or MQTT server."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.19: repeats counted on channel messages",
       "text": "Reach now counts how many times a repeater passed on your channel messages, not just your direct messages. Before, every channel message said no repeats were heard."
     },
