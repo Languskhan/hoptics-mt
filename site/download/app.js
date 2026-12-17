@@ -39,6 +39,9 @@ const RADIOS = [
     specs: ["ESP32-S3, 8 MB PSRAM", '1.08" screen or none', "USB-C power", "Hoptics web dashboard", "Switch roles over Wi-Fi"] },
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
+// the Try page's demo of each radio, per firmware (../try/devices.js)
+const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32" },
+  mt: { tdeck: "mt-tdeck", m9: "mt-m9", v4kit: "mt-v4kit", v4r8kit: "mt-v4r8kit", g2: "mt-g2" } };
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
 
 // Which radio a build is for: its "radio" field if it has a known one, else worked out from its name (most specific first).
@@ -163,6 +166,8 @@ function panel(c, r) {
     h.append(el("b", null, g.project || "Hoptics"), cp); o.append(h, el("div", "v mono", verLine(g)));
     t.append(o); info.append(t);
   }
+  const tryId = TRY[g.platform === "meshtastic" ? "mt" : "mc"][r.id];
+  if (tryId) { const a = el("a", "btn ghost trybtn", "Try it in your browser first"); a.href = "../try/#" + tryId; info.append(a); }
   if (g.note) info.append(el("div", "tipbox", g.note));
   const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.package) || okFile(x.factory));
   if (!roles.length) { info.append(el("p", "miss", "No files for this build right now.")); return p; }
@@ -194,14 +199,15 @@ const OLDER = "On a build from before December 2026 there is no Check for update
 const GUIDES = {
   "zero": { install: ["Nothing else is needed: Hoptics brings its own MeshCore radio program for the cap.",
       "Press Download: the page checks the file's SHA-256 before saving it.",
-      "Copy it to the Zero from your computer: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
-      "On the Zero, check it matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
-      "Install: tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh (if it asks, sudo reboot once)"],
+      "Copy it to the Zero. On your computer (Windows: in PowerShell, in your Downloads folder), not on the Zero: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
+      "Log in to the Zero: ssh pi@<the Zero's address>. Check the file matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
+      "Install: rm -rf hoptics-zero && tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh (if it says to reboot, sudo reboot once: Hoptics starts by itself after)",
+      "Only one program can use the cap's radio: the installer turns MeshZero (the stock Meshtastic service) off, and stops a MeshCoreRPI companion after copying its identity and contacts over."],
     after: ["Set your region first: More > Radio > Preset. A new radio sends no adverts by itself.",
       "Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
-      "TV dashboard on: ctrl + D gives the TV to the Pi desktop and back.",
-      "To stop Hoptics and get the stock M5Stack launcher back: sudo systemctl disable --now hoptics-zero hoptics-radio"],
+      "TV dashboard on: ctrl + D, then OK, gives the TV to the Pi desktop and back.",
+      "ctrl + Q goes to the home screen (Hoptics stays in its list of apps; the radio keeps running). To start on the home screen at boot, in the hoptics-zero folder: sudo ./install.sh --boot launcher. To take Hoptics off and turn MeshZero back on: sudo hoptics-zero-uninstall"],
     update: ["Press ctrl + U on the Zero: C checks for a newer build, I installs it after you confirm. Or download the new file here and install it the same way. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset under More > Radio (the Sacramento / Foothills mesh, SMF, has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
