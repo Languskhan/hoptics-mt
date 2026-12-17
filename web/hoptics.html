@@ -168,6 +168,21 @@ body.day .msg.me{background:#ede7ff}
 .hxpic{display:block;line-height:0;border-radius:10px;overflow:hidden;border:1px solid var(--edge)}
 .hxpic img{display:block;max-width:min(260px,100%);max-height:220px;width:auto;height:auto}
 .compose{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+/* Map tab */
+.exwrap{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--edge);background:#0b1117}
+body.day .exwrap{background:#e8edf1}
+.exctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.exctl button{width:38px;height:38px;padding:0;border-radius:10px;font-size:19px;line-height:1;background:rgba(8,13,19,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+body.day .exctl button{background:rgba(255,255,255,.9)}
+.exbar{position:absolute;left:10px;bottom:10px;z-index:2;font-size:11px;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;pointer-events:none}
+.exscale{height:6px;border:2px solid #fff;border-top:0;margin-top:2px;box-shadow:0 1px 2px rgba(0,0,0,.6);width:0}
+.exattr{position:absolute;right:8px;bottom:6px;z-index:2;font-size:10px;padding:1px 6px;border-radius:6px;background:rgba(0,0,0,.55);color:#fff;pointer-events:none}
+.expop{position:absolute;z-index:3;width:250px;box-sizing:border-box;padding:10px 12px;border-radius:12px;background:rgba(9,14,20,.94);border:1px solid var(--edge);box-shadow:0 10px 28px rgba(0,0,0,.45);font-size:13px}
+body.day .expop{background:rgba(255,255,255,.97)}
+.expop .t{display:flex;gap:6px;align-items:center;font-weight:650;margin:0 18px 4px 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.expop .x{position:absolute;top:4px;right:4px;padding:2px 8px;border:0;background:transparent}
+.expop .r{color:var(--muted);margin:3px 0}
+.expop .b{display:flex;gap:6px;margin-top:9px}.expop .b button{flex:1;padding:6px 8px}
 .compose input{flex:1;min-width:160px}
 /* sign in */
 .login{max-width:380px;margin:14vh auto;padding:28px;text-align:center}
@@ -303,7 +318,20 @@ footer a{color:var(--amber)}
     <div class="kvg" id="devKv"></div><div class="sub" id="devNote" style="margin-top:8px"></div></section>
 </div>
 <div class="tab" id="t-map">
-  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><canvas id="map" height="560"></canvas><div class="sub" id="mapInfo"></div></section>
+  <section class="card"><h3>Live map <small>pings show who is talking; lines are direct links coloured by SNR; click a node for its details</small></h3><div class="compose" style="margin:0 0 8px"><select id="mapLayer" aria-label="Map layer"><option value="">No map</option><option value="light">Light</option><option value="dark">Dark</option><option value="topo">Topo</option><option value="sat">Satellite</option><option value="relief">Terrain</option></select><button id="mapIn" title="Zoom in">+</button><button id="mapOut" title="Zoom out">&minus;</button><button id="mapHome" title="Back to the whole mesh">Reset</button><span class="sub">scroll or pinch to zoom, drag to move</span></div><canvas id="map" height="560" style="touch-action:none;cursor:grab"></canvas><div class="sub" id="mapInfo"></div></section>
+</div>
+<div class="tab" id="t-explore">
+  <section class="card"><h3>Map <small>every node with a position; drag to move, scroll or pinch to zoom, click a node</small></h3>
+    <div class="compose" style="margin:0 0 8px"><div class="seg" id="exLayers" style="margin:0"></div>
+      <select id="exFilter" aria-label="Which nodes"><option value="all">All nodes</option><option value="day">Heard in 24 h</option><option value="direct">Heard directly</option><option value="fav">Favourites</option></select>
+      <input id="exFind" list="exNames" placeholder="Find a node" aria-label="Find a node" autocomplete="off" maxlength="40"><datalist id="exNames"></datalist></div>
+    <div class="exwrap"><canvas id="ex" height="620" tabindex="0" aria-label="Map of the nodes" style="touch-action:none;cursor:grab"></canvas>
+      <div class="exctl"><button id="exIn" title="Zoom in" aria-label="Zoom in">+</button><button id="exOut" title="Zoom out" aria-label="Zoom out">&minus;</button>
+        <button id="exMe" title="Centre on this radio" aria-label="Centre on this radio">&#9678;</button><button id="exAll" title="Show every node" aria-label="Show every node">&#10530;</button></div>
+      <div class="exbar"><div id="exCur"></div><div id="exScaleT"></div><div class="exscale" id="exScale"></div></div>
+      <div class="exattr" id="exAttr">Map: USGS The National Map</div>
+      <div class="expop" id="exPop" hidden></div></div>
+    <div class="sub" id="exInfo" style="margin-top:6px"></div></section>
 </div>
 <div class="tab" id="t-traffic">
   <section class="card"><h3>Live traffic</h3>
@@ -1253,8 +1281,8 @@ let lastScroll=0, renderLater=0;
 function render(){ if(!data) return; const idle=Date.now()-lastScroll;
   if(idle<1200){ clearTimeout(renderLater); renderLater=setTimeout(render,1300-idle); return; }
   // each part on its own: one failing must not blank the rest, or look like the radio dropped (poll() catches errors)
-  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,losFill]){
-    if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")) continue;
+  for(const f of [renderAlerts,renderNode,nodeLog,renderHead,renderTiles,renderDev,renderReach,renderEnv,renderLive,renderNodes,renderCharts,renderChat,drawMap,drawEx,exRenderPopIfOpen,losFill]){
+    if((f===renderCharts&&tab!=="overview")||(f===drawMap&&tab!=="map")||(f===drawEx&&tab!=="explore")) continue;
     try{ f(); }catch(e){ console.error("Hoptics: "+f.name+" failed", e); } } }
 
 // ---- line of sight (the same maths as Hoptics-MC's): terrain from Open-Meteo, earth bulge, Fresnel zone, link budget
@@ -1404,7 +1432,9 @@ function renderReach(){
   });
   $("reachNote").textContent="rpt = times this radio heard your message passed on over LoRa (no MQTT needed). gw = gateways on "+s.server+" that uploaded it: direct = a gateway heard your radio itself; each hop is one relay in between. History is kept in this browser (up to 300 messages).";
 }
-$("reachCsv").onclick=()=>{ const q=v=>'"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';
+$("reachCsv").onclick=()=>{
+  // text from the mesh starting = + - @ would run as a formula in a spreadsheet: a leading ' keeps it plain text
+  const q=v=>{ let t=String(v===null||v===undefined?"":v); if(typeof v==="string"&&/^[=+\-@\t\r]/.test(t)) t="'"+t; return '"'+t.replace(/"/g,'""')+'"'; };
   const rows=[["sent","channel","text","gateways","direct","1 hop","2 hops","3 hops","4 hops","5 hops","6 hops","7 hops","unknown hops","own gateway","gateway ids"].map(q).join(",")];
   reachLog.forEach(m=>rows.push([new Date(m.t*1000).toISOString(),m.ch||"DM",m.text,m.gw,...m.byHop,m.unk,m.self?"yes":"no",(m.gws||[]).map(g=>g.id+":"+(g.hops===null?"?":g.hops)).join(" ")].map(q).join(",")));
   const a=el("a"); a.href=URL.createObjectURL(new Blob([rows.join("\r\n")],{type:"text/csv"})); a.download="hoptics-reach.csv"; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
@@ -1654,7 +1684,9 @@ async function saveLines(body, what){
   const m=$("sMsg"); if(/[\x00-\x08\x0b-\x1f\x7f]/.test(body)){ m.textContent="Remove the special characters and try again."; return; }
   m.textContent="Saving "+what+"...";
   try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
-    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({})); if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
+    if(r.status===401){ showLogin(); return; } const j=await r.json().catch(()=>({}));
+    if(r.status===409&&j.stale){ const keep=$("sSec").value; schema=null; $("sSec").replaceChildren(); await openSettings(); if(schema&&+keep<schema.sections.length){ $("sSec").value=keep; renderSection(); } $("sMsg").textContent="This radio was updated and its settings list changed. Nothing was saved: make the change again and Save."; return; }
+    if(!r.ok){ m.textContent=j.error||("Not saved ("+r.status+")"); return; }
     for(let k=0;k<12;k++){ await new Promise(x=>setTimeout(x,1000)); await loadVals(); if(sv.save.id>=j.id) break; }
     const rc=sv.save.id>=j.id?sv.save.rc:null;
     if(rc===0){ m.textContent="Saved "+what+". If the radio restarts to apply it, sign in again with the same PIN."; renderSection(); $("sLong").value=sv.user.long; $("sShort").value=sv.user.short; }
@@ -1671,7 +1703,7 @@ $("sSave").onclick=()=>{ const sec=$("sSec").value, lines=[];
     if(v!==inp.dataset.orig && !(kind==="secret"&&v==="")) lines.push(l.dataset.i+"\t"+v); });
   if(!lines.length){ $("sMsg").textContent="Nothing changed."; return; }
   if(lines.some(x=>x.includes("\n",1))){ $("sMsg").textContent="A value can't have line breaks."; return; }
-  saveLines("S\t"+sec+"\n"+lines.join("\n"), schema.sections[+sec]); };
+  saveLines("S\t"+sec+"\t"+(schema.stamp||0)+"\n"+lines.join("\n"), schema.sections[+sec]); };
 $("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value.trim();
   if(!l||!sh){ $("sMsg").textContent="Both names are needed."; return; } if(bytes(sh)>4){ $("sMsg").textContent="The short name is 4 bytes at most (one emoji)."; return; }
   if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
@@ -1765,13 +1797,19 @@ function drawMap(){
   const kx=111.32*Math.cos(clat*Math.PI/180), ky=110.574;
   let maxKm=.5; pos.forEach(n=>{ if(n.me) return; if(data.clock && (!n.last||data.now-n.last>86400)) return; const d=Math.hypot((n.lon-clon)*kx,(n.lat-clat)*ky); if(d<400) maxKm=Math.max(maxKm,d); });
   const R=Math.min(w,h)/2-16; if(!(R>8)) return; // canvas not laid out (hidden or zero width): a negative radius throws
-  const kmpp=maxKm*1.08/R, P=n=>[w/2+(n.lon-clon)*kx/kmpp, h/2-(n.lat-clat)*ky/kmpp];
-  const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/3)||1000;
-  g.strokeStyle=css("--line"); g.fillStyle=css("--dim"); g.font="11px system-ui";
-  for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.beginPath(); g.arc(w/2,h/2,r,0,7); g.stroke(); g.fillText((st*i<1?st*i*1000+" m":st*i+" km"),w/2+4,h/2-r+12); }
-  const mp=me?P(me):null;
+  // Web Mercator, so nodes sit on the map tiles; mapZ zooms, mapPan (screen px) moves
+  const kmpp=maxKm*1.08/R/mapZ, S=156543.03392*Math.cos(clat*Math.PI/180)/(kmpp*1000), [c0x,c0y]=merc(clat,clon);
+  const cwx=c0x-mapPan[0]/S, cwy=c0y-mapPan[1]/S, P=n=>{ const [x,y]=merc(n.lat,n.lon); return [w/2+(x-cwx)*S, h/2+(y-cwy)*S]; };
+  const L=MAPL[mapLayer]; if(L) mapTilesDraw(g,w,h,S,cwx,cwy,L);
+  const steps=[.1,.2,.5,1,2,5,10,20,50,100,200,500]; const st=steps.find(s=>s>=maxKm/mapZ/3)||1000;
+  const mp=me?P(me):null, rc=mp||P({lat:clat,lon:clon});
+  // text on a map gets a dark outline so it reads on light and dark layers alike
+  const tx=(t,x,y)=>{ if(L){ g.save(); g.lineWidth=3; g.lineJoin="round"; g.strokeStyle="rgba(0,0,0,.8)"; g.strokeText(t,x,y); g.restore(); } g.fillText(t,x,y); };
+  g.font="11px system-ui";
+  for(let i=1;i<=3;i++){ const r=st*i/kmpp; g.strokeStyle=css(L?"--cyan":"--line"); g.globalAlpha=L?.6:1; g.beginPath(); g.arc(rc[0],rc[1],r,0,7); g.stroke(); g.globalAlpha=1; g.fillStyle=L?"#fff":css("--dim"); tx((st*i<1?st*i*1000+" m":st*i+" km"),rc[0]+4,rc[1]-r+12); }
   pos.forEach(n=>{ if(n.me||!mp||n.hops!==0||n.snr===null||n.mqtt) return; const p=P(n); g.strokeStyle=css(n.snr>=5?"--green":n.snr>=-5?"--amber":"--red"); g.globalAlpha=.6; g.lineWidth=2; g.beginPath(); g.moveTo(...mp); g.lineTo(...p); g.stroke(); g.globalAlpha=1; });
-  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=css("--muted"); g.fillText(n.short,x+8,y+4); g.globalAlpha=1; });
+  mapPts=[]; pos.forEach(n=>{ if(n.me) return; const [x,y]=P(n); mapPts.push([x,y,n.id]); const on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.4; g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle=L?"#fff":css("--muted"); tx(n.short,x+8,y+4); g.globalAlpha=1; });
+  if(L){ g.font="10px system-ui"; g.fillStyle="#fff"; g.textAlign="right"; tx("Map: USGS The National Map",w-8,h-8); g.textAlign="left"; }
   if(mp){ g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=12; g.beginPath(); g.arc(...mp,7,0,7); g.fill(); g.shadowBlur=0; }
   const now=performance.now(); pings=pings.filter(p=>now-p.t0<1400);
   pings.forEach(p=>{ const n=byId(p.id); if(!n||!Number.isFinite(n.lat)||!Number.isFinite(n.lon)) return; const [x,y]=P(n); const k=(now-p.t0)/1400; g.strokeStyle=css(p.mqtt?"--violet":(portCol[p.port]||"--blue")); g.globalAlpha=1-k; g.lineWidth=2; g.beginPath(); g.arc(x,y,4+k*30,0,7); g.stroke();
@@ -1883,8 +1921,187 @@ $("alSave").onclick=()=>{ const u=$("alUrl").value.trim(); if(/[\s]/.test(u)){ $
 $("alTest").onclick=()=>alPost("TEST","Test queued: it should arrive within a minute.");
 $("alRm").onclick=()=>alPost(alBody("-"),"Link removed: alerts show on this page only.");
 let mapPts=[];
-$("map").onclick=e=>{ const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
+// map layers: The National Map (USGS) tiles, public domain with no use restrictions, fetched by this browser only when a
+// layer is picked (the radio never fetches them); "Dark" is the topo map with its colours turned round
+const MAPL={light:["USGSTopo","saturate(.3) brightness(1.06) contrast(.92)"],dark:["USGSTopo","invert(1) hue-rotate(180deg) brightness(.7) contrast(.9) saturate(.4)"],
+  topo:["USGSTopo",""],sat:["USGSImageryOnly",""],relief:["USGSShadedReliefOnly",""]};
+const MAPN={light:"Light",dark:"Dark",topo:"Topo",sat:"Satellite",relief:"Terrain"};
+let mapZ=1, mapPan=[0,0], mapLayer="", mapRaf=0, mapDrag=null, mapDown=null, mapMoved=false; const mapTiles=new Map(), mapPtr=new Map();
+try{ mapLayer=localStorage.getItem("hxMapLayer")||""; }catch(e){} if(!MAPL[mapLayer]) mapLayer=""; $("mapLayer").value=mapLayer;
+function merc(lat,lon){ const s=Math.sin(Math.max(-85,Math.min(85,lat))*Math.PI/180); return [(lon+180)/360*256, (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256]; }
+function mapRedraw(){ if(!mapRaf) mapRaf=requestAnimationFrame(()=>{ mapRaf=0; if(tab==="map") drawMap(); }); }
+function mapTilesDraw(g,w,h,S,cwx,cwy,L,alpha){
+  const z=Math.max(0,Math.min(16,Math.round(Math.log2(S)))), n=2**z, ts=256*S/n, f=n/256;
+  const x0=Math.floor((cwx-w/2/S)*f), x1=Math.floor((cwx+w/2/S)*f), y0=Math.max(0,Math.floor((cwy-h/2/S)*f)), y1=Math.min(n-1,Math.floor((cwy+h/2/S)*f));
+  g.save(); g.filter=L[1]||"none"; g.globalAlpha=alpha||.9;
+  // tile edges on whole device pixels, each tile reaching the next one's edge: no hairline seams at any zoom or screen scale
+  const d=g.getTransform().a||1, X=t=>Math.round((w/2+(t/f-cwx)*S)*d)/d, Y=t=>Math.round((h/2+(t/f-cwy)*S)*d)/d;
+  for(let ty=y0;ty<=y1;ty++) for(let tx=x0;tx<=x1;tx++){
+    const u="https://basemap.nationalmap.gov/arcgis/rest/services/"+L[0]+"/MapServer/tile/"+z+"/"+ty+"/"+(((tx%n)+n)%n);
+    let im=mapTiles.get(u);
+    if(im){ mapTiles.delete(u); mapTiles.set(u,im); } // most recently used goes last
+    else{ while(mapTiles.size>=400) mapTiles.delete(mapTiles.keys().next().value);
+      im=new Image(); im.referrerPolicy="no-referrer"; im.decoding="async"; im.onload=()=>{ mapRedraw(); exRedraw(); }; im.src=u; mapTiles.set(u,im); }
+    if(im.complete&&im.naturalWidth) g.drawImage(im,X(tx),Y(ty),X(tx+1)-X(tx),Y(ty+1)-Y(ty)); }
+  g.restore(); }
+// zoom by k around a point of the canvas (px from its top left), keeping what is under it in place
+function mapZoom(k,mx,my){ const c=$("map"), w=c.getBoundingClientRect().width, h=+c.getAttribute("height"); if(mx===undefined){ mx=w/2; my=h/2; }
+  const nz=Math.max(1,Math.min(2000,mapZ*k)); k=nz/mapZ; mapZ=nz;
+  mapPan=[(mx-w/2)*(1-k)+mapPan[0]*k, (my-h/2)*(1-k)+mapPan[1]*k]; mapRedraw(); }
+$("mapLayer").onchange=()=>{ mapLayer=MAPL[$("mapLayer").value]?$("mapLayer").value:""; try{ localStorage.setItem("hxMapLayer",mapLayer); }catch(e){} mapRedraw(); };
+$("mapIn").onclick=()=>mapZoom(2); $("mapOut").onclick=()=>mapZoom(.5); $("mapHome").onclick=()=>{ mapZ=1; mapPan=[0,0]; mapRedraw(); };
+$("map").addEventListener("wheel",e=>{ e.preventDefault(); const r=$("map").getBoundingClientRect(); mapZoom(e.deltaY<0?1.25:.8,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+$("map").addEventListener("pointerdown",e=>{ $("map").setPointerCapture(e.pointerId); mapPtr.set(e.pointerId,[e.clientX,e.clientY]); mapDrag=mapDown=[e.clientX,e.clientY]; mapMoved=false; });
+$("map").addEventListener("pointermove",e=>{ if(!mapPtr.has(e.pointerId)) return; const was=mapPtr.get(e.pointerId); mapPtr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(mapPtr.size===2){ const [a,b]=[...mapPtr.values()], o=mapPtr.get([...mapPtr.keys()].find(k=>k!==e.pointerId)), d0=Math.hypot(was[0]-o[0],was[1]-o[1]), d1=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const r=$("map").getBoundingClientRect(); if(d0>0) mapZoom(d1/d0,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top); mapMoved=true; return; }
+  if(!mapDrag) return; const dx=e.clientX-mapDrag[0], dy=e.clientY-mapDrag[1]; if(!dx&&!dy) return;
+  mapPan=[mapPan[0]+dx,mapPan[1]+dy]; mapDrag=[e.clientX,e.clientY]; if(Math.hypot(e.clientX-mapDown[0],e.clientY-mapDown[1])>5) mapMoved=true; mapRedraw(); });
+function mapUp(e){ mapPtr.delete(e.pointerId); mapDrag=mapPtr.size===1?[...mapPtr.values()][0]:null; }
+$("map").addEventListener("pointerup",mapUp); $("map").addEventListener("pointercancel",mapUp);
+$("map").onclick=e=>{ if(mapMoved){ mapMoved=false; return; } const r=$("map").getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top; let best=null, bd=16*16;
   mapPts.forEach(([px,py,id])=>{ const d=(px-x)**2+(py-y)**2; if(d<bd){ bd=d; best=id; } }); if(best) openNode(best); };
+// ---- Map tab: every node with a position on a map you can move around. Same layers and tile cache as the live map
+// (USGS The National Map: public domain, fetched by this browser only, no referrer sent). Names go on the canvas as
+// text and into the card with textContent, never as HTML.
+const EX_MINZ=2, EX_MAXZ=18, EX_FILT=["all","day","direct","fav"];
+let exLayer="light", exFilt="all", exZ=0, exC=null, exRaf=0, exDrag=null, exDown=null, exMoved=false, exPopId=null, exHits=[];
+const exPtr=new Map();
+try{ const v=localStorage.getItem("hxExLayer"); if(MAPL[v]) exLayer=v; const f=localStorage.getItem("hxExFilter"); if(EX_FILT.includes(f)) exFilt=f; }catch(e){}
+function exRedraw(){ if(!exRaf) exRaf=requestAnimationFrame(()=>{ exRaf=0; if(tab==="explore") drawEx(); }); }
+function unmerc(x,y){ const lon=x/256*360-180, k=Math.PI*(1-2*y/256); return [Math.atan(Math.sinh(k))*180/Math.PI, lon]; }
+function exSize(){ const c=$("ex"); return [c.getBoundingClientRect().width||600, +(c.dataset.h||c.getAttribute("height"))]; }
+function exHasPos(n){ return Number.isFinite(n.lat)&&Number.isFinite(n.lon)&&!(n.lat===0&&n.lon===0)&&Math.abs(n.lat)<=90&&Math.abs(n.lon)<=180; }
+function exNodes(){ if(!data) return []; const now=data.now;
+  return data.nodes.filter(n=>exHasPos(n)&&(n.me||exFilt==="all"||(exFilt==="day"&&n.last&&now-n.last<=86400)||
+    (exFilt==="direct"&&n.hops===0&&!n.mqtt)||(exFilt==="fav"&&n.fav))); }
+function kmBetween(a,b){ const R=6371, r=Math.PI/180, dl=(b.lat-a.lat)*r, dn=(b.lon-a.lon)*r;
+  const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2; return 2*R*Math.asin(Math.min(1,Math.sqrt(h))); }
+function bearing(a,b){ const r=Math.PI/180, y=Math.sin((b.lon-a.lon)*r)*Math.cos(b.lat*r), x=Math.cos(a.lat*r)*Math.sin(b.lat*r)-Math.sin(a.lat*r)*Math.cos(b.lat*r)*Math.cos((b.lon-a.lon)*r);
+  return ["N","NE","E","SE","S","SW","W","NW"][Math.round(((Math.atan2(y,x)/r+360)%360)/45)%8]; }
+function fmtKm(k){ return k<1?Math.round(k*1000)+" m":k<10?k.toFixed(1)+" km":Math.round(k)+" km"; }
+// show these nodes: around the middle of them, leaving out the odd one far away (a wrong GPS, a node on another continent)
+function exFit(list){
+  const [w,h]=exSize(); const me=data&&data.nodes.find(n=>n.me&&exHasPos(n));
+  if(!list.length){ if(me){ exC=merc(me.lat,me.lon); exZ=12; } else { exC=merc(39.5,-98.35); exZ=4; } return; }
+  const mid=k=>{ const v=list.map(n=>n[k]).sort((a,b)=>a-b); return v[v.length>>1]; }, m={lat:mid("lat"),lon:mid("lon")};
+  const near=list.filter(n=>kmBetween(m,n)<=500); const use=near.length?near:list;
+  // the middle 90% of them each way: a stray fix out at sea or one far node no longer pulls the whole view over
+  const ps=use.map(n=>merc(n.lat,n.lon)), cut=(v,q)=>{ v.sort((a,b)=>a-b); return v[Math.min(v.length-1,Math.max(0,Math.round(q*(v.length-1))))]; };
+  const xs=ps.map(p=>p[0]), ys=ps.map(p=>p[1]), trim=use.length>=20?.05:0;
+  const x0=cut(xs.slice(),trim), x1=cut(xs.slice(),1-trim), y0=cut(ys.slice(),trim), y1=cut(ys.slice(),1-trim);
+  exC=[(x0+x1)/2,(y0+y1)/2]; const sx=Math.max(x1-x0,1e-7), sy=Math.max(y1-y0,1e-7);
+  exZ=Math.max(EX_MINZ,Math.min(14,Math.log2(Math.min((w-80)/sx,(h-80)/sy)))); }
+// zoom by dz levels around a point of the canvas (px from its top left), keeping what is under it in place
+function exZoom(dz,mx,my){ if(!exC) return; const [w,h]=exSize(); if(mx===undefined){ mx=w/2; my=h/2; }
+  const nz=Math.max(EX_MINZ,Math.min(EX_MAXZ,exZ+dz)); if(nz===exZ) return; const s0=2**exZ, s1=2**nz;
+  const wx=exC[0]+(mx-w/2)/s0, wy=exC[1]+(my-h/2)/s0; exC=[wx-(mx-w/2)/s1, wy-(my-h/2)/s1]; exZ=nz; exRedraw(); }
+function exGo(n,z){ exC=merc(n.lat,n.lon); if(z) exZ=Math.max(exZ,z); exRedraw(); }
+function drawEx(){
+  const c=$("ex"); const [g,w,h]=fit(c); g.clearRect(0,0,w,h); if(!data) return;
+  const list=exNodes(); if(!exC) exFit(list.filter(n=>!n.me||list.length===1));
+  exC[1]=Math.max(0,Math.min(256,exC[1])); exC[0]=((exC[0]%256)+256)%256;
+  const S=2**exZ, L=MAPL[exLayer];
+  if(exLayer==="sat"||exLayer==="relief"){ g.fillStyle=exLayer==="sat"?"#0b1d2b":"#c9d6de"; g.fillRect(0,0,w,h); } // no tiles over the sea
+  if(L) mapTilesDraw(g,w,h,S,exC[0],exC[1],L,1);
+  const P=n=>{ const [x,y]=merc(n.lat,n.lon); let dx=x-exC[0]; if(dx>128) dx-=256; if(dx<-128) dx+=256; return [w/2+dx*S, h/2+(y-exC[1])*S]; };
+  const tx=(t,x,y)=>{ g.save(); g.lineWidth=3; g.lineJoin="round"; g.strokeStyle="rgba(0,0,0,.85)"; g.strokeText(t,x,y); g.restore(); g.fillText(t,x,y); };
+  // nodes close together on screen share one bubble until zoomed in; click a bubble to zoom into it
+  const me=list.find(n=>n.me), pts=[]; list.forEach(n=>{ if(n.me) return; const [x,y]=P(n); if(x>-30&&x<w+30&&y>-30&&y<h+30) pts.push({n,x,y}); });
+  const R=exZ<12?24:0, groups=[]; pts.forEach(p=>{ const gp=R?groups.find(q=>(q.x-p.x)**2+(q.y-p.y)**2<R*R):null; if(gp) gp.m.push(p); else groups.push({x:p.x,y:p.y,m:[p]}); });
+  exHits=[]; g.font="600 11px system-ui"; g.textBaseline="middle";
+  const labels=exZ>=11||pts.length<=40;
+  groups.forEach(q=>{
+    if(q.m.length>1){ const r=11+Math.min(9,Math.log2(q.m.length)*2.4); g.fillStyle=css("--cyan"); g.globalAlpha=.85; g.beginPath(); g.arc(q.x,q.y,r,0,7); g.fill(); g.globalAlpha=1;
+      g.lineWidth=2; g.strokeStyle="rgba(255,255,255,.85)"; g.stroke(); g.fillStyle="#05090f"; g.textAlign="center"; g.fillText(String(q.m.length),q.x,q.y+.5); g.textAlign="left";
+      exHits.push({x:q.x,y:q.y,r:r+4,group:q.m}); return; }
+    const {n,x,y}=q.m[0], on=n.last&&data.now-n.last<=7200; g.globalAlpha=on?1:.45;
+    g.fillStyle=nodeColor(n.id); g.beginPath(); g.arc(x,y,6.5,0,7); g.fill(); g.lineWidth=2; g.strokeStyle=n.mqtt?css("--violet"):"rgba(5,9,15,.9)"; g.stroke();
+    if(n.fav){ g.fillStyle="#ffd34d"; g.fillText("\u2605",x-4,y-12); }
+    if(labels||n.id===exPopId){ g.fillStyle="#fff"; tx(n.short||n.id.slice(-4),x+10,y); }
+    g.globalAlpha=1; exHits.push({x,y,r:13,id:n.id}); });
+  if(me){ const [x,y]=P(me); g.fillStyle=css("--cyan"); g.shadowColor=g.fillStyle; g.shadowBlur=14; g.beginPath(); g.arc(x,y,8,0,7); g.fill(); g.shadowBlur=0;
+    g.lineWidth=2.5; g.strokeStyle="#fff"; g.stroke(); exHits.push({x,y,r:14,id:me.id}); }
+  g.textBaseline="alphabetic";
+  // scale bar: a round distance about 90 px long
+  const mpp=156543.03392*Math.cos(unmerc(exC[0],exC[1])[0]*Math.PI/180)/S, want=mpp*90;
+  const nice=[1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6].find(v=>v>=want)||1e6;
+  $("exScale").style.width=Math.round(nice/mpp)+"px"; $("exScaleT").textContent=nice>=1000?nice/1000+" km":nice+" m";
+  $("exAttr").hidden=!L;
+  const out=data.nodes.filter(exHasPos).length;
+  $("exInfo").textContent=(list.length-(me?1:0))+" node"+(list.length-(me?1:0)===1?"":"s")+" shown"+(exFilt!=="all"?" of "+(out-(me?1:0))+" with a position":"")+
+    (me?"":" - this radio has no position yet")+(L?"  -  map layers cover the US only":"");
+  exPlacePop(P); }
+function exRenderPopIfOpen(){ if(tab==="explore"&&exPopId&&!$("exPop").hidden) exRenderPop(); }
+function exOpenPop(id){ exPopId=id; exRenderPop(); exRedraw(); }
+function exClosePop(){ exPopId=null; $("exPop").hidden=true; exRedraw(); }
+function exRenderPop(){
+  const box=$("exPop"), n=exPopId&&byId(exPopId); if(!n||!exHasPos(n)){ box.hidden=true; exPopId=null; return; }
+  const me=data.nodes.find(x=>x.me&&exHasPos(x)), rows=[];
+  rows.push(n.me?"This radio":(n.last?"Heard "+ago(n.last)+" ago":"Not heard yet")+(n.mqtt?" via MQTT":n.hops===0?", directly":Number.isFinite(n.hops)?", "+n.hops+" hop"+(n.hops===1?"":"s")+" away":""));
+  if(!n.me&&!n.mqtt&&num(n.snr)!==null) rows.push("Signal "+(n.snr>0?"+":"")+n.snr.toFixed(1)+" dB"+(num(n.rssi)!==null?", "+n.rssi+" dBm":""));
+  if(me&&!n.me) rows.push(fmtKm(kmBetween(me,n))+" "+bearing(me,n)+" of this radio");
+  if(n.city) rows.push(/^\d/.test(n.city)?n.city:"Near "+n.city); // the radio already says "7 km S of Watsonville" when it isn't in town
+  if(num(n.batt)!==null) rows.push("Battery "+(n.batt>100?"on USB power":n.batt+"%"));
+  rows.push(n.lat.toFixed(5)+", "+n.lon.toFixed(5));
+  // rebuilt only when something in it changed: a refresh mustn't swap the buttons out from under a click
+  const key=n.id+"|"+n.fav+"|"+(n.long||n.short)+"|"+rows.join("|"); if(!box.hidden&&box.dataset.k===key) return; box.dataset.k=key;
+  const x=el("button","\u00d7","x"); x.title="Close"; x.setAttribute("aria-label","Close"); x.onclick=exClosePop;
+  const t=el("div",null,"t"); t.append(badge(n.id), el("span",(n.fav?"\u2605 ":"")+(n.long||n.short||n.id)));
+  const b=el("div",null,"b"), d=el("button","Details"), z=el("button","Zoom here"); d.onclick=()=>openNode(n.id); z.onclick=()=>exGo(n,15); b.append(d,z);
+  box.replaceChildren(x,t,...rows.map(r=>el("div",r,"r")),b); box.hidden=false; }
+function exPlacePop(P){ const box=$("exPop"); if(box.hidden||!exPopId) return; const n=byId(exPopId); if(!n||!exHasPos(n)){ exClosePop(); return; }
+  const [w,h]=exSize(), [x,y]=P(n), bw=box.offsetWidth||250, bh=box.offsetHeight||150;
+  // the node moved out of view: the card waits off screen and comes back with it
+  box.style.visibility=x<0||x>w||y<0||y>h?"hidden":"visible";
+  if(w<520){ box.style.width="auto"; box.style.left="8px"; box.style.right="54px"; box.style.top=""; box.style.bottom="34px"; box.style.visibility="visible"; return; } // a phone: along the bottom
+  box.style.right=box.style.bottom=""; box.style.width="";
+  // beside the node, clear of the zoom buttons on the right
+  let left=x+16, top=y-bh/2; if(left+bw>w-58) left=x-16-bw; left=Math.max(6,Math.min(w-bw-58,left)); top=Math.max(6,Math.min(h-bh-6,top));
+  box.style.left=left+"px"; box.style.top=top+"px"; }
+// layers, filter, find
+$("exFilter").value=exFilt;
+$("exLayers").replaceChildren(...Object.keys(MAPL).map(k=>{ const b=el("button",MAPN[k]); b.dataset.l=k; b.classList.toggle("on",k===exLayer);
+  b.onclick=()=>{ exLayer=k; document.querySelectorAll("#exLayers button").forEach(x=>x.classList.toggle("on",x.dataset.l===k)); try{ localStorage.setItem("hxExLayer",k); }catch(e){} exRedraw(); }; return b; }));
+$("exFilter").onchange=()=>{ exFilt=EX_FILT.includes($("exFilter").value)?$("exFilter").value:"all"; try{ localStorage.setItem("hxExFilter",exFilt); }catch(e){} exRedraw(); };
+function exFillNames(){ if(!data) return; const opts=data.nodes.filter(exHasPos).map(n=>n.long||n.short).filter(Boolean).sort((a,b)=>a.localeCompare(b));
+  const dl=$("exNames"); if(dl.dataset.n===String(opts.length)) return; dl.dataset.n=String(opts.length); dl.replaceChildren(...opts.map(o=>{ const e=el("option"); e.value=o; return e; })); }
+$("exFind").addEventListener("focus",exFillNames);
+$("exFind").addEventListener("change",()=>{ const q=$("exFind").value.trim().toLowerCase(); if(!q||!data) return;
+  const n=data.nodes.find(x=>exHasPos(x)&&((x.long||"").toLowerCase()===q||(x.short||"").toLowerCase()===q||x.id.toLowerCase()===q))||
+          data.nodes.find(x=>exHasPos(x)&&((x.long||"").toLowerCase().includes(q)||(x.short||"").toLowerCase().includes(q)));
+  if(!n){ $("exInfo").textContent="No node with a position matches \u201c"+$("exFind").value.trim()+"\u201d."; return; }
+  if(exFilt!=="all"&&!exNodes().includes(n)){ exFilt="all"; $("exFilter").value="all"; }
+  exGo(n,14); exOpenPop(n.id); });
+// buttons, mouse, touch and keys
+$("exIn").onclick=()=>exZoom(1); $("exOut").onclick=()=>exZoom(-1);
+$("exMe").onclick=()=>{ const me=data&&data.nodes.find(n=>n.me&&exHasPos(n)); if(me) exGo(me,13); else $("exInfo").textContent="This radio has no position yet (GPS without a fix, or none set)."; };
+$("exAll").onclick=()=>{ exFit(exNodes().filter(n=>!n.me)); exRedraw(); };
+const exc=$("ex");
+// a map that fits the screen it is on (the canvas keeps this height; fit() reads it)
+exc.dataset.h=String(Math.round(Math.max(360,Math.min(640,innerHeight*.68))));
+exc.addEventListener("wheel",e=>{ e.preventDefault(); const r=exc.getBoundingClientRect(); exZoom(e.deltaY<0?.5:-.5,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+exc.addEventListener("dblclick",e=>{ const r=exc.getBoundingClientRect(); exZoom(1,e.clientX-r.left,e.clientY-r.top); });
+exc.addEventListener("pointerdown",e=>{ exc.setPointerCapture(e.pointerId); exPtr.set(e.pointerId,[e.clientX,e.clientY]); exDrag=exDown=[e.clientX,e.clientY]; exMoved=false; exc.style.cursor="grabbing"; });
+exc.addEventListener("pointermove",e=>{ const r=exc.getBoundingClientRect();
+  if(exC){ const [w,h]=exSize(), S=2**exZ, ll=unmerc(exC[0]+(e.clientX-r.left-w/2)/S, exC[1]+(e.clientY-r.top-h/2)/S); $("exCur").textContent=ll[0].toFixed(5)+", "+(((ll[1]+540)%360)-180).toFixed(5); }
+  if(!exPtr.has(e.pointerId)) return; const was=exPtr.get(e.pointerId); exPtr.set(e.pointerId,[e.clientX,e.clientY]);
+  if(exPtr.size===2){ const [a,b]=[...exPtr.values()], o=exPtr.get([...exPtr.keys()].find(k=>k!==e.pointerId)), d0=Math.hypot(was[0]-o[0],was[1]-o[1]), d1=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    if(d0>0&&d1>0) exZoom(Math.log2(d1/d0),(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top); exMoved=true; return; }
+  if(!exDrag||!exC) return; const dx=e.clientX-exDrag[0], dy=e.clientY-exDrag[1]; if(!dx&&!dy) return;
+  const S=2**exZ; exC=[exC[0]-dx/S, exC[1]-dy/S]; exDrag=[e.clientX,e.clientY]; if(Math.hypot(e.clientX-exDown[0],e.clientY-exDown[1])>5) exMoved=true; exRedraw(); });
+function exUp(e){ exPtr.delete(e.pointerId); exDrag=exPtr.size===1?[...exPtr.values()][0]:null; if(!exPtr.size) exc.style.cursor="grab"; }
+exc.addEventListener("pointerup",exUp); exc.addEventListener("pointercancel",exUp);
+exc.addEventListener("pointerleave",()=>{ $("exCur").textContent=""; });
+exc.onclick=e=>{ if(exMoved){ exMoved=false; return; } const r=exc.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  let best=null, bd=1e9; exHits.forEach(t=>{ const d=(t.x-x)**2+(t.y-y)**2; if(d<=t.r*t.r&&d<bd){ bd=d; best=t; } });
+  if(!best){ if(exPopId) exClosePop(); return; }
+  if(best.group){ const [w,h]=exSize(), S=2**exZ; exC=[exC[0]+(best.x-w/2)/S, exC[1]+(best.y-h/2)/S]; exZoom(2); return; }
+  exOpenPop(best.id); };
+exc.addEventListener("keydown",e=>{ const S=2**exZ, k=e.key; if(!exC) return;
+  if(k==="+"||k==="=") exZoom(1); else if(k==="-"||k==="_") exZoom(-1);
+  else if(k.startsWith("Arrow")){ const d=80/S; exC=[exC[0]+(k==="ArrowLeft"?-d:k==="ArrowRight"?d:0), exC[1]+(k==="ArrowUp"?-d:k==="ArrowDown"?d:0)]; exRedraw(); }
+  else if(k==="Escape"&&exPopId) exClosePop(); else return; e.preventDefault(); });
 let pollTimer=0;
 async function poll(){
   clearTimeout(pollTimer);
@@ -1955,7 +2172,7 @@ function makeMesh(cv,o){const c=cv.getContext("2d"),still=matchMedia("(prefers-r
 const SKY=makeMesh($("sky"),{bg:1}), HART=makeMesh($("hart"),{me:[.58,.5]}), CHATSKY=makeMesh($("chatsky"),{me:[.5,.62]});
 
 // tabs (the open one is kept in the address, e.g. /hoptics#map); Settings opens from the header button
-const TABS=[["overview","Overview"],["map","Live map"],["traffic","Traffic"],["nodes","Nodes"],["chat","Chat"],["sensors","Sensors"],["reach","Reach"],["los","Line of sight"]];
+const TABS=[["overview","Overview"],["map","Live map"],["explore","Map"],["traffic","Traffic"],["nodes","Nodes"],["chat","Chat"],["sensors","Sensors"],["reach","Reach"],["los","Line of sight"]];
 let tab="overview", prevTab="overview";
 TABS.forEach(([id,label])=>{ const b=el("button",label); b.id="b-"+id; b.onclick=()=>setTab(id); $("tabs").append(b); });
 function setTab(id){ if(id!=="settings"&&!TABS.some(t=>t[0]===id)) id="overview"; if(id==="settings"&&!signedIn) id="overview";

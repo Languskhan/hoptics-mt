@@ -33,6 +33,7 @@
 <a href="./" aria-current="page">Wiki</a>
 <a href="../learn/">Learn</a>
 <a href="../download/">Download</a>
+<a href="../try/">Try it</a>
 <a href="../mc-test/">MeshCore</a>
 <a href="../scope/">Scope</a>
 <a href="../testers/">Testers</a>
@@ -576,14 +577,14 @@
 <h4>Install</h4>
 <ol>
 <li>On the <a href="../download/#beta">Download page</a>, pick the Cardputer Zero and press Download. The page checks the file before it saves it.</li>
-<li>Copy it to the Zero: <code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code></li>
-<li>On the Zero, check <code>sha256sum hoptics-zero.tar.gz</code> matches the SHA-256 on the Download page.</li>
-<li>Install: <code>tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code>. If it says to reboot (it had to turn SPI or I2C on), run <code>sudo reboot</code>: Hoptics starts by itself afterwards.</li>
+<li>Copy it to the Zero. Run this on your computer, not on the Zero (on Windows, in PowerShell, from your Downloads folder): <code>scp hoptics-zero.tar.gz pi@&lt;the Zero's address&gt;:~</code></li>
+<li>Log in to the Zero (<code>ssh pi@&lt;the Zero's address&gt;</code>) and check <code>sha256sum hoptics-zero.tar.gz</code> matches the SHA-256 on the Download page.</li>
+<li>Install: <code>rm -rf hoptics-zero &amp;&amp; tar xzf hoptics-zero.tar.gz &amp;&amp; cd hoptics-zero &amp;&amp; sudo ./install.sh</code> (the <code>rm</code> clears a folder left from an earlier install). If it says to reboot (it had to turn SPI or I2C on), run <code>sudo reboot</code>: Hoptics starts by itself afterwards.</li>
 <li>Set your region before you send anything: <b>More &gt; Radio &gt; Preset</b> (in the US, "USA / Canada"). A new radio sends no adverts by itself.</li>
 </ol>
 <h4>Coming from another MeshCore companion</h4>
-<p>Only one program can drive the cap. If MeshCoreRPI is running, the installer stops it and carries its identity, contacts and channels over, so you stay the same node on the mesh (it says how to switch back). For another companion, stop it first and point the installer at its data folder: <code>sudo ./install.sh --import-from &lt;its data folder&gt;</code>.</p>
-<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. To stop Hoptics and get the launcher back: <code>sudo systemctl disable --now hoptics-zero hoptics-radio</code> (the Pi desktop starts at boot as usual again). To update, press ctrl + U on the Zero (from 0.11.0-beta: C checks for a newer build, I installs it after you confirm with OK), or download the new file and install it the same way. Either way your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
+<p>Only one program can drive the cap. The installer turns MeshZero (the stock Zero's Meshtastic service) off; <code>sudo hoptics-zero-uninstall</code> turns it back on. If MeshCoreRPI is running, the installer stops it and carries its identity, contacts and channels over, so you stay the same node on the mesh (it says how to switch back). For another companion, stop it first and point the installer at its data folder: <code>sudo ./install.sh --import-from &lt;its data folder&gt;</code>.</p>
+<p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. <b>ctrl + Q</b> goes to the home screen (Hoptics is in its list of apps to come back; the radio keeps running, so the node stays on the mesh). To have the home screen at boot instead, run in the <code>hoptics-zero</code> folder: <code>sudo ./install.sh --boot launcher</code> (<code>--boot hoptics</code> puts it back). To take Hoptics off completely: <code>sudo hoptics-zero-uninstall</code> (it keeps the radio's identity and contacts, in case you install again). To update, press ctrl + U on the Zero (from 0.11.0-beta: C checks for a newer build, I installs it after you confirm with OK), or download the new file and install it the same way. Either way your settings, messages, map tiles, packet log and the radio's identity and contacts are kept.</p>
 <p>Both programs run as their own locked-down users. Hoptics Zero can reach only the screen, keyboard, USB radios and its own data folder. Hoptics Radio can reach only the cap (its SPI bus, its three GPIO pins, the antenna switch and the cap's power switch) and 127.0.0.1: it never talks to the network, and the radio's private key never leaves the Zero. Logs: <code>journalctl -u hoptics-radio -u hoptics-zero -f</code>.</p>
 </article>
 
@@ -751,7 +752,7 @@
 <footer class="site">
 <div class="wrap foot">
 <div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source. City data from GeoNames (CC BY 4.0). Map data © OpenStreetMap contributors.</p></div>
-<nav aria-label="Footer"><a href="../">Home</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<nav aria-label="Footer"><a href="../">Home</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../try/">Try it</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
 <div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
 </div>
 </footer>

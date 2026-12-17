@@ -8,6 +8,11 @@ fetches it at a pinned commit and applies our patches.
 - `web/hoptics.html`: the on-device web dashboard (embedded by `tools/embed_web.py`).
 - `site/`: the website (GitHub Pages). Add boards in `site/nodes.json`, news in `site/updates.json`.
 - `harness/`: renders every screen on a PC, no radio needed (`harness/build_and_run.sh`).
+- `demo/`: the same screens in WebAssembly for the website's Try page (`site/try/`): `OUT=../site/try/wasm bash demo/build.sh`,
+  then `node demo/test.js`. The Hoptics-MC modules come from hoptics-mc `demo/build.sh`. Rebuild both after screen changes.
+- `site/try/web-mt.html` is made from `web/hoptics.html` by `tools/make_web_demo.py` (rerun after changing the page);
+  `site/try/web-m7.html` by hoptics-mc `m7/tools/make_page.py --demo`, `site/mc-test/web-demo.html` by hoptics-mc
+  `tools/make_web.py --preview`.
 - `.github/workflows/build.yml`: the real build recipe. Pinned upstream ref is `FIRMWARE_REF` there.
 
 ## Boards (PlatformIO env)
