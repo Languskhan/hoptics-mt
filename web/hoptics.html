@@ -1718,6 +1718,8 @@ $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown
 // them). Restore sends only what differs as one "R" change, which the radio applies in one settings edit: one restart.
 // Hoptics-MC reads "hoptics_backup" and "settings" (name, position) from the same file; everything Meshtastic is in "mt".
 const BK_KEEP=/^(Network\t(Wi-Fi enabled|Wi-Fi network name|Address mode|IPv4 config .*|Ethernet enabled)|Bluetooth\tEnabled|Display\tDisplaymode|Security\tIs managed)$/; // this page needs them, or they lock it out
+const BK_RISK=/^(LoRa\t(Region|Use preset|Modem preset|Bandwidth|Spread factor|Coding rate|TX power|TX enabled|Override frequency|Frequency offset|Hop limit|Channel num)|Device\tRole|MQTT\t(Enabled|Address|Username|Root|Encryption enabled|JSON enabled|TLS enabled|Proxy to client enabled))$/i; // named before a restore
+const BK_SECRET=/^Bluetooth\tFixed PIN$/i; // the pairing PIN stays on the radio, like passwords
 const BK_HW=/GPIO|pin|^RXD$|^TXD$|^I2S |^Output|INA address|ADC multiplier|^OLED$|PA fan|FEM LNA|^TX power$/i; // wiring: same board only
 function cutBytes(t,n){ let o=""; for(const c of Array.from(t)){ if(bytes(o+c)>n) break; o+=c; } return o; }
 const own=(o,k)=>o&&typeof o==="object"&&Object.prototype.hasOwnProperty.call(o,k);
@@ -1726,7 +1728,7 @@ $("bkMake").onclick=async()=>{
   const m=$("bkMsg"); m.textContent="Reading the settings...";
   try{ await bkLoad(); }catch(e){ m.textContent="Couldn't read the settings: "+e.message; return; }
   const cfg={}, miss=schema.sections.filter((n,i)=>!sv.loaded[i]); let n=0;
-  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret") return; const v=sv.v[i]; let out;
+  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret"||BK_SECRET.test(schema.sections[f[0]]+"\t"+f[1])) return; const v=sv.v[i]; let out;
     if(kind==="bool") out=v==="1"; else if(kind==="enum"){ out=f[3].split("\n")[+v]; if(out===undefined) return; } else out=v;
     const sec=schema.sections[f[0]]; (cfg[sec]=cfg[sec]||{})[f[1]]=out; n++; });
   const p=sv.pos, b={hoptics_backup:1, fw:(data&&data.ui)||"Hoptics MT", made:Math.floor(Date.now()/1000), board:(data&&data.board)||"",
@@ -1738,10 +1740,10 @@ $("bkMake").onclick=async()=>{
 };
 // what a backup would change here: lines for the radio, how many settings, and what was left out
 function bkPlan(b){
-  const cfg=b.mt.config, same=!b.board||!data||b.board===data.board, lines=[], skip={kept:0,board:0,unknown:0,loading:[]}; let n=0;
+  const cfg=b.mt.config, same=!!b.board&&!!data&&b.board===data.board, lines=[], risk=[], skip={kept:0,board:0,unknown:0,loading:[]}; let n=0;
   schema.sections.forEach((sec,si)=>{ if(!own(cfg,sec)||typeof cfg[sec]!=="object") return; const ch=[];
     schema.fields.forEach((f,i)=>{ if(f[0]!==si||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
-      if(kind==="secret") return;
+      if(kind==="secret"||BK_SECRET.test(sec+"\t"+f[1])) return;
       if(BK_KEEP.test(sec+"\t"+f[1])){ skip.kept++; return; }
       if(!same&&BK_HW.test(f[1])){ skip.board++; return; }
       if(kind==="bool"&&typeof v==="boolean") t=v?"1":"0";
@@ -1751,7 +1753,7 @@ function bkPlan(b){
       else if(kind==="ip"&&typeof v==="string"&&/^((\d{1,3}\.){3}\d{1,3})?$/.test(v)) t=v;
       else if(kind==="str"&&typeof v==="string"&&!/[\x00-\x1f\x7f]/.test(v)&&(!f[4]||bytes(v)<=f[4])) t=v;
       if(t===null){ skip.unknown++; return; }
-      if(t!==sv.v[i]) ch.push(i+"\t"+t); });
+      if(t!==sv.v[i]){ ch.push(i+"\t"+t); if(BK_RISK.test(sec+"\t"+f[1])) risk.push(sec+" "+f[1]); } });
     if(!ch.length) return; if(!sv.loaded[si]){ skip.loading.push(sec); return; }
     lines.push("S\t"+si+"\t"+(schema.stamp||0), ...ch); n+=ch.length; });
   const u=b.mt.user;
@@ -1762,7 +1764,7 @@ function bkPlan(b){
   // the radio says whether it uses a fixed position (pos.fixed); backups from before 0.3.18 had it in Position
   const p=b.mt.pos, fixed=(p&&p.fixed===true)||(own(cfg,"Position")&&cfg.Position["Fixed position"]===true), int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
   if(fixed&&p&&int(p.lat,-9e8,9e8)&&int(p.lon,-18e8,18e8)&&int(p.alt,-500,9000)&&(p.lat||p.lon)&&!(sv.pos&&sv.pos.lat===p.lat&&sv.pos.lon===p.lon)){ lines.push("P\t"+p.lat+"\t"+p.lon+"\t"+p.alt); n++; }
-  return {lines, n, skip, same};
+  return {lines, n, skip, same, risk};
 }
 let bkArmed=0;
 $("bkGo").onclick=async()=>{
@@ -1780,7 +1782,7 @@ $("bkGo").onclick=async()=>{
   const body="R\n"+plan.lines.join("\n");
   if(bytes(body)>8000){ m.textContent="This backup changes too much at once for the radio. Restore it in two goes: save a few sections by hand first."; return; }
   if(Date.now()-bkArmed>8000){ bkArmed=Date.now(); $("bkGo").textContent="Tap again to restore";
-    m.textContent="Backup from "+(b.board||"a radio")+", "+(b.fw||"Hoptics MT")+(Number.isFinite(b.made)?", made "+new Date(b.made*1000).toLocaleString():"")+". It changes "+plan.n+" settings, then the radio restarts once."+(notes.length?" Left out: "+notes.join("; ")+".":"");
+    m.textContent="Backup from "+(b.board||"a radio")+", "+(b.fw||"Hoptics MT")+(Number.isFinite(b.made)?", made "+new Date(b.made*1000).toLocaleString():"")+". It changes "+plan.n+" settings"+(plan.risk.length?", including "+plan.risk.slice(0,8).join(", ")+(plan.risk.length>8?" and "+(plan.risk.length-8)+" more":""):"")+", then the radio restarts once."+(notes.length?" Left out: "+notes.join("; ")+".":"");
     setTimeout(()=>{ if(bkArmed&&Date.now()-bkArmed>=8000){ bkArmed=0; $("bkGo").textContent="Restore"; } },8100); return; }
   bkArmed=0; $("bkGo").textContent="Restore"; $("bkGo").disabled=true; m.textContent="Restoring "+plan.n+" settings...";
   try{ const r=await fetch("/hoptics/settings",{method:"POST",headers:{"X-Hoptics":"1","Content-Type":"text/plain;charset=utf-8"},body});
