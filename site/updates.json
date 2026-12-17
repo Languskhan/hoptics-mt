@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.19: repeats counted on channel messages",
+      "text": "Reach now counts how many times a repeater passed on your channel messages, not just your direct messages. Before, every channel message said no repeats were heard."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.18: map tab, fixed position, map reporting",
       "text": "The web page gets a Map tab you can move and zoom, with Light, Dark, Topo, Satellite and Terrain maps and a card for every node you click; the live map gets the same maps. On the radio you can now type in a fixed position on the Location screen. Map reporting to the online maps really turns on, and changing the colour theme no longer freezes the V4 kit."
     },
