@@ -255,6 +255,7 @@ void startApp(void)
     ui->addMessage(0, 0x11aa2202, t0 - 3000, "anyone near the lake?", 0, 7, true);
     ui->addMessage(0x11aa2204, 0x11aa2204, t0 - 200, "Want to test range from the overlook tomorrow?", 0, 7, true);
     ui->tick(t0);
+    ui->setWebPin(123456); // Settings > Connect shows it, as a real radio shows its own PIN for the web page
     ui->setWebChat(true); // the web page's chat is on in the demo (a radio asks its owner first)
     ui->selectTab(HopticsUI::T_HOME);
     phase = P_RUN;

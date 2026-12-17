@@ -8,7 +8,7 @@
   const TAB = { home: 0, map: 1, live: 2, nodes: 3, chats: 4, more: 5 };
   const $ = (id) => document.getElementById(id);
   const devices = window.HX_TRY_DEVICES || [];
-  const stage = $("stage"), art = $("art"), screen = $("screen"), picker = $("picker"), hint = $("hint"), status = $("status"), webBtn = $("webBtn");
+  const stage = $("stage"), art = $("art"), screen = $("screen"), picker = $("picker"), hint = $("hint"), status = $("status"), webBtn = $("webBtn"), signin = $("signin");
   const ctx = screen.getContext("2d", { alpha: false });
   const modules = new Map(); // wasm file -> compiled module (fetched once)
   let run = null; // the running device: { dev, ex, mem, img, rgba }
@@ -38,6 +38,48 @@
     return modules.get(file);
   }
 
+  // ---- the drawing's own buttons (tools/make_m9_art.py writes where they are): pressing one presses the radio's key
+  const HOT = { m9: () => window.HX_M9_KEYS };
+  const NAMED = { up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, enter: K.ENTER, back: K.BACK, home: K.HOME, bksp: K.BKSP,
+    quick: K.QUICK, advert: K.ADVERT, chats: K.GOTO + TAB.chats, map: K.GOTO + TAB.map };
+  let shift = false, alt = false; // aA and alt / Sym: for the next key only, as on the radio
+  function hotKeys(dev, place) {
+    stage.querySelectorAll(".ty-hot").forEach((b) => b.remove());
+    const list = dev.hot && HOT[dev.hot] && HOT[dev.hot]();
+    if (!Array.isArray(list)) return;
+    for (const [x, y, w, h, key, label, sec] of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ty-hot";
+      b.setAttribute("aria-label", label === " " ? "space" : String(label));
+      b.tabIndex = -1; // the keyboard already reaches every key; these are for pointers
+      Object.assign(b.style, place(x, y, w, h));
+      let held = 0;
+      b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.classList.add("down"); held = performance.now(); });
+      const release = (fire) => {
+        if (!b.classList.contains("down")) return;
+        b.classList.remove("down");
+        if (!fire || !run) return;
+        stage.focus({ preventScroll: true });
+        if (key === "none") return;
+        if (key === "shift") { shift = !shift; return; }
+        if (key === "alt") { alt = !alt; return; }
+        if (key === "advert" && performance.now() - held > 700) { run.ex.hx_key(K.ADVERT_FLOOD); return; }
+        let k = NAMED[key];
+        if (!k) {
+          let ch = alt && sec ? sec : shift ? key.toUpperCase() : key;
+          k = ch.codePointAt(0);
+          shift = alt = false;
+        }
+        run.ex.hx_key(k);
+      };
+      b.addEventListener("pointerup", () => release(true));
+      b.addEventListener("pointerleave", () => release(false));
+      b.addEventListener("pointercancel", () => release(false));
+      stage.append(b);
+    }
+  }
+
   async function start(dev) {
     const my = ++gen;
     run = null;
@@ -49,9 +91,13 @@
     art.alt = `${dev.name} running Hoptics`;
     Object.assign(art.style, { left: pct((vx - cx) / cw), top: pct((vy - cy) / ch), width: pct(vw / cw), height: pct(vh / ch) });
     Object.assign(screen.style, { left: pct((sx - cx) / cw), top: pct((sy - cy) / ch), width: pct(sw / cw), height: pct(sh / ch) });
+    shift = alt = false;
+    hotKeys(dev, (x, y, w, h) => ({ left: pct((x - cx) / cw), top: pct((y - cy) / ch), width: pct(w / cw), height: pct(h / ch) }));
     hint.textContent = dev.hint;
     webBtn.href = dev.web;
     webBtn.hidden = !dev.web;
+    signin.textContent = dev.signin || "";
+    signin.hidden = !dev.signin;
     stage.classList.toggle("ty-noscreen", !dev.wasm);
     document.querySelectorAll(".ty-keys").forEach((k) => { if (!dev.wasm) k.hidden = true; });
     for (const b of picker.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.id === dev.id ? "true" : "false");
