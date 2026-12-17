@@ -13660,10 +13660,10 @@ index 0000000..4087be7
 +}
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..c8eb056
+index 0000000..f5bd822
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2015 @@
+@@ -0,0 +1,2019 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -13913,7 +13913,7 @@ index 0000000..c8eb056
 +        } else if (w.kind == 'P' && inRestore) { // latitude and longitude in degrees x 1e7, altitude in metres
 +            long la, lo, al;
 +            if (head.size() != 4 || !num(head[1], -900000000L, 900000000L, la) || !num(head[2], -1800000000L, 1800000000L, lo) ||
-+                !num(head[3], -1000, 10000, al))
++                !num(head[3], -500, 9000, al) || (la == 0 && lo == 0)) // the screen's limits; 0, 0 reads as "no position"
 +                return 0;
 +            w.lat = (int32_t)la, w.lon = (int32_t)lo, w.alt = (int32_t)al;
 +#if defined(HOPTICS_HEADLESS)
@@ -13930,6 +13930,7 @@ index 0000000..c8eb056
 +    if (lines[0] == "R") { // a restore: "R", then any of S blocks (each section once), U, C and P (each once)
 +        if (lines.size() < 2 || lines.size() > 320)
 +            return 0;
++        static_assert(hxall::NUM_SECTIONS <= 28, "restore keeps sections in bits 0..27 of 'seen'");
 +        uint32_t seen = 0; // sections; bits 30, 29, 28: U, C, P
 +        for (size_t at = 1; at < lines.size();) {
 +            WebStep st;
@@ -13987,8 +13988,10 @@ index 0000000..c8eb056
 +        p.longitude_i = w.lon;
 +        p.altitude = w.alt;
 +        p.time = (uint32_t)time(nullptr);
++        p.location_source = meshtastic_Position_LocSource_LOC_MANUAL; // as the screen's Set fixed position sends it
 +        a.set_fixed_position = p;
 +        controller->sendAdminMessage(a, ownNode);
++        position.fixed_position = true;
 +    } else if (w.kind == 'W') { // only queued on headless boards (see hoptics_web_settings_save)
 +        ui.setWebChat(w.a == "1");
 +        if (webCb.setWebChat)
@@ -14294,7 +14297,8 @@ index 0000000..c8eb056
 +        const HopticsUI::Node *me = ui.findNode(ownNode);
 +        if (me && me->hasPos) {
 +            char p[96];
-+            snprintf(p, sizeof(p), ",\"pos\":{\"lat\":%ld,\"lon\":%ld,\"alt\":%ld}", (long)me->lat, (long)me->lon, (long)me->alt);
++            snprintf(p, sizeof(p), ",\"pos\":{\"lat\":%ld,\"lon\":%ld,\"alt\":%ld,\"fixed\":%s}", (long)me->lat, (long)me->lon, (long)me->alt,
++                     havePosition && position.fixed_position ? "true" : "false"); // Fixed position isn't in the settings table
 +            o += p;
 +        }
 +        o += ",\"ch0\":";

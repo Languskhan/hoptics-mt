@@ -1759,8 +1759,9 @@ function bkPlan(b){
      (u.long!==sv.user.long||u.short!==sv.user.short)){ lines.push("U\t"+u.long+"\t"+u.short); n++; }
   const c=b.mt.ch0;
   if(c&&sv.ch0&&typeof c.up==="boolean"&&typeof c.down==="boolean"&&(c.up!==sv.ch0.up||c.down!==sv.ch0.down)){ lines.push("C\t"+(c.up?"1":"0")+"\t"+(c.down?"1":"0")); n++; }
-  const p=b.mt.pos, fixed=own(cfg,"Position")&&cfg.Position["Fixed position"]===true, int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
-  if(fixed&&p&&int(p.lat,-9e8,9e8)&&int(p.lon,-18e8,18e8)&&int(p.alt,-1000,10000)&&!(sv.pos&&sv.pos.lat===p.lat&&sv.pos.lon===p.lon)){ lines.push("P\t"+p.lat+"\t"+p.lon+"\t"+p.alt); n++; }
+  // the radio says whether it uses a fixed position (pos.fixed); backups from before 0.3.18 had it in Position
+  const p=b.mt.pos, fixed=(p&&p.fixed===true)||(own(cfg,"Position")&&cfg.Position["Fixed position"]===true), int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+  if(fixed&&p&&int(p.lat,-9e8,9e8)&&int(p.lon,-18e8,18e8)&&int(p.alt,-500,9000)&&(p.lat||p.lon)&&!(sv.pos&&sv.pos.lat===p.lat&&sv.pos.lon===p.lon)){ lines.push("P\t"+p.lat+"\t"+p.lon+"\t"+p.alt); n++; }
   return {lines, n, skip, same};
 }
 let bkArmed=0;
