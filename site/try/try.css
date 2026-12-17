@@ -44,3 +44,8 @@
 .ty-web{margin-top:16px}
 .ty-web[hidden]{display:none}
 .ty-stage.ty-noscreen{cursor:default}
+.ty-hot{position:absolute;padding:0;border:0;border-radius:6px;background:transparent;cursor:pointer;touch-action:manipulation}
+.ty-hot:hover{background:rgba(255,255,255,.07)}
+.ty-hot.down{background:rgba(34,211,238,.28);box-shadow:0 0 12px rgba(34,211,238,.5)}
+.ty-signin{margin:12px 0 0;max-width:56ch;text-align:center;font-size:14.5px;color:var(--soft);padding:12px 16px;border:1px solid var(--line2);border-radius:12px}
+.ty-signin[hidden]{display:none}

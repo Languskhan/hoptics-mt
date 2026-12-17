@@ -35,8 +35,17 @@ html = html.replace("<head>", "<head>\n" + head, 1)
 hint = '<div class="sub">Enter the 6-digit PIN shown on the radio under Settings &gt; Connect &gt; Web page.</div>'
 if html.count(hint) != 1:
     sys.exit("make_web_demo.py: the sign-in line changed: update the demo's note")
-html = html.replace(hint, hint.replace('<div class="sub">', '<div class="sub"><b>Demo:</b> any six digits sign you in. '
+html = html.replace(hint, hint.replace('<div class="sub">', '<div class="sub"><b>Demo:</b> the demo radio shows its PIN, 123456, under Settings &gt; Connect &gt; Web page on the Try page; any six digits sign you in here. '
                                        'Everything here is made up, and nothing leaves this page. '), 1)
+
+# the website's CSP keeps the map pictures (USGS tiles) out: draw the nodes on the plain background and say so
+tiles = "function mapTilesDraw(g,w,h,S,cwx,cwy,L,alpha){"
+maphead = "<small>every node with a position; drag to move, scroll or pinch to zoom, click a node</small>"
+if html.count(tiles) != 1 or html.count(maphead) != 1:
+    sys.exit("make_web_demo.py: the map code changed: update the demo's no-tiles change")
+html = html.replace(tiles, tiles + " return; // demo: no map pictures", 1)
+html = html.replace(maphead, maphead.replace("</small>", ". <b>Demo:</b> on a radio the map pictures load from the internet; "
+                                             "here you see the nodes only.</small>"), 1)
 
 if device:
     svg = open(device, encoding="utf-8").read()

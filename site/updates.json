@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.19: repeats counted on channel messages",
+      "text": "Reach now counts how many times a repeater passed on your channel messages, not just your direct messages. Before, every channel message said no repeats were heard."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.18: map tab, fixed position, map reporting",
       "text": "The web page gets a Map tab you can move and zoom, with Light, Dark, Topo, Satellite and Terrain maps and a card for every node you click; the live map gets the same maps. On the radio you can now type in a fixed position on the Location screen. Map reporting to the online maps really turns on, and changing the colour theme no longer freezes the V4 kit."
     },
@@ -23,7 +29,7 @@
       "date": "Dec 2026",
       "tag": "released",
       "title": "✓ Verified: know your message got out",
-      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed (such as SacMesh) heard it: 2 by default, or pick 1, 3 or 5. It's on the Hoptics-MC web page's channel chat now (pick the level at the top of the Reach log; turn on the live feed first). Hoptics Scope gets it next, in its MeshCore chat. Thanks to Crecken for the idea."
+      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed (such as SacMesh) heard it: 2 by default, or pick 1, 3 or 5. It's in Hoptics Scope 0.8.3 (MeshCore chat; your own boards don't count; Settings > Chat and alerts) and on the Hoptics-MC web page's channel chat (pick the level at the top of the Reach log). Turn on the live feed first. Thanks to Crecken for the idea."
     },
     {
       "date": "Dec 2026",
