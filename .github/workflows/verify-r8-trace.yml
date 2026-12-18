@@ -1,0 +1,67 @@
+name: verify r8 trace build
+on:
+  push:
+    branches: [verify/r8-trace]
+permissions:
+  actions: read
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hoptics-mt-heltec-v4-r8-expansion-kit-v2-symbols
+          run-id: 50371799319
+          github-token: ${{ github.token }}
+          path: new
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pip install -q pyelftools "capstone>=6.0.0a1"
+          mkdir old && gh release download v0.3.20 -R ${{ github.repository }} -p "*r8*elf" -D old
+          python3 - <<'P'
+          import glob, struct
+          from elftools.elf.elffile import ELFFile
+          def load(p):
+              f=ELFFile(open(p,'rb')); syms={}
+              for s in f.get_section_by_name('.symtab').iter_symbols():
+                  if s.name: syms[s.name]=s['st_value']
+              return f,syms
+          new=glob.glob('new/*.elf')[0]; old=glob.glob('old/*.elf')[0]
+          for tag,p in (('old',old),('new',new)):
+              f,s=load(p)
+              print(tag, p)
+              for n in ['.iram0.text','.dram0.data','.dram0.bss','.rtc.data','.rtc_noinit','.flash.text']:
+                  sec=f.get_section_by_name(n); print('  ',n, sec['sh_size'] if sec else None)
+              for n in ['_heap_start','_iram_text_end','_bss_end']:
+                  print('  ',n, hex(s.get(n,0)))
+              for n in ['panicHandler','__wrap_panicHandler','__wrap_esp_flash_erase_region','__wrap_esp_flash_write','esp_flash_erase_region','xt_highint4','_xt_panic']:
+                  print('  ',n, hex(s.get(n,0)))
+          # every call into panicHandler or its wrapper, in IRAM (call0/4/8/12 relative)
+          f,s=load(new)
+          inv={v:k for k,v in s.items()}
+          tg={s['panicHandler']:'panicHandler', s['__wrap_panicHandler']:'__wrap_panicHandler'}
+          for name in ['.iram0.vectors','.iram0.text']:
+              sec=f.get_section_by_name(name); d=sec.data(); b=sec['sh_addr']
+              for o in range(len(d)-2):
+                  w=d[o]|(d[o+1]<<8)|(d[o+2]<<16)
+                  if w&0xf!=5: continue
+                  off=(w>>6)&0x3ffff
+                  if off&0x20000: off-=0x40000
+                  pc=b+o; t=((pc&~3)+(off<<2)+4)&0xffffffff
+                  if t in tg:
+                      near=max(k for k in inv if k<=pc)
+                      print('call at', hex(pc), '->', tg[t], 'in', inv[near], hex(pc-near))
+          # literals pointing at the real esp_flash functions vs wrappers (callx through l32r)
+          for n in ['esp_flash_erase_region','__wrap_esp_flash_erase_region','esp_flash_write','__wrap_esp_flash_write','__real_esp_flash_write']:
+              v=s.get(n)
+              if not v: print(n,'absent'); continue
+              cnt=0
+              for sec in f.iter_sections():
+                  if sec['sh_type']=='SHT_PROGBITS' and sec['sh_addr']:
+                      cnt+=sec.data().count(struct.pack('<I',v))
+              print('literal refs to', n, cnt)
+          P
+          strings -n 8 new/*.elf | grep -E "CONFIG_SPI_FLASH_BYPASS" | head -2 || true
