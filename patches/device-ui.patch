@@ -4604,10 +4604,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..f3c69bb
+index 0000000..c027196
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9200 @@
+@@ -0,0 +1,9251 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4645,6 +4645,12 @@ index 0000000..f3c69bb
 +#if __has_include("graphics/view/TFT/HopticsBootBg.h")
 +#include "graphics/view/TFT/HopticsBootBg.h" // generated at build time from assets/boot_bg.png by tools/png_to_lvgl.py
 +#define HOPTICS_HAS_BOOT_BG 1
++#if defined(ARDUINO_ARCH_ESP32)
++#include <esp_heap_caps.h>
++#include <miniz.h> // the inflate in the chip's ROM
++#else
++#include "libs/lodepng/lodepng.h" // PC harness and browser demo: LVGL's own
++#endif
 +#endif
 +#if __has_include("graphics/view/TFT/HopticsCities.h")
 +#include "graphics/view/TFT/HopticsCities.h" // generated at build time from GeoNames by tools/build_cities.py
@@ -6086,6 +6092,40 @@ index 0000000..f3c69bb
 +    return n++ % count;
 +#endif
 +}
++
++// The pictures are kept compressed (zlib): unpacks one into PSRAM. Null = no room, and the plain gradient stays.
++static uint8_t *unpackBootBackground(int i)
++{
++    const size_t size = HOPTICS_BOOT_BG_W * HOPTICS_BOOT_BG_H * 2;
++#if defined(ARDUINO_ARCH_ESP32)
++    uint8_t *px = (uint8_t *)heap_caps_malloc(size, MALLOC_CAP_SPIRAM);
++    tinfl_decompressor *d = (tinfl_decompressor *)malloc(sizeof(tinfl_decompressor)); // 11 KB: too big for the stack
++    bool ok = px && d;
++    if (ok) {
++        tinfl_init(d);
++        size_t in = hoptics_boot_bg_sizes[i], out = size;
++        ok = tinfl_decompress(d, hoptics_boot_bgs[i], &in, px, px, &out,
++                              TINFL_FLAG_PARSE_ZLIB_HEADER | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF) == TINFL_STATUS_DONE &&
++             out == size;
++    }
++    free(d);
++    if (!ok) {
++        free(px);
++        return nullptr;
++    }
++    return px;
++#else
++    unsigned char *raw = nullptr;
++    size_t out = 0;
++    const LodePNGDecompressSettings st = {};
++    const bool ok = !lodepng_zlib_decompress(&raw, &out, hoptics_boot_bgs[i], hoptics_boot_bg_sizes[i], &st) && out == size;
++    uint8_t *px = ok ? (uint8_t *)malloc(size) : nullptr;
++    if (px)
++        memcpy(px, raw, size);
++    lv_free(raw);
++    return px;
++#endif
++}
 +#endif
 +
 +void HopticsUI::createBootScreen(const char *firmwareVersion)
@@ -6101,9 +6141,12 @@ index 0000000..f3c69bb
 +    lv_obj_set_style_bg_grad_color(bootScreen, C_CARD2, 0);
 +    lv_obj_set_style_bg_grad_dir(bootScreen, LV_GRAD_DIR_VER, 0);
 +#ifdef HOPTICS_HAS_BOOT_BG
-+    // background art (flash-resident RGB565, drawn straight from flash), a different one each boot;
++    // background art (RGB565, unpacked from flash and freed with this screen), a different one each boot;
 +    // only when it matches the panel exactly
-+    if (W() == HOPTICS_BOOT_BG_W && H() == HOPTICS_BOOT_BG_H) {
++    uint8_t *art = W() == HOPTICS_BOOT_BG_W && H() == HOPTICS_BOOT_BG_H
++                       ? unpackBootBackground(nextBootBackground(HOPTICS_BOOT_BG_COUNT))
++                       : nullptr;
++    if (art) {
 +        static lv_image_dsc_t bootBg;
 +        bootBg.header.magic = LV_IMAGE_HEADER_MAGIC;
 +        bootBg.header.cf = LV_COLOR_FORMAT_RGB565;
@@ -6112,11 +6155,19 @@ index 0000000..f3c69bb
 +        bootBg.header.h = HOPTICS_BOOT_BG_H;
 +        bootBg.header.stride = HOPTICS_BOOT_BG_W * 2;
 +        bootBg.data_size = HOPTICS_BOOT_BG_W * HOPTICS_BOOT_BG_H * 2;
-+        bootBg.data = hoptics_boot_bgs[nextBootBackground(HOPTICS_BOOT_BG_COUNT)];
++        bootBg.data = art;
 +        lv_obj_t *bg = lv_image_create(bootScreen);
 +        lv_image_set_src(bg, &bootBg);
 +        lv_obj_set_pos(bg, 0, 0);
 +        lv_obj_remove_flag(bg, LV_OBJ_FLAG_CLICKABLE);
++        lv_obj_add_event_cb(
++            bg,
++            [](lv_event_t *) {
++                HOPTICS_IMAGE_CHANGED(&bootBg);
++                free((void *)bootBg.data);
++                bootBg.data = nullptr;
++            },
++            LV_EVENT_DELETE, nullptr);
 +    }
 +#endif
 +
