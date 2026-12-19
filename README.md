@@ -156,7 +156,7 @@ image that this build doesn't ship. Use https://client.meshtastic.org, the phone
 
 Flashing back to stock Meshtastic works as usual (web flasher, "Heltec V4 TFT", MUI on).
 
-## With Launcher (T-Deck Plus, ThinkNode M9, Heltec V4-R8 kit V2)
+## With Launcher (T-Deck Plus, ThinkNode M9)
 
 [Launcher](https://github.com/bmorcelli/Launcher) keeps several firmwares on one radio and starts the one you pick.
 
