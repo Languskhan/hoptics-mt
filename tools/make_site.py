@@ -96,7 +96,8 @@ for board, title in BOARDS.items():
         continue
     factory = found[0]
     update = factory.replace(".factory.bin", ".update.bin")
-    check_sums([p for p in (factory, update, ota) if os.path.exists(p)])
+    launcher = factory.replace(".factory.bin", ".launcher.bin")  # only for the boards tested with Launcher
+    check_sums([p for p in (factory, update, launcher, ota) if os.path.exists(p)])
     mt_ver = re.search(r"-mt([0-9.]+)\.factory\.bin$", factory).group(1)
     image = open(factory, "rb").read()
     table = partitions(image)
@@ -117,7 +118,7 @@ for board, title in BOARDS.items():
         shutil.copy(ota, os.path.join(out, "mt-esp32s3-ota.bin"))
         parts.append({"path": "mt-esp32s3-ota.bin", "offset": app1[3]})
     # the plain files too, for people who flash by hand
-    for p in (factory, update):
+    for p in (factory, update, launcher):
         if os.path.exists(p):
             shutil.copy(p, out)
 
@@ -140,6 +141,7 @@ for board, title in BOARDS.items():
         "meshtastic": mt_ver,
         "factory": os.path.basename(factory),
         "update": os.path.basename(update) if os.path.exists(update) else None,
+        "launcher": os.path.basename(launcher) if os.path.exists(launcher) else None,
         "nvs_kept": f"{nvs[3]:#x}-{nvs_end:#x}",
     }
     print(f"{board}: " + ", ".join(f"{p['path']} @{p['offset']:#x}" for p in parts)

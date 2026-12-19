@@ -296,6 +296,30 @@ function guideBox(id) {
   return d;
 }
 
+// bmorcelli's Launcher keeps several firmwares on one radio: the file made for it, and how to put it on. How the file
+// gets onto the card differs: the M9's USB port can't show the card to a computer.
+const TO_CARD = {
+  tdeck: "Put it on the microSD card: in Launcher choose USB and the card opens on your computer like a USB stick (or use a card reader). Copy the file over, then eject it.",
+  m9: "Put it on the SD card over Wi-Fi: in Launcher choose WUI, then my Network. Open the address it shows on your computer, sign in (admin / launcher unless you changed it), and drop the file on the list.",
+};
+function launcherBox(g, r) {
+  const d = el("section", "launcher"), msg = el("p", "msg mono");
+  d.append(el("h4", null, "Using Launcher?"), el("p", "desc", "Launcher keeps several firmwares on one radio, so Hoptics can sit next to another one. It needs its own file."));
+  const get = el("button", "btn ghost", "Download the Launcher file"); get.type = "button";
+  get.onclick = () => saveChecked(get, r.launcher, msg);
+  const acts = el("div", "acts"); acts.append(get);
+  const first = el("li", null, "No Launcher on the radio yet? Back up first, because this erases the radio. Then install it from ");
+  first.append(link("https://bmorcelli.github.io/Launcher/webflasher.html", "Launcher's web flasher"), ".");
+  const ol = el("ol", "try");
+  ol.append(first);
+  for (const t of ["Press Download the Launcher file above. The page checks it before saving it.",
+    TO_CARD[radioOf(g)] || "Copy it to the radio's FAT32 microSD card.",
+    "In Launcher choose SD, pick the file, then Install. Hoptics starts fresh, so set your region first.",
+    "For a newer version later, do the same but choose Update instead of Install. Your settings stay. Updates come this way, not from the radio's web page."]) ol.append(el("li", null, t));
+  d.append(acts, msg, el("p", "desc gh", "How to use it"), ol, el("p", "desc", "Don't flash this file over USB: it goes in from Launcher."));
+  return d;
+}
+
 function link(href, text) { const a = el("a", null, text); a.href = href; return a; }
 
 function roleBody(box, g, r) {
@@ -338,40 +362,49 @@ function roleBody(box, g, r) {
   box.append(acts, msg);
   const sk = SETUP[r.guide];
   if (sk && canFlash && window.hopticsSetupBox) box.append(window.hopticsSetupBox(sk, r.guide === "dash-m7"));
+  if (okFile(r.launcher)) box.append(launcherBox(g, r));
   box.append(guideBox(r.guide));
   const dl = el("p", "dl");
   if (okFile(r.factory)) dl.append(link(r.factory.url, "Full file (.factory.bin)"));
   if (okFile(r.update)) dl.append(document.createTextNode("  ·  "), link(r.update.url, "Update file (.update.bin)"));
+  if (okFile(r.launcher)) dl.append(document.createTextNode("  ·  "), link(r.launcher.url, "Launcher file (.launcher.bin)"));
   box.append(dl);
   if (okFile(r.factory)) {
     const d = el("details", "sums"), s = el("summary", null, "SHA-256");
     d.append(s, el("code", null, "full    " + r.factory.sha256));
     if (okFile(r.update)) d.append(el("code", null, "update  " + r.update.sha256));
+    if (okFile(r.launcher)) d.append(el("code", null, "launcher " + r.launcher.sha256));
     box.append(d);
   }
 }
 
+const fileName = (f) => f.url.slice(f.url.lastIndexOf("/") + 1);
+
+// download a file, check its SHA-256, and only then save it
+async function saveChecked(btn, f, msg) {
+  btn.disabled = true;
+  msg.className = "msg mono";
+  try {
+    const buf = await fetchChecked(f, (t) => { msg.textContent = t; });
+    const u = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+    blobs.add(u);
+    const a = link(u, ""); a.download = fileName(f); a.click();
+    msg.textContent = "✓ Checked: the file matches its SHA-256. Saved as " + fileName(f) + ".";
+    msg.className = "msg mono ok";
+  } catch (e) {
+    msg.textContent = "Not downloaded: " + e.message;
+    msg.className = "msg mono bad";
+  }
+  btn.disabled = false;
+}
+
 // a Linux package (the Cardputer Zero): no USB install, the page downloads it, checks its SHA-256 and saves it
 function packageBody(box, g, r, acts, msg) {
-  const name = r.package.url.slice(r.package.url.lastIndexOf("/") + 1);
+  const name = fileName(r.package);
   const get = el("button", "btn", "Download " + name);
   get.type = "button";
   acts.append(get);
-  get.onclick = async () => {
-    get.disabled = true;
-    try {
-      const buf = await fetchChecked(r.package, (t) => { msg.textContent = t; });
-      const u = URL.createObjectURL(new Blob([buf], { type: "application/gzip" }));
-      blobs.add(u);
-      const a = link(u, name); a.download = name; a.click();
-      msg.textContent = "✓ Checked: the file matches its SHA-256. Saved as " + name + ".";
-      msg.className = "msg mono ok";
-    } catch (e) {
-      msg.textContent = "Not downloaded: " + e.message;
-      msg.className = "msg mono bad";
-    }
-    get.disabled = false;
-  };
+  get.onclick = () => saveChecked(get, r.package, msg);
   box.append(acts, msg, guideBox(r.guide));
   const d = el("details", "sums");
   d.append(el("summary", null, "SHA-256"), el("code", null, r.package.sha256 + "  " + name));

@@ -155,6 +155,11 @@ def branch_group(g):
                 role["package"] = pinned(commit, files, fpath, sumfile)
             else:
                 role |= {"factory": pinned(commit, files, fpath, sumfile), "update": pinned(commit, files, upath, sumfile)}
+                if "launcher" in r:  # an extra: the build stays on the page without it
+                    try:
+                        role["launcher"] = pinned(commit, files, find(files, folder, r["launcher"])[0], sumfile)
+                    except ValueError as e:
+                        print(f"  {g['id']}/{r['key']}: no Launcher file ({e})")
             roles.append(role)
         except Exception as e:
             print(f"  {g['id']}/{r['key']}: left out ({e})")
@@ -198,7 +203,7 @@ def mt_groups(g):
         d = os.path.join(site, "firmware", bid)
         role = {"key": "mt", "guide": "mt", "name": "Hoptics MT (Meshtastic " + str(r.get("meshtastic", "")) + ")",
                 "manifest": f"../firmware/{bid}/manifest.json"}
-        for kind in ("factory", "update"):
+        for kind in ("factory", "update", "launcher"):
             f = r.get(kind)
             if f and safe(f) and os.path.exists(os.path.join(d, f)):
                 role[kind] = {"url": f"../firmware/{bid}/{f}", "sha256": sha_file(os.path.join(d, f)),
