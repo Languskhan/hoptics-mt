@@ -1,0 +1,3 @@
+805ef747c5080c3992c13a225c6ae6c33ae204d6804aa6c5dbcd596cbaba3b37  hoptics-mt-heltec-v4-expansion-kit-mt2.8.3.factory.bin
+10ccdd10121d2702e8d1b1ea8650ccae6f60cea833a5f103661a26a32673e2b5  hoptics-mt-heltec-v4-expansion-kit-mt2.8.3.update.bin
+3e62c5451afda604bac372444f058fc689dd588a87772ad4be90c228e04c1995  mt-esp32s3-ota.bin
