@@ -4604,10 +4604,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..c027196
+index 0000000..b54e5db
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9251 @@
+@@ -0,0 +1,9252 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -4649,6 +4649,7 @@ index 0000000..c027196
 +#include <esp_heap_caps.h>
 +#include <miniz.h> // the inflate in the chip's ROM
 +#else
++#define LODEPNG_NO_COMPILE_CPP // only its C functions
 +#include "libs/lodepng/lodepng.h" // PC harness and browser demo: LVGL's own
 +#endif
 +#endif
