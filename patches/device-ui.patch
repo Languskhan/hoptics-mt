@@ -344,10 +344,10 @@ index 98d4bc7..8680dc5 100644
  #else
 diff --git a/include/graphics/view/TFT/HopticsBoard.h b/include/graphics/view/TFT/HopticsBoard.h
 new file mode 100644
-index 0000000..cd2ad77
+index 0000000..8192d93
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsBoard.h
-@@ -0,0 +1,59 @@
+@@ -0,0 +1,67 @@
 +#pragma once
 +/**
 + * Hoptics MT - board facts the UI cannot find out at run time. GPL-3.0, same as device-ui.
@@ -403,6 +403,14 @@ index 0000000..cd2ad77
 +constexpr bool kArrowKeys = true;
 +#else
 +constexpr bool kArrowKeys = false;
++#endif
++
++// Draw a page once more just after it opens. On the M9 the screen shares its wires with the radio and the SD card, and a
++// transfer cut short there left part of the page before on the screen.
++#if defined(ELECROW_ThinkNode_M9) || defined(HX_REDRAW_PAGES)
++constexpr bool kRedrawPages = true;
++#else
++constexpr bool kRedrawPages = false;
 +#endif
 +
 +} // namespace board
@@ -1238,10 +1246,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..affa36a
+index 0000000..2ee3476
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,823 @@
+@@ -0,0 +1,824 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1745,6 +1753,7 @@ index 0000000..affa36a
 +    void keysInit(void);
 +    void attachKeyInputs(void);
 +    void watchFrameRate(void); // serial log: frames/s while the screen redraws
++    void watchPages(void);     // boards with kRedrawPages: draw a page once more just after it opens
 +    bool hasKeypad(void) const;
 +    void stop(lv_obj_t *o); // a focus stop: keys can reach it
 +    // Settings opens on Hoptics-MC's category list: each row jumps to its card further down the page
@@ -4604,10 +4613,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..b54e5db
+index 0000000..93db471
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9252 @@
+@@ -0,0 +1,9286 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -5445,6 +5454,39 @@ index 0000000..b54e5db
 +    lv_obj_set_style_text_color(l, color, 0);
 +    hxSetText(l, text);
 +    return l;
++}
++
++void HopticsUI::watchPages(void)
++{
++    static bool started = false;
++    if (!hoptics::board::kRedrawPages || started)
++        return;
++    started = true;
++    lv_timer_create(
++        [](lv_timer_t *t) {
++            static uintptr_t last = 0;
++            static uint32_t changed = 0;
++            static bool due = false;
++            HopticsUI *ui = (HopticsUI *)lv_timer_get_user_data(t);
++            if (!ui->mainScreen || ui->asleep || lv_screen_active() != ui->mainScreen)
++                return;
++            // what is open: the tab, the Settings page and every full-screen panel showing
++            uintptr_t page = ((uintptr_t)ui->activeTab << 8) + (uintptr_t)(ui->setCat + 1);
++            for (uint32_t i = 0, n = lv_obj_get_child_count(ui->mainScreen); i < n; i++) {
++                lv_obj_t *o = lv_obj_get_child(ui->mainScreen, i);
++                if (!lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_width(o) >= W() && lv_obj_get_height(o) >= H())
++                    page = page * 31 + (uintptr_t)o;
++            }
++            if (page != last) {
++                last = page;
++                changed = lv_tick_get();
++                due = true;
++            } else if (due && lv_tick_elaps(changed) >= 250) {
++                due = false;
++                lv_obj_invalidate(ui->mainScreen);
++            }
++        },
++        100, this);
 +}
 +
 +// Serial log, every 5 s while the screen is redrawing (scrolling, a live page): frames drawn per second and how
@@ -6327,6 +6369,7 @@ index 0000000..b54e5db
 +        envUnitsLoaded = true;
 +    }
 +    watchFrameRate();
++    watchPages();
 +    mainScreen = lv_obj_create(NULL);
 +    lv_obj_remove_flag(mainScreen, LV_OBJ_FLAG_SCROLLABLE);
 +    lv_obj_set_style_bg_color(mainScreen, C_BG, 0);

@@ -5,6 +5,7 @@
 #define private public
 #include "graphics/view/TFT/HopticsUI.h"
 #undef private
+#include "graphics/view/TFT/HopticsBoard.h"
 #include "graphics/view/TFT/HopticsReport.h"
 #include "graphics/view/TFT/HopticsReach.h"
 #include "lvgl.h"
@@ -22,13 +23,15 @@ static std::string outDir = "shots";
 static uint16_t fb[320 * 320];
 static uint32_t fakeMs = 0;
 static int flushes = 0; // areas sent to the "panel"
+static bool cutStrip = false; // lose rows 35-53 on the way, as the M9's shared bus did
 
 static void flush_cb(lv_display_t *disp, const lv_area_t *area, uint8_t *px)
 {
     const uint16_t *src = (const uint16_t *)px;
     for (int y = area->y1; y <= area->y2; y++)
-        for (int x = area->x1; x <= area->x2; x++)
-            fb[y * WD + x] = *src++;
+        for (int x = area->x1; x <= area->x2; x++, src++)
+            if (!cutStrip || y < 35 || y > 53)
+                fb[y * WD + x] = *src;
     flushes++;
     lv_display_flush_ready(disp);
 }
@@ -883,6 +886,31 @@ int main(int argc, char **argv)
         sf += strcmp(lv_label_get_text(ui.homeRateSub), want) != 0; // and up to date
         printf("screen asleep: %d failed checks\n", sf);
         if (sf)
+            return 1;
+    }
+    if (hoptics::board::kRedrawPages) { // part of a new page lost on the way to the panel: the second draw puts it right
+        int rf = 0;
+        static uint16_t want[320 * 320];
+        const size_t bytes = WD * HT * sizeof(uint16_t);
+        ui.openSettings();
+        pump(600);
+        memcpy(want, fb, bytes);
+        ui.closeSettings();
+        pump(600);
+        cutStrip = true;
+        ui.openSettings();
+        pump(100);
+        cutStrip = false;
+        rf += memcmp(want, fb, bytes) == 0; // the home page shows through
+        pump(400);
+        rf += memcmp(want, fb, bytes) != 0; // gone
+        const int f0 = flushes;
+        pump(3000);
+        rf += flushes != f0; // and then the page is left alone
+        ui.closeSettings();
+        pump(600);
+        printf("page drawn twice: %d failed checks\n", rf);
+        if (rf)
             return 1;
     }
     setView(ui, ui.setPsk, LV_ANIM_OFF); lv_obj_scroll_by(lv_obj_get_parent(lv_obj_get_parent(lv_obj_get_parent(ui.setPsk))), 0, -90, LV_ANIM_OFF);
