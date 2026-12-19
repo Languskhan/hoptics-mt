@@ -156,6 +156,19 @@ image that this build doesn't ship. Use https://client.meshtastic.org, the phone
 
 Flashing back to stock Meshtastic works as usual (web flasher, "Heltec V4 TFT", MUI on).
 
+## With Launcher (T-Deck Plus, ThinkNode M9, Heltec V4-R8 kit V2)
+
+[Launcher](https://github.com/bmorcelli/Launcher) keeps several firmwares on one radio and starts the one you pick.
+
+1. Back up first (web page: Settings > Download backup): putting Launcher on the radio erases what is on it.
+2. Put Launcher on the radio with its [web flasher](https://bmorcelli.github.io/Launcher/webflasher.html).
+3. Copy your board's `.launcher.bin` from the release to a FAT32 microSD card, open Launcher, choose **SD**, the file,
+   then **Install** (**Update** for a newer one: your settings stay).
+
+It is the same firmware as the `.factory.bin`, with its settings in a place of their own, so another mesh firmware
+installed beside it can't erase them. Updates come from Launcher, not from the web page, and the radio has about
+448 KB of its own for saved data, so keep a microSD card in for map tiles.
+
 ## Reporting problems
 
 - **On the radio**: Settings → DEVICE → **Report a problem** shows a QR code. Scan it with your phone and

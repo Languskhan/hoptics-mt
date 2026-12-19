@@ -49,6 +49,7 @@ jobs:
             flags: ""
           - board: heltec-v4-r8-expansion-kit-v2 # V4-R8 + Expansion Kit V2 (8 MB PSRAM)
             env: heltec-v4-r8-tft
+            launcher: true # also an image for bmorcelli's Launcher
             art: v4r8kit-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           # A board still in progress gets `untested: true`: built on every run, but kept out of releases (and so
@@ -60,11 +61,13 @@ jobs:
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           - board: lilygo-t-deck-plus-mt # keyboard, trackball, touch, GPS, 320x240 landscape (8 MB PSRAM)
             env: t-deck-plus-tft
+            launcher: true # also an image for bmorcelli's Launcher
             art: tdeck-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
           - board: elecrow-thinknode-m9-mt # keyboard (no touch), LR1110, GPS, 320x240 landscape (8 MB PSRAM)
             env: thinknode_m9-tft
+            launcher: true # also an image for bmorcelli's Launcher
             art: m9 # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
             landscape: true
@@ -170,6 +173,10 @@ jobs:
           # also what "Check for updates" reads on the testing channel (mt-test): the Hoptics version, which the radio reports
           HXV=$(grep -oE 'define HOPTICS_VERSION "[0-9]+\.[0-9]+\.[0-9]+[^"]*"' patches/device-ui.patch | head -1 | sed -E 's/.*"(.*)"/\1/')
           python tools/latest_json.py "$U" "${HXV:-$VER}" "$OUT/latest.json"
+          # for bmorcelli's Launcher: the same firmware, with its saved data in a partition of its own (tools/make_launcher.py)
+          if [ "${{ matrix.launcher }}" = true ]; then
+            python tools/make_launcher.py "$OUT/hoptics-mt-${{ matrix.board }}-mt$VER.factory.bin" "$OUT/hoptics-mt-${{ matrix.board }}-mt$VER.launcher.bin"
+          fi
           # Wi-Fi/BLE OTA loader for the ota_1 slot - the same file Meshtastic's own CI ships
           curl -fsSL -o "$OUT/mt-esp32s3-ota.bin" https://github.com/meshtastic/esp32-unified-ota/releases/latest/download/mt-esp32s3-ota.bin
           OTA_OFFSET=$(awk -F, '$1 ~ /app1/ {gsub(/ /,"",$4); print $4}' fw/default_16MB.csv)
