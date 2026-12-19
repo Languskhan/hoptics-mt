@@ -437,10 +437,13 @@ footer a{color:var(--amber)}
     <div class="sub" id="bkMsg" aria-live="polite"></div>
     <div class="gh" style="margin-top:16px">Firmware update over Wi-Fi</div>
     <div class="sub" id="uNow"></div>
+    <div class="sub" id="uLaun" hidden>Hoptics was installed with Launcher, so it is updated from there: restart the radio, open Launcher, pick the newest Hoptics file ending in .launcher.bin and choose Update. Your settings are kept.</div>
+    <div id="uWifi">
     <div class="compose"><select id="uChan" aria-label="Update channel"><option value="release">Releases</option><option value="test">Testing builds</option></select><button id="uCheck">Check for updates</button><span class="sub" id="uFound"></span></div>
     <div class="compose"><input type="file" id="uFile" accept=".bin" aria-label="Update file"><button id="uSend">Send this file</button></div>
     <div class="sub" style="margin-top:6px">Use the file ending in .update.bin for this radio. The radio checks it, then asks on its own screen: tap Install there within two minutes. It restarts into the update and goes back to this build by itself if the new one doesn't start properly. Updates only go over https://.</div>
     <div class="sub warn" style="margin-top:6px">The first update over Wi-Fi uses the space that holds Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on this radio. Updates from here and installs over USB keep working; a USB install from the Hoptics site puts the loader back.</div>
+    </div>
     <div class="sub" id="uMsg" aria-live="polite"></div>
   </section>
 </div>
@@ -1821,7 +1824,7 @@ function hxVerCmp(a,b){ const re=/^(\d{1,6})\.(\d{1,6})\.(\d{1,6})(?:-([0-9A-Za-
 function hxVer(ui){ const m=typeof ui==="string"&&ui.match(/(?:^|\s)v?(\d{1,6}\.\d{1,6}\.\d{1,6}(?:-[0-9A-Za-z.]{1,24})?)(?:\s|$)/); return m?m[1]:""; }
 let upInfo=null, upWatch=0;
 async function upState(){ try{ const r=await fetch("/hoptics/update",{cache:"no-store"}); if(!r.ok) return null; upInfo=await r.json();
-  $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; return upInfo; }catch(e){ return null; } }
+  $("uNow").textContent="Running from "+upInfo.slot+(upInfo.trial?" (on trial: kept after a healthy minute)":"")+"."; $("uWifi").hidden=!($("uLaun").hidden=upInfo.slot!=="Launcher"); return upInfo; }catch(e){ return null; } }
 function upSay(t){ $("uMsg").textContent=t; }
 async function upFollow(){ clearTimeout(upWatch); const u=await upState(); if(!u) { upWatch=setTimeout(upFollow,3000); return; }
   if(u.state==="waiting") { upSay(data&&data.board==="Station-G2"?"Checked: the radio is taking the update (no screen to ask on).":"Checked: tap Install on the radio's screen within two minutes."); upWatch=setTimeout(upFollow,2000); }
@@ -1836,7 +1839,7 @@ function upSend(blob){ if(location.protocol!=="https:"){ upSay("Updates only go 
   x.onerror=()=>{ upSay("The connection dropped."); $("uSend").disabled=false; };
   $("uSend").disabled=true; x.send(blob); }
 $("uSend").onclick=()=>{ const f=$("uFile").files[0]; if(!f) { upSay("Choose the .update.bin file first."); return; }
-  if(/factory|merged/i.test(f.name)) { upSay("That is the full image for a USB install: choose the .update.bin."); return; } upSend(f); };
+  if(/factory|merged|launcher/i.test(f.name)) { upSay("That is the full image for a USB install: choose the .update.bin."); return; } upSend(f); };
 $("uCheck").onclick=async()=>{ const box=$("uFound"); box.textContent="Checking..."; const u=upInfo||await upState();
   try{ if(!u||!MT_BOARDS[u.bid]) throw new Error("no published builds for this board yet");
     const test=$("uChan").value==="test", which=test?"testing build":"release";

@@ -17,6 +17,45 @@ index 586a93e..6daeb95 100644
  ; device-ui reads every SD card through FatFs, so exFAT has to be compiled in
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
+diff --git a/src/FSCommon.cpp b/src/FSCommon.cpp
+index a1ffd5d..b01eed6 100644
+--- a/src/FSCommon.cpp
++++ b/src/FSCommon.cpp
+@@ -401,6 +401,17 @@ void rmDir(const char *dirname)
+  */
+ __attribute__((weak, noinline)) void preFSBegin() {}
+ 
++#if defined(ARCH_ESP32) && defined(HOPTICS_UI)
++#include <esp_partition.h>
++// The Launcher edition's partition table (tools/make_launcher.py) has a data partition of our own, so another mesh
++// firmware installed beside Hoptics can't format it. Everywhere else: the board's usual one
++const char *hopticsFsLabel()
++{
++    static const char OWN[] = "hoptics_mt";
++    return esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, OWN) ? OWN : "spiffs";
++}
++#endif
++
+ void fsInit()
+ {
+ #ifdef FSCom
+diff --git a/src/FSCommon.h b/src/FSCommon.h
+index de43225..92e96d0 100644
+--- a/src/FSCommon.h
++++ b/src/FSCommon.h
+@@ -35,7 +35,12 @@ using namespace STM32_LittleFS_Namespace;
+ // ESP32 version
+ #include "LittleFS.h"
+ #define FSCom LittleFS
++#ifdef HOPTICS_UI
++const char *hopticsFsLabel(); // FSCommon.cpp
++#define FSBegin() FSCom.begin(true, "/littlefs", 10, hopticsFsLabel()) // format on failure
++#else
+ #define FSBegin() FSCom.begin(true) // format on failure
++#endif
+ #define FILE_O_WRITE "w"
+ #define FILE_O_READ "r"
+ #endif
 diff --git a/src/Power.cpp b/src/Power.cpp
 index b71e579..f221a7f 100644
 --- a/src/Power.cpp
@@ -1200,7 +1239,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..4da6211 100644
+index 7f9fbc4..e173555 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1341,7 +1380,7 @@ index 7f9fbc4..4da6211 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1107 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1117 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2273,6 +2312,14 @@ index 7f9fbc4..4da6211 100644
 +static const esp_partition_t *hxuPart = nullptr;
 +static const uint32_t HXU_ASK_MS = 120000;
 +
++// bmorcelli's Launcher sits in a "test" app slot, which no Meshtastic partition table has. Every other app slot there
++// belongs to some other firmware, so the "next" slot must never be written from here: updates come from Launcher
++static bool underLauncher()
++{
++    static const bool is = esp_partition_find_first(ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_TEST, nullptr) != nullptr;
++    return is;
++}
++
 +static void hxuWipe() // the start of the other slot: a build written there but not installed can never be started
 +{
 +    if (hxuPart)
@@ -2340,7 +2387,7 @@ index 7f9fbc4..4da6211 100644
 +    char b[240];
 +    snprintf(b, sizeof(b), "{\"state\":\"%s\",\"kb\":%u,\"bid\":\"%s\",\"app\":\"%s\",\"slot\":\"%s\",\"trial\":%s}",
 +             NAME[hxuState < 5 ? hxuState : 0], (unsigned)hxuKB, HX_BOARD_ID, app,
-+             run && run->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1 ? "ota_1" : "ota_0", trial ? "true" : "false");
++             underLauncher() ? "Launcher" : run && run->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1 ? "ota_1" : "ota_0", trial ? "true" : "false");
 +    hxJson(res, 200, b);
 +}
 +
@@ -2352,6 +2399,8 @@ index 7f9fbc4..4da6211 100644
 +        return hxJson(res, 403, "{\"error\":\"Updates only go over HTTPS: open the page by https://\"}");
 +    if (hxuBusy || hxuState == HXU_WAITING || hxuState == HXU_STARTING)
 +        return hxJson(res, 409, "{\"error\":\"An update is already in progress\"}");
++    if (underLauncher())
++        return hxJson(res, 409, "{\"error\":\"Hoptics was installed with Launcher: update it from Launcher's menu\"}");
 +    hxuPart = esp_ota_get_next_update_partition(nullptr);
 +    const size_t len = req->getContentLength();
 +    if (!hxuPart || len < 100000 || len > hxuPart->size)
