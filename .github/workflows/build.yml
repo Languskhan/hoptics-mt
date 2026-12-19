@@ -49,7 +49,7 @@ jobs:
             flags: ""
           - board: heltec-v4-r8-expansion-kit-v2 # V4-R8 + Expansion Kit V2 (8 MB PSRAM)
             env: heltec-v4-r8-tft
-            launcher: true # also an image for bmorcelli's Launcher
+            # launcher: true # an image for bmorcelli's Launcher too, once one has been tested on this kit
             art: v4r8kit-thumb # dashboard header drawing, from site/img/radios
             flags: "-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500"
           # A board still in progress gets `untested: true`: built on every run, but kept out of releases (and so

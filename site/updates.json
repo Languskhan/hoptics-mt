@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.21: works with Launcher, and more room to spare",
+      "text": "The T-Deck Plus and ThinkNode M9 now have a file for Launcher, so Hoptics MT can share the radio with other firmware. The firmware is also smaller on every board, and pages change more cleanly on the M9."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.20: back up and restore your settings",
       "text": "The web page can save all your radio's settings to a file and put them back later, on the same radio or another one. Passwords, keys, the Bluetooth PIN and the radio's wiring stay out of the file, and before a restore the page names any change to the region, power, role or MQTT server."
     },
