@@ -1108,6 +1108,41 @@ int main(int argc, char **argv)
         fclose(uf);
         printf("report url %zu chars\n", u.size());
     }
+    {
+        // an R8-style freeze: no core dump, but the IRAM panic hook and the trail filled in
+        hoptics::CrashRecord r;
+        r.kind = hoptics::CK_WATCHDOG;
+        r.count = 7;
+        r.streak = 1;
+        r.build = 420;
+        snprintf(r.ver, sizeof(r.ver), "0.3.20");
+        snprintf(r.reason, sizeof(r.reason), "interrupt watchdog");
+        r.upSecs = 72120;
+        r.heapKB = 59;
+        r.psramKB = 1968;
+        r.fzMask = 3;
+        r.fzPc[0] = 0x40386f2a;
+        r.fzRa[0] = 0x4200a1b4;
+        r.fzCause[0] = 5;
+        r.fzPc[1] = 0x420c11e8;
+        r.fzRa[1] = 0x420c1302;
+        r.fzCause[1] = 6;
+        r.flags = hoptics::CF_TRAIL | hoptics::CF_FLASH_ERASE | hoptics::CF_LORA_TX;
+        r.flashAddr = 0xc9f000;
+        r.battMv = 3712;
+        r.battMinMv = 3405;
+        hoptics::Report::get().inject(r, true);
+        ui.openReport(true);
+        pump(20);
+        shot("49c_report_freeze_trail");
+        ui.closeReport();
+        std::string d = hoptics::Report::get().details("2.8.3.65961e2", ui.reportStatus());
+        std::string u = hoptics::Report::get().issueUrl(true, d);
+        FILE *uf = fopen((outDir + "/report_url_freeze.txt").c_str(), "w");
+        fprintf(uf, "%s\n%s\n", d.c_str(), u.c_str());
+        fclose(uf);
+        printf("freeze report url %zu chars\n", u.size());
+    }
     ui.openSettings();
     pump(20);
     setView(ui, ui.setBt, LV_ANIM_OFF);

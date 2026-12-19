@@ -18,7 +18,7 @@ index 586a93e..6daeb95 100644
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
 diff --git a/src/Power.cpp b/src/Power.cpp
-index b71e579..b56c0dc 100644
+index b71e579..f221a7f 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
 @@ -375,6 +375,78 @@ static void battery_adcDisable()
@@ -110,6 +110,26 @@ index b71e579..b56c0dc 100644
  #endif
          return getBattVoltage() > chargingVolt;
      }
+@@ -1173,6 +1248,9 @@ bool updateLowVoltageCounter(uint8_t &counter, bool hasBattery, bool hasUsb, uin
+ /// Reads power status to powerStatus singleton.
+ //
+ // TODO(girts): move this and other axp stuff to power.h/power.cpp.
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
++extern "C" void hoptics_trail_battery(uint16_t mv); // device-ui HopticsReport.cpp
++#endif
+ void Power::readPowerStatus()
+ {
+     int32_t batteryVoltageMv = -1; // Assume unknown
+@@ -1190,6 +1268,9 @@ void Power::readPowerStatus()
+ #endif
+         if (hasBattery) {
+             batteryVoltageMv = batteryLevel->getBattVoltage();
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
++            hoptics_trail_battery((uint16_t)batteryVoltageMv); // kept in RTC memory for the next problem report
++#endif
+             // If the AXP192 returns a valid battery percentage, use it
+             if (batteryLevel->getBatteryPercent() >= 0) {
+                 batteryChargePercent = batteryLevel->getBatteryPercent();
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
 index 3ba24b2..99b8171 100644
 --- a/src/PowerFSM.cpp
@@ -1076,6 +1096,37 @@ index b83c4fa..2af1630 100644
      float savedFreq;
      uint32_t savedChannelNum;
  
+diff --git a/src/mesh/RadioLibInterface.cpp b/src/mesh/RadioLibInterface.cpp
+index 8d4b17c..97c9ab2 100644
+--- a/src/mesh/RadioLibInterface.cpp
++++ b/src/mesh/RadioLibInterface.cpp
+@@ -1,4 +1,10 @@
+ #include "RadioLibInterface.h"
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
++extern "C" void hoptics_trail_lora_tx(bool on); // device-ui HopticsReport.cpp: kept for the next problem report
++#define HOPTICS_TRAIL_TX(on) hoptics_trail_lora_tx(on)
++#else
++#define HOPTICS_TRAIL_TX(on)
++#endif
+ #include "MeshTypes.h"
+ #include "NodeDB.h"
+ #include "PowerMon.h"
+@@ -847,6 +853,7 @@ meshtastic_MeshPacket *RadioLibInterface::detachSentPacket()
+     // Cleared first: printPacket() in finishSentPacket() can take a long time.
+     auto p = sendingPacket;
+     sendingPacket = NULL;
++    HOPTICS_TRAIL_TX(false);
+ #ifdef LED_LORA
+     digitalWrite(LED_LORA, LED_STATE_OFF);
+ #endif
+@@ -1579,6 +1586,7 @@ bool RadioLibInterface::startSend(meshtastic_MeshPacket *txp)
+             enableInterrupt(isrTxLevel0);
+             // unset-sentinel-ok: busyTx/sendingPacket is the armed flag, so 0 is a legal stamp
+             lastTxStart = Time::getMillis();
++            HOPTICS_TRAIL_TX(true);
+             printPacket("Started Tx", txp);
+ #ifdef LED_LORA
+             digitalWrite(LED_LORA, LED_STATE_ON);
 diff --git a/src/mesh/ReliableRouter.cpp b/src/mesh/ReliableRouter.cpp
 index 52a8105..2761934 100644
 --- a/src/mesh/ReliableRouter.cpp
@@ -3805,7 +3856,7 @@ index 6f2bb57..65bf39e 100644
 +  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
 +  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
 diff --git a/variants/esp32s3/heltec_v4_r8/platformio.ini b/variants/esp32s3/heltec_v4_r8/platformio.ini
-index a0a51a7..636129b 100644
+index a0a51a7..9834320 100644
 --- a/variants/esp32s3/heltec_v4_r8/platformio.ini
 +++ b/variants/esp32s3/heltec_v4_r8/platformio.ini
 @@ -63,7 +63,9 @@ build_flags =
@@ -3840,7 +3891,7 @@ index a0a51a7..636129b 100644
  
  lib_deps = ${heltec_v4_r8_base.lib_deps}
    ${device-ui_base.lib_deps}
-@@ -148,6 +155,19 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
+@@ -148,6 +155,23 @@ lib_deps = ${heltec_v4_r8_base.lib_deps}
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -3857,6 +3908,10 @@ index a0a51a7..636129b 100644
 +  ; internal RAM over hours until opening a file aborted ("fopen" -> lock_init -> abort, 2 KB internal left).
 +  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
 +  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
++  ; Hoptics MT: erase flash 4 KB at a time, never as one 64 KB block. The flash cache is off for each erase command,
++  ; and a block erase can take seconds on a slow chip; the R8 freezes reset through the interrupt watchdog with no
++  ; core dump, which a long cache-off stretch would also cause. Costs only slower big erases (updates).
++  CONFIG_SPI_FLASH_BYPASS_BLOCK_ERASE=y
  
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}

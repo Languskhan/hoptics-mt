@@ -787,10 +787,10 @@ index 0000000..cb7ed49
 +void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
 diff --git a/include/graphics/view/TFT/HopticsReport.h b/include/graphics/view/TFT/HopticsReport.h
 new file mode 100644
-index 0000000..3ee18db
+index 0000000..1fab592
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsReport.h
-@@ -0,0 +1,99 @@
+@@ -0,0 +1,110 @@
 +#pragma once
 +/**
 + * Hoptics MT - problem reports.
@@ -827,7 +827,7 @@ index 0000000..3ee18db
 +
 +// stored as one NVS blob: keep it plain data, bump `version` if the layout changes
 +struct CrashRecord {
-+    uint8_t version = 1;
++    uint8_t version = 2;
 +    uint8_t kind = CK_NONE;
 +    uint8_t btDepth = 0;
 +    uint8_t streak = 0;             // crashes in a row, each within 2 minutes of starting
@@ -841,7 +841,18 @@ index 0000000..3ee18db
 +    char reason[40] = {0};          // "abort()", "LoadProhibited", "Task watchdog", ...
 +    char task[16] = {0};            // FreeRTOS task that crashed
 +    char ver[12] = {0};             // HOPTICS_VERSION that crashed
++    // A freeze that stops the chip reading flash leaves no core dump (the panic code is in flash), so these come
++    // from RTC memory, written by an IRAM hook at the moment the interrupt watchdog fired (see HopticsReport.cpp)
++    uint32_t fzPc[2] = {0, 0};      // where each core was when the panic started
++    uint32_t fzRa[2] = {0, 0};      // and the return address there (one step up the call chain)
++    uint8_t fzCause[2] = {0, 0};    // EXCCAUSE / panic reason per core
++    uint8_t fzMask = 0;             // bit per core that reached the panic hook
++    uint8_t flags = 0;              // CF_* below: what was going on at that moment
++    uint16_t battMv = 0;            // battery: last reading before (0 = unknown)
++    uint16_t battMinMv = 0;         // lowest reading since start-up
++    uint32_t flashAddr = 0;         // flash erase/write in progress: its address
 +};
++enum CrashFlags : uint8_t { CF_FLASH_ERASE = 1, CF_FLASH_WRITE = 2, CF_LORA_TX = 4, CF_TRAIL = 0x80 };
 +
 +class Report
 +{
@@ -1227,7 +1238,7 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..a280adc
+index 0000000..affa36a
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
 @@ -0,0 +1,823 @@
@@ -2627,10 +2638,10 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..6bffeb3
+index 0000000..d8bfe7e
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
-@@ -0,0 +1,426 @@
+@@ -0,0 +1,565 @@
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsUI.h" // HOPTICS_VERSION
@@ -2651,8 +2662,11 @@ index 0000000..6bffeb3
 +#define HOPTICS_COREDUMP 1
 +#include "esp_core_dump.h"
 +#endif
++#include "esp_cpu.h"
++#include "esp_flash.h"
 +#include "esp_system.h"
 +#include "esp_timer.h"
++#include "xtensa_context.h"
 +#include "nvs.h"
 +#include "util/ILog.h"
 +#else
@@ -2718,7 +2732,107 @@ index 0000000..6bffeb3
 +    char running[2][16];
 +};
 +RTC_NOINIT_ATTR WdtNote wdtNote;
++
++// What the radio was doing, kept in RTC memory so it survives the reset (all of it plain stores: safe from IRAM
++// and with the flash cache off). The R8's freezes reset the chip through the interrupt watchdog's second stage
++// with no core dump: the panic handler lives in flash, so a stuck flash/PSRAM bus or a flash erase in progress
++// stops it before it can write one. The hook below runs from IRAM first and notes where each core was.
++constexpr uint32_t kTrailMagic = 0x54524c31;  // "TRL1": the fields below were set by this start-up
++constexpr uint32_t kFrozenMagic = 0x465a4e31; // "FZN1": the panic hook ran
++struct Trail {
++    uint32_t magic;
++    uint32_t flashStarts[2], flashEnds[2]; // erase/write calls begun / finished, counted on the core that ran them
++    uint32_t flashAddr;
++    uint8_t flashOp; // 1 erase, 2 write: the last one begun
++    uint8_t loraTx;  // 1 while a LoRa packet is on the air
++    uint16_t battMv, battMinMv;
++    uint32_t frozen; // kFrozenMagic once the panic hook ran
++    uint32_t pc[2], ra[2];
++    uint8_t cause[2], mask;
++};
++RTC_NOINIT_ATTR Trail trail;
++Trail lastRun; // the previous run's trail, copied before anything in this one writes flash (NVS starts in app_main)
++
++__attribute__((constructor)) void takeTrail(void)
++{
++    lastRun = trail;
++    trail = Trail();
++    trail.battMinMv = 0xffff;
++    trail.magic = kTrailMagic;
++}
++
++inline uint32_t codeAddr(uint32_t ra)
++{
++    return ra ? ((ra & 0x3fffffffu) | 0x40000000u) : 0; // windowed call: the top two bits hold the call size
++}
 +} // namespace
++
++// Linked with -Wl,--wrap=panicHandler,--wrap=esp_flash_erase_region,--wrap=esp_flash_write (Hoptics workflow).
++// panicHandler is ESP-IDF's IRAM entry for the interrupt watchdog (xt_highint4) and fatal exceptions (_xt_panic).
++extern "C" void __real_panicHandler(void *frame);
++extern "C" __attribute__((used, externally_visible)) void IRAM_ATTR __wrap_panicHandler(void *frame)
++{
++    const XtExcFrame *f = (const XtExcFrame *)frame;
++    const uint32_t c = esp_cpu_get_core_id() & 1;
++    if (f) {
++        trail.pc[c] = f->pc;
++        trail.ra[c] = f->a0;
++        trail.cause[c] = (uint8_t)f->exccause;
++        trail.mask |= (uint8_t)(1u << c);
++        trail.frozen = kFrozenMagic;
++    }
++    __real_panicHandler(frame);
++}
++
++// Counting with this core's interrupts masked instead of a spinlock: nothing to deadlock on if a panic (the core dump
++// writes flash) catches the other core half-way through
++static void IRAM_ATTR flashMark(bool start, uint8_t op, uint32_t addr)
++{
++    const UBaseType_t m = portSET_INTERRUPT_MASK_FROM_ISR();
++    const uint32_t c = esp_cpu_get_core_id() & 1;
++    if (start) {
++        trail.flashStarts[c]++;
++        trail.flashAddr = addr;
++        trail.flashOp = op;
++    } else {
++        trail.flashEnds[c]++;
++    }
++    portCLEAR_INTERRUPT_MASK_FROM_ISR(m);
++}
++
++extern "C" esp_err_t __real_esp_flash_erase_region(esp_flash_t *chip, uint32_t start, uint32_t len);
++extern "C" __attribute__((used, externally_visible)) esp_err_t IRAM_ATTR __wrap_esp_flash_erase_region(esp_flash_t *chip, uint32_t start,
++                                                                                                     uint32_t len)
++{
++    flashMark(true, 1, start);
++    const esp_err_t e = __real_esp_flash_erase_region(chip, start, len);
++    flashMark(false, 1, start);
++    return e;
++}
++
++extern "C" esp_err_t __real_esp_flash_write(esp_flash_t *chip, const void *buffer, uint32_t address, uint32_t length);
++extern "C" __attribute__((used, externally_visible)) esp_err_t IRAM_ATTR __wrap_esp_flash_write(esp_flash_t *chip, const void *buffer,
++                                                                                              uint32_t address, uint32_t length)
++{
++    flashMark(true, 2, address);
++    const esp_err_t e = __real_esp_flash_write(chip, buffer, address, length);
++    flashMark(false, 2, address);
++    return e;
++}
++
++// From the firmware (patched RadioLibInterface.cpp and Power.cpp)
++extern "C" void hoptics_trail_lora_tx(bool on)
++{
++    trail.loraTx = on ? 1 : 0;
++}
++extern "C" void hoptics_trail_battery(uint16_t mv)
++{
++    if (mv < 2000 || mv > 6000) // no battery, or a reading that can't be one
++        return;
++    trail.battMv = mv;
++    if (mv < trail.battMinMv)
++        trail.battMinMv = mv;
++}
 +
 +extern "C" void IRAM_ATTR esp_task_wdt_isr_user_handler(void)
 +{
@@ -2888,6 +3002,27 @@ index 0000000..6bffeb3
 +            }
 +            wdtNote.magic = 0;
 +        }
++        const Trail &t = lastRun; // after power-on: garbage, which the magic word rules out
++        if (t.magic == kTrailMagic) {
++            r.flags = CF_TRAIL;
++            if ((int32_t)(t.flashStarts[0] + t.flashStarts[1] - t.flashEnds[0] - t.flashEnds[1]) > 0) { // one was still running
++                r.flags |= t.flashOp == 2 ? CF_FLASH_WRITE : CF_FLASH_ERASE;
++                r.flashAddr = t.flashAddr;
++            }
++            if (t.loraTx)
++                r.flags |= CF_LORA_TX;
++            r.battMv = t.battMv;
++            r.battMinMv = t.battMinMv == 0xffff ? 0 : t.battMinMv;
++            if (t.frozen == kFrozenMagic && kind != CK_POWER) {
++                r.fzMask = t.mask & 3;
++                for (int c = 0; c < 2; c++)
++                    if (r.fzMask & (1 << c)) {
++                        r.fzPc[c] = t.pc[c];
++                        r.fzRa[c] = codeAddr(t.ra[c]);
++                        r.fzCause[c] = t.cause[c];
++                    }
++            }
++        }
 +        rec = r;
 +        fresh = true;
 +        save();
@@ -2946,7 +3081,7 @@ index 0000000..6bffeb3
 +    if (nvs_open("hoptics", NVS_READONLY, &h) == ESP_OK) {
 +        CrashRecord r;
 +        size_t len = sizeof(r);
-+        if (nvs_get_blob(h, "crash", &r, &len) == ESP_OK && len == sizeof(r) && r.version == 1) {
++        if (nvs_get_blob(h, "crash", &r, &len) == ESP_OK && len == sizeof(r) && r.version == 2) {
 +            r.reason[sizeof(r.reason) - 1] = 0;
 +            r.task[sizeof(r.task) - 1] = 0;
 +            r.ver[sizeof(r.ver) - 1] = 0;
@@ -3009,6 +3144,21 @@ index 0000000..6bffeb3
 +                snprintf(b, sizeof(b), " %08x", (unsigned)rec.bt[i]);
 +                out += b;
 +            }
++        }
++        for (int c = 0; c < 2; c++)
++            if (rec.fzMask & (1 << c)) {
++                snprintf(b, sizeof(b), "\nfz c%d %08x<%08x e%u", c, (unsigned)rec.fzPc[c], (unsigned)rec.fzRa[c], (unsigned)rec.fzCause[c]);
++                out += b;
++            }
++        if (rec.flags & CF_TRAIL) {
++            snprintf(b, sizeof(b), "\nbat %u/%u", (unsigned)rec.battMv, (unsigned)rec.battMinMv);
++            out += b;
++            if (rec.flags & (CF_FLASH_ERASE | CF_FLASH_WRITE)) {
++                snprintf(b, sizeof(b), " flash %s %x", rec.flags & CF_FLASH_ERASE ? "erase" : "write", (unsigned)rec.flashAddr);
++                out += b;
++            }
++            if (rec.flags & CF_LORA_TX)
++                out += " lora tx";
 +        }
 +        if (rec.heapKB != 0xffff) {
 +            snprintf(b, sizeof(b), "\nbefore %uk/%uk", (unsigned)rec.heapKB, (unsigned)rec.psramKB);
@@ -4454,7 +4604,7 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..4087be7
+index 0000000..f3c69bb
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
 @@ -0,0 +1,9200 @@
