@@ -708,6 +708,7 @@
 <ol>
 <li>Type a name for the node. Others will see it.</li>
 <li>Press <b>Choose preset</b> and pick your mesh's radio preset. It starts on the Sacramento Valley one (SMF), so change it if you're anywhere else. Frequency, bandwidth and SF must match your mesh, or you will hear nobody. Change it later on Radio, with the pencil.</li>
+<li>Press <b>Time zone</b> and pick yours. It starts on Pacific. Change it later in <b>Settings → Screen and sound → Clock</b>.</li>
 <li>Press <b>Start</b>, then <b>Radio → Advert</b> to announce yourself. Nothing is sent until you do.</li>
 </ol>
 <p>Your GPS position stays out of adverts unless you turn on <b>share GPS</b> in Settings.</p>
@@ -728,6 +729,7 @@
 <p>Your nodes, live packets and your team on a map you can drag and zoom. The picture button picks the map: <b>Street</b> (OpenStreetMap), <b>USGS Topo</b> or <b>USGS Imagery</b> (both US only). It also picks the look: Normal, Night vision, Red or Ops dark. Two switches add an MGRS grid, where a tap gives the grid reference, and nearby earthquakes and wildfires.</p>
 <p>Map pictures load over Wi-Fi only for the area on screen, and are kept on the SD card so they work offline later.</p>
 <h4>3D Holo Terrain</h4>
+<img class="wide" src="../img/shots/p4/holo.webp" width="1024" height="600" loading="lazy" alt="Holo Terrain: the Sacramento Valley and foothills in 3D, with repeaters standing on it and lines between those that can see each other">
 <p>Tap <b>3D</b> on the Map. Your contacts stand on real elevation at true distances: repeaters as tall pillars, companions as short ones. Lines join repeaters that can see each other within 45 km, and each packet travels its real path to you.</p>
 <ul>
 <li>Drag to move, pinch to zoom, twist to turn. <b>Height</b> exaggerates the hills; 1x is true scale.</li>
@@ -739,6 +741,7 @@
 <article class="entry" id="p4-time">
 <h3>Mesh Time Machine</h3>
 <div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span></div>
+<img class="wide" src="../img/shots/p4/time-machine.webp" width="1024" height="600" loading="lazy" alt="The Time Machine: recorded packets replayed in amber on the 3D terrain, with the activity strip and controls below">
 <p>Every packet the console hears is kept, so you can replay the mesh on the 3D terrain. Open <b>Map → 3D → Time Machine</b>. Replayed packets glow amber; live ones are blue.</p>
 <ul>
 <li><b>Play and pause</b>; tap the speed for 60x, 300x or 1800x.</li>
@@ -843,7 +846,9 @@
 <h4>The browser won't install it</h4>
 <p>Use the UART0 USB-C port, a data cable, and Chrome or Edge on a computer. Nothing happens on a V2.0 board: this build can't run on it.</p>
 <h4>The clock is wrong</h4>
-<p>The clock shows Pacific time for now, wherever you are. GPS or Wi-Fi sets it.</p>
+<p>Off by whole hours: pick your time zone in <b>Settings → Screen and sound → Clock</b>. It starts on Pacific time. Summer time changes by itself, and zones that don't use it stay put.</p>
+<p>No time at all: GPS or Wi-Fi sets it, so give it one of the two.</p>
+<img class="wide" src="../img/shots/p4/clock.webp" width="1024" height="600" loading="lazy" alt="The Clock pop-up: a list of time zones with Eastern picked, and the time it gives">
 <h4>Chasqui won't send</h4>
 <p>Messages go at least 3 seconds apart, positions 20 seconds, roll calls a minute. That keeps the channel clear for everyone.</p>
 <h4>Security, in short</h4>
