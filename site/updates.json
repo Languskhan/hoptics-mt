@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics P4 Console 0.5.0-beta: the 10.1\" CrowPanel",
+      "text": "A big touch console for MeshCore, on Elecrow's CrowPanel Advanced 10.1\". A live map, your fleet, chats, a web dashboard, a week of mesh history you can replay, and Hoptics Chasqui: positions, roll call and markers for your team with no internet. Install it from the Download page; the guide is in the wiki."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.21: works with Launcher, and more room to spare",
       "text": "The T-Deck Plus and ThinkNode M9 now have a file for Launcher, so Hoptics MT can share the radio with other firmware. The firmware is also smaller on every board, and pages change more cleanly on the M9."
     },
@@ -222,12 +228,6 @@
       "tag": "released",
       "title": "v0.2.4: Reach check",
       "text": "See how far your messages get: gateways that upload them to MQTT are counted by hops, on the radio and in a new Reach logger on the web page. MQTT can now be set up on the radio itself. Also fixes the V4-R8 SD card slot and some overlapping text."
-    },
-    {
-      "date": "Nov 2026",
-      "tag": "progress",
-      "title": "Hoptics for MeshCore",
-      "text": "A big-screen version for the CrowPanel 10.1 is being built. More to share soon."
     }
   ]
 }

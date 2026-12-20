@@ -9,10 +9,15 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const CHANNELS = ["stable", "beta", "testing"];
 const PINNED = /^https:\/\/raw\.githubusercontent\.com\/Languskhan\/hoptics-mc\/[0-9a-f]{40}\/[A-Za-z0-9_][A-Za-z0-9._\/-]*$/;
 const LOCAL = /^\.\.\/firmware\/[a-z0-9-]+\/[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+const RELEASE = /^https:\/\/github\.com\/Languskhan\/[A-Za-z0-9._-]+\/releases\/tag\/[A-Za-z0-9._+-]+$/;
+const CHIPS = ["ESP32-S3", "ESP32-P4"];
 const MANIFEST = /^\.\.\/firmware\/[a-z0-9-]+\/manifest\.json$/;
 const SHA = /^[0-9a-f]{64}$/;
 const MAX = 16 * 1024 * 1024;
 const okFile = (f) => f && typeof f.url === "string" && (PINNED.test(f.url) || LOCAL.test(f.url)) && SHA.test(f.sha256) && !f.url.includes("..", 3);
+// several files for one install (the P4 Console): each with its own place in flash and its own SHA-256
+const okParts = (r) => CHIPS.includes(r.chip) && Array.isArray(r.parts) && r.parts.length > 0 && r.parts.length <= 6 &&
+  r.parts.every((p) => okFile(p) && Number.isInteger(p.offset) && p.offset >= 0 && p.offset < MAX);
 const canFlash = "serial" in navigator;
 const WARN = {
   stable: null,
@@ -29,8 +34,8 @@ const RADIOS = [
   { id: "v4", name: "V4 (board alone)", full: "Heltec WiFi LoRa 32 V4", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "Wi-Fi web page"] },
   { id: "v4r8", name: "V4-R8 (board alone)", full: "Heltec WiFi LoRa 32 V4-R8", mk: "HELTEC", img: "board", specs: ['0.96" OLED or none', "One button", "8 MB PSRAM"] },
   { id: "crowpanel", name: 'CrowPanel 10.1"', full: 'Elecrow CrowPanel Advanced 10.1"', mk: "ELECROW", wide: true, soon: true,
-    specs: ['10.1" 1024×600 touch', "ESP32-P4", "Wi-Fi 6", "Plug-in LoRa module"],
-    soonText: "Hoptics for the CrowPanel is on the bench. The screen shown is the plan: one live map with the mesh, APRS, the balloon and ISS passes, next to mesh health, space weather, top repeaters and a live feed. Alerts pop up ready to send to #alerts, and only go out when you press the button." },
+    specs: ['10.1" 1024×600 touch', "ESP32-P4", "Wi-Fi", "Plug-in LoRa module", "microSD"],
+    soonText: "Hoptics for the CrowPanel is nearly here: a live map, your fleet, chats, Hoptics Chasqui for teams, and a web dashboard." },
   { id: "g2", tall: true, name: "Station G2", full: "B&Q Station G2", mk: "B&Q", specs: ['1.3" OLED', "Up to 1 W (4.5 W licensed)", "GPS and sensor port", "Hoptics web page"] },
   { id: "m7", tall: true, name: "ThinkNode M7", full: "Elecrow ThinkNode M7", mk: "ELECROW", thumb: true, specs: ["No screen", "PoE / Ethernet", "Hoptics web dashboard"] },
   { id: "cardputer-zero", wide: true, name: "Cardputer Zero", full: "M5Stack Cardputer Zero", mk: "M5STACK",
@@ -121,7 +126,7 @@ function render() {
     const art = el("div", "art"), im = el("img"); im.src = pic(r, true); im.alt = ""; art.append(im);
     const tags = el("div", "fwtags");
     for (const k of new Set(list.map((g) => tagOf(g).join("|")))) { const [cl, t] = k.split("|"); tags.append(el("span", cl, t)); }
-    if (r.soon) tags.append(el("span", "t-soon", "SOON"));
+    if (r.soon && !list.length) tags.append(el("span", "t-soon", "SOON"));
     b.append(art, el("div", "mk mono", r.mk), el("div", "nm", r.name), tags);
     b.onclick = () => { // on a narrow screen the details are below the cards: bring them into view
       radio = r.id; pickFw = null; render();
@@ -169,7 +174,8 @@ function panel(c, r) {
   const tryId = TRY[g.platform === "meshtastic" ? "mt" : "mc"][r.id];
   if (tryId) { const a = el("a", "btn ghost trybtn", "Try it in your browser first"); a.href = "../try/#" + tryId; info.append(a); }
   if (g.note) info.append(el("div", "tipbox", g.note));
-  const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.package) || okFile(x.factory));
+  if (RELEASE.test(g.release)) info.append(releaseNotes(g));
+  const roles = (g.roles || []).filter((x) => x.manifest ? MANIFEST.test(x.manifest) : okFile(x.package) || okFile(x.factory) || okParts(x));
   if (!roles.length) { info.append(el("p", "miss", "No files for this build right now.")); return p; }
   let sel = null;
   if (roles.length > 1) {
@@ -186,6 +192,16 @@ function panel(c, r) {
   return p;
 }
 
+// what's in this release, as plain text, with a link to it on GitHub
+function releaseNotes(g) {
+  const d = el("details", "sums notes"), p = el("p", "desc");
+  d.append(el("summary", null, "Release notes"));
+  if (g.notes) d.append(el("p", "desc notetext", g.notes));
+  p.append(link(g.release, "This release on GitHub"));
+  d.append(p);
+  return d;
+}
+
 const verLine = (g) => [g.version, g.commit ? g.commit.slice(0, 7) : "", g.date].filter(Boolean).join(" · ");
 
 // Setup guides: how to install, what to do right after, and how updates work later, one per kind of firmware (each
@@ -197,6 +213,19 @@ const INSTALL = ["Use Chrome or Edge on a computer and a USB cable that carries 
 // a node on a build from before Check for updates was added (before December 2026) does this once
 const OLDER = "On a build from before December 2026 there is no Check for updates yet: download this board's .update.bin from this page once and install it with the web page's firmware Install button (or reinstall over USB). After that, Check for updates is there.";
 const GUIDES = {
+  "p4": { install: ["Check the board first: it must be V1.2 or V1.3, with the SX1262 LoRa module and its antenna fitted. Never transmit without the antenna.",
+      "Use Chrome or Edge on a computer, and a USB-C cable that carries data, in the panel's UART0 USB-C port (the other USB-C port won't do).",
+      "Press Install: the page checks every file. Then press Connect and install and pick the port, often named CH340.",
+      "First time on Hoptics? Let it erase. Updating? Say no to erasing: your name, contacts, channels and settings stay.",
+      "Wait for \"Installation complete\". The panel restarts on Hoptics."],
+    after: ["Type a name for the node. Under it, press Choose preset and pick your mesh's radio preset: it starts on the Sacramento Valley one (SMF). Then press Start.",
+      "Settings > Wi-Fi and web dashboard > Choose network (2.4 GHz, WPA2 or WPA3). The dashboard's address and access code then show there.",
+      "Radio > Advert announces you to the mesh. Nothing is sent before you do that.",
+      "Every feature is explained in the wiki, under CrowPanel 10.1\"."],
+    update: ["On the panel: Settings > About > Updates > Check, then Download, then Install.",
+      "Or upload hoptics_p4.bin on the web dashboard (Firmware update) and tap Install on the panel within 5 minutes.",
+      "Leave it alone for the first two minutes after an update, while it checks itself. Restarting it in that time brings the old version back.",
+      "Or install from this page over USB, and say no to erasing."] },
   "zero": { install: ["Nothing else is needed: Hoptics brings its own MeshCore radio program for the cap.",
       "Press Download: the page checks the file's SHA-256 before saving it.",
       "Copy it to the Zero. On your computer (Windows: in PowerShell, in your Downloads folder), not on the Zero: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
@@ -331,6 +360,7 @@ function roleBody(box, g, r) {
     const ul = el("ul", "try"); for (const t of r.try) ul.append(el("li", null, t)); box.append(ul);
   }
   const acts = el("div", "acts"), msg = el("p", "msg mono");
+  const files = okParts(r) ? r.parts : okFile(r.factory) ? [{ ...r.factory, offset: 0 }] : [];
   if (okFile(r.package)) { packageBody(box, g, r, acts, msg); return; }
   const ins = document.createElement("esp-web-install-button");
   const go = el("button", "btn", "Connect and install"); go.slot = "activate"; ins.append(go);
@@ -343,13 +373,17 @@ function roleBody(box, g, r) {
     check.onclick = async () => {
       check.disabled = true;
       try {
-        const buf = await fetchChecked(r.factory, (t) => { msg.textContent = t; });
-        const fw = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+        const parts = [];
+        for (const f of files) {
+          const buf = await fetchChecked(f, (t) => { msg.textContent = t; });
+          const fw = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
+          blobs.add(fw); parts.push({ path: fw, offset: f.offset });
+        }
         const man = { name: (g.project || "Hoptics") + ": " + (g.name || "") + ", " + r.name, version: g.version || (g.commit || "").slice(0, 7),
-          new_install_prompt_erase: true, new_install_improv_wait_time: 0, builds: [{ chipFamily: "ESP32-S3", parts: [{ path: fw, offset: 0 }] }] };
+          new_install_prompt_erase: true, new_install_improv_wait_time: 0, builds: [{ chipFamily: okParts(r) ? r.chip : "ESP32-S3", parts }] };
         const mu = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: "application/json" }));
-        blobs.add(fw); blobs.add(mu);
-        msg.textContent = "✓ Checked: the file matches its SHA-256." + (canFlash ? " Plug the node in and press Connect and install." : "");
+        blobs.add(mu);
+        msg.textContent = (files.length > 1 ? "✓ Checked: every file matches its SHA-256." : "✓ Checked: the file matches its SHA-256.") + (canFlash ? " Plug the node in and press Connect and install." : "");
         msg.className = "msg mono ok";
         if (canFlash) { ins.setAttribute("manifest", mu); ins.hidden = false; check.hidden = true; }
       } catch (e) {
@@ -366,9 +400,15 @@ function roleBody(box, g, r) {
   box.append(guideBox(r.guide));
   const dl = el("p", "dl");
   if (okFile(r.factory)) dl.append(link(r.factory.url, "Full file (.factory.bin)"));
-  if (okFile(r.update)) dl.append(document.createTextNode("  ·  "), link(r.update.url, "Update file (.update.bin)"));
+  if (okFile(r.update)) dl.append(okFile(r.factory) ? "  ·  " : "", link(r.update.url, "Update file (" + (okParts(r) ? fileName(r.update) : ".update.bin") + ")"));
   if (okFile(r.launcher)) dl.append(document.createTextNode("  ·  "), link(r.launcher.url, "Launcher file (.launcher.bin)"));
   box.append(dl);
+  if (okParts(r)) {
+    const d = el("details", "sums"); d.open = true;
+    d.append(el("summary", null, "SHA-256"));
+    for (const f of r.parts) d.append(el("code", null, f.sha256 + "  " + fileName(f) + " @ 0x" + f.offset.toString(16)));
+    box.append(d);
+  }
   if (okFile(r.factory)) {
     const d = el("details", "sums"), s = el("summary", null, "SHA-256");
     d.append(s, el("code", null, "full    " + r.factory.sha256));
@@ -451,6 +491,8 @@ fetch("../channels.json", { cache: "no-store" }).then((r) => { if (!r.ok) throw 
   const mc = beta && beta.groups.find((g) => g.project === "Hoptics-MC" && !g.missing && g.version);
   if (mt) $("v-mt").textContent = "Meshtastic · " + mt.version;
   if (mc) $("v-mc").textContent = "MeshCore · " + mc.version;
+  const want = new URLSearchParams(location.search).get("radio");
+  if (RADIO_IDS.has(want)) radio = want;
   setChannel(location.hash.slice(1), false);
   window.addEventListener("hashchange", () => setChannel(location.hash.slice(1), false));
   // the page switch moved: show the other firmware for this radio (a theme change leaves the panel alone)

@@ -1,5 +1,5 @@
 {
-  "_help": "One entry per node. To add a node, copy an entry and change it. status: available | soon. platform: meshtastic | meshcore. flash: esp (browser flasher, ESP32 boards) | uf2 (nRF52 boards: download and drag onto the drive). beta: true shows a Beta label; set it to false once that node's firmware is stable. The 'id' must match the firmware folder name the release builds (site/firmware/<id>/).",
+  "_help": "One entry per node. To add a node, copy an entry and change it. status: available | soon. platform: meshtastic | meshcore. flash: esp (browser flasher, ESP32 boards) | uf2 (nRF52 boards: download and drag onto the drive). beta: true shows a Beta label; set it to false once that node's firmware is stable. The 'id' must match the firmware folder name the release builds (site/firmware/<id>/). page: a node that isn't Hoptics MT and installs from another page of this site (its address).",
   "nodes": [
     {
       "id": "heltec-v4-expansion-kit",
@@ -54,12 +54,13 @@
     {
       "id": "crowpanel-advance-10",
       "name": "CrowPanel Advanced 10.1\"",
-      "detail": "ESP32-P4 big-screen display, with Elecrow's optional LoRa module.",
-      "firmware": "Hoptics",
+      "detail": "A 10.1\" touch console with Elecrow's LoRa module. It installs from the Download page.",
+      "firmware": "Hoptics P4 Console",
       "platform": "meshcore",
-      "status": "soon",
+      "status": "available",
       "beta": true,
-      "flash": "esp"
+      "flash": "esp",
+      "page": "download/?radio=crowpanel#beta"
     }
   ]
 }

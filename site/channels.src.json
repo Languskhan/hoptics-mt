@@ -1,5 +1,5 @@
 {
- "_help": "What each tab of the Download page offers. tools/make_channels.py reads this when the site is published and pins every file to the exact commit it found, with its SHA-256 (site/channels.json). To move a firmware to another tab, move its entry. 'mt' entries are Hoptics MT from this repository's latest release (nodes.json decides which boards); the others are branches of Languskhan/hoptics-mc. A role's 're:' names are patterns, with the version in (?P<ver>...).",
+ "_help": "What each tab of the Download page offers. tools/make_channels.py reads this when the site is published and pins every file to the exact commit it found, with its SHA-256 (site/channels.json). To move a firmware to another tab, move its entry. 'mt' entries are Hoptics MT from this repository's latest release (nodes.json decides which boards); a 'release' source is the newest GitHub release of its own repository (the P4 Console); the others are branches of Languskhan/hoptics-mc. A role's 're:' names are patterns, with the version in (?P<ver>...).",
  "repo": "Languskhan/hoptics-mc",
  "channels": [
   {
@@ -444,6 +444,31 @@
        "sums": "SHA256SUMS.txt",
        "version": "version.txt",
        "guide": "dash-rc32"
+      }
+     ]
+    },
+    {
+     "id": "crowpanel-p4",
+     "project": "Hoptics P4 Console",
+     "platform": "meshcore",
+     "radio": "crowpanel",
+     "name": "Elecrow CrowPanel Advanced 10.1\"",
+     "note": "A 10.1\" touch console for MeshCore, with Elecrow's SX1262 LoRa module fitted. For board V1.2 or V1.3 (ESP32-P4 chip revision v1.x): check the version in the listing or on the board. A V2.0 board has a newer chip that can't run this build.",
+     "app_only": "This release doesn't have the USB install image yet, so this page can't set up a new panel with it. Already running Hoptics? Use this file to update from the panel's web dashboard.",
+     "source": {
+      "release": {
+       "repo": "Languskhan/hoptics-p4",
+       "app": "hoptics_p4.bin",
+       "full": "hoptics_p4.factory.bin",
+       "chip": "ESP32-P4",
+       "chip_id": 18
+      }
+     },
+     "roles": [
+      {
+       "key": "console",
+       "name": "Console (companion and MQTT observer)",
+       "guide": "p4"
       }
      ]
     },
