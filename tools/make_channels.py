@@ -7,7 +7,10 @@ For every firmware on the page it finds the files where they are published right
 branch is resolved to the exact commit it points at, so the page links to that commit's files and never to a branch
 (which could change under it), and every file carries the SHA-256 from the build's own SHA256SUMS. The page checks
 that hash in the browser before it installs anything. Hoptics MT comes from this site's own firmware/ folder (written
-by make_site.py from the latest release, just before this runs).
+by make_site.py from the latest release, just before this runs). A "release" source (the Hoptics P4 Console) is the newest
+GitHub release of its own repository: its files are downloaded here, held to the .sha256 published beside them, and
+served from this site, because a browser can't read GitHub's release downloads from another page. Every publish
+(every few hours) fetches them again, so the copy can't fall behind the release.
 
 A source that can't be read (GitHub down, a branch gone) is left out with a note, and the page says so; the site still
 publishes. Set GH_TOKEN (the workflow's token) to avoid GitHub's limit on anonymous requests.
@@ -16,6 +19,7 @@ import hashlib
 import json
 import os
 import re
+import struct
 import sys
 import time
 import urllib.request
@@ -32,8 +36,8 @@ SAFE_PATH = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._/-]*")
 MAX_IMAGE = 16 * 1024 * 1024  # the biggest flash on these boards
 
 
-def api(path):
-    req = urllib.request.Request("https://api.github.com/repos/" + REPO + path,
+def api(path, repo=REPO):
+    req = urllib.request.Request("https://api.github.com/repos/" + repo + path,
                                  headers={"Accept": "application/vnd.github+json", "User-Agent": "hoptics-site"})
     tok = os.environ.get("GH_TOKEN")
     if tok:
@@ -172,6 +176,88 @@ def branch_group(g):
     return out
 
 
+def release_group(g):
+    """The newest release (beta releases included) that has the app image and its .sha256."""
+    try:
+        s = g["source"]["release"]
+        repo, app_name, full_name = s["repo"], s["app"], s["full"]
+        if not re.fullmatch(r"Languskhan/[A-Za-z0-9._-]+", repo):
+            raise ValueError("bad repo name")
+        rel = assets = None
+        for x in api("/releases?per_page=10", repo):
+            assets = {a["name"]: a for a in x["assets"]}
+            if not x["draft"] and app_name in assets and app_name + ".sha256" in assets:
+                rel = x
+                break
+        if not rel:
+            raise ValueError("no release with " + app_name + " and its .sha256 yet")
+
+        def get(name, cap):
+            u = assets[name]["browser_download_url"]
+            if not u.startswith(f"https://github.com/{repo}/releases/download/"):
+                raise ValueError(f"{name}: odd address")
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "hoptics-site"}), timeout=120) as r:
+                d = r.read(cap + 1)
+            if len(d) > cap:
+                raise ValueError(f"{name}: too big")
+            return d
+
+        def checked(name):
+            want = get(name + ".sha256", 4096).decode("ascii", "replace").split()
+            if not want or not SHA256.fullmatch(want[0].lower()):
+                raise ValueError(f"{name}.sha256 can't be read")
+            d = get(name, MAX_IMAGE)
+            if hashlib.sha256(d).hexdigest() != want[0].lower():
+                raise ValueError(f"{name} doesn't match its .sha256")
+            return d
+
+        gid = g["id"]
+        if not re.fullmatch(r"[a-z0-9-]+", gid):
+            raise ValueError("bad id")
+        out = os.path.join(site, "firmware", gid)
+        os.makedirs(out, exist_ok=True)
+
+        def put(name, d):
+            with open(os.path.join(out, name), "wb") as f:
+                f.write(d)
+            return {"url": f"../firmware/{gid}/{name}", "sha256": hashlib.sha256(d).hexdigest(), "size": len(d)}
+
+        app = checked(app_name)
+        if len(app) < 24 or app[0] != 0xE9 or struct.unpack_from("<H", app, 12)[0] != s["chip_id"]:
+            raise ValueError(app_name + " isn't an app image for this chip")
+        role = dict(g["roles"][0], update=put(app_name, app))
+        if full_name in assets:
+            parts = split_full(checked(full_name), app)
+            role |= {"chip": s["chip"], "parts": [dict(put(n, d), offset=o) if n != app_name else dict(role["update"], offset=o)
+                                                  for n, o, d in parts(app_name)]}
+        else:  # the app alone can't start a board that has never run Hoptics: no bootloader or partition table in it
+            print(f"  {gid}: no {full_name} in the release, so only the update file is offered")
+            role |= {"package": role["update"], "status": g["app_only"]}
+        tag = re.sub(r"[^0-9A-Za-z.+-]", "", rel["tag_name"])[:32].removeprefix("v")
+        notes = re.sub(r"[^\S\n]+", " ", re.sub(r"[\x00-\x09\x0b-\x1f\x7f]", "", rel.get("body") or "")).strip()[:6000]
+        return dict(meta(g), version=tag, date=str(rel["published_at"])[:10], notes=notes,
+                    release=f"https://github.com/{repo}/releases/tag/{rel['tag_name']}", roles=[role])
+    except Exception as e:
+        print(f"{g['id']}: not available ({e})")
+        return dict(meta(g), missing="The release isn't available right now.")
+
+
+def split_full(full, app):
+    """A merged image cut around the settings area, so a USB install without erasing keeps the settings."""
+    table = {}
+    for i in range(0x8000, 0x8C00, 32):
+        e = full[i:i + 32]
+        if e[:2] != b"\xaa\x50":
+            break
+        table[e[12:28].split(b"\0")[0].decode("ascii", "replace")] = struct.unpack("<II", e[4:12])
+    nvs, ota, slot = table["nvs"], table["otadata"], table["ota_0"]
+    if not 0x8000 < nvs[0] < nvs[0] + nvs[1] <= ota[0] < ota[0] + ota[1] <= slot[0] or len(app) > slot[1]:
+        raise ValueError("unexpected partition table")
+    if full[slot[0]:slot[0] + len(app)] != app:
+        raise ValueError("the full image and the app image aren't the same build")
+    return lambda name: [("boot.bin", 0, full[:nvs[0]]), ("otadata.bin", ota[0], b"\xff" * ota[1]), (name, slot[0], app)]
+
+
 def meta(g):
     return {k: g[k] for k in ("id", "project", "platform", "radio", "name", "img", "note") if k in g}
 
@@ -218,7 +304,7 @@ page = {"generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "channe
 for ch in src["channels"]:
     groups = []
     for g in ch["groups"]:
-        groups += mt_groups(g) if g.get("mt") else [branch_group(g)]
+        groups += mt_groups(g) if g.get("mt") else [(release_group if "release" in g.get("source", {}) else branch_group)(g)]
     page["channels"].append({k: ch[k] for k in ("id", "title", "blurb", "empty") if k in ch} | {"groups": groups})
     print(f"{ch['id']}: {len(groups)} entries, {sum(len(x.get('roles', [])) for x in groups)} images")
 

@@ -90,12 +90,12 @@ function setupFlasher(nodes, ver) {
 
   const draw = () => {
     pick.replaceChildren(...nodes.map(n => {
-      const ok = usable(n);
+      const ok = usable(n) || !!n.page; // a node with its own page opens it
       const [, label] = PLATFORM[n.platform] || ['', n.platform];
       return make('button', {
         type: 'button', class: 'opt', 'aria-pressed': String(n.id === current), disabled: !ok,
-        onclick: () => { current = n.id; draw(); }
-      }, make('b', {}, n.name), make('span', {}, (n.firmware || 'Hoptics') + ' · ' + label + (ok ? (n.beta ? ' · beta' : '') : ' · coming soon')));
+        onclick: () => { if (n.page) location.href = n.page; else { current = n.id; draw(); } }
+      }, make('b', {}, n.name), make('span', {}, (n.firmware || 'Hoptics') + ' · ' + label + (ok ? (n.beta ? ' · beta' : '') + (n.page ? ' · Download page' : '') : ' · coming soon')));
     }));
     const node = nodes.find(n => n.id === current);
     const esp = $('#esp'), uf2 = $('#uf2'), btn = $('#install');

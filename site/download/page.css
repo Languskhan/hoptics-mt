@@ -88,7 +88,7 @@
 .launcher{margin-top:16px;padding:14px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--cyan) 35%,transparent);background:color-mix(in srgb,var(--cyan) 6%,var(--panel))}
 .launcher h4{margin:0 0 4px;font-size:16px}.launcher .acts{margin-top:12px}.launcher .gh{margin-top:12px;font-weight:600;color:var(--text)}
 .sums{margin-top:8px;font-size:12.5px;color:var(--muted)}.sums summary{cursor:pointer}
-.sums code{display:block;word-break:break-all;margin-top:4px;font-size:11.5px}
+.notetext{white-space:pre-line}.sums code{display:block;word-break:break-all;margin-top:4px;font-size:11.5px}
 
 /* helper sections: ruled columns, not boxes */
 .which,.guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:30px;border-top:1px solid var(--line)}
@@ -139,3 +139,4 @@ details.guide{display:block;margin-top:12px;padding:10px 14px;border:1px solid v
 .setup .acts .mono{align-self:center;word-break:break-all}
 
 .trybtn{margin:14px 0 4px;align-self:flex-start}
+.acts [hidden]{display:none}

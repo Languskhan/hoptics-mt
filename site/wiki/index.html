@@ -108,6 +108,15 @@
 <a href="#zero">Hoptics Zero</a>
 <a href="#zero-keys">Keys and screens</a>
 <a href="#zero-more">Meshtastic, TV, app and tools</a>
+<h2>CrowPanel 10.1"</h2>
+<a href="#p4">P4 Console: getting started</a>
+<a href="#p4-map">Map and 3D terrain</a>
+<a href="#p4-time">Mesh Time Machine</a>
+<a href="#p4-chasqui">Hoptics Chasqui</a>
+<a href="#p4-backup">Backup and restore</a>
+<a href="#p4-update">Updates over Wi-Fi</a>
+<a href="#p4-files">SD card files</a>
+<a href="#p4-help">Troubleshooting</a>
 <h2>Radios</h2>
 <a href="#keys">Keys and controls</a>
 <a href="#battery">Battery and power</a>
@@ -673,6 +682,177 @@
 <li><b>Screen upside down</b>: <code>--rotate 180</code>.</li>
 </ul>
 <p>Something not working? <code>journalctl -u hoptics-zero -f</code> shows the live log. Problem reports go to the Hoptics Discord.</p>
+</article>
+
+<p class="part">CrowPanel 10.1"</p>
+
+<article class="entry" id="p4">
+<h3>Hoptics P4 Console: getting started</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>beta</span></div>
+<img class="wide" src="../img/shots/p4/home.webp" width="1024" height="600" loading="lazy" alt="The P4 Console's Home page: packets a minute, repeaters, noise floor, a radar of nodes around you, your fleet and live traffic">
+<h4>What it is</h4>
+<p>A 10.1" touch console for MeshCore, on the Elecrow CrowPanel Advanced 10.1" (ESP32-P4) with Elecrow's SX1262 LoRa module. It's a companion: it sends and receives your messages but never repeats other people's packets. It can also upload what it hears to MQTT servers, as an observer. Beta.</p>
+<h4>Before you start</h4>
+<ul>
+<li><b>Board version V1.2 or V1.3.</b> V1.0 and V1.1 wire the radio differently, and V2.0 has a newer chip that can't run this build.</li>
+<li><b>The LoRa module and its antenna.</b> Elecrow sells the module separately. Never transmit without the antenna.</li>
+<li><b>Worth having</b>: a FAT32 microSD card (map pictures, seven days of history, backups) and a GPS on the UART1 port (your position and the clock).</li>
+</ul>
+<h4>Install it</h4>
+<ol>
+<li>Plug a USB-C data cable into the panel's <b>UART0</b> port and a computer with Chrome or Edge.</li>
+<li>Open the <a href="../download/?radio=crowpanel#beta">Download page</a>, pick the CrowPanel and press <b>Install</b>. The page checks the files, then press <b>Connect and install</b>.</li>
+<li>First time on Hoptics: let it erase.</li>
+</ol>
+<h4>First start</h4>
+<ol>
+<li>Type a name for the node. Others will see it.</li>
+<li>Press <b>Choose preset</b> and pick your mesh's radio preset. It starts on the Sacramento Valley one (SMF), so change it if you're anywhere else. Frequency, bandwidth and SF must match your mesh, or you will hear nobody. Change it later on Radio, with the pencil.</li>
+<li>Press <b>Time zone</b> and pick yours. It starts on Pacific. Change it later in <b>Settings → Screen and sound → Clock</b>.</li>
+<li>Press <b>Start</b>, then <b>Radio → Advert</b> to announce yourself. Nothing is sent until you do.</li>
+</ol>
+<p>Your GPS position stays out of adverts unless you turn on <b>share GPS</b> in Settings.</p>
+<h4>Wi-Fi and the web dashboard</h4>
+<ol>
+<li><b>Settings → Wi-Fi and web dashboard → Choose network</b>. It needs 2.4 GHz with WPA2 or WPA3.</li>
+<li>Open the <code>https://</code> address shown there on a phone or computer on the same Wi-Fi. The panel makes its own certificate, so the browser warns the first time. Settings shows how the fingerprint starts, so you can check it matches.</li>
+<li>Sign in with the access code: tap it in Settings to show it. <b>New code</b> makes another and signs every browser out.</li>
+</ol>
+<img class="wide" src="../img/shots/p4/dashboard.webp" width="1800" height="1330" loading="lazy" alt="The P4 Console's web dashboard: node, radio, GPS and system cards, firmware update and MQTT observer">
+<p>The dashboard shows the radio, GPS, live packets, contacts and restart history. It also has the MQTT observer, radio settings, firmware updates, field tests and SD card files.</p>
+</article>
+
+<article class="entry" id="p4-map">
+<h3>Map and 3D Holo Terrain</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span></div>
+<h4>The map</h4>
+<p>Your nodes, live packets and your team on a map you can drag and zoom. The picture button picks the map: <b>Street</b> (OpenStreetMap), <b>USGS Topo</b> or <b>USGS Imagery</b> (both US only). It also picks the look: Normal, Night vision, Red or Ops dark. Two switches add an MGRS grid, where a tap gives the grid reference, and nearby earthquakes and wildfires.</p>
+<p>Map pictures load over Wi-Fi only for the area on screen, and are kept on the SD card so they work offline later.</p>
+<h4>3D Holo Terrain</h4>
+<img class="wide" src="../img/shots/p4/holo.webp" width="1024" height="600" loading="lazy" alt="Holo Terrain: the Sacramento Valley and foothills in 3D, with repeaters standing on it and lines between those that can see each other">
+<p>Tap <b>3D</b> on the Map. Your contacts stand on real elevation at true distances: repeaters as tall pillars, companions as short ones. Lines join repeaters that can see each other within 45 km, and each packet travels its real path to you.</p>
+<ul>
+<li>Drag to move, pinch to zoom, twist to turn. <b>Height</b> exaggerates the hills; 1x is true scale.</li>
+<li><b>It covers Chico to Galt, California only</b>, for now. Everywhere else, use the flat map.</li>
+<li>Nodes that don't share a position aren't shown.</li>
+</ul>
+</article>
+
+<article class="entry" id="p4-time">
+<h3>Mesh Time Machine</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span></div>
+<img class="wide" src="../img/shots/p4/time-machine.webp" width="1024" height="600" loading="lazy" alt="The Time Machine: recorded packets replayed in amber on the 3D terrain, with the activity strip and controls below">
+<p>Every packet the console hears is kept, so you can replay the mesh on the 3D terrain. Open <b>Map → 3D → Time Machine</b>. Replayed packets glow amber; live ones are blue.</p>
+<ul>
+<li><b>Play and pause</b>; tap the speed for 60x, 300x or 1800x.</li>
+<li><b>Skip</b> back or forward an hour, or six hours in the 7-day view.</li>
+<li><b>24 h / 7 d</b> switches the activity strip. Tap or drag on it to jump.</li>
+<li><b>LIVE</b> goes back to now.</li>
+</ul>
+<p>The last day is held in memory. With an SD card, packets are written once a minute and kept for seven days; without one, they're gone after a restart. Recording starts once the clock is set by GPS or Wi-Fi.</p>
+</article>
+
+<article class="entry" id="p4-chasqui">
+<h3>Hoptics Chasqui: your team on the mesh</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>no internet needed</span></div>
+<img class="wide" src="../img/shots/p4/chasqui.webp" width="1024" height="600" loading="lazy" alt="The Chasqui page: five runners with their status and distance, team markers and the ops log">
+<h4>What it is</h4>
+<p>A command post for a group in the field. Runners share positions and status, you call roll and drop markers, and it all travels over the mesh. It's named after the Inca relay runners, who passed messages from hand to hand.</p>
+<h4>Create or join a team</h4>
+<ul>
+<li><b>Create</b>: on the <b>Chasqui</b> page, type a team name and create it. That makes a private channel with a new random key.</li>
+<li><b>Share the code</b>: tap <b>Code</b> for the 26-character team code.</li>
+<li><b>Join from another P4 Console</b>: Chasqui → Join, with the exact team name and the code.</li>
+</ul>
+<h4>Runners on the stock MeshCore app</h4>
+<img class="wide" src="../img/shots/p4/chasqui-code.webp" width="1024" height="600" loading="lazy" alt="The team code pop-up: the team code for Hoptics, and the hex key for the MeshCore app">
+<p>In the app, add a <b>private channel</b> with the same name as the team and the <b>hex key</b> shown under Code. They can read everything, and report by sending a short line on that channel, exactly in this form:</p>
+<ul>
+<li><code>^S OK</code>: status. Use OK, MOVE, RALLY, HELP or OUT, with a note after it if you like.</li>
+<li><code>^P 38.70120,-121.18050 OK</code>: position and status.</li>
+<li><code>^H - twisted ankle</code>: needs help. Put your position in place of the <code>-</code> if you have it.</li>
+<li><code>^A 1 OK</code>: answers roll call number 1.</li>
+</ul>
+<p>Anything else shows as ordinary chat. The <a href="https://github.com/Languskhan/hoptics-p4/blob/main/firmware/docs/chasqui.md">message format</a> has the full list.</p>
+<h4>From the command post</h4>
+<img class="wide" src="../img/shots/p4/chasqui-help.webp" width="1024" height="600" loading="lazy" alt="A NEED HELP call from a runner: a red banner, and roll call answers beside each name">
+<ul>
+<li><b>Roll call</b> asks everyone to answer and shows who has. At most once a minute.</li>
+<li><b>NEED HELP</b> sounds an alarm for every runner on Hoptics, with your position if it's known. When a runner calls, you get a red banner, the alert tone and <b>Show on map</b>. Set your status back to OK afterwards.</li>
+<li><b>Share position</b> sends yours once. <b>Beacon</b> sends it every 5, 10 or 15 minutes. It's off until you turn it on, and slows down when the channel is busy.</li>
+<li><b>Markers</b>: rally point, hazard, water, medical aid, command post or note. Tap the spot on the Map first, then <b>Marker</b>. Hold one of your own to remove it for the whole team.</li>
+<li><b>Reports</b>: spot (something seen), welfare (are people OK?) and need (supplies or help). Keep them short.</li>
+<li>Tap a runner or marker to see it on the map. The ops log is also saved to the SD card, one file a day.</li>
+</ul>
+<h4>Good to know</h4>
+<p><b>Chasqui isn't an emergency service.</b> A message only arrives if the mesh carries it. In an emergency, call 911 or your local number if you can.</p>
+<p>Anyone with the code can read the team's messages and send under any name. Share it in person, or over a channel you trust. If it gets out, leave and create a new team: that makes a new code.</p>
+</article>
+
+<article class="entry" id="p4-backup">
+<h3>Backup and restore on the console</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>SD card</span></div>
+<img class="wide" src="../img/shots/p4/backup.webp" width="1024" height="600" loading="lazy" alt="Backup and restore: save with a passphrase on the left, pick a backup to restore on the right">
+<p><b>Settings → About → Backup</b> saves everything to one <code>.hxb</code> file on the SD card, locked with your passphrase (AES-256).</p>
+<ul>
+<li><b>In it</b>: settings, contacts, channels, the node's identity, and the Wi-Fi, MQTT, repeater and dashboard passwords. GPS positions are left out.</li>
+<li><b>The passphrase</b> is 8 characters or more. Without it nobody can open the backup, you included.</li>
+<li><b>Keep a copy elsewhere</b>: download it from the web dashboard's <a href="#p4-files">SD card files</a>.</li>
+</ul>
+<h4>Restoring</h4>
+<ol>
+<li>Have the backup on the SD card, or upload it on the dashboard.</li>
+<li>Pick it, type its passphrase and tap <b>Unlock and check</b>. Nothing changes yet.</li>
+<li>Tap <b>Restore and restart</b>. Everything in the console's settings is replaced, including which node it is. Don't run two consoles on the same backup: they'd be the same node.</li>
+</ol>
+</article>
+
+<article class="entry" id="p4-update">
+<h3>Updating the console over Wi-Fi</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>Wi-Fi</span></div>
+<img class="wide" src="../img/shots/p4/settings.webp" width="1024" height="600" loading="lazy" alt="Settings on the P4 Console: node name, screen and sound, themes, Wi-Fi, and About with the Updates and Backup buttons">
+<ol>
+<li><b>Settings → About → Updates</b>, then <b>Check</b>. It looks for the newest release on GitHub.</li>
+<li><b>Download</b>. The file must match the checksum published with the release.</li>
+<li>Tap <b>Install</b> when the panel asks. It restarts on the new version. Your settings, contacts and channels stay.</li>
+</ol>
+<p><b>Leave it alone for the first two minutes.</b> The new version checks that the radio, screen and Wi-Fi work before it's kept, usually within the first minute. If something's wrong, the panel goes back to the version before by itself.</p>
+<p>No internet on the panel? Upload <code>hoptics_p4.bin</code> from the <a href="../download/?radio=crowpanel#beta">Download page</a> on the dashboard, under Firmware update, then tap Install on the panel within 5 minutes.</p>
+</article>
+
+<article class="entry" id="p4-files">
+<h3>SD card files</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>web dashboard</span></div>
+<p>The dashboard's <b>SD card files</b> list shows the card's <code>files</code> folder. Download, upload and delete from a browser: it's how you move backups on and off the panel without taking the card out.</p>
+<ul>
+<li>Up to 32 MB a file. Names can use letters, digits, dot, dash and underscore.</li>
+<li>Use a FAT32 card. The console never formats it.</li>
+<li>Field tests have their own list on the dashboard. They hold GPS positions, and leave the panel only if you download them.</li>
+<li>Map pictures, packet history and the Chasqui log are on the card too, outside that folder. Use a card reader for those.</li>
+</ul>
+</article>
+
+<article class="entry" id="p4-help">
+<h3>P4 Console troubleshooting</h3>
+<div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span></div>
+<h4>The update went back to the old version</h4>
+<p>A new version is on trial until it passes its own check. If the panel is restarted or loses power in that time, the old version comes back: install the update again and leave it alone for two minutes. It also goes back if the radio or screen doesn't start, or if Wi-Fi joins but the dashboard doesn't. Your network being down doesn't count against it.</p>
+<h4>It restarted by itself</h4>
+<p>If the screen freezes for 30 seconds, a watchdog restarts the panel. The dashboard's <b>System</b> card shows why it last restarted: "Screen froze (watchdog)", "Power dipped (brownout)", "Crash" or "Restart (update or settings)", for example. Put that in your <a href="#report">report</a>.</p>
+<h4>I hear nobody</h4>
+<p>Check the preset on Radio matches your mesh, and the antenna is on. "LoRa radio not found" means the SX1262 module isn't answering: power off and reseat it.</p>
+<h4>It won't join Wi-Fi</h4>
+<p>It needs 2.4 GHz with WPA2 or WPA3. Open networks and older security aren't supported.</p>
+<h4>The browser won't install it</h4>
+<p>Use the UART0 USB-C port, a data cable, and Chrome or Edge on a computer. Nothing happens on a V2.0 board: this build can't run on it.</p>
+<h4>The clock is wrong</h4>
+<p>Off by whole hours: pick your time zone in <b>Settings → Screen and sound → Clock</b>. It starts on Pacific time. Summer time changes by itself, and zones that don't use it stay put.</p>
+<p>No time at all: GPS or Wi-Fi sets it, so give it one of the two.</p>
+<img class="wide" src="../img/shots/p4/clock.webp" width="1024" height="600" loading="lazy" alt="The Clock pop-up: a list of time zones with Eastern picked, and the time it gives">
+<h4>Chasqui won't send</h4>
+<p>Messages go at least 3 seconds apart, positions 20 seconds, roll calls a minute. That keeps the channel clear for everyone.</p>
+<h4>Security, in short</h4>
+<p>The dashboard is HTTPS only and needs the access code. The node's key and saved passwords sit on the board unencrypted, so anyone holding the panel could read them.</p>
 </article>
 
 <p class="part">Radios</p>
