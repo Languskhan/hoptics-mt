@@ -142,7 +142,8 @@
     last = now;
     const { ex, dev, rgba } = run;
     try {
-      ex.hx_frame((now - run.t0) >>> 0);
+      // the first frame's timestamp can be a little before t0: never let that wrap round to 49 days (a black screen)
+      ex.hx_frame(Math.max(0, now - run.t0) >>> 0);
       const px = new Uint16Array(run.mem.buffer, ex.hx_fb(), dev.w * dev.h);
       for (let i = 0; i < px.length; i++) {
         const c = px[i];
