@@ -79,7 +79,7 @@
 <h2>One look. Two meshes.</h2>
 <p class="sub">Hoptics comes in two versions, one for each kind of mesh. Pick the one your area runs with the switch at the top: the whole page follows it.</p>
 <div class="duo">
-<a class="door" data-fw-door="mt" style="--c:var(--cyan)" href="download/"><span class="proto">For Meshtastic</span><h3>Hoptics MT</h3><p>The Hoptics screens on Meshtastic. The radio, routing, encryption and phone apps stay stock Meshtastic, so it talks to every node on your mesh.</p><ul><li>MQTT set up on the radio</li><li>Reach by gateway</li><li>City locator</li><li>Every Meshtastic setting</li></ul><span class="go">Get Hoptics MT</span></a>
+<a class="door" data-fw-door="mt" style="--c:var(--cyan)" href="download/"><span class="proto">For Meshtastic</span><h3>Hoptics MT</h3><p>The Hoptics screens on Meshtastic. The radio, routing, encryption and phone apps stay stock Meshtastic, so it talks to every node on your mesh.</p><ul><li>MQTT set up on the radio</li><li>Reach by gateway</li><li>Towns built in, no internet</li><li>Every Meshtastic setting</li></ul><span class="go">Get Hoptics MT</span></a>
 <a class="door" data-fw-door="mc" style="--c:var(--violet)" href="mc-test/"><span class="proto">For MeshCore</span><h3>Hoptics-MC</h3><p>The Hoptics screens on MeshCore, working with the MeshCore apps. Built for people who run repeaters as well as carry radios.</p><ul><li>Manage repeaters and rooms</li><li>Do I need a filter?</li><li>Live region feed</li><li>HTTPS web page</li></ul><span class="go">Tour Hoptics-MC</span></a>
 </div>
 </section>
@@ -136,7 +136,7 @@
 <h3>A dashboard on your own <span class="nw">Wi-Fi</span></h3>
 <p>Put the radio on Wi-Fi and it serves its own web page to phones and computers on your network: bigger charts, a bigger map, line of sight, and nothing to install. <span data-only="mt">Hoptics MT adds the Reach logger, with a CSV download.</span><span data-only="mc">Hoptics-MC adds messages, managing repeaters, files on the card, backups and updates, behind a PIN and HTTPS.</span></p>
 <p class="use"><b>On your mesh</b>Leave the radio by the window and watch the mesh from the couch, on a screen big enough to read.</p>
-<img class="mshot" data-only="mt" src="img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page: nodes online, channel use, airtime and sensor graphs">
+<img class="mshot" data-only="mt" src="img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page: nodes online, channel use, airtime, packets and charts of channel load and signal">
 <img class="mshot" data-only="mc" src="img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page: nodes heard, packets a minute, noise floor, battery and a traffic chart">
 </article>
 </div>
@@ -226,14 +226,14 @@
 <div data-only="mt"><div class="only">
 <figure><img src="img/shots/mt/wizard-region.png" width="720" height="960" loading="lazy" alt="Hoptics MT setup wizard asking for your region"><figcaption><b>Set up without a phone</b>First start asks for your region, your names and a theme. The radio stays silent until the region is set.</figcaption></figure>
 <figure><img src="img/shots/mt/mqtt.png" width="720" height="960" loading="lazy" alt="Hoptics MT MQTT settings with a live checklist"><figcaption><b>MQTT, set up on the radio</b>Server, login and topic on the screen, with a checklist that turns green as each part works.</figcaption></figure>
-<figure><img src="img/shots/mt/city.png" width="720" height="960" loading="lazy" alt="Hoptics MT pop-up reading Now in a town name"><figcaption><b>Knows the town you're in</b>Built-in towns, no internet. Other nodes read "13 km NE of" a town.</figcaption></figure>
+<figure><img src="img/shots/mt/city.png" width="720" height="960" loading="lazy" alt="Hoptics MT pop-up reading Now in a town name"><figcaption><b>Knows the town you're in</b>Towns are built in: no internet, no file to load. Other nodes read "13 km NE of" a town. (Hoptics-MC shows your town too, with a file on the SD card.)</figcaption></figure>
 <figure><img src="img/shots/mt/env.png" width="720" height="960" loading="lazy" alt="Hoptics MT Environment screen: temperature, humidity, pressure and a graph"><figcaption><b>Weather from your sensors</b>Temperature, humidity and pressure with 24 hours of graphs and the pressure trend.</figcaption></figure>
 <figure><img src="img/shots/mt/all-settings.png" width="720" height="960" loading="lazy" alt="Hoptics MT All settings screen showing LoRa options"><figcaption><b>Every Meshtastic setting</b>A short list for every day, and one page with every option the firmware has.</figcaption></figure>
 <figure><img src="img/shots/mt/low-battery.png" width="720" height="960" loading="lazy" alt="Hoptics MT warning: Battery low, charge the node"><figcaption><b>Warns before it dies</b>A clear warning when the battery runs low, so a flat radio is never a surprise.</figcaption></figure>
 </div></div>
 <div data-only="mc"><div class="only land">
 <figure><img src="img/shots/mc/manage-status.png" width="960" height="720" loading="lazy" alt="Hoptics-MC managing a repeater: uptime, battery, noise floor and last SNR"><figcaption><b>Manage a repeater</b>Log in to yours and read its health, from the couch.</figcaption></figure>
-<figure><img src="img/shots/mc/site-check.png" width="960" height="720" loading="lazy" alt="Hoptics-MC site check result recommending a cavity filter"><figcaption><b>Do I need a filter?</b>Two seconds of listening, nothing sent, then a plain answer.</figcaption></figure>
+<figure><img src="img/shots/mc/site-check.png" width="960" height="720" loading="lazy" alt="Hoptics-MC site check result recommending a cavity filter"><figcaption><b>Do I need a filter?</b>A couple of seconds of listening, nothing sent, then a plain answer. Being tested.</figcaption></figure>
 <figure><img src="img/shots/mc/map-feed.png" width="960" height="720" loading="lazy" alt="Hoptics-MC map drawing routes heard through the internet feed"><figcaption><b>The region, live</b>Routes across the whole area, from its observers. Receive only.</figcaption></figure>
 <figure><img src="img/shots/mc/theme-glass.png" width="960" height="720" loading="lazy" alt="Hoptics-MC glass theme with coloured tile edges"><figcaption><b>Glass themes</b>Colours, wallpapers, daylight and night red.</figcaption></figure>
 <figure><img src="img/shots/mc/chat-intl.png" width="960" height="720" loading="lazy" alt="Hoptics-MC chat in Ukrainian and Kazakh"><figcaption><b>Every language</b>Accents, Cyrillic and more, drawn properly.</figcaption></figure>

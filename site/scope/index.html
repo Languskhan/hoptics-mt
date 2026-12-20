@@ -65,11 +65,12 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/mt.webp" width="1200" height="750" loading="lazy" alt="The Meshtastic page: the node's name, hardware, firmware and preset, rings for battery, channel use and airtime, and tiles for packets, noise floor, uptime and channels."></figure></div>
 <div>
-<h3>Meshtastic, right next to MeshCore <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
-<p class="what">Plug a Meshtastic node into the Pi's USB or into your computer, or point Scope at one on your Wi-Fi. Scope shows its battery, channel use and airtime, a 24-hour health chart, a map, and every node it knows, with hardware, role, signal, hops and battery.</p>
+<h3>Meshtastic, right next to MeshCore</h3>
+<p class="what">Plug a Meshtastic node into the Pi's USB or into your computer, or point Scope at one on your Wi-Fi. A radio running Hoptics MT links straight to its own dashboard. Scope shows its battery, channel use and airtime, a 24-hour health chart, a map, and every node it knows, with hardware, role, signal, hops and battery.</p>
 <ul class="pts">
 <li>Tap a node for its details and sensors, and a Message button</li>
 <li>Node on your computer? <b>Hoptics Link</b>, a small program for Windows, Mac and Linux (Cardputer Zero too), shares it with Scope so every phone and tablet sees it. <a href="https://github.com/Languskhan/hoptics-scope#hoptics-link-a-node-plugged-into-your-computer">How to set it up</a></li>
+<li><b>New in 0.8.1:</b> link a <b>Hoptics MT</b> radio (Heltec kits, T-Deck Plus, ThinkNode M9) with its address and 6-digit PIN: its nodes, sensors, channel chat and how far your messages got. <a href="https://github.com/Languskhan/hoptics-scope#hoptics-mt-radios">How to set it up</a></li>
 <li>Meshtastic nodes show as triangles on the Scope map, next to your MeshCore neighbours</li>
 <li>Scope only sends the messages you type. It never changes the node's settings, and won't touch a USB port another program uses</li>
 </ul>
@@ -78,26 +79,27 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/chat2.webp" width="1200" height="750" loading="lazy" alt="Chat with both meshes side by side: MeshCore on the left, Meshtastic on the right, each with its own conversation picker and message box."></figure></div>
 <div>
-<h3>Both chats on one screen <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
+<h3>Both chats on one screen</h3>
 <p class="what">MeshCore and Meshtastic side by side, or one at a time. Each box sends on its own mesh, and every message you send says what happened to it.</p>
 <ul class="pts">
 <li>Meshtastic: Sent, Heard relayed, Delivered, or why it failed, with Send again</li>
 <li>MeshCore: Message Detective shows the repeaters that passed it on and the receipt</li>
+<li><b>New in 0.8.3:</b> a MeshCore message shows <b>✓ Verified</b> once at least 2 different observers on Hoptics Network heard it (or pick 1, 3 or 5). Turn the Network feed on first</li>
 <li>Unread counts on the menu, and an optional chime for new messages</li>
-<li><b>New in 0.6.7:</b> a Reply button under each message. On Meshtastic it is a real threaded reply; on a MeshCore channel it starts your message with @[Name]</li>
+<li>A Reply button under each message. On Meshtastic it is a real threaded reply; on a MeshCore channel it starts your message with @[Name]</li>
 </ul>
 </div>
 </div>
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/deck-edit.webp" width="1200" height="750" loading="lazy" alt="The Command Deck being customised: each widget has a toolbar with size buttons, move arrows and a close button."></figure></div>
 <div>
-<h3>A dashboard you arrange yourself <span class="fwtags2"><span class="fw-mc">new in 0.6.0</span></span></h3>
+<h3>A dashboard you arrange yourself</h3>
 <p class="what">Press Customize: drag widgets around, pick their size, hide what you don't need, and add new ones: your Meshtastic node, both chats, a big clock, latest packets, a mini map, alerts and Hoptics Network.</p>
 <ul class="pts">
 <li>Make your layout the default for everyone who opens Scope</li>
 <li>Wall display mode for a spare monitor or tablet</li>
 <li>Accent colours (including night red), compact spacing, large text, 24-hour clock and °F</li>
-<li><b>New in 0.7.0:</b> pick how each chart is drawn: stacked area, lines, week heatmap, flow, honeycomb or radar. The deck also updates in place instead of redrawing</li>
+<li>Pick how each chart is drawn: stacked area, lines, week heatmap, flow, honeycomb or radar. The deck also updates in place instead of redrawing</li>
 </ul>
 </div>
 </div>
@@ -116,13 +118,13 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <div class="feat">
 <div class="vis"><figure class="shot web"><img src="../img/shots/scope/network.webp" width="1200" height="750" loading="lazy" alt="Hoptics Network: the region's observers with their signal, your own boards pinned, and the latest packets with how many observers heard each one."></figure></div>
 <div>
-<h3>Hoptics Network <span class="fwtags2"><span class="fw-mc">new in 0.4.1</span></span></h3>
+<h3>Hoptics Network</h3>
 <p class="what">What your region's observers hear, next to what your repeater hears. It reads a CoreScope live feed (one tap for SacMesh) or an MQTT broker you choose.</p>
 <ul class="pts">
 <li>Pin your own Hoptics boards and see how well each one hears</li>
 <li>Tap a packet to see which observers heard it and whether your repeater heard it too</li>
 <li>Read-only: it never publishes anything or sends on the mesh</li>
-<li><b>New in 0.5.0:</b> want your boards to report to your own Pi? <b>Make my own broker</b> walks you through a password-protected broker for your home network, step by step</li>
+<li>Want your boards to report to your own Pi? <b>Make my own broker</b> walks you through a password-protected broker for your home network, step by step</li>
 </ul>
 </div>
 </div>
@@ -155,9 +157,9 @@ on a dashboard you arrange yourself. Everything opens up when you tap it.</p>
 <h2>Install</h2>
 <p class="sub">You need an openHop Repeater with the Plugins page (<b>System &rarr; Plugins</b>) and your repeater's location set. Chat needs a companion set up in openHop.</p>
 <div class="steps4">
-<div class="stp"><p class="num">01</p><h3>Download</h3><p>Get the latest <span class="mono">hoptics_scope-*.whl</span> from the <a href="https://github.com/Languskhan/hoptics-scope/releases/latest">GitHub releases</a>.</p></div>
-<div class="stp"><p class="num">02</p><h3>Install the wheel</h3><p>In the openHop dashboard: <b>System &rarr; Plugins &rarr; Install wheel</b>, then pick the file.</p></div>
-<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts, Hoptics Network and Meshtastic. The repeater keeps running throughout. Updating? Install the new wheel the same way, then press Restart on Hoptics Scope in the Plugins list: until you do, the old version keeps running. Your settings are kept.</p></div>
+<div class="stp"><p class="num">01</p><h3>Open the catalogue</h3><p>In the openHop dashboard: <b>System &rarr; Plugins &rarr; Catalogue</b>. Scope is in openHop's own plugin catalogue (openHop Repeater 1.1.5 or newer).</p></div>
+<div class="stp"><p class="num">02</p><h3>Install Hoptics Scope</h3><p>Find Hoptics Scope in the list and install it. Rather do it by hand? Download the <span class="mono">hoptics_scope-*.whl</span> from the <a href="https://github.com/Languskhan/hoptics-scope/releases/latest">GitHub releases</a> and use <b>Install wheel</b>.</p></div>
+<div class="stp"><p class="num">03</p><h3>Enable and Start</h3><p>Start runs the small service for alerts, Hoptics Network and Meshtastic. The repeater keeps running throughout. Updating? Install the new version the same way, then press Restart on Hoptics Scope in the Plugins list: until you do, the old version keeps running. Your settings are kept.</p></div>
 <div class="stp"><p class="num">04</p><h3>Open Scope</h3><p>Go to <span class="mono" style="overflow-wrap:anywhere">http://&lt;your-repeater&gt;:8000/plugins/hoptics.scope/</span>, signed in to openHop as usual.</p></div>
 </div>
 <p class="sub">Then: <b>Alerts &rarr; Use repeater location &rarr; Save</b> for alerts, and <b>Network &rarr; Source</b> to pick a feed. Full how-to in the <a href="https://github.com/Languskhan/hoptics-scope#how-to-use-it">README</a>.</p>

@@ -10,6 +10,18 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Scope is in openHop's plugin catalogue",
+      "text": "Install Hoptics Scope straight from openHop's Plugins page, no file to download. Version 0.8.5 can also link to a Hoptics MT radio with its PIN, and never sends a message that has waited more than 15 minutes."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.3-beta: find a node, know your town",
+      "text": "Search all your contacts by name, use the full screen for chats on the T-Deck Plus and M9, and pick miles and a 12-hour clock. With your state's city file on the SD card, the radio says which town you're in. Chats survive a power cut, the map drags more smoothly, the site check reads more reliably, and the T-Deck Plus and M9 have a file for Launcher."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.20: back up and restore your settings",
       "text": "The web page can save all your radio's settings to a file and put them back later, on the same radio or another one. Passwords, keys, the Bluetooth PIN and the radio's wiring stay out of the file, and before a restore the page names any change to the region, power, role or MQTT server."
     },
@@ -18,6 +30,12 @@
       "tag": "released",
       "title": "v0.3.19: repeats counted on channel messages",
       "text": "Reach now counts how many times a repeater passed on your channel messages, not just your direct messages. Before, every channel message said no repeats were heard."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.15: a TV you can click",
+      "text": "The Cardputer Zero's TV dashboard now works with a mouse or the Zero's keys. New Nodes, Messages and Insights pages, and a click on any Insights chart opens the packets behind it. Update with ctrl + U."
     },
     {
       "date": "Dec 2026",
