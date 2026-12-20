@@ -91,8 +91,8 @@
 <div class="txt">
 <div class="fwtags2"><span class="fw-mc">Hoptics-MC</span></div>
 <h3>Do I need a filter? Ask the radio.</h3>
-<p class="what">Site check listens for about two seconds and sends nothing. It reads the day's noise floor, turns the receive gain down to tell overload from outside noise, and scans 860 to 960 MHz for strong signals next to the band. Then it says, in plain words, whether a filter would help and which kind.</p>
-<ul class="pts"><li>It names the type: a whole-band board, a cavity tuned to your channel, or a notch.</li><li>It says when a filter won't help, because the noise is inside the band.</li><li>It is experimental, and a guide rather than a lab measurement.</li></ul>
+<p class="what">Site check listens for about two seconds and sends nothing. It reads the day's noise floor, tests whether the receiver is being overloaded, and scans 860 to 960 MHz for strong signals next to the band. Then it keeps watching for 24 hours, a few points a minute, so pagers and other bursty signals are caught too. It says, in plain words, whether a filter would help and which kind.</p>
+<ul class="pts"><li>It names the type: a whole-band board, a cavity tuned to your channel, or a notch.</li><li>It says when a filter won't help, because the noise is inside the band.</li><li>It is being tested, and a guide rather than a lab measurement. <b>Save test report</b> on the web page's Site check tab makes a file you can share on the Discord: no names, keys or position in it.</li></ul>
 <div class="eg"><b>On your mesh</b><p>Your repeater shares a tower with a cell site and hears almost nothing. Run the site check. If it reports a strong signal at 894 MHz overloading the receiver, it tells you to fit a cavity filter tuned to your channel and how much rejection to look for. Fit it, run the check again, and you have proof it worked.</p></div>
 </div>
 </article>
@@ -140,7 +140,7 @@
 </section>
 <section class="sec scopebg" id="look">
 <h2>Make it yours.</h2>
-<p class="sub">Themes for every light, wallpapers, a lock screen, large chat text and message sounds. The same screens on every board: landscape on the T-Deck Plus and ThinkNode M9, portrait on the Heltec kits.</p>
+<p class="sub">Themes for every light, wallpapers, a lock screen, large chat text, message sounds, miles or kilometres and a 12 or 24-hour clock. The same screens on every board: landscape on the T-Deck Plus and ThinkNode M9, portrait on the Heltec kits.</p>
 <div class="wall three">
 <figure><figure class="shot land"><img src="../img/shots/mc/theme-glass.png" width="960" height="720" loading="lazy" alt="Glass theme with rainbow tile edges"></figure><p class="cap"><b>Glass</b>Clear tiles with a colour of your choice.</p></figure>
 <figure><figure class="shot land"><img src="../img/shots/mc/theme-violet.png" width="960" height="720" loading="lazy" alt="Violet glass theme over a wallpaper"></figure><p class="cap"><b>Wallpapers</b>Backgrounds that show through the glass.</p></figure>
@@ -157,7 +157,7 @@
 <h2>Which radios, and what they can be.</h2>
 <div class="steps3">
 <div class="stp" style="--c:var(--violet)"><p class="num mono">Touch screens</p><h3>T-Deck Plus, ThinkNode M9, Heltec V4 kit, V4-R8 kit V2</h3><p>The full Hoptics-MC screens as a companion radio, with the web page. Radios with a card slot keep map tiles, logs and backups on a microSD card.</p></div>
-<div class="stp" style="--c:var(--cyan)"><p class="num mono">Hoptics-MC Lite</p><h3>A Heltec V4 or V4-R8 on its own</h3><p>The bare board, with its small screen or none, gets the same companion and the same web page. It can also be a repeater, an observer, a USB companion or a KISS modem. New, and still waiting on reports from real boards. The B&amp;Q Station G2 runs the same Lite companion on its 1.3" screen.</p></div>
+<div class="stp" style="--c:var(--cyan)"><p class="num mono">Hoptics-MC Lite</p><h3>A Heltec V4 or V4-R8 on its own</h3><p>The bare board, with its small screen or none, gets the same companion and the same web page. It can also be a repeater, an observer, a USB companion or a KISS modem. New: the first people have it running on a bare V4, and we'd still like reports, above all from a V4-R8. The B&amp;Q Station G2 runs the same Lite companion on its 1.3" screen.</p></div>
 <div class="stp" style="--c:var(--mint)"><p class="num mono">Web dashboard</p><h3>ThinkNode M7, Station G2, Heltec RC32</h3><p>An observer and repeater, or an observer and room server, whose whole interface is its web dashboard: the M7 on PoE, the high-power G2 and the small RC32. Each can switch to MeshCore's other roles from its page. <a href="../wiki/#dash">How to set one up</a>.</p></div>
 </div>
 <p class="sub" style="margin-top:18px;max-width:none">Also on MeshCore: <a href="../wiki/#zero">Hoptics Zero</a> on the M5Stack Cardputer Zero, with its own screens, a TV dashboard and a Meshtastic radio on USB at the same time.</p>
