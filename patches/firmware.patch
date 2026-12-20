@@ -18,7 +18,7 @@ index 586a93e..6daeb95 100644
  extra_scripts =
  	pre:extra_scripts/esp32_fatfs_exfat.py
 diff --git a/src/Power.cpp b/src/Power.cpp
-index b71e579..f221a7f 100644
+index b71e579..fcda477 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
 @@ -375,6 +375,78 @@ static void battery_adcDisable()
@@ -130,6 +130,48 @@ index b71e579..f221a7f 100644
              // If the AXP192 returns a valid battery percentage, use it
              if (batteryLevel->getBatteryPercent() >= 0) {
                  batteryChargePercent = batteryLevel->getBatteryPercent();
+@@ -1304,11 +1385,41 @@ void Power::readPowerStatus()
+ 
+     if (batteryLevel) {
+         // getBattVoltage() reports pack voltage; the OCV table is per cell.
++#if defined(HOPTICS_UI) && (defined(HELTEC_V4) || defined(HELTEC_V4_R8))
++        // Hoptics MT: a nearly empty cell sags under the Wi-Fi and LoRa load until the V4-R8 hard-freezes (interrupt
++        // watchdog with one core stuck holding a lock, no core dump): caught at 3164 mV with LoRa on the air, 11 s after
++        // start, and then again on every boot. Stock firmware waits for 10 readings 20 s apart below 3100 mV, which
++        // never comes first. Here: stop if the first reading (Power's first run, right after setup and before the first
++        // LoRa packet) is below 3400 mV, or if it reads below 3300 mV four times in a row (a minute). Sleep 10 minutes
++        // and look again, without saving the node list: on a charger it comes back by itself once the cell has
++        // recovered. (A wall charger isn't recognised in the first seconds, so a flat cell on one sleeps first: fine.)
++        {
++            static bool first = true;
++            const bool boot = first;
++            first = false;
++            const uint16_t mv = batteryLevel->getBattVoltage();
++            const bool onBattery = powerStatus2.getHasBattery() && !powerStatus2.getHasUSB() && mv >= 2500;
++            if (onBattery && mv < 3300) {
++                if (low_voltage_counter < UINT8_MAX)
++                    low_voltage_counter++;
++            } else {
++                low_voltage_counter = 0;
++            }
++            if (low_voltage_counter)
++                LOG_DEBUG("Low voltage counter: %d/4 (%u mV)", low_voltage_counter, mv);
++            if (onBattery && ((boot && mv < 3400) || low_voltage_counter >= 4)) {
++                LOG_WARN("Battery %u mV: too low to run Wi-Fi and LoRa safely, sleeping 10 min", mv);
++                doDeepSleep(10 * 60 * 1000, false, true);
++            }
++        }
++        const bool shutdownNow = false;
++#else
+         const bool shutdownNow =
+             updateLowVoltageCounter(low_voltage_counter, powerStatus2.getHasBattery(), powerStatus2.getHasUSB(),
+                                     batteryLevel->getBattVoltage(), OCV[NUM_OCV_POINTS - 1] * NUM_CELLS);
+         if (low_voltage_counter)
+             LOG_DEBUG("Low voltage counter: %d/%d", low_voltage_counter, LOW_VOLTAGE_READINGS_BEFORE_SHUTDOWN);
++#endif
+         if (shutdownNow) {
+             LOG_INFO("Low voltage detected, trigger deep sleep");
+             powerFSM.trigger(EVENT_LOW_BATTERY);
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
 index 3ba24b2..99b8171 100644
 --- a/src/PowerFSM.cpp
