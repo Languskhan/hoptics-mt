@@ -139,3 +139,4 @@ details.guide{display:block;margin-top:12px;padding:10px 14px;border:1px solid v
 .setup .acts .mono{align-self:center;word-break:break-all}
 
 .trybtn{margin:14px 0 4px;align-self:flex-start}
+.acts [hidden]{display:none}
