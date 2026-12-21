@@ -4,8 +4,14 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics P4 Console 0.5.2-beta: run your Chasqui team",
+      "text": "Name your team's status buttons and set its quick reports from the Console, and every handheld picks them up. Answer a call for help and see who is on the way and who is nearest, ask a roll call again for only those who haven't answered, and mark your lead, medic, sweep and driver. You can also block a sender, and adverts share one wait so they can't spam the mesh. New and ready for testers: tell us what you find on the Discord."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics-MC 0.3.5-beta: Chasqui v2 on the handhelds",
-      "text": "Quick reports in one tap, with your position (Need water, At checkpoint, Hazard here, or your team's own). When you call for help, the team page shows who answered and who is on the way, and the call repeats until someone does; hold NEED HELP for 1.5 s to send it at once. A smart beacon that sends only when you move, an optional auto-answer for roll calls, and the command post can ask again only those who haven't answered. The P4 Console catches up with 0.5.2-beta. Radios on older firmware keep working on the same team."
+      "text": "Quick reports in one tap, with your position (Need water, At checkpoint, Hazard here, or your team's own). When you call for help, the team page shows who answered and who is on the way, and the call repeats until someone does; hold NEED HELP for 1.5 s to send it at once. A smart beacon that sends only when you move, an optional auto-answer for roll calls, and the command post can ask again only those who haven't answered. The P4 Console has the other half in 0.5.2-beta. Radios on older firmware keep working on the same team."
     },
     {
       "date": "Dec 2026",
