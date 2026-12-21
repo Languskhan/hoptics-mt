@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Watch Hoptics Chasqui work: a made-up team, a command post and repeaters on a simulated MeshCore mesh. Send statuses, quick reports and NEED HELP, run a roll call, and see every line on the air.">
+<link rel="icon" href="../../img/logo.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chasqui simulator · Try Hoptics</title>
+<style>
+@font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(../../fonts/rubik-latin.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(../../fonts/jetbrains-mono-latin-500.woff2) format("woff2")}
+:root{color-scheme:dark;--bg:#15120e;--pan:#1f1b15;--pan2:#29231b;--line:#3a3226;--ink:#efe6d6;--dim:#a99a82;--acc:#ff5a36;--ok:#4cd07d;--move:#3fc3e6;--rally:#f2b23a;--help:#ff4d3d;--out:#8a8173;--new:#c79bff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
+button{font:600 15px Rubik,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",monospace}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.site{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;font-size:15px}
+.site a{color:var(--ink);text-decoration:none}.site a:hover{text-decoration:underline}
+.site .b{font-weight:700;letter-spacing:.08em}.site .beta{margin-left:auto;color:var(--rally);font-size:14px}
+.intro{padding:28px 16px 8px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 36px}
+@media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}}
+.intro h1{font-size:clamp(34px,5vw,52px)}.intro h1 span{color:var(--acc)}
+.intro p{margin:10px 0 0;color:var(--dim);max-width:66ch}
+.intro ol{margin:0;padding-left:22px;display:grid;gap:8px;color:var(--dim)}.intro ol b{color:var(--ink)}
+.intro h2{font-size:22px;margin-bottom:8px}
+.note{font-size:14px;color:var(--dim);border-left:3px solid var(--new);padding-left:10px;margin-top:14px}
+</style>
+<nav class="wrap site" aria-label="Site"><a class="b" href="../../">HOPTICS</a><a href="../">← Try it</a><a href="../../wiki/">Wiki</a><a href="../../download/">Download</a><span class="beta">Beta · made-up team, nothing leaves this page</span></nav>
+<section class="wrap intro">
+  <div>
+    <h1>Chasqui, <span>your team on the mesh.</span></h1>
+    <p>Chasqui gives a team a shared picture with no internet, Wi-Fi or server: who is where, who is moving, and who needs help. A <b>command post</b> (the Hoptics P4 Console) creates the team and hands out a team code. People in the field are <b>runners</b>, on a Hoptics-MC handheld or any MeshCore app.</p>
+    <p>Under the hood a team is a private MeshCore channel, and every Chasqui message is one short encrypted text line starting with <span class="mono">^</span>: <span class="mono">^P</span> a position and status, <span class="mono">^H</span> a call for help, <span class="mono">^R</span> a roll call, <span class="mono">^A</span> its answer. Repeaters pass each line on, hop by hop, like any MeshCore message.</p>
+    <p class="note">This page is a simulation, not the firmware. Lines and buttons marked <span style="color:var(--new)">new</span> are ideas for the next version (quick reports, help acknowledgements, roll-call re-ping, hold-to-send) and aren't on the radios yet. Tell us on the Discord which ones you'd use.</p>
+  </div>
+  <div>
+    <h2>How to use it</h2>
+    <ol>
+      <li><b>Watch the map.</b> Five runners walk their trails. Each time one sends, a ring spreads out from them, and purple rings are repeaters passing it on.</li>
+      <li><b>Hold a radio.</b> Tap a runner on the map or in the command post's list. Their T-Deck appears under "In your hand".</li>
+      <li><b>Send something.</b> Tap a status, or a quick report like "Need water": it goes out with your position.</li>
+      <li><b>Call for help.</b> Hold NEED HELP for 1.5 s, or run "Fall at the ford". Then acknowledge it from the command post and watch the caller's screen.</li>
+      <li><b>Run a roll call</b> and see who answers, then knock out repeater R2 or raise the packet loss to see what breaks.</li>
+      <li><b>Read "On the air"</b> for every line exactly as a stock MeshCore app would show it, and how many radios heard it.</li>
+    </ol>
+  </div>
+</section>
+
+<style>
+header{border-bottom:1px solid var(--line);background:var(--pan)}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 16px}
+
+.top p{margin:0;color:var(--dim);flex:1 1 320px;font-size:15px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:14px}
+.ctl select,.ctl input[type=range]{accent-color:var(--acc)}
+select{font:16px Rubik;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+#clock{font-size:22px;color:var(--ink)}
+.scen button{background:#3a1e14;border-color:#6b3322}
+</style>
+<header><div class="wrap top">
+  <h2 style="font-size:30px">Simulator</h2>
+  <p>Made-up team "Ridge-7": one command post, two repeaters, five runners.</p>
+  <div class="ctl">
+    <button id="play" aria-pressed="true">Pause</button>
+    <label>Speed <select id="spd"><option value="1">1×</option><option value="5">5×</option><option value="15" selected>15×</option><option value="40">40×</option></select></label>
+    <label>Packet loss <input id="loss" type="range" min="0" max="50" value="8"><span id="lossv" class="mono">8%</span></label>
+    <span id="clock" class="mono">09:00:00</span>
+  </div>
+  <div class="ctl scen">
+    <button data-s="fall">Scenario: fall at the ford</button>
+    <button data-s="roll">Scenario: roll call</button>
+    <button data-s="rep">Knock out repeater R2</button>
+    <button data-s="join">New runner joins</button>
+    <button data-s="reset">Reset</button>
+  </div>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;padding-top:16px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h2{font-size:24px;margin-bottom:8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card h2 small{font:400 14px Rubik;color:var(--dim)}
+#mapbox{position:relative;padding:0;overflow:hidden}
+#map{display:block;width:100%;aspect-ratio:1000/640;touch-action:manipulation}
+.legend{position:absolute;left:10px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);background:#15120ecc;padding:4px 10px;border-radius:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.air{position:absolute;right:10px;top:8px;font-size:13px;background:#15120ecc;padding:4px 10px;border-radius:8px;color:var(--dim)}
+.air b{color:var(--ink)}
+</style>
+<main class="wrap grid">
+  <section class="card" id="mapbox" aria-label="Map of the team">
+    <canvas id="map" width="1000" height="640"></canvas>
+    <div class="air mono" id="air">airtime <b>0.0 s</b> · 0 msgs</div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>OK</span><span><i style="background:var(--move)"></i>Moving</span><span><i style="background:var(--rally)"></i>Rally</span><span><i style="background:var(--help)"></i>Help</span><span><i style="background:var(--out)"></i>Out</span><span>◆ repeater · ▣ command post · tap a runner to hold their radio</span></div>
+  </section>
+
+<style>
+.roster{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.roster li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--pan2);cursor:pointer}
+.roster li.sel{outline:1px solid var(--dim)}
+.roster li.hl{background:#4a1a14}
+.dot{width:12px;height:12px;border-radius:50%}
+.roster .nm{font-weight:600}.roster .nm em{font-style:normal;color:var(--ok);font-size:13px;margin-left:4px}
+.roster .meta{font-size:13px;color:var(--dim)}
+.tally{margin:12px 0 4px;display:grid;gap:6px}
+.bar{height:10px;border-radius:6px;background:var(--pan2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
+.alerts{display:grid;gap:8px;margin-top:10px}
+.alert{border:1px solid var(--help);background:#3a1512;border-radius:12px;padding:10px}
+.alert h3{font-size:20px;color:#ffb3a8}.alert p{margin:2px 0 8px;font-size:14px}
+.alert .row{display:flex;gap:6px;flex-wrap:wrap}
+.cpbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+</style>
+  <section class="card" aria-label="Command post">
+    <h2>Command post <small>Hoptics P4 Console · team Ridge-7</small></h2>
+    <ul class="roster" id="roster"></ul>
+    <div class="tally" id="tally" hidden></div>
+    <div class="alerts" id="alerts"></div>
+    <div class="cpbtn">
+      <button id="cpRoll">Call roll call</button>
+      <button id="cpRe" hidden>Re-ping missing</button>
+      <label class="ctl" style="color:var(--dim);font-size:14px"><input type="checkbox" id="smart" checked> Team beacon: smart</label>
+    </div>
+  </section>
+</main>
+
+<style>
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;padding-top:16px}
+@media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.dev{background:#0d0c0a;border:10px solid #2c2a27;border-radius:26px;padding:12px;max-width:520px}
+.scr{background:#16202a;border-radius:10px;padding:10px;color:#e6eef5}
+.sbar{display:flex;justify-content:space-between;font-size:13px;color:#9fb3c4;margin-bottom:6px}
+.banner{border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:14px;display:none}
+.banner.on{display:block}.banner.good{background:#12402a;color:#b9f5cf}.banner.bad{background:#4a1612;color:#ffc3b8}.banner.info{background:#233849;color:#cfe6f7}
+.sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sts button{background:#22303c;border-color:#33485a;color:#e6eef5;min-height:44px}
+.sts button.on{background:#e6eef5;color:#16202a}
+.lbl{font:600 12px Rubik;color:#9fb3c4;margin:10px 0 4px}
+.pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pre button{background:#1d2a35;border-color:var(--new);color:#ecdfff;font-size:14px;line-height:1.1;padding:4px}
+#help{width:100%;margin-top:8px;background:#5a1611;border-color:var(--help);color:#fff;font-size:18px;position:relative;overflow:hidden}
+#help i{position:absolute;inset:0;width:0;background:#ff4d3d66}
+#help span{position:relative}
+.mates{margin:8px 0 0;padding:0;list-style:none;font-size:14px;display:grid;gap:3px}
+.mates li{display:flex;gap:8px;align-items:center}.mates b{flex:1}
+.opt{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:14px;color:#9fb3c4}
+.opt input{accent-color:var(--new)}
+</style>
+<section class="wrap grid2">
+  <div class="card">
+    <h2>In your hand <small id="who">Diego's T-Deck Plus</small></h2>
+    <div class="dev"><div class="scr">
+      <div class="sbar mono"><span id="sb1">MC Diego · Ridge-7</span><span id="sb2">GPS fix</span></div>
+      <div class="banner" id="ban"></div>
+      <div class="lbl">STATUS · one tap sends</div>
+      <div class="sts" id="sts"></div>
+      <div class="lbl">QUICK REPORTS · new · each sends your position with it</div>
+      <div class="pre" id="pre"></div>
+      <button id="help"><i></i><span>Hold for NEED HELP</span></button>
+      <div class="lbl">TEAMMATES</div>
+      <ul class="mates" id="mates"></ul>
+      <div class="opt">
+        <label><input type="checkbox" id="autoAns" checked> Answer roll calls for me after 60 s (new)</label>
+        <label><input type="checkbox" id="retry" checked> Repeat NEED HELP until someone answers (new)</label>
+      </div>
+    </div></div>
+  </div>
+
+<style>
+.log{height:460px;overflow:auto;margin:0;padding:0;list-style:none;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.log li{display:grid;grid-template-columns:62px 74px minmax(0,1fr) auto;gap:8px;padding:3px 6px;border-radius:6px}
+.log li:nth-child(odd){background:var(--pan2)}
+.log .t{color:var(--dim)}.log .w{font-weight:600}.log .r{color:var(--dim);white-space:nowrap}
+.log .l{overflow-wrap:anywhere}.log .nw{color:var(--new)}.log .lost{color:var(--help)}
+.log .h{color:#ffb3a8}
+@media(max-width:600px){.log li{grid-template-columns:54px minmax(0,1fr);}.log .r{grid-column:2}}
+</style>
+  <div class="card">
+    <h2>On the air <small>every line the mesh carried, as a stock MeshCore app would show it</small></h2>
+    <ul class="log mono" id="log"></ul>
+  </div>
+</section>
+
+<style>
+.what{padding:16px 16px 40px}
+.what .card{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px}
+.what h2{grid-column:1/-1;font-size:28px}
+.what h3{font-size:20px;margin-bottom:4px}.what p{margin:0;color:var(--dim);font-size:15px}
+.what code{color:var(--new);font-size:13px}
+</style>
+<section class="wrap what">
+  <div class="card">
+    <h2>What this version adds</h2>
+    <div><h3>Quick reports with position</h3><p>One tap sends "I'm here", "At checkpoint", "Need water" and others, with your GPS fix: <code>^Q CP 38.70412,-121.19011</code>. Older radios show it as readable chat.</p></div>
+    <div><h3>Help is coming</h3><p>The command post or a teammate answers a NEED HELP with <code>^K Diego ACK</code> or <code>ENRT</code>. The caller's radio shows who answered; until then it repeats the call every 30 s, three times at most.</p></div>
+    <div><h3>Hold to call for help</h3><p>Hold the button for 1.5 s instead of tap-then-confirm: quick with gloves, hard to set off in a pocket.</p></div>
+    <div><h3>Roll-call tally</h3><p>The console counts answers live, highlights who is missing, and re-pings only them. Runners can let the radio answer for them after 60 s.</p></div>
+    <div><h3>Smart beacon</h3><p>A position goes out when you've moved about 150 m, plus one every 15 minutes when still. Compare the airtime counter with the team beacon off.</p></div>
+    <div><h3>Join with one code</h3><p>The team name travels inside the code, and the runner sees "Command post heard you" once the console has their first status.</p></div>
+  </div>
+</section>
+
+<script src="chasqui.js" defer></script>
+</body>
+</html>
