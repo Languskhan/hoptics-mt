@@ -4,8 +4,14 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.3.22: no more freezing on a flat battery",
+      "text": "On the Heltec V4 and V4-R8 kits, a nearly empty battery could freeze the radio at every start. It now sleeps for ten minutes and looks again, and wakes by itself once it's charging."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics-MC 0.3.4-beta: Chasqui on the handhelds",
-      "text": "Join your team's Chasqui channel with the code from the P4 Console: set your status in one tap, share your position, call for help and answer roll calls, all over the mesh with no internet. A teammate's call for help wakes your radio. The T-Deck Plus also shows markers and teammates on the map."
+      "text": "Join your team's Chasqui channel with the code from the P4 Console: set your status in one tap, share your position, call for help and answer roll calls, all over the mesh with no internet. A teammate's call for help wakes your radio. The T-Deck Plus also shows markers and teammates on the map. The web page's Manage tab can change a repeater's settings again: in 0.3.3 they came back \"no answer\"."
     },
     {
       "date": "Dec 2026",

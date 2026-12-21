@@ -1307,7 +1307,7 @@ index 0000000..2ee3476
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.3.21"
++#define HOPTICS_VERSION "0.3.22"
 +#endif
 +
 +class HopticsUI
