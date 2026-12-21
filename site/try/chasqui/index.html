@@ -2,27 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Watch Hoptics Chasqui work: a made-up team, a command post and repeaters on a simulated MeshCore mesh. Send statuses, quick reports and NEED HELP, run a roll call, and see every line on the air.">
-<link rel="icon" href="../../img/logo.svg" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chasqui simulator · Try Hoptics</title>
+<meta name="description" content="Plan and rehearse a Hoptics Chasqui team on a simulated MeshCore mesh: your own team, buttons, map, dead spots and scenario, with a drill report. Behaviour only: real range depends on terrain and environment.">
+<link rel="icon" href="../../img/logo.svg" type="image/svg+xml">
 <style>
 @font-face{font-family:Rubik;font-weight:300 900;font-display:swap;src:url(../../fonts/rubik-latin.woff2) format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-weight:500;font-display:swap;src:url(../../fonts/jetbrains-mono-latin-500.woff2) format("woff2")}
-:root{color-scheme:dark;--bg:#15120e;--pan:#1f1b15;--pan2:#29231b;--line:#3a3226;--ink:#efe6d6;--dim:#a99a82;--acc:#ff5a36;--ok:#4cd07d;--move:#3fc3e6;--rally:#f2b23a;--help:#ff4d3d;--out:#8a8173;--new:#c79bff}
+:root{color-scheme:dark;--bg:#15120e;--pan:#1f1b15;--pan2:#29231b;--line:#3a3226;--ink:#efe6d6;--dim:#a99a82;--acc:#ff5a36;--ok:#4cd07d;--move:#3fc3e6;--rally:#f2b23a;--help:#ff4d3d;--out:#8a8173;--new:#c79bff;--warn:#f2b23a}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Rubik,system-ui,sans-serif;line-height:1.05;margin:0}
-button{font:600 15px Rubik,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}
-button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button,.btn{font:600 15px Rubik,sans-serif;color:var(--ink);background:var(--pan2);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--dim)}button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text],input[type=number],select{font:16px Rubik,sans-serif;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 .mono{font-family:"JetBrains Mono",monospace}
 .wrap{max-width:1320px;margin:0 auto;padding:0 16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+
 <style>
 .site{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;font-size:15px}
 .site a{color:var(--ink);text-decoration:none}.site a:hover{text-decoration:underline}
@@ -30,109 +35,185 @@ button:hover{border-color:var(--dim)}button:focus-visible,input:focus-visible,se
 .intro{padding:28px 16px 8px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px 36px}
 @media(max-width:900px){.intro{grid-template-columns:minmax(0,1fr)}}
 .intro h1{font-size:clamp(34px,5vw,52px)}.intro h1 span{color:var(--acc)}
-.intro p{margin:10px 0 0;color:var(--dim);max-width:66ch}
-.intro ol{margin:0;padding-left:22px;display:grid;gap:8px;color:var(--dim)}.intro ol b{color:var(--ink)}
+.intro p{margin:10px 0 0;color:var(--dim);max-width:66ch}.intro b{color:var(--ink)}
+.intro ol{margin:0;padding-left:22px;display:grid;gap:8px;color:var(--dim)}
 .intro h2{font-size:22px;margin-bottom:8px}
 .note{font-size:14px;color:var(--dim);border-left:3px solid var(--new);padding-left:10px;margin-top:14px}
+.terrain{margin:14px 16px 0;border:1px solid var(--warn);background:#2e2412;border-radius:14px;padding:14px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px}
+.terrain svg{grid-row:span 2}.terrain h2{font-size:20px;color:var(--warn)}.terrain p{margin:0;color:var(--ink);max-width:110ch;font-size:15px}
+.real{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style>
-<nav class="wrap site" aria-label="Site"><a class="b" href="../../">HOPTICS</a><a href="../">← Try it</a><a href="../../wiki/">Wiki</a><a href="../../download/">Download</a><span class="beta">Beta · made-up team, nothing leaves this page</span></nav>
+<nav class="wrap site" aria-label="Site"><a class="b" href="../../">HOPTICS</a><a href="../">← Try it</a><a href="../../wiki/">Wiki</a><a href="../../download/">Download</a><span class="beta">Beta · made-up teams, nothing leaves this page</span></nav>
 <section class="wrap intro">
   <div>
     <h1>Chasqui, <span>your team on the mesh.</span></h1>
     <p>Chasqui gives a team a shared picture with no internet, Wi-Fi or server: who is where, who is moving, and who needs help. A <b>command post</b> (the Hoptics P4 Console) creates the team and hands out a team code. People in the field are <b>runners</b>, on a Hoptics-MC handheld or any MeshCore app.</p>
     <p>Under the hood a team is a private MeshCore channel, and every Chasqui message is one short encrypted text line starting with <span class="mono">^</span>: <span class="mono">^P</span> a position and status, <span class="mono">^H</span> a call for help, <span class="mono">^R</span> a roll call, <span class="mono">^A</span> its answer. Repeaters pass each line on, hop by hop, like any MeshCore message.</p>
-    <p class="note">This page is a simulation, not the firmware. Lines and buttons marked <span style="color:var(--new)">new</span> are ideas for the next version (quick reports, help acknowledgements, roll-call re-ping, hold-to-send) and aren't on the radios yet. Tell us on the Discord which ones you'd use.</p>
+    <p>Build your own team here: its people and roles, its buttons, your ground with its repeaters and dead spots, and a drill to run. Then share it as a link.</p>
+    <p class="note">Lines and buttons marked <span style="color:var(--new)">new</span> are ideas for the next version (quick reports, help acknowledgements, roll-call re-ping, hold-to-send) and aren't on the radios yet. Tell us on the Discord which ones you'd use.</p>
+    <div class="real"><a class="btn" href="../#mc-tdeck">See the real Chasqui screen on a T-Deck Plus</a><a class="btn" href="../#mc-v4kit">…on a Heltec V4 kit</a></div>
   </div>
   <div>
     <h2>How to use it</h2>
     <ol>
-      <li><b>Watch the map.</b> Five runners walk their trails. Each time one sends, a ring spreads out from them, and purple rings are repeaters passing it on.</li>
-      <li><b>Hold a radio.</b> Tap a runner on the map or in the command post's list. Their T-Deck appears under "In your hand".</li>
-      <li><b>Send something.</b> Tap a status, or a quick report like "Need water": it goes out with your position.</li>
-      <li><b>Call for help.</b> Hold NEED HELP for 1.5 s, or run "Fall at the ford". Then acknowledge it from the command post and watch the caller's screen.</li>
-      <li><b>Run a roll call</b> and see who answers, then knock out repeater R2 or raise the packet loss to see what breaks.</li>
-      <li><b>Read "On the air"</b> for every line exactly as a stock MeshCore app would show it, and how many radios heard it.</li>
+      <li><b>Pick a starting point</b> under "Start from", or keep the sample search team.</li>
+      <li><b>Press Edit</b> to make it yours: the team and roles, the button names and quick reports, and the map. Drag the command post and repeaters, draw each runner's route, mark dead spots, and set the radio range.</li>
+      <li><b>Write the drill</b> on the Scenario tab: who calls for help when, roll calls, a repeater going down, a radio going flat.</li>
+      <li><b>Press Run, then Play drill.</b> Tap any runner to hold their radio and play along. The drill report scores how fast help was answered and who missed the roll call.</li>
+      <li><b>Share</b> the setup as a link or a file, so your whole team sees the same drill.</li>
     </ol>
+  </div>
+</section>
+<section class="wrap" aria-label="Terrain and environment">
+  <div class="terrain" role="note">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M2 30 L12 12 L18 21 L23 14 L32 30 Z" fill="none" stroke="#f2b23a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="25" cy="7" r="3" fill="#f2b23a"/></svg>
+    <h2>This shows how Chasqui works, not how far your radios reach</h2>
+    <p>Real range comes from the ground and everything on it: hills and ridges, washes and gullies, buildings, vehicles, trees, people, weather, antenna height and type, and the radio settings. The circles here are a guess, and a hill on the map doesn't block anything unless you draw a dead spot. Plan from a real walk test: take the radios you'll use to every checkpoint and along every route, put repeaters as high as you can, write down the dead spots you find, and agree what everyone does when a call gets no answer (a time and a place to meet).</p>
   </div>
 </section>
 
 <style>
-header{border-bottom:1px solid var(--line);background:var(--pan)}
-.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 16px}
-
-.top p{margin:0;color:var(--dim);flex:1 1 320px;font-size:15px}
+.simbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:18px 16px 0}
+.simbar h2{font-size:30px}
 .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctl label{display:flex;gap:6px;align-items:center;color:var(--dim);font-size:14px}
-.ctl select,.ctl input[type=range]{accent-color:var(--acc)}
-select{font:16px Rubik;background:var(--pan2);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
-#clock{font-size:22px;color:var(--ink)}
-.scen button{background:#3a1e14;border-color:#6b3322}
+#clock{font-size:22px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0}
+.go{background:#3a1e14;border-color:#6b3322}
 </style>
-<header><div class="wrap top">
-  <h2 style="font-size:30px">Simulator</h2>
-  <p>Made-up team "Ridge-7": one command post, two repeaters, five runners.</p>
+<div class="wrap simbar">
+  <h2>Simulator</h2>
   <div class="ctl">
-    <button id="play" aria-pressed="true">Pause</button>
+    <label>Start from <select id="preset"></select></label>
+    <span class="seg" role="group" aria-label="Mode"><button id="mRun" aria-pressed="true">Run</button><button id="mEdit" aria-pressed="false">Edit</button></span>
+  </div>
+  <div class="ctl">
+    <button class="go" id="drill">▶ Play drill</button>
+    <button id="play">Pause</button>
     <label>Speed <select id="spd"><option value="1">1×</option><option value="5">5×</option><option value="15" selected>15×</option><option value="40">40×</option></select></label>
-    <label>Packet loss <input id="loss" type="range" min="0" max="50" value="8"><span id="lossv" class="mono">8%</span></label>
     <span id="clock" class="mono">09:00:00</span>
   </div>
-  <div class="ctl scen">
-    <button data-s="fall">Scenario: fall at the ford</button>
-    <button data-s="roll">Scenario: roll call</button>
-    <button data-s="rep">Knock out repeater R2</button>
-    <button data-s="join">New runner joins</button>
-    <button data-s="reset">Reset</button>
-  </div>
-</div></header>
+</div>
 
 <style>
-.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;padding-top:16px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;padding-top:14px;align-items:start}
 @media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--pan);border:1px solid var(--line);border-radius:16px;padding:14px}
 .card h2{font-size:24px;margin-bottom:8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
 .card h2 small{font:400 14px Rubik;color:var(--dim)}
 #mapbox{position:relative;padding:0;overflow:hidden}
-#map{display:block;width:100%;aspect-ratio:1000/640;touch-action:manipulation}
-.legend{position:absolute;left:10px;bottom:8px;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);background:#15120ecc;padding:4px 10px;border-radius:8px}
+#map{display:block;width:100%;aspect-ratio:1000/640;touch-action:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);padding:8px 12px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .air{position:absolute;right:10px;top:8px;font-size:13px;background:#15120ecc;padding:4px 10px;border-radius:8px;color:var(--dim)}
 .air b{color:var(--ink)}
+.tools{display:none;flex-wrap:wrap;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);align-items:center}
+body.edit .tools{display:flex}
+.tools button{min-height:40px;font-size:14px}
+.hint{font-size:13px;color:var(--dim);padding:0 12px 8px;display:none}body.edit .hint{display:block}
 </style>
 <main class="wrap grid">
-  <section class="card" id="mapbox" aria-label="Map of the team">
-    <canvas id="map" width="1000" height="640"></canvas>
-    <div class="air mono" id="air">airtime <b>0.0 s</b> · 0 msgs</div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>OK</span><span><i style="background:var(--move)"></i>Moving</span><span><i style="background:var(--rally)"></i>Rally</span><span><i style="background:var(--help)"></i>Help</span><span><i style="background:var(--out)"></i>Out</span><span>◆ repeater · ▣ command post · tap a runner to hold their radio</span></div>
+  <section class="card" id="mapbox" aria-label="Map">
+    <div class="tools" role="toolbar" aria-label="Map tools">
+      <span class="seg" id="tool"><button data-t="move" aria-pressed="true">Move</button><button data-t="route">Draw route</button><button data-t="rep">+ Repeater</button><button data-t="cp">+ Checkpoint</button><button data-t="zone">+ Dead spot</button><button data-t="erase">Erase</button></span>
+      <label class="ctl" style="color:var(--dim);font-size:14px">Route for <select id="routeFor"></select></label>
+      <button id="clearRoute">Clear route</button>
+      <button id="undo">Undo</button>
+    </div>
+    <p class="hint" id="toolHint">Drag the command post, repeaters, checkpoints and dead spots.</p>
+    <div style="position:relative"><canvas id="map" width="1000" height="640"></canvas><div class="air mono" id="air"></div></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>OK</span><span><i style="background:var(--move)"></i>Moving</span><span><i style="background:var(--rally)"></i>Rally</span><span><i style="background:var(--help)"></i>Help</span><span><i style="background:var(--out)"></i>Out or no battery</span><span>◆ repeater · ▣ command post · ⚑ checkpoint · hatched: dead spot · letters: L lead, + medic, S sweep, D driver · tap a runner to hold their radio</span></div>
   </section>
 
 <style>
 .roster{display:grid;gap:6px;margin:0;padding:0;list-style:none}
 .roster li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--pan2);cursor:pointer}
-.roster li.sel{outline:1px solid var(--dim)}
-.roster li.hl{background:#4a1a14}
-.dot{width:12px;height:12px;border-radius:50%}
-.roster .nm{font-weight:600}.roster .nm em{font-style:normal;color:var(--ok);font-size:13px;margin-left:4px}
+.roster li.sel{outline:1px solid var(--dim)}.roster li.hl{background:#4a1a14}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.roster .nm{font-weight:600}.roster .nm em{font-style:normal;color:var(--ok);font-size:13px;margin-left:4px}.roster .role{font-weight:400;color:var(--dim);font-size:13px;margin-left:6px}
 .roster .meta{font-size:13px;color:var(--dim)}
 .tally{margin:12px 0 4px;display:grid;gap:6px}
 .bar{height:10px;border-radius:6px;background:var(--pan2);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);width:0}
 .alerts{display:grid;gap:8px;margin-top:10px}
 .alert{border:1px solid var(--help);background:#3a1512;border-radius:12px;padding:10px}
-.alert h3{font-size:20px;color:#ffb3a8}.alert p{margin:2px 0 8px;font-size:14px}
+.alert.q{border-color:var(--new);background:#2a1f38}
+.alert h3{font-size:20px;color:#ffb3a8}.alert.q h3{color:#e2ccff}.alert p{margin:2px 0 8px;font-size:14px}
 .alert .row{display:flex;gap:6px;flex-wrap:wrap}
-.cpbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cpbtn{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#editor{display:none}body.edit #editor{display:block}body.edit #cpcard{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.tabs button{min-height:38px;font-size:14px}
+.pane{display:none;gap:8px}.pane.on{display:grid}
+.pane label{display:grid;gap:3px;font-size:14px;color:var(--dim)}
+.row2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 70px 44px;gap:6px;align-items:center}
+.row3{display:grid;grid-template-columns:76px minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.3fr) 44px;gap:6px;align-items:center}
+.row4{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:6px;align-items:center}
+.pane .x{padding:0;min-height:40px}
+.pane h3{font-size:16px;margin-top:6px}
+.pane p{margin:0;font-size:14px;color:var(--dim)}
+.pane input,.pane select{width:100%}
+@media(max-width:520px){.row3{grid-template-columns:70px minmax(0,1fr) minmax(0,1fr) 44px}.row3 .nt{grid-column:2/4}}
 </style>
-  <section class="card" aria-label="Command post">
-    <h2>Command post <small>Hoptics P4 Console · team Ridge-7</small></h2>
-    <ul class="roster" id="roster"></ul>
-    <div class="tally" id="tally" hidden></div>
-    <div class="alerts" id="alerts"></div>
-    <div class="cpbtn">
-      <button id="cpRoll">Call roll call</button>
-      <button id="cpRe" hidden>Re-ping missing</button>
-      <label class="ctl" style="color:var(--dim);font-size:14px"><input type="checkbox" id="smart" checked> Team beacon: smart</label>
-    </div>
-  </section>
+  <div>
+    <section class="card" id="cpcard" aria-label="Command post">
+      <h2>Command post <small id="cpsub">Hoptics P4 Console</small></h2>
+      <ul class="roster" id="roster"></ul>
+      <div class="tally" id="tally" hidden></div>
+      <div class="alerts" id="alerts"></div>
+      <div class="cpbtn">
+        <button id="cpRoll">Call roll call</button>
+        <button id="cpRe" hidden>Re-ping missing</button>
+        <label style="color:var(--dim);font-size:14px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="smart" checked> Smart beacon (new)</label>
+      </div>
+    </section>
+    <section class="card" id="editor" aria-label="Editor">
+      <h2>Edit <small>changes restart the simulation</small></h2>
+      <div class="tabs seg" role="tablist" id="tabs"><button data-p="team" aria-pressed="true">Team</button><button data-p="buttons">Buttons</button><button data-p="radio">Radio &amp; map</button><button data-p="scen">Scenario</button><button data-p="share">Save &amp; share</button></div>
+      <div class="pane on" id="p-team">
+        <label>Setup name<input type="text" id="eName" maxlength="40"></label>
+        <label>Team name (the channel)<input type="text" id="eTeam" maxlength="23"></label>
+        <h3>People in the field</h3>
+        <div class="row2" style="font-size:13px;color:var(--dim)"><span>Name</span><span>Role</span><span>Pace</span><span></span></div>
+        <div id="eRunners" style="display:grid;gap:6px"></div>
+        <button id="addRunner">+ Add a person</button>
+        <p>Draw each person's route on the map with Draw route. A person with no route stays where they start.</p>
+      </div>
+      <div class="pane" id="p-buttons">
+        <h3>Status buttons</h3>
+        <p>The command post names these for the whole team. The radio still sends the short word in brackets.</p>
+        <div id="eLabels" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px"></div>
+        <h3>Quick reports (new)</h3>
+        <p>One tap sends this with the sender's position. Up to 8.</p>
+        <div id="eQuick" style="display:grid;gap:6px"></div>
+        <button id="addQuick">+ Add a quick report</button>
+      </div>
+      <div class="pane" id="p-radio">
+        <label>Ground<select id="eTerrain"><option value="hills">Hills and a river</option><option value="desert">Open desert</option><option value="town">Town streets</option><option value="flat">Plain grid</option></select></label>
+        <label>Map width <span><input type="range" id="eKm" min="1" max="20" step="1"> <b id="eKmV" class="mono"></b></span></label>
+        <label>Radio range guess <span><input type="range" id="eRange" min="200" max="8000" step="100"> <b id="eRangeV" class="mono"></b></span></label>
+        <label>Packet loss <span><input type="range" id="eLoss" min="0" max="50"> <b id="eLossV" class="mono"></b></span></label>
+        <p>Range on the ground can be a few hundred metres among buildings and many kilometres from a hilltop. Measure yours: this number is only for the drill.</p>
+        <h3>Repeaters</h3><div id="eReps" style="display:grid;gap:6px"></div>
+        <h3>Checkpoints</h3><div id="eCps" style="display:grid;gap:6px"></div>
+        <p>Add and move them on the map with the tools above it.</p>
+      </div>
+      <div class="pane" id="p-scen">
+        <p>What happens in the drill, by time after it starts (minutes:seconds).</p>
+        <div class="row3" style="font-size:13px;color:var(--dim)"><span>Time</span><span>What</span><span>Who</span><span class="nt">Note</span><span></span></div>
+        <div id="eEvents" style="display:grid;gap:6px"></div>
+        <button id="addEvent">+ Add an event</button>
+      </div>
+      <div class="pane" id="p-share">
+        <p>A link holds the whole setup (no team code, no keys). Anyone who opens it gets the same team, map and drill.</p>
+        <button id="copyLink">Copy a link to this setup</button>
+        <input type="text" id="linkOut" readonly aria-label="Link to this setup" placeholder="The link shows here">
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="dlFile">Download as a file</button><label class="btn" style="color:var(--ink)">Open a file<input type="file" id="upFile" accept=".json,application/json" hidden></label></div>
+        <h3>In this browser</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button id="saveHere">Save here</button><select id="mine" aria-label="Your saved setups"></select><button id="loadMine">Open</button><button id="delMine">Delete</button></div>
+        <p id="shareMsg"></p>
+      </div>
+    </section>
+  </div>
 </main>
 
 <style>
@@ -140,28 +221,33 @@ select{font:16px Rubik;background:var(--pan2);color:var(--ink);border:1px solid 
 @media(max-width:980px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .dev{background:#0d0c0a;border:10px solid #2c2a27;border-radius:26px;padding:12px;max-width:520px}
 .scr{background:#16202a;border-radius:10px;padding:10px;color:#e6eef5}
-.sbar{display:flex;justify-content:space-between;font-size:13px;color:#9fb3c4;margin-bottom:6px}
+.sbar{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#9fb3c4;margin-bottom:6px}
 .banner{border-radius:8px;padding:6px 10px;margin-bottom:8px;font-size:14px;display:none}
 .banner.on{display:block}.banner.good{background:#12402a;color:#b9f5cf}.banner.bad{background:#4a1612;color:#ffc3b8}.banner.info{background:#233849;color:#cfe6f7}
 .sts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.sts button{background:#22303c;border-color:#33485a;color:#e6eef5;min-height:44px}
+.sts button{background:#22303c;border-color:#33485a;color:#e6eef5;font-size:14px;padding:4px}
 .sts button.on{background:#e6eef5;color:#16202a}
 .lbl{font:600 12px Rubik;color:#9fb3c4;margin:10px 0 4px}
 .pre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pre button{background:#1d2a35;border-color:var(--new);color:#ecdfff;font-size:14px;line-height:1.1;padding:4px}
 #help{width:100%;margin-top:8px;background:#5a1611;border-color:var(--help);color:#fff;font-size:18px;position:relative;overflow:hidden}
-#help i{position:absolute;inset:0;width:0;background:#ff4d3d66}
-#help span{position:relative}
+#help i{position:absolute;inset:0;width:0;background:#ff4d3d66}#help span{position:relative}
 .mates{margin:8px 0 0;padding:0;list-style:none;font-size:14px;display:grid;gap:3px}
 .mates li{display:flex;gap:8px;align-items:center}.mates b{flex:1}
 .opt{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:14px;color:#9fb3c4}
 .opt input{accent-color:var(--new)}
+.log{height:470px;overflow:auto;margin:0;padding:0;list-style:none;font-size:13px;display:flex;flex-direction:column;gap:2px}
+.log li{display:grid;grid-template-columns:62px 92px minmax(0,1fr) auto;gap:8px;padding:3px 6px;border-radius:6px}
+.log li:nth-child(odd){background:var(--pan2)}
+.log .t{color:var(--dim)}.log .w{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.log .r{color:var(--dim);white-space:nowrap}
+.log .l{overflow-wrap:anywhere}.log .nw{color:var(--new)}.log .lost{color:var(--help)}.log .h{color:#ffb3a8}.log .ev{color:var(--warn)}
+@media(max-width:600px){.log li{grid-template-columns:54px minmax(0,1fr)}.log .r{grid-column:2}}
 </style>
 <section class="wrap grid2">
   <div class="card">
-    <h2>In your hand <small id="who">Diego's T-Deck Plus</small></h2>
+    <h2>In your hand <small id="who"></small></h2>
     <div class="dev"><div class="scr">
-      <div class="sbar mono"><span id="sb1">MC Diego · Ridge-7</span><span id="sb2">GPS fix</span></div>
+      <div class="sbar mono"><span id="sb1"></span><span id="sb2"></span></div>
       <div class="banner" id="ban"></div>
       <div class="lbl">STATUS · one tap sends</div>
       <div class="sts" id="sts"></div>
@@ -175,20 +261,38 @@ select{font:16px Rubik;background:var(--pan2);color:var(--ink);border:1px solid 
         <label><input type="checkbox" id="retry" checked> Repeat NEED HELP until someone answers (new)</label>
       </div>
     </div></div>
+    <p style="font-size:14px;color:var(--dim);margin:10px 0 0">A sketch of the controls, not the radio's real screen. For that, open <a href="../#mc-tdeck" style="color:var(--ink)">the T-Deck Plus demo</a> and tap the CHASQUI TEAM card.</p>
   </div>
+  <div class="card">
+    <h2>On the air <small>every line the mesh carried, as a stock MeshCore app shows it</small></h2>
+    <ul class="log mono" id="log"></ul>
+  </div>
+</section>
 
 <style>
-.log{height:460px;overflow:auto;margin:0;padding:0;list-style:none;font-size:13px;display:flex;flex-direction:column;gap:2px}
-.log li{display:grid;grid-template-columns:62px 74px minmax(0,1fr) auto;gap:8px;padding:3px 6px;border-radius:6px}
-.log li:nth-child(odd){background:var(--pan2)}
-.log .t{color:var(--dim)}.log .w{font-weight:600}.log .r{color:var(--dim);white-space:nowrap}
-.log .l{overflow-wrap:anywhere}.log .nw{color:var(--new)}.log .lost{color:var(--help)}
-.log .h{color:#ffb3a8}
-@media(max-width:600px){.log li{grid-template-columns:54px minmax(0,1fr);}.log .r{grid-column:2}}
+.rep{padding-top:16px}
+.rep .card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 28px}
+@media(max-width:900px){.rep .card{grid-template-columns:minmax(0,1fr)}}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.fig{background:var(--pan2);border-radius:12px;padding:10px}
+.fig b{display:block;font-size:30px;line-height:1.1}.fig span{font-size:13px;color:var(--dim)}
+.fig.good b{color:var(--ok)}.fig.bad b{color:var(--help)}.fig.mid b{color:var(--rally)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px}
+.tl li{display:grid;grid-template-columns:54px 20px minmax(0,1fr);gap:6px;padding:4px 6px;border-radius:8px;background:var(--pan2)}
+.tl li.done{color:var(--dim)}.tl li.done span:nth-child(2){color:var(--ok)}
+.findings{margin:10px 0 0;padding-left:20px;color:var(--ink);font-size:15px;display:grid;gap:4px}
 </style>
+<section class="wrap rep" aria-label="Drill report">
   <div class="card">
-    <h2>On the air <small>every line the mesh carried, as a stock MeshCore app would show it</small></h2>
-    <ul class="log mono" id="log"></ul>
+    <div>
+      <h2>Drill report <small id="repSub">press Play drill to start one</small></h2>
+      <div class="figs" id="figs"></div>
+      <ul class="findings" id="findings"></ul>
+    </div>
+    <div>
+      <h2>Scenario <small>what the drill does, as it happens</small></h2>
+      <ul class="tl" id="tl"></ul>
+    </div>
   </div>
 </section>
 
@@ -196,18 +300,18 @@ select{font:16px Rubik;background:var(--pan2);color:var(--ink);border:1px solid 
 .what{padding:16px 16px 40px}
 .what .card{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 22px}
 .what h2{grid-column:1/-1;font-size:28px}
-.what h3{font-size:20px;margin-bottom:4px}.what p{margin:0;color:var(--dim);font-size:15px}
+.what h3{font-size:19px;margin-bottom:4px}.what p{margin:0;color:var(--dim);font-size:15px}
 .what code{color:var(--new);font-size:13px}
 </style>
 <section class="wrap what">
   <div class="card">
-    <h2>What this version adds</h2>
-    <div><h3>Quick reports with position</h3><p>One tap sends "I'm here", "At checkpoint", "Need water" and others, with your GPS fix: <code>^Q CP 38.70412,-121.19011</code>. Older radios show it as readable chat.</p></div>
-    <div><h3>Help is coming</h3><p>The command post or a teammate answers a NEED HELP with <code>^K Diego ACK</code> or <code>ENRT</code>. The caller's radio shows who answered; until then it repeats the call every 30 s, three times at most.</p></div>
+    <h2>Ideas this simulator tries out</h2>
+    <div><h3>Quick reports with position</h3><p>One tap sends "Need water", "At checkpoint" and the like with your GPS fix: <code>^Q WATER 33.66412,-114.22011</code>. Older radios show it as readable chat.</p></div>
+    <div><h3>Help is coming</h3><p>The command post or a teammate answers a NEED HELP with <code>^K Diego ACK</code> or <code>ENRT</code>. Until then the caller's radio repeats the call every 30 s, three times at most.</p></div>
     <div><h3>Hold to call for help</h3><p>Hold the button for 1.5 s instead of tap-then-confirm: quick with gloves, hard to set off in a pocket.</p></div>
-    <div><h3>Roll-call tally</h3><p>The console counts answers live, highlights who is missing, and re-pings only them. Runners can let the radio answer for them after 60 s.</p></div>
-    <div><h3>Smart beacon</h3><p>A position goes out when you've moved about 150 m, plus one every 15 minutes when still. Compare the airtime counter with the team beacon off.</p></div>
-    <div><h3>Join with one code</h3><p>The team name travels inside the code, and the runner sees "Command post heard you" once the console has their first status.</p></div>
+    <div><h3>Roll-call tally and re-ping</h3><p>The console counts answers live and re-pings only who's missing: <code>^R 3 Kai,Lena</code>. Runners can let the radio answer after 60 s.</p></div>
+    <div><h3>Smart beacon</h3><p>A position goes out when you've moved about 150 m, plus one every 15 minutes when still. Untick it to compare the airtime with a fixed 5-minute beacon.</p></div>
+    <div><h3>Roles</h3><p>Lead, medic, sweep and driver show on the console and the map, and "Send nearest" can pick the nearest medic.</p></div>
   </div>
 </section>
 
