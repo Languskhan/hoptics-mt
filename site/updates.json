@@ -4,6 +4,24 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.3-beta: block a sender, see a message's path",
+      "text": "Block anyone from a message's menu (Unblock is under More > Messages > Blocked senders), and see which repeaters a flooded message came through. The RTL-SDR waterfall now works with any common stick straight after install. 0.15.2 fixed the Messages and Location settings, the sym key and logging in to a repeater from the Zero."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Scope 0.8.8: adverts from the chat, @ to mention",
+      "text": "Send a zero-hop or flood advert from the companion's chat, with a cooldown so it can't spam the mesh, and type @ in MeshCore chat to pick a person. Direct neighbours now means MeshCore's own neighbours."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC on Launcher: T-Deck Plus, ThinkNode M9 and V4-R8 kit",
+      "text": "These boards have a Launcher file too, so Hoptics-MC can sit next to another firmware. Installed through Launcher? Update it from Launcher: the page's Install button removes Launcher and starts the radio clean."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.3.22: no more freezing on a flat battery",
       "text": "On the Heltec V4 and V4-R8 kits, a nearly empty battery could freeze the radio at every start. It now sleeps for ten minutes and looks again, and wakes by itself once it's charging."
     },
