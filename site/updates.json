@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics-MC 0.3.5-beta: Chasqui v2 on the handhelds",
+      "text": "Quick reports in one tap, with your position (Need water, At checkpoint, Hazard here, or your team's own). When you call for help, the team page shows who answered and who is on the way, and the call repeats until someone does; hold NEED HELP for 1.5 s to send it at once. A smart beacon that sends only when you move, an optional auto-answer for roll calls, and the command post can ask again only those who haven't answered. The P4 Console catches up with 0.5.2-beta. Radios on older firmware keep working on the same team."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.3-beta: block a sender, see a message's path",
       "text": "Block anyone from a message's menu (Unblock is under More > Messages > Blocked senders), and see which repeaters a flooded message came through. The RTL-SDR waterfall now works with any common stick straight after install. 0.15.2 fixed the Messages and Location settings, the sym key and logging in to a repeater from the Zero."
     },
