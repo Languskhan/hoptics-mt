@@ -359,6 +359,8 @@ function roleBody(box, g, r) {
     box.append(el("p", "desc", "Things to try:"));
     const ul = el("ul", "try"); for (const t of r.try) ul.append(el("li", null, t)); box.append(ul);
   }
+  // installing over Launcher replaces its partition table, and the saved data in Launcher's own partition is lost
+  if (okFile(r.launcher)) box.append(el("p", "status", "Installed through Launcher? Don't use Install: it removes Launcher and starts the radio clean (new identity, no contacts, chats or settings). Update from Launcher instead, with the Launcher file below."));
   const acts = el("div", "acts"), msg = el("p", "msg mono");
   const files = okParts(r) ? r.parts : okFile(r.factory) ? [{ ...r.factory, offset: 0 }] : [];
   if (okFile(r.package)) { packageBody(box, g, r, acts, msg); return; }
