@@ -30,7 +30,7 @@ const PRESETS = {
       { name: "Lena", role: "runner", pace: 1.0, path: [[110, 500], [200, 380], [260, 250], [330, 140], [420, 80], [360, 60], [260, 150], [180, 330], [120, 490]] }],
     events: [{ t: 75, type: "help", who: "Diego", note: "fell at the ford" }, { t: 240, type: "roll" }, { t: 300, type: "down", who: "R2 Saddle" },
       { t: 330, type: "quick", who: "Rosa", note: "HAZ" }, { t: 390, type: "battery", who: "Lena" }, { t: 450, type: "roll" }, { t: 560, type: "up", who: "R2 Saddle" }] },
-  qfest: { v: 1, name: "Ham camp in the desert (Quartzfest-style sample)", team: "QF-Net", terrain: "desert", mapKm: 6, origin: [33.692, -114.262], rangeM: 2800, loss: 5,
+  desert: { v: 1, name: "Ham radio camp in the desert", team: "Camp-Net", terrain: "desert", mapKm: 6, origin: [35.012, -116.384], rangeM: 2800, loss: 5,
     labels: ["OK", "ON PATROL", "AT POST", "OFF DUTY", "", "", ""],
     quick: [["HERE", "I'm here"], ["WATER", "Need water"], ["MED", "Need medic"], ["HEAT", "Heat: need shade"], ["LOST", "Lost person"], ["CLEAR", "All clear"], ["PARK", "Parking full"], ["RTB", "Heading back"]],
     cp: { x: 470, y: 330 }, reps: [{ name: "R1 Camp mast", x: 420, y: 360 }, { name: "R2 Low ridge", x: 820, y: 170 }],
@@ -74,7 +74,7 @@ const PRESETS = {
     events: [{ t: 60, type: "quick", who: "Roamer", note: "LOST" }, { t: 150, type: "help", who: "Gate B", note: "someone collapsed at the gate" }, { t: 260, type: "roll" },
       { t: 320, type: "battery", who: "Gate A" }, { t: 380, type: "quick", who: "Stage lead", note: "CROWD" }, { t: 440, type: "roll" }] },
 };
-const PRESET_NAMES = { sar: "Search team in the hills", qfest: "Ham camp in the desert (Quartzfest-style)", race: "Trail race marshals", town: "Festival staff in town" };
+const PRESET_NAMES = { sar: "Search team in the hills", desert: "Ham radio camp in the desert", race: "Trail race marshals", town: "Festival staff in town" };
 
 // ---------- checking a setup (from a link, a file or this browser: hostile until proven otherwise) ----------
 const num = (v, lo, hi, d) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
