@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics dashboard 0.6.8 (Beta): a Chasqui command post on the M7",
+      "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Team tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.7-beta: start and delete direct chats",
       "text": "At the end of Chats: New direct chat lets you pick who to write to, and Delete direct chats clears the ones you're done with. The contact stays, and a new message opens the chat again."
     },
