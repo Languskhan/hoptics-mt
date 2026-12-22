@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.4-beta: join and leave channels on the Zero",
+      "text": "Add or remove channels at the end of Chats: join a #channel or a private one with its key, and leave the ones you don't want, no phone app needed. The RTL-SDR waterfall's drivers now come with Hoptics, so the RTL-SDR Blog V4 works too. The chat list stays where you were when a message arrives."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics P4 Console 0.5.2-beta: Chasqui v2 at the command post",
       "text": "Set the team's status names and quick reports from the console, see quick reports as pins on the map, answer a call for help and see who is on the way and who is nearest, ask again only those who missed a roll call, and mark runners as Lead, Medic, Sweep or Driver. The console's web dashboard gets a Chasqui team card, so a second person can run it from a laptop or phone. Also: block a sender, the same advert wait as Hoptics Scope, and MeshCore 1.19."
     },
