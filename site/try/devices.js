@@ -29,7 +29,7 @@ window.HX_TRY_DEVICES = [
     hint: "The M9 has no touch screen: press its buttons in the drawing (the square navigation key, the blue keys and the keyboard), or type on your own keyboard." },
   // no colour screen: the web page is what you use, so that is the demo
   { id: "mc-m7", fw: "mc", name: "Elecrow ThinkNode M7", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=m7", art: "../img/radios/m7.svg", vb: [-14, -872, 328, 1186], crop: [-14, -300, 328, 614],
-    hint: "A PoE gateway with no screen: its Hoptics dashboard is the whole show. Open the web page demo." },
+    hint: "A PoE gateway with no screen: its Hoptics dashboard is the whole show. Open the web page demo: its Team tab runs the Ridge-7 Chasqui team as a command post (Tomas calls for help after about 25 s)." },
   { id: "mc-rc32", fw: "mc", name: "Heltec RadioCore RC32", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=rc32", art: "../img/radios/rc32.svg", vb: [-14, -500, 228, 876], crop: [-14, -160, 228, 536],
     hint: "A small core with no screen: set it up and watch it from its Hoptics dashboard. Open the web page demo." },
   { id: "mc-g2", fw: "mc", name: "B&Q Station G2", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=stationg2", art: "../img/radios/g2.svg", vb: [-2, -112, 268, 600],

@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics dashboard 0.6.8 (Beta): a Chasqui command post on the M7",
+      "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Team tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.4-beta: join and leave channels on the Zero",
       "text": "Add or remove channels at the end of Chats: join a #channel or a private one with its key, and leave the ones you don't want, no phone app needed. The RTL-SDR waterfall's drivers now come with Hoptics, so the RTL-SDR Blog V4 works too. The chat list stays where you were when a message arrives."
     },
