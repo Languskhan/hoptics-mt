@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.5-beta: move the map with F, X, Z, C",
+      "text": "On the Map, the keys with the arrows on them move it without fn: F up, X down, Z left, C right. Hold one to keep moving."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.4-beta: join and leave channels on the Zero",
       "text": "Add or remove channels at the end of Chats: join a #channel or a private one with its key, and leave the ones you don't want, no phone app needed. The RTL-SDR waterfall's drivers now come with Hoptics, so the RTL-SDR Blog V4 works too. The chat list stays where you were when a message arrives."
     },
