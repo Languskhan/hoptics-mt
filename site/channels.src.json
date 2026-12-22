@@ -186,6 +186,7 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "launcher": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.launcher\\.bin",
        "sums": "SHA256SUMS.txt",
        "guide": "mc-kit"
       }
