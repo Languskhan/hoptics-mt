@@ -397,6 +397,9 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
   .links{order:3;flex-basis:100%;gap:0 18px;padding-bottom:4px} /* wrap: every link stays visible */
   .links a{padding:9px 0} /* bigger tap targets */
   .navend .btn{display:none}
+  .brand{letter-spacing:2px;font-size:17px;gap:9px}
+  .fwswitch button{padding:0 11px;font-size:13px} /* the switch fits beside the logo */
+  header.top nav{gap:6px 12px}
   .hero{min-height:auto}
   .hero-in{padding-top:min(96vw,440px);padding-bottom:48px}
   .hero::after{background:linear-gradient(0deg,var(--bg) 0,var(--bg) 40%,transparent 58%)}
