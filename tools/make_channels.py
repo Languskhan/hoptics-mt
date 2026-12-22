@@ -133,6 +133,19 @@ def pinned(commit, files, path, sumfile):
     return {"url": f"https://raw.githubusercontent.com/{REPO}/{commit}/{path}", "sha256": h, "size": size}
 
 
+def latest_version(commit, files, upath):
+    """The version in the .latest.json published beside an update file, or None (stock MeshCore roles only have "1")."""
+    p = upath.removesuffix(".update.bin") + ".latest.json"
+    if p not in files:
+        return None
+    try:
+        v = json.loads(raw(commit, p)).get("version")
+        return v if isinstance(v, str) and re.fullmatch(r"\d+\.\d+\.\d+[0-9A-Za-z.+-]{0,20}", v) else None
+    except Exception as e:  # only a label: the build stays on the page without it
+        print(f"  {p}: no version ({e})")
+        return None
+
+
 def branch_group(g):
     b = branch(g["source"]["branch"])
     if isinstance(b, str):
@@ -153,8 +166,12 @@ def branch_group(g):
                 if vf in files:
                     v = raw(commit, vf).strip()
                     ver = v if re.fullmatch(r"[0-9A-Za-z.+-]{1,32}", v) else None
+            if not ver and upath:
+                ver = latest_version(commit, files, upath)
             version = version or ver
             role = {k: r[k] for k in ("key", "name", "note", "status", "try", "guide") if k in r}
+            if ver:  # one board's roles can be on different versions (the dashboard has its own numbering)
+                role["version"] = ver
             if upath is None:
                 role["package"] = pinned(commit, files, fpath, sumfile)
             else:
@@ -167,7 +184,7 @@ def branch_group(g):
             roles.append(role)
         except Exception as e:
             print(f"  {g['id']}/{r['key']}: left out ({e})")
-    if not version and "version.txt" in files:  # the bare boards' branches: the hoptics-mc commit they were built from
+    if not version and "version.txt" in files:  # no role names one: the hoptics-mc commit they were built from
         v = raw(commit, "version.txt").strip()
         version = "build " + v[:7] if SHA1.fullmatch(v) else None
     out = dict(meta(g), commit=commit, date=date, version=version, roles=roles)

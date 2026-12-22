@@ -93,7 +93,7 @@
   {
    "id": "beta",
    "title": "Beta",
-   "blurb": "The newest features, tested on real hardware. Most people should use these. Please report anything odd.",
+   "blurb": "The newest features, still being tested by the people who use them. Right for most people, but expect a rough edge or two, and please report anything odd.",
    "groups": [
     {
      "id": "mt",

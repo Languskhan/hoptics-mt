@@ -13,6 +13,7 @@ const RELEASE = /^https:\/\/github\.com\/Languskhan\/[A-Za-z0-9._-]+\/releases\/
 const CHIPS = ["ESP32-S3", "ESP32-P4"];
 const MANIFEST = /^\.\.\/firmware\/[a-z0-9-]+\/manifest\.json$/;
 const SHA = /^[0-9a-f]{64}$/;
+const VERSION = /^[0-9A-Za-z.+-]{1,32}$/;
 const MAX = 16 * 1024 * 1024;
 const okFile = (f) => f && typeof f.url === "string" && (PINNED.test(f.url) || LOCAL.test(f.url)) && SHA.test(f.sha256) && !f.url.includes("..", 3);
 // several files for one install (the P4 Console): each with its own place in flash and its own SHA-256
@@ -78,7 +79,7 @@ function setChannel(c, push) {
 }
 
 const builds = (c, id) => (c ? c.groups.filter((g) => !g.missing && radioOf(g) === id) : []);
-const chanColor = { stable: "var(--mint)", beta: "#fb923c", testing: "#f87171" };
+const chanColor = { stable: "var(--mint)", beta: "var(--beta)", testing: "var(--red)" };
 const tagOf = (g) => (g.platform === "meshtastic" ? ["t-mt", "MT"] : ["t-mc", "MC"]);
 
 function render() {
@@ -303,10 +304,10 @@ const GUIDES = {
     update: ["Install new builds from this page over USB."] },
   "eth-companion": { after: ["Plug in Ethernet, then connect the MeshCore app to the node's address on port 5000."],
     update: ["Install new builds from this page over USB."] },
-  "mt": { after: ["The radio starts on its own setup screens: pick your region and preset.",
+  "mt": { install: INSTALL.map((t) => t.replace("Press Install, then Connect and install,", "Press Connect and install")), after: ["The radio starts on its own setup screens: pick your region and preset.",
       "Pair the Meshtastic app over Bluetooth with the PIN on the screen. Settings > Connect turns on the web page."],
     update: ["Open the radio's web page over https:// and sign in with the PIN (Settings > Connect > Web page).",
-      "Settings > Firmware update - over Wi-Fi: press Check for updates, then Install (or choose an .update.bin file yourself).",
+      "Settings > Firmware update: press Check for updates, then Install (or choose an .update.bin file yourself).",
       "Tap Install on the radio's screen within two minutes. It restarts on the new build; sign in again with the same PIN.",
       "Updates are checked first (size, SHA-256, this radio's tag), and the radio goes back to the build before if the new one doesn't start properly.",
       "The first update over Wi-Fi replaces Meshtastic's own update loader, so the Meshtastic app's firmware update stops working on that radio. Updates from the web page and installs from this page keep working, and a USB install from this page puts the loader back.",
@@ -353,6 +354,7 @@ function link(href, text) { const a = el("a", null, text); a.href = href; return
 function roleBody(box, g, r) {
   box.replaceChildren();
   if (r.note) box.append(el("p", "desc", r.note));
+  if (VERSION.test(r.version) && r.version !== g.version) box.append(el("p", "desc", "This role is version " + r.version + "."));
   if (r.status) box.append(el("p", "status", r.status));
   if (r.try && r.try.length) {
     box.append(el("p", "desc", "Things to try:"));
@@ -380,7 +382,7 @@ function roleBody(box, g, r) {
           const fw = URL.createObjectURL(new Blob([buf], { type: "application/octet-stream" }));
           blobs.add(fw); parts.push({ path: fw, offset: f.offset });
         }
-        const man = { name: (g.project || "Hoptics") + ": " + (g.name || "") + ", " + r.name, version: g.version || (g.commit || "").slice(0, 7),
+        const man = { name: (g.project || "Hoptics") + ": " + (g.name || "") + ", " + r.name, version: (VERSION.test(r.version) && r.version) || g.version || (g.commit || "").slice(0, 7),
           new_install_prompt_erase: true, new_install_improv_wait_time: 0, builds: [{ chipFamily: okParts(r) ? r.chip : "ESP32-S3", parts }] };
         const mu = URL.createObjectURL(new Blob([JSON.stringify(man)], { type: "application/json" }));
         blobs.add(mu);

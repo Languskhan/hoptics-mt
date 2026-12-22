@@ -106,7 +106,7 @@ def message(cid, groups):
         fields.append({"name": title[:256], "value": clean(", ".join(names), 900) or "—", "inline": False})
     note = {
         "stable": "Settled firmware: the safe choice.",
-        "beta": "The newest features, tested on real hardware. Please report anything odd.",
+        "beta": "The newest features, still being tested by the people who use them. Please report anything odd.",
         "testing": "Experimental: may never have run on a board yet. Use a radio you can spare.",
     }[cid]
     embed = {
