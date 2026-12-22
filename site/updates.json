@@ -10,6 +10,24 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.7-beta: start and delete direct chats",
+      "text": "At the end of Chats: New direct chat lets you pick who to write to, and Delete direct chats clears the ones you're done with. The contact stays, and a new message opens the chat again."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.15.6-beta: the phone app and the Zero stay in step",
+      "text": "With the MeshCore app connected over Wi-Fi, a channel joined in the app shows on the Zero at once, and the app gets the messages it missed while it was away (the last 256). A phone that goes to sleep no longer holds up the Zero's own messages."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.15.5-beta: move the map with F, X, Z, C",
+      "text": "On the Map, the keys with the arrows on them move it without fn: F up, X down, Z left, C right. Hold one to keep moving."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.4-beta: join and leave channels on the Zero",
       "text": "Add or remove channels at the end of Chats: join a #channel or a private one with its key, and leave the ones you don't want, no phone app needed. The RTL-SDR waterfall's drivers now come with Hoptics, so the RTL-SDR Blog V4 works too. The chat list stays where you were when a message arrives."
     },
