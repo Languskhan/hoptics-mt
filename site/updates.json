@@ -4,6 +4,18 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics P4 Console 0.5.2-beta: Chasqui v2 at the command post",
+      "text": "Set the team's status names and quick reports from the console, see quick reports as pins on the map, answer a call for help and see who is on the way and who is nearest, ask again only those who missed a roll call, and mark runners as Lead, Medic, Sweep or Driver. The console's web dashboard gets a Chasqui team card, so a second person can run it from a laptop or phone. Also: block a sender, the same advert wait as Hoptics Scope, and MeshCore 1.19."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.6-beta: Chasqui on the radio's web page",
+      "text": "A Team tab on the radio's web page: your status, NEED HELP, quick reports, the team on a map and the log, from a phone or laptop. The team code stays on the radio's screen."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics-MC 0.3.5-beta: Chasqui v2 on the handhelds",
       "text": "Quick reports in one tap, with your position (Need water, At checkpoint, Hazard here, or your team's own). When you call for help, the team page shows who answered and who is on the way, and the call repeats until someone does; hold NEED HELP for 1.5 s to send it at once. A smart beacon that sends only when you move, an optional auto-answer for roll calls, and the command post can ask again only those who haven't answered. The P4 Console catches up with 0.5.2-beta. Radios on older firmware keep working on the same team."
     },
