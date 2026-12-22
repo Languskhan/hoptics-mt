@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.6-beta: the phone app and the Zero stay in step",
+      "text": "With the MeshCore app connected over Wi-Fi, a channel joined in the app shows on the Zero at once, and the app gets the messages it missed while it was away (the last 256). A phone that goes to sleep no longer holds up the Zero's own messages."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.5-beta: move the map with F, X, Z, C",
       "text": "On the Map, the keys with the arrows on them move it without fn: F up, X down, Z left, C right. Hold one to keep moving."
     },
