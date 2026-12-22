@@ -355,7 +355,7 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
 .entry ul,.entry ol{margin:6px 0 0;padding-left:22px}
 .entry li{margin:4px 0}
 .entry b{color:var(--text);font-weight:600}
-.entry code{font-family:"JetBrains Mono",monospace;font-size:.88em;padding:1px 6px;border-radius:6px;background:var(--panel2);color:var(--text)}
+.entry code{font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere;font-size:.88em;padding:1px 6px;border-radius:6px;background:var(--panel2);color:var(--text)}
 .entry img{display:block;height:auto;max-width:100%;margin-top:16px;border-radius:12px;border:6px solid var(--panel2);filter:var(--shot-filter);cursor:zoom-in}
 .entry{display:flow-root}
 .entry img.land[src*="/shots/mt/"],.entry img.land[src*="/shots/mc/"]{image-rendering:pixelated}

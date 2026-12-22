@@ -44,7 +44,7 @@
 <div class="wrap xhero-in">
 <div>
 <h1>Using Hoptics-MC Lite. <span>The bare Heltec boards.</span></h1>
-<p class="lead">For the <b>Bluetooth companion</b> build on a bare Heltec V4 or V4-R8, with the small screen or without one. The other roles (USB companion, repeater, observer, KISS) are MeshCore's own firmware and work as MeshCore documents them.
+<p class="lead">For the <b>Bluetooth companion</b> build on a bare Heltec V4 or V4-R8, with the small screen or without one. The Testing tab also has two <a href="../wiki/#dash">Hoptics dashboard</a> roles. The USB companion, repeater, observer and KISS builds work as MeshCore documents them.
 <a href="./">Back to the testers' page</a></p>
 </div>
 </div>
@@ -128,6 +128,7 @@ from <span class="mono">https://&lt;address&gt;/hoptics.crt</span> and add it as
 <h2 id="update">Updating the firmware</h2>
 <p class="sub">Two ways. Both keep your identity, contacts and channels. Only a file for your exact board is accepted: a touch-kit file, or the other board's, is refused.</p>
 <h3>From the web page</h3>
+<p class="sub">Easiest: open <b>Device</b>, find <b>Firmware update</b>, pick Stable or Testing, press <b>Check for updates</b>, then Install, and confirm on the board as in step 3. Or send the file yourself:</p>
 <ol>
 <li>Download the <b>update file</b> for your board from the <a href="../download/#testing">Download page</a> (the link under Install; it ends in <span class="mono">.update.bin</span>).</li>
 <li>On the web page open <b>Device</b>, find <b>Firmware update</b>, choose the file and send it.</li>
@@ -170,12 +171,12 @@ If a board is running on a battery and the figure on the Home page looks wrong, 
 
 <h2 id="limits">What it can't do yet</h2>
 <ul class="lim">
-<li>No radio menu on the board: frequency, preset and node name are set in the MeshCore app.</li>
+<li>No radio menu on the board: frequency, preset and node name are set in the MeshCore app, or on the web page under Device, Node settings.</li>
 <li>Messages don't show on the small screen.</li>
 <li>Bluetooth can't be switched off from the board, and Wi-Fi details can't be typed on it.</li>
 <li>No memory card features: these boards have no card slot.</li>
 <li>No battery figure worth trusting without a cell plugged in, and no charge-level graph on the board itself (the web page has one).</li>
-<li>Only the Bluetooth companion has the Hoptics web page. The repeater and observer roles are plain MeshCore for now.</li>
+<li>The USB companion, repeater, observer and KISS builds have no Hoptics web page. The two Hoptics dashboard roles have their own.</li>
 </ul>
 <p class="sub"><b>Starting over:</b> install again from the Download page and answer <b>yes</b> to erasing. <b>Going back to stock:</b> flash from <a href="https://flasher.meshcore.io">flasher.meshcore.io</a>.</p>
 

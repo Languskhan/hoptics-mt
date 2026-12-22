@@ -186,6 +186,7 @@
        "name": "Companion (touch screen, Bluetooth and the web page)",
        "factory": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.factory\\.bin",
        "update": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.update\\.bin",
+       "launcher": "re:hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion-(?P<ver>[0-9A-Za-z.-]+)\\.launcher\\.bin",
        "sums": "SHA256SUMS.txt",
        "guide": "mc-kit"
       }
@@ -654,25 +655,6 @@
        "guide": "mc-lite"
       },
       {
-       "name": "Companion, USB (with the Hoptics web page)",
-       "note": "Hoptics-MC Lite for the MeshCore app over the USB cable instead of Bluetooth, with the Hoptics web page (off until you turn it on). No Bluetooth in this build.",
-       "status": "New code. Builds, never run on a board. You may be the first.",
-       "try": [
-        "It starts, and the MeshCore web app (app.meshcore.nz) connects over USB",
-        "Messages send and arrive as on stock MeshCore",
-        "Wi-Fi over USB (on the testers' page) saves the network and turns the web page on, with the board plugged in and the app closed",
-        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
-        "The MeshCore app still connects and works after the Wi-Fi setup",
-        "From the web page, Device > Firmware update > Check for updates finds the USB build (not the Bluetooth one)",
-        "It runs a night with the app connected and the web page open, with no freeze or restart"
-       ],
-       "key": "companion-hx-usb",
-       "factory": "companion-hx-usb.factory.bin",
-       "update": "companion-hx-usb.update.bin",
-       "sums": "SHA256SUMS-companion-hx-usb.txt",
-       "guide": "mc-lite-usb"
-      },
-      {
        "name": "Companion, USB",
        "note": "MeshCore's own USB companion, for the MeshCore web app or a computer.",
        "status": "Unchanged upstream firmware, built for this board. Never run on one from here.",
@@ -800,25 +782,6 @@
        "update": "companion-ble.update.bin",
        "sums": "SHA256SUMS-companion-ble.txt",
        "guide": "mc-lite"
-      },
-      {
-       "name": "Companion, USB (with the Hoptics web page)",
-       "note": "Hoptics-MC Lite for the MeshCore app over the USB cable instead of Bluetooth, with the Hoptics web page (off until you turn it on). No Bluetooth in this build.",
-       "status": "New code. Builds, never run on a board. You may be the first.",
-       "try": [
-        "It starts, and the MeshCore web app (app.meshcore.nz) connects over USB",
-        "Messages send and arrive as on stock MeshCore",
-        "Wi-Fi over USB (on the testers' page) saves the network and turns the web page on, with the board plugged in and the app closed",
-        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
-        "The MeshCore app still connects and works after the Wi-Fi setup",
-        "From the web page, Device > Firmware update > Check for updates finds the USB build (not the Bluetooth one)",
-        "It runs a night with the app connected and the web page open, with no freeze or restart"
-       ],
-       "key": "companion-hx-usb",
-       "factory": "companion-hx-usb.factory.bin",
-       "update": "companion-hx-usb.update.bin",
-       "sums": "SHA256SUMS-companion-hx-usb.txt",
-       "guide": "mc-lite-usb"
       },
       {
        "name": "Companion, USB",
@@ -1001,41 +964,6 @@
        "sums": "SHA256SUMS.txt",
        "version": "version.txt",
        "guide": "usb-only"
-      }
-     ]
-    },
-    {
-     "id": "test-g2",
-     "project": "Hoptics G2",
-     "platform": "meshcore",
-     "name": "B&Q Station G2",
-     "img": "../img/radios/g2.svg",
-     "note": "The high-power base station: builds being tested before they reach the Beta tab. Every G2 build caps the radio at the setting its amplifier can take (19). To install, put the G2 in download mode if its port doesn't show up: hold Firmware Download, tap Restart, let go.",
-     "source": {
-      "branch": "g2-beta",
-      "dir": ""
-     },
-     "roles": [
-      {
-       "name": "Companion, USB (with the Hoptics web page)",
-       "note": "Hoptics-MC Lite for the MeshCore app over the USB cable instead of Bluetooth, with the Hoptics web page (off until you turn it on). No Bluetooth in this build.",
-       "status": "New code. Builds, never run on a board. You may be the first.",
-       "try": [
-        "It starts, and the MeshCore web app (app.meshcore.nz) connects over USB",
-        "Messages send and arrive as on stock MeshCore",
-        "Wi-Fi over USB (on the testers' page) saves the network and turns the web page on, with the board plugged in and the app closed",
-        "The web page opens at the https:// address shown and signs in with the 6-digit PIN",
-        "The MeshCore app still connects and works after the Wi-Fi setup",
-        "From the web page, Device > Firmware update > Check for updates finds the USB build (not the Bluetooth one)",
-        "It runs a night with the app connected and the web page open, with no freeze or restart"
-       ],
-       "key": "Hoptics_G2_usb_companion",
-       "dir": "Hoptics_G2_usb_companion",
-       "factory": "Hoptics_G2_usb_companion.factory.bin",
-       "update": "Hoptics_G2_usb_companion.update.bin",
-       "sums": "SHA256SUMS.txt",
-       "version": "version.txt",
-       "guide": "mc-lite-usb"
       }
      ]
     }

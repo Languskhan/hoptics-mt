@@ -108,6 +108,8 @@
 <a href="#zero">Hoptics Zero</a>
 <a href="#zero-keys">Keys and screens</a>
 <a href="#zero-more">Meshtastic, TV, app and tools</a>
+<h2>Chasqui teams</h2>
+<a href="#chasqui">Chasqui on a handheld</a>
 <h2>CrowPanel 10.1"</h2>
 <a href="#p4">P4 Console: getting started</a>
 <a href="#p4-map">Map and 3D terrain</a>
@@ -205,7 +207,7 @@
 
 <article class="entry" id="launcher">
 <h3>Using Launcher</h3>
-<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>T-Deck Plus, M9</span></div>
+<div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>T-Deck Plus, M9</span><span data-only="mc">V4-R8 Kit V2</span></div>
 <p>Launcher, by bmorcelli, keeps several firmwares on one radio and starts the one you pick, so Hoptics can sit next to another one. It needs its own file, ending in <code>.launcher.bin</code>.</p>
 <ol>
 <li><a href="#backup">Back up</a> first: putting Launcher on a radio erases what is on it. <span data-only="mc">Export your private key in the MeshCore app too.</span></li>
@@ -418,6 +420,7 @@
 <h3>Message details and replies</h3>
 <div class="where"><span class="mc">Hoptics-MC</span></div>
 <p>Tap or hold a message for when it was sent, how many repeaters it came through and its signal, or for yours whether it was delivered and how fast. Then <b>Reply</b> (puts <code>@[Name]</code> in the message box), <b>Private</b>, <b>Node info</b>, <b>Send again</b> or <b>Delete</b>. With a keyboard, <b>R</b> opens the chat the last message came in on.</p>
+<p><b>View path</b> shows which repeaters a message came through, when the radio still has its path. <b>Block sender</b> drops that person's new messages: no line, sound or notice. To undo it, go to <b>More → Messages → Blocked senders</b>.</p>
 </article>
 
 <article class="entry" id="lite" data-only="mc">
@@ -684,6 +687,35 @@
 <p>Something not working? <code>journalctl -u hoptics-zero -f</code> shows the live log. Problem reports go to the Hoptics Discord.</p>
 </article>
 
+<p class="part">Chasqui teams</p>
+
+<article class="entry" id="chasqui">
+<h3>Chasqui: your team, on a handheld</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>T-Deck Plus, M9, Heltec kits</span><span>beta</span><span>no internet needed</span></div>
+<h4>What it is</h4>
+<p>A shared picture for a group in the field, over the mesh only: who is where, who is moving, who needs help. The <a href="#p4-chasqui">P4 Console</a> is the command post, and people carrying a Hoptics-MC handheld are the runners. Try it first in the <a href="../try/chasqui/">Chasqui simulator</a>.</p>
+<h4>Join a team</h4>
+<ol>
+<li>Get the team name and the 26-character team code from the command post.</li>
+<li>On the radio: <b>More → Messages → CHASQUI TEAM</b>. Type both, then tap <b>Join team</b>.</li>
+<li>Set your status, so the command post knows you're on.</li>
+</ol>
+<h4>On the team page</h4>
+<ul>
+<li><b>Status</b>: OK, MOVE, RALLY or OUT in one tap. The command post can rename these and add up to three more.</li>
+<li><b>Quick reports</b>: Need water, At checkpoint, Hazard here and more, sent with your position if the GPS has a fix. The command post can set the team's own.</li>
+<li><b>NEED HELP</b>: tap it and confirm, or hold it for 1.5 seconds to send at once. The page shows who has your call and who is on the way. Until someone answers, the radio sends it again every 30 seconds, three times at most. Tap OK when you're safe.</li>
+<li><b>Roll call</b>: the radio wakes and asks; tap <b>Answer</b>. Auto-answer is there too, off until you turn it on.</li>
+<li><b>Position beacon</b>: off until you turn it on. Smart sends when you've moved 150 m, at most once a minute, and every 15 minutes when you stay put. Or pick every 5, 10 or 15 minutes.</li>
+<li><b>Markers, and teammates on the map</b>: T-Deck Plus only.</li>
+</ul>
+<h4>On the web page</h4>
+<p>From 0.3.6-beta, the <b>Team</b> tab has the same team page for a phone or laptop. Joining, leaving and the team code stay on the radio's screen.</p>
+<h4>Good to know</h4>
+<p><b>Chasqui isn't an emergency service.</b> A message only arrives if the mesh carries it. In an emergency, call 911 or your local number if you can.</p>
+<p>Quick reports and answers to a call for help need Hoptics-MC 0.3.5-beta and P4 Console 0.5.2-beta or newer. Older radios stay on the team, and show those lines as plain chat. The bare Heltec boards, RC32 and Station G2 don't have the team page: use the MeshCore app, <a href="#p4-chasqui">as described here</a>.</p>
+</article>
+
 <p class="part">CrowPanel 10.1"</p>
 
 <article class="entry" id="p4">
@@ -763,6 +795,8 @@
 <li><b>Create</b>: on the <b>Chasqui</b> page, type a team name and create it. That makes a private channel with a new random key.</li>
 <li><b>Share the code</b>: tap <b>Code</b> for the 26-character team code.</li>
 <li><b>Join from another P4 Console</b>: Chasqui → Join, with the exact team name and the code.</li>
+<li><b>Join from a Hoptics-MC handheld</b>: More → Messages → CHASQUI TEAM. See <a href="#chasqui">Chasqui on a handheld</a>.</li>
+<li><b>Setup</b> (Actions → Setup), on the console that created the team: name the status buttons, add up to three more, and set the team's quick reports.</li>
 </ul>
 <h4>Runners on the stock MeshCore app</h4>
 <img class="wide" src="../img/shots/p4/chasqui-code.webp" width="1024" height="600" loading="lazy" alt="The team code pop-up: the team code for Hoptics, and the hex key for the MeshCore app">
@@ -772,15 +806,19 @@
 <li><code>^P 38.70120,-121.18050 OK</code>: position and status.</li>
 <li><code>^H - twisted ankle</code>: needs help. Put your position in place of the <code>-</code> if you have it.</li>
 <li><code>^A 1 OK</code>: answers roll call number 1.</li>
+<li><code>^Q WATER -</code>: a quick report, here Need water. Put your position in place of the <code>-</code> if you have it.</li>
 </ul>
 <p>Anything else shows as ordinary chat. The <a href="https://github.com/Languskhan/hoptics-p4/blob/main/firmware/docs/chasqui.md">message format</a> has the full list.</p>
 <h4>From the command post</h4>
 <img class="wide" src="../img/shots/p4/chasqui-help.webp" width="1024" height="600" loading="lazy" alt="A NEED HELP call from a runner: a red banner, and roll call answers beside each name">
 <ul>
-<li><b>Roll call</b> asks everyone to answer and shows who has. At most once a minute.</li>
-<li><b>NEED HELP</b> sounds an alarm for every runner on Hoptics, with your position if it's known. When a runner calls, you get a red banner, the alert tone and <b>Show on map</b>. Set your status back to OK afterwards.</li>
+<li><b>Roll call</b> asks everyone to answer and shows who has. At most once a minute. <b>Ask again</b> asks only those who haven't answered.</li>
+<li><b>NEED HELP</b> sounds an alarm for every runner on Hoptics, with your position if it's known. When a runner calls, you get a red banner, the alert tone and <b>Show on map</b>. <b>Answer</b> tells them you have their call, and the banner shows who is on the way, the nearest teammate and the nearest medic. Set your status back to OK afterwards.</li>
 <li><b>Share position</b> sends yours once. <b>Beacon</b> sends it every 5, 10 or 15 minutes. It's off until you turn it on, and slows down when the channel is busy.</li>
 <li><b>Markers</b>: rally point, hazard, water, medical aid, command post or note. Tap the spot on the Map first, then <b>Marker</b>. Hold one of your own to remove it for the whole team.</li>
+<li><b>Quick reports</b> from runners show in the ops log and as pins on the map.</li>
+<li><b>Roles</b>: hold a runner's row to mark them Lead, Medic, Sweep or Driver. Roles stay on this console.</li>
+<li><b>From a laptop or phone</b>: the web dashboard's <b>Chasqui team</b> card lets a second person run the team. Creating, joining, leaving and the team code stay on the panel.</li>
 <li><b>Reports</b>: spot (something seen), welfare (are people OK?) and need (supplies or help). Keep them short.</li>
 <li>Tap a runner or marker to see it on the map. The ops log is also saved to the SD card, one file a day.</li>
 </ul>

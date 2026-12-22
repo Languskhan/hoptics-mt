@@ -189,8 +189,8 @@ installed beside it can't erase them. Updates come from Launcher, not from the w
 
 - **Tested** builds (every push and release) are built on the Meshtastic version listed in
   `.github/workflows/build.yml`, which these patches were written and checked against.
-- **Newer Meshtastic**: Hoptics is pinned to Meshtastic 2.8.3, which is newer than Meshtastic's current
-  stable (2.7.x) and alpha (2.8.2) releases. When a newer Meshtastic release comes out, Hoptics moves to it
+- **Newer Meshtastic**: Hoptics is pinned to Meshtastic 2.8.3, an alpha release that is newer than Meshtastic's
+  stable 2.7.x. When a newer Meshtastic release comes out, Hoptics moves to it
   after the patches are rebuilt and tested on both kits. (`build.yml` can also be run by hand from the
   Actions tab with any Meshtastic tag, to try one early.)
 - **Over Wi-Fi** (since v0.3.5): on the radio's web page, Settings → Firmware update, press **Check for
@@ -272,6 +272,13 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 - **Adapter**: compiles against the real device-ui sources (Linux build).
 
 ## Status
+
+The latest release is always on the [releases page](https://github.com/Languskhan/hoptics-mt/releases/latest), and every change is
+listed under What's new on the [website](https://languskhan.github.io/hoptics-mt/).
+
+v0.3.6 to v0.3.22: **Hoptics MT Lite on the Station G2** (v0.3.6). A **new web dashboard** with node tools (v0.3.11), **themes**
+(v0.3.14) and a **Map tab** (v0.3.18). **Backup and restore** of settings (v0.3.20). A **Launcher** file for the T-Deck Plus and
+ThinkNode M9 (v0.3.21). Fixes for freezes, memory and Wi-Fi, and for a Heltec kit freezing at start on a nearly empty battery (v0.3.22).
 
 v0.3.5: **Firmware updates over Wi-Fi**: Check for updates on the web page, then tap **Install** on the radio's screen; every update is checked first and rolled back if it doesn't start. The web page signs in with a **PIN over HTTPS** and can **send channel messages**. In chat, **links open** and **GIFs and pictures show**. A new look: a **3D model of the Sacramento Valley** with radios passing packets behind **frosted-glass** cards.
 
