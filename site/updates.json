@@ -10,6 +10,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "v0.4.0: replies, channels, a signal finder and a screen lock",
+      "text": "Hoptics MT does much more without a phone. Hold a message to reply or react, and send ready-made messages with one tap. Add, edit and share channels by QR code. Search and filter the node list, find where a node is by its signal, and lock the screen with a PIN. There is a 12-hour clock and resets too, and the radio copes better with bad messages. Tried so far on the V4-R8 kit: tell us how it goes on yours."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.7-beta: start and delete direct chats",
       "text": "At the end of Chats: New direct chat lets you pick who to write to, and Delete direct chats clears the ones you're done with. The contact stays, and a new message opens the chat again."
     },

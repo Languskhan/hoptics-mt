@@ -80,6 +80,11 @@
 <a href="#themes">Themes and display</a>
 <a href="#city">City locator</a>
 <h2 data-only="mt">Hoptics MT only</h2>
+<a href="#mt-messages" data-only="mt">Replies, reactions, quick messages</a>
+<a href="#mt-channels" data-only="mt">Channels and QR codes</a>
+<a href="#mt-finder" data-only="mt">Signal finder</a>
+<a href="#mt-lock" data-only="mt">Screen lock</a>
+<a href="#mt-reset" data-only="mt">Resets</a>
 <a href="#mqtt" data-only="mt">MQTT on the radio</a>
 <a href="#sensors" data-only="mt">Environment sensors</a>
 <a href="#wizard" data-only="mt">Setup wizard</a>
@@ -261,6 +266,7 @@
 <h4>What it does</h4>
 <p>Channels and direct messages on the radio itself, with delivery ticks, an on-screen keyboard (or the real one on a T-Deck or M9), emoji, message sounds and pop-ups for new messages. Every message you send shows its <a href="#reach">reach</a>, and received ones show the hops they took.</p>
 <p data-only="mc">Tap or hold a message for its details and actions: see <a href="#messages">message details and replies</a>.</p>
+<p data-only="mt">Hold a message to reply or react, and use the lightning button for ready-made ones: see <a href="#mt-messages">replies, reactions and quick messages</a>.</p>
 </article>
 
 <article class="entry" id="reach">
@@ -288,7 +294,7 @@
 <h3>Nodes</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <h4>What it shows</h4>
-<p>Every radio yours has heard: how long ago, how many hops away and how far. <span data-only="mt">Sort by recent, signal, hops or name. A node's page shows its sensor readings (if it shares them), signal, battery, channel use, position, distance and an SNR history graph, with buttons to message it, trace the route or ask for its position.</span><span data-only="mc">They're sorted into chat radios, repeaters, room servers and sensors, and you can search all your contacts by name or key: just type, or tap Find on a touch board. A repeater or room you run can be <a href="#manage">managed</a> from here.</span></p>
+<p>Every radio yours has heard: how long ago, how many hops away and how far. <span data-only="mt">Sort by recent, signal, hops or name. A node's page shows its sensor readings (if it shares them), signal, battery, channel use, position, distance and an SNR history graph, with buttons to message it, trace the route or ask for its position. From v0.4.0 you can also find a node by name or ID, list only some of them (online, heard direct, favourites, on the map and more), and mark a node as a favourite, ignore it, or use the <a href="#mt-finder">signal finder</a>.</span><span data-only="mc">They're sorted into chat radios, repeaters, room servers and sensors, and you can search all your contacts by name or key: just type, or tap Find on a touch board. A repeater or room you run can be <a href="#manage">managed</a> from here.</span></p>
 <h4>What it's for</h4>
 <p>Checking someone is on the air without sending a message: "heard 40 seconds ago, direct" says it all.</p>
 </article>
@@ -306,14 +312,14 @@
 <article class="entry" id="settings">
 <h3>Settings</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
-<p data-only="mt">The gear opens a list of categories: <b>Radio, Connect, MQTT, Display, Sensors, Storage, System</b>, each its own page, plus <b>All Meshtastic settings</b> with every option the firmware has. That covers every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode, a country picker for a legal region, and local-mesh presets that set region, preset and slot in one tap. On the Location screen you can type in a fixed position.</p>
+<p data-only="mt">The gear opens a list of categories: <b>Radio, Channels, Connect, MQTT, Display, Sensors, Storage, System</b>, each its own page, plus <b>All Meshtastic settings</b> with every option the firmware has. That covers every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode, a country picker for a legal region, and local-mesh presets that set region, preset and slot in one tap. On the Location screen you can type in a fixed position.</p>
 <p data-only="mc">The More tab opens with quick switches for Wi-Fi, Bluetooth, GPS and sound (tap to flip, hold for their page), then six categories that each show what they're set to: <b>Radio</b> (presets or a custom radio, asked before anything changes; path hash size; region), <b>Messages</b> (auto-add rules, telemetry privacy), <b>Connect</b> (Bluetooth PIN, Wi-Fi, web page, live feed), <b>Display</b>, <b>Location</b> and <b>System</b>.</p>
 </article>
 
 <article class="entry" id="themes">
 <h3>Themes and display</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
-<p>Four themes on every screen: <b>Midnight</b> (the default), <b>Daylight</b> (dark on white for full sun), <b>Night-red</b> (red only, keeps your night vision) and <b>Amber</b>. Brightness and screen timeout are in Display too. <span data-only="mc">Hoptics-MC adds glass colours, wallpapers, a lock screen, large chat text, miles or kilometres, and a 12 or 24-hour clock.</span></p>
+<p>Four themes on every screen: <b>Midnight</b> (the default), <b>Daylight</b> (dark on white for full sun), <b>Night-red</b> (red only, keeps your night vision) and <b>Amber</b>. Brightness and screen timeout are in Display too. <span data-only="mc">Hoptics-MC adds glass colours, wallpapers, a lock screen, large chat text, miles or kilometres, and a 12 or 24-hour clock.</span><span data-only="mt">For a 12-hour clock: Settings → All Meshtastic settings → Display. There is a <a href="#mt-lock">screen lock</a> too.</span></p>
 <p>This website uses the same four: pick one at the bottom of any page.</p>
 </article>
 
@@ -334,6 +340,61 @@
 </article>
 
 <p class="part" data-only="mt">Hoptics MT only</p>
+
+<article class="entry" id="mt-messages" data-only="mt">
+<h3>Replies, reactions and quick messages</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
+<h4>Reply or react</h4>
+<ol>
+<li><b>Hold your finger on a message.</b> With keys: go up into the conversation, move to the message and press Enter. With the T-Deck's trackball: press on the conversation first, roll to the message, press again.</li>
+<li>Pick an emoji to react, or <b>Reply</b> and type your answer. The Meshtastic apps show both.</li>
+</ol>
+<p>The same menu can message the sender privately, open their node page, send one of your own again, or show <a href="#reach">how far it got</a>. After a restart, older messages can't take a reaction, and a reply to one starts with @name instead.</p>
+<h4>Quick messages</h4>
+<p>The lightning button beside the message box lists up to eight ready-made messages. <b>Tapping one sends it straight away</b> to the chat you're in. Write your own under Edit these, or Settings → Channels → Quick messages, one per line.</p>
+<h4>The chat menu</h4>
+<p>The button at the top right of a chat mutes the channel (no sound or pop-ups), opens its settings, or deletes its messages from this radio.</p>
+</article>
+
+<article class="entry" id="mt-channels" data-only="mt">
+<h3>Channels and QR codes</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
+<h4>Add or join a channel</h4>
+<ol>
+<li>Settings → Channels → <b>Add a channel</b>.</li>
+<li>Type a name of up to 11 letters. A new private key is made for you. To join someone else's channel, type their exact name and key instead.</li>
+<li>Press <b>Save</b>. Nothing restarts.</li>
+</ol>
+<h4>Share it</h4>
+<p>Open the channel and press <b>Share by QR code</b>, then scan it with the Meshtastic app. The code holds the key, so show it only to people you want on the channel. <b>My contact as a QR code</b>, on the same page, lets someone add you for direct messages.</p>
+<h4>Position on a channel</h4>
+<p>Each channel can share your position exactly, within about 700 m, within about 3 km, or not at all. On a channel with the public key it is never sent more exactly than about 700 m.</p>
+</article>
+
+<article class="entry" id="mt-finder" data-only="mt">
+<h3>Signal finder</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
+<h4>How to use it</h4>
+<p>Open a node, tap <b>Find</b>, then <b>Start</b>. Your radio asks that node to answer every 6 seconds for a minute and a half, and shows how strong each answer is. Turn or walk slowly: a number closer to zero means you're nearer, or pointing the right way.</p>
+<h4>Good to know</h4>
+<p>Only answers heard straight from the node count, so it has to be in direct range and switched on. It won't start while the channel is over 25% busy.</p>
+</article>
+
+<article class="entry" id="mt-lock" data-only="mt">
+<h3>Screen lock</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
+<h4>Turning it on</h4>
+<p>Settings → Display → <b>Screen lock</b>: choose a 6-digit PIN, switch it on and save. It asks for the PIN each time the screen comes back on, and after a restart. The lock screen says how many new messages there are, never what they say.</p>
+<h4>Write the PIN down</h4>
+<p>A forgotten PIN means installing Hoptics again with Erase ticked, which clears the radio. After five wrong PINs it makes you wait 30 seconds, then twice as long each time.</p>
+<p>It keeps other people off the screen. It is not encryption: someone who plugs the radio into a computer isn't stopped by it.</p>
+</article>
+
+<article class="entry" id="mt-reset" data-only="mt">
+<h3>Resets</h3>
+<div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
+<p>Settings → System → <b>Reset</b> can delete all messages, clear the node list, or go back to factory settings. Each one asks first. Factory settings clears your channels and their keys, so share those by QR code before you use it.</p>
+</article>
 
 <article class="entry" id="mqtt" data-only="mt">
 <h3>MQTT on the radio</h3>
@@ -958,6 +1019,7 @@
 <p>Hoptics is in beta. These are known and not fixed yet.</p>
 <ul>
 <li data-only="mt"><b>Heltec V4 Expansion Kit: a tap doesn't wake the screen.</b> Press the user button to wake it.</li>
+<li data-only="mt">An update over Wi-Fi once ended with "the radio couldn't select the update to start". The radio stays on the build it had. Restart it, sign in again and send the update once more.</li>
 <li data-only="mt"><b>The Meshtastic app's firmware update stops working after the first update over Wi-Fi</b>, because that update replaces Meshtastic's own update loader. Updates from the web page keep working, and a USB install from the Download page puts the loader back.</li>
 <li data-only="mt"><b>Station G2: the TCP API on port 4403 has no login when Wi-Fi is on.</b> This is upstream Meshtastic, and how its apps connect over Wi-Fi: keep the G2 on a network you trust. The colour-screen radios don't run it.</li>
 <li data-only="mc"><b>The bare Heltec V4 and V4-R8 builds have had little testing.</b> The companion is running on a bare V4 for the first testers; we have no report from a V4-R8 yet. If you try one, tell us how it goes.</li>
