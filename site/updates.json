@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.15.8-beta: one command to install",
+      "text": "The Cardputer Zero build is now a normal Linux package. Copy one command from the Download page, paste it on the Zero, and it downloads, checks and installs Hoptics. It installs over what you have and keeps your settings and your radio's identity. ctrl + U still updates it, and sudo apt remove hoptics-zero takes it off."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics-MC 0.3.7-beta: pick your own region's live feed",
       "text": "The live feed no longer points at Sacramento's CoreScope for everyone. Enter your region's server on the radio or its web page and the feed is yours; until then nothing is contacted. If the radio's own feed was already on, it carries on as before. If you only used the feed on the web page, set the server once."
     },
