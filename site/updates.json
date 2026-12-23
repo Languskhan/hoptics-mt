@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics-MC 0.3.7-beta: pick your own region's live feed",
+      "text": "The live feed no longer points at Sacramento's CoreScope for everyone. Enter your region's server on the radio or its web page and the feed is yours; until then nothing is contacted. If the radio's own feed was already on, it carries on as before. If you only used the feed on the web page, set the server once."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.7-beta: start and delete direct chats",
       "text": "At the end of Chats: New direct chat lets you pick who to write to, and Delete direct chats clears the ones you're done with. The contact stays, and a new message opens the chat again."
     },

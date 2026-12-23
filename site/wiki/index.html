@@ -397,11 +397,12 @@
 <p>Your radio decodes those packets with its own channel keys, so your channels keep coming in when you can't hear the mesh directly ("via internet"), the map draws routes across the whole region, and your messages say how many observers heard them. It is <b>receive only</b>: nothing is sent over the internet. Names and positions come from signed adverts, checked before they're shown.</p>
 <h4>Turning it on</h4>
 <ul>
-<li><b>Boards with a screen:</b> More → Connect → Live feed.</li>
-<li><b>Any board, from its web page:</b> Device tab → Internet feed → <b>Turn it on on the node</b>. The same card shows whether it's live.</li>
-<li><b>Bare Heltec V4 / V4-R8 (Lite), easiest:</b> tick <b>Also turn on the internet feed</b> when you <a href="#usb-setup">set the radio up over USB</a>, or press <b>Internet feed on</b> in the Wi-Fi box on the <a href="../testers/#wifi">Testers page</a>. By hand: <code>hx feed on</code> (<code>hx feed off</code> to stop) in a serial terminal.</li>
+<li><b>First, your region's server:</b> from 0.3.7-beta none is set to begin with. Enter your region's CoreScope address (Sacramento Valley: <code>scope.sacmesh.org</code>). If the radio's own feed was already on, it keeps the server it had.</li>
+<li><b>Boards with a screen:</b> More → Connect → Live feed: enter the server, then turn it on.</li>
+<li><b>Any board, from its web page:</b> Device tab → Internet feed: enter the server and press <b>Save server</b>, then <b>Turn it on on the node</b>. The same card shows whether it's live.</li>
+<li><b>Bare Heltec V4 / V4-R8 (Lite), easiest:</b> tick <b>Also turn on the internet feed</b> and enter the server when you <a href="#usb-setup">set the radio up over USB</a>, or press <b>Internet feed on</b> in the Wi-Fi box on the <a href="../testers/#wifi">Testers page</a>. By hand: <code>hx feed server &lt;address&gt;</code>, then <code>hx feed on</code> (<code>hx feed off</code> to stop) in a serial terminal.</li>
 </ul>
-<p>The web page also tries the feed in your browser by itself, but some servers refuse browsers from other sites: turning it on on the node gets round that. Older builds need updating first for the node switch.</p>
+<p>Once a server is set, the web page also tries the feed in your browser by itself, but some servers refuse browsers from other sites: turning it on on the node gets round that. Older builds need updating first for the node switch.</p>
 </article>
 
 <article class="entry" id="sitecheck" data-only="mc">
