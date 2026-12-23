@@ -1281,7 +1281,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..f7fb6f0 100644
+index 7f9fbc4..2f069c1 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1422,7 +1422,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1119 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1142 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2030,6 +2030,7 @@ index 7f9fbc4..f7fb6f0 100644
 +// off after 15 minutes without use. Paths stay on the card: no "..", no backslashes, no control characters.
 +#include "mesh/http/HopticsFilesPage.h"
 +#include <SD.h>
++#include <new>
 +extern "C" uint32_t hoptics_files_code(void); // 0: turned off
 +extern "C" void hoptics_files_used(void);
 +
@@ -2041,6 +2042,16 @@ index 7f9fbc4..f7fb6f0 100644
 +    res->setStatusCode(code);
 +    res->setHeader("Content-Type", "application/json");
 +    res->print(json);
++}
++
++// the copy buffer, only held while a file is moving: malloc() puts it in PSRAM, so idle it costs no internal RAM
++static const size_t FILES_BUF = 4096;
++static std::unique_ptr<uint8_t[]> filesBuf(HTTPResponse *res)
++{
++    std::unique_ptr<uint8_t[]> buf(new (std::nothrow) uint8_t[FILES_BUF]);
++    if (!buf)
++        filesJson(res, 503, "{\"error\":\"The radio is short of memory: try again in a minute\"}");
++    return buf;
 +}
 +
 +static bool filesAuth(HTTPRequest *req, HTTPResponse *res)
@@ -2182,6 +2193,9 @@ index 7f9fbc4..f7fb6f0 100644
 +    std::string p;
 +    if (!filesPath(req, p))
 +        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    const auto buf = filesBuf(res);
++    if (!buf)
++        return;
 +    File f;
 +    {
 +        concurrency::LockGuard g(spiLock);
@@ -2191,14 +2205,13 @@ index 7f9fbc4..f7fb6f0 100644
 +        return filesJson(res, 404, "{\"error\":\"No such file\"}");
 +    res->setHeader("Content-Type", "application/octet-stream");
 +    res->setHeader("Content-Length", std::to_string((unsigned)f.size()));
-+    static uint8_t buf[4096];
 +    for (;;) {
 +        size_t n;
 +        {
 +            concurrency::LockGuard g(spiLock);
-+            n = f.read(buf, sizeof(buf));
++            n = f.read(buf.get(), FILES_BUF);
 +        }
-+        if (!n || !hxWriteAll(res, buf, n))
++        if (!n || !hxWriteAll(res, buf.get(), n))
 +            break;
 +    }
 +    concurrency::LockGuard g(spiLock);
@@ -2225,6 +2238,9 @@ index 7f9fbc4..f7fb6f0 100644
 +    const std::string cl = req->getHeader("Content-Length");
 +    if (cl.empty() || cl.size() > 10 || cl.find_first_not_of("0123456789") != std::string::npos)
 +        return filesJson(res, 411, "{\"error\":\"Missing file size\"}");
++    const auto buf = filesBuf(res); // before anything on the card is touched
++    if (!buf)
++        return;
 +    filesMkdirs(p);
 +    // write to name.part and swap it in only when the whole file arrived, so a failed or cut-off upload never
 +    // destroys a file that was already there
@@ -2236,7 +2252,6 @@ index 7f9fbc4..f7fb6f0 100644
 +    }
 +    if (!f)
 +        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
-+    static uint8_t buf[4096];
 +    size_t total = 0;
 +    bool ok = true, late = false;
 +    const uint32_t started = millis();
@@ -2250,7 +2265,7 @@ index 7f9fbc4..f7fb6f0 100644
 +            late = true;
 +            break;
 +        }
-+        const size_t n = req->readBytes(buf, sizeof(buf));
++        const size_t n = req->readBytes(buf.get(), FILES_BUF);
 +        if (!n) {
 +            if (millis() - lastData > 15000) { // the browser went away mid-file
 +                ok = false;
@@ -2263,7 +2278,7 @@ index 7f9fbc4..f7fb6f0 100644
 +        if (webServerThread)
 +            webServerThread->markActivity();
 +        concurrency::LockGuard g(spiLock);
-+        if (f.write(buf, n) != n) {
++        if (f.write(buf.get(), n) != n) {
 +            ok = false;
 +            break;
 +        }
@@ -2332,6 +2347,7 @@ index 7f9fbc4..f7fb6f0 100644
 +// set to start, on trial: the bootloader goes back to the build before if it doesn't stay up (it is kept after a
 +// healthy minute, hoptics_update_tick). GET /hoptics/update: where that stands.
 +#include "mesh/http/HopticsTag.h"
++#include <esp_heap_caps.h>
 +#include <esp_ota_ops.h>
 +#if defined(STATION_G2) && defined(HOPTICS_HEADLESS)
 +#define HX_BOARD_ID "mtg2"
@@ -2449,12 +2465,19 @@ index 7f9fbc4..f7fb6f0 100644
 +    const size_t len = req->getContentLength();
 +    if (!hxuPart || len < 100000 || len > hxuPart->size)
 +        return hxJson(res, 400, "{\"error\":\"That isn't a firmware update for this radio (wrong size)\"}");
++    // only held during the upload. Internal RAM on purpose: from PSRAM the flash driver writes 32 bytes at a time, with
++    // the cache off for each piece
++    const size_t bufLen = 4096;
++    const std::unique_ptr<uint8_t, decltype(&heap_caps_free)> mem(
++        (uint8_t *)heap_caps_malloc(bufLen, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT), &heap_caps_free);
++    uint8_t *const buf = mem.get();
++    if (!buf)
++        return hxJson(res, 503, "{\"error\":\"The radio is short of memory: restart it, then try again\"}");
 +    esp_ota_handle_t h = 0;
 +    if (esp_ota_begin(hxuPart, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK)
 +        return hxJson(res, 500, "{\"error\":\"Couldn't start the update\"}");
 +    hxuBusy = true;
 +    hx::BoardTagScan tag;
-+    static uint8_t buf[4096];
 +    size_t total = 0;
 +    bool ok = true, first = true;
 +    // the upload runs in the main loop, which the 90 s watchdog guards: a 6 MB image (each 4 KB erased as it goes)
@@ -2467,7 +2490,7 @@ index 7f9fbc4..f7fb6f0 100644
 +            ok = false;
 +            break;
 +        }
-+        const size_t n = req->readBytes(buf, sizeof(buf));
++        const size_t n = req->readBytes(buf, bufLen);
 +        if (!n) {
 +            if (millis() - lastData > 15000) // the browser went away
 +                ok = false;
