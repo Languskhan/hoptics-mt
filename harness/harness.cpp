@@ -15,8 +15,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <functional>
 #include <string>
 #include <unistd.h>
+
+// HopticsMore.inc (its own helpers, checked at the end of main)
+std::string b64Encode(const uint8_t *d, size_t n, bool url);
+int b64Decode(const char *s, uint8_t *out, size_t max);
 
 static int WD = 240, HT = 320;
 static std::string outDir = "shots";
@@ -1264,8 +1269,8 @@ int main(int argc, char **argv)
         key(LV_KEY_ENTER);
         expect(focused() == ui.setIdx[HopticsUI::SI_RADIO], "Settings start on the category list (Radio)");
         kshot("65a_keys_settings_list");
-        key(LV_KEY_DOWN, 3);
-        expect(focused() == ui.setIdx[HopticsUI::SI_DISPLAY], "DOWN x3: Display");
+        key(LV_KEY_DOWN, 4);
+        expect(focused() == ui.setIdx[HopticsUI::SI_DISPLAY], "DOWN x4: Display");
         key(LV_KEY_ENTER);
         expect(focused() == ui.setThemeDd, "ENTER on Display: its first setting, the theme");
         kshot("65b_keys_settings");
@@ -1321,14 +1326,14 @@ int main(int argc, char **argv)
 
         // trackball: turns move, left / right switch tabs, press opens
         key('n');
-        turn(4);
-        expect(focused() == ui.nodeRows[0].row, "trackball down x4: first node row");
+        turn(6); // past the four sorts, the search box and the filter
+        expect(focused() == ui.nodeRows[0].row, "trackball down x6: first node row");
         kshot("69_keys_trackball_nodes");
         ball(LV_KEY_DOWN); // trackball left
         expect(ui.activeTab == HopticsUI::T_LIVE, "trackball left: previous tab");
         ball(LV_KEY_UP); // trackball right
         expect(ui.activeTab == HopticsUI::T_NODES, "trackball right: next tab");
-        turn(4);
+        turn(6);
         ball(LV_KEY_ENTER);
         expect(!lv_obj_has_flag(ui.nodeOv, LV_OBJ_FLAG_HIDDEN), "trackball press: node page");
         ball(LV_KEY_DOWN);
@@ -1337,10 +1342,15 @@ int main(int argc, char **argv)
         pump(50);
         turn(-1); // from the message field up to the conversation
         expect(focused() == ui.chatMsgs, "trackball up: the conversation");
-        ball(LV_KEY_ENTER); // edit mode: turning scrolls
+        ball(LV_KEY_ENTER); // edit mode: turning goes message by message
         turn(-2);
+        expect(ui.chatSel == (int)ui.chatBubbles.size() - 2, "trackball: two messages up");
         kshot("69b_keys_trackball_scroll");
         ball(LV_KEY_ENTER);
+        expect(ui.sheetOv != nullptr, "trackball press on a message: its actions");
+        kshot("69c_keys_message_actions");
+        ball(LV_KEY_DOWN); // left: back
+        expect(!ui.sheetOv && !lv_obj_has_flag(ui.chatOv, LV_OBJ_FLAG_HIDDEN), "trackball left: actions closed, chat still open");
         ball(LV_KEY_DOWN);
         expect(lv_obj_has_flag(ui.chatOv, LV_OBJ_FLAG_HIDDEN), "trackball left: chat closed");
 
@@ -1350,7 +1360,7 @@ int main(int argc, char **argv)
             ui.setTheme(t);
             key('n');
             lv_group_focus_obj(ui.sortBtns[3]); // the tab remembers its last row: start from the sort buttons
-            key(LV_KEY_DOWN, 2);
+            key(LV_KEY_DOWN, 4);
             expect(focused() == ui.nodeRows[1].row, "theme: second node row");
             kshot((std::string("70_keys_nodes_") + tn[t]).c_str());
             ui.openSettings();
@@ -1602,6 +1612,248 @@ int main(int argc, char **argv)
         pump(50);
         printf("fixed position: %d cleared, state %d\n", clearCalls, (int)ui.fixedPos);
         if (clearCalls != 1 || ui.fixedPos)
+            return 1;
+    }
+    // ------------------------------------------------------------ catch-up with the stock screen: message actions,
+    // quick messages, channels, node filter, signal finder, screen lock
+    {
+        int cf = 0;
+        auto ck = [&](bool ok, const char *what) {
+            if (!ok) {
+                printf("CATCHUP FAIL: %s\n", what);
+                cf++;
+            }
+        };
+        // the button whose text contains s, anywhere under o
+        std::function<lv_obj_t *(lv_obj_t *, const char *)> btn = [&](lv_obj_t *o, const char *s) -> lv_obj_t * {
+            for (uint32_t i = 0; o && i < lv_obj_get_child_count(o); i++) {
+                lv_obj_t *c = lv_obj_get_child(o, i);
+                if (lv_obj_check_type(c, &lv_button_class) && lv_obj_get_child(c, 0) &&
+                    lv_obj_check_type(lv_obj_get_child(c, 0), &lv_label_class) && strstr(lv_label_get_text(lv_obj_get_child(c, 0)), s))
+                    return c;
+                if (lv_obj_t *f = btn(c, s))
+                    return f;
+            }
+            return nullptr;
+        };
+        auto shot = [&](const char *n) { // without a passing pop-up in the way
+            lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+            ::shot(n);
+        };
+        auto press = [&](lv_obj_t *o, const char *s) {
+            lv_obj_t *b = btn(o, s);
+            ck(b != nullptr, s);
+            if (b)
+                lv_obj_send_event(b, LV_EVENT_CLICKED, nullptr);
+            pump(50);
+        };
+        static HopticsUI::ChanInfo ch[8];
+        for (auto &c : ch)
+            c = HopticsUI::ChanInfo{};
+        ch[0].on = ch[0].primary = true, ch[0].keyLen = 1, ch[0].key[0] = 1, ch[0].precision = 14;
+        ch[1].on = true, snprintf(ch[1].name, 12, "Hikers"), ch[1].keyLen = 32, memset(ch[1].key, 0x5a, 32);
+        ch[2].on = true, snprintf(ch[2].name, 12, "Ops"), ch[2].keyLen = 16, memset(ch[2].key, 7, 16), ch[2].muted = true;
+        static uint32_t sentReply = 0, sentId = 900, asked = 0, delKey = 0;
+        static bool sentEmoji = false, lockSaved = false;
+        static std::string sentTxt;
+        ui.cbs.getChannel = [](int i, HopticsUI::ChanInfo &o) { o = ch[i]; return true; };
+        ui.cbs.saveChannel = [&](int i, const HopticsUI::ChanInfo &c) {
+            ch[i] = c;
+            ui.setChannel(i, c.name, c.on);
+            ui.setChannelMuted(i, c.muted);
+            return true;
+        };
+        ui.cbs.channelUrl = [](int) { return std::string("https://meshtastic.org/e/?add=true#CisSIFpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaWlpaGgZIaWtlcnM"); };
+        ui.cbs.contactUrl = []() { return std::string("https://meshtastic.org/v/#CNSHy40KEiAKCSFhMWIyYzNkNBINQmx1ZmZzIFY0IEtpdBoEQkxGMQ"); };
+        ui.cbs.randomBytes = [](uint8_t *o, size_t n) { for (size_t i = 0; i < n; i++) o[i] = (uint8_t)rand(); };
+        ui.cbs.sendReply = [](uint32_t, const char *t, uint32_t r, bool e) { sentTxt = t; sentReply = r; sentEmoji = e; return ++sentId; };
+        ui.cbs.sendText = [](uint32_t, const char *t) { sentTxt = t; sentReply = 0; return ++sentId; };
+        ui.cbs.deleteChat = [](uint32_t k) { delKey = k; };
+        ui.cbs.requestPosition = [](uint32_t) { asked++; };
+        ui.cbs.nodeFlag = [&](uint32_t n, char w, bool on) {
+            const HopticsUI::Node *nd = ui.findNode(n);
+            ui.setNodeFlags(n, w == 'F' ? on : nd->favorite, w == 'I' ? on : nd->ignored);
+        };
+        ui.cbs.setLock = [](bool on, uint32_t) { lockSaved = on; };
+        ui.setChannelMuted(2, true);
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+
+        // messages: hold one for its actions, react, reply
+        ui.closeLocation();
+        ui.addMessage(1, 0x11aa2204, now - 90, "Who has eyes on the trailhead?", 0, 7, true, 501);
+        ui.openChat(1);
+        pump(50);
+        ui.openMsgSheet(ui.chatBubbles.size() - 1);
+        pump(50);
+        shot("80_message_actions");
+        press(ui.sheetOv, "\xF0\x9F\x91\x8D");
+        ck(!ui.sheetOv && sentEmoji && sentReply == 501, "a reaction goes out on the right message");
+        ui.openMsgSheet(ui.chatBubbles.size() - 1);
+        press(ui.sheetOv, "Reply");
+        ck(ui.replyId == 501, "reply starts");
+        lv_textarea_set_text(ui.chatInput, "I do, all clear up here");
+        pump(50);
+        shot("81_replying");
+        lv_obj_send_event(ui.chatInput, LV_EVENT_READY, nullptr);
+        ui.hideKeyboard();
+        ck(!sentEmoji && sentReply == 501 && sentTxt == "I do, all clear up here" && !ui.replyId, "the reply carries the message's number");
+        const uint32_t mineId = sentId;
+        ck(ui.addReaction(1, mineId, 0x11aa2204, "\xE2\x9D\xA4\xEF\xB8\x8F", 6), "a heart comes in on my message");
+        ck(!ui.addReaction(1, mineId, 0x11aa2204, "hello", 5), "text sent as a reaction is refused");
+        ck(!ui.addReaction(1, mineId, 0x11aa2204, "\xF0\x9F", 2), "a cut-off emoji is refused");
+        ck(!ui.addReaction(1, 424242, 0x11aa2204, "\xF0\x9F\x91\x8D", 4), "a reaction to a message that isn't here is a message");
+        for (int i = 0; i < 100; i++)
+            ui.addReaction(1, 501, 0x11aa2201, "\xF0\x9F\x91\x8D", 4);
+        ck(ui.convPtr(1)->msgs.back().reacts.size() < 64 && ui.chatBubbles.size() == ui.convPtr(1)->msgs.size(), "a flood of reactions stops");
+        ui.convPtr(1)->msgs[ui.convPtr(1)->msgs.size() - 2].reacts = "\xF0\x9F\x91\x8D \xF0\x9F\x91\x8D";
+        ui.rebuildChatMessages();
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        shot("82_reply_and_reactions");
+        ui.openQuick();
+        pump(50);
+        shot("83_quick_messages");
+        press(ui.sheetOv, "On my way");
+        ck(sentTxt == "On my way", "a quick message goes out");
+        ui.openChatMenu();
+        pump(50);
+        shot("84_chat_menu");
+        press(ui.sheetOv, "Mute this");
+        ck(ch[1].muted && ch[1].keyLen == 32 && ch[1].key[5] == 0x5a, "muting keeps the key");
+        for (int i = 0; i < 150; i++) // the open chat keeps one bubble per kept message
+            ui.addMessage(1, i % 3 ? 0x11aa2204 : me, now, "flood", 0, 0, false, 1000 + i);
+        ck(ui.chatBubbles.size() == ui.convPtr(1)->msgs.size() && lv_obj_get_child_count(ui.chatMsgs) == ui.chatBubbles.size(),
+           "old bubbles leave with their messages");
+        size_t mineN = 0;
+        for (auto &m : ui.convPtr(1)->msgs)
+            mineN += m.from == me;
+        ck(ui.bubbleRefs.size() == mineN, "status labels stay in step");
+        ui.openChatMenu();
+        press(ui.sheetOv, "Delete these");
+        shot("85_delete_ask");
+        press(ui.sheetOv, "Delete");
+        ck(delKey == 1 && !ui.convPtr(1) && ui.chatKey == UINT32_MAX, "the chat is gone");
+
+        // nodes: search and filters
+        ui.selectTab(HopticsUI::T_NODES);
+        lv_textarea_set_text(ui.nodeFind, "ridge");
+        ui.refreshNodes();
+        ck(ui.sortedNodes.size() == 2, "search by name");
+        lv_textarea_set_text(ui.nodeFind, "");
+        ui.setNodeFlags(0x11aa2204, true, false);
+        lv_dropdown_set_selected(ui.nodeFilterDd, HopticsUI::NF_FAV);
+        ui.refreshNodes();
+        ck(ui.sortedNodes.size() == 1 && ui.sortedNodes[0] == 0x11aa2204, "favourites");
+        lv_dropdown_set_selected(ui.nodeFilterDd, HopticsUI::NF_DIRECT);
+        ui.refreshNodes();
+        shot("86_nodes_filtered");
+        lv_dropdown_set_selected(ui.nodeFilterDd, HopticsUI::NF_ALL);
+        ui.openNode(0x11aa2204);
+        lv_obj_scroll_to_view_recursive(ui.nodeOvFav, LV_ANIM_OFF);
+        shot("87_node_buttons");
+        lv_obj_send_event(ui.nodeOvIgn, LV_EVENT_CLICKED, nullptr);
+        press(ui.sheetOv, "Ignore it");
+        ck(ui.findNode(0x11aa2204)->ignored && ui.findNode(0x11aa2204)->favorite, "ignored, still a favourite");
+        // signal finder
+        ui.lastChUtil = 10;
+        ui.openSignal(0x11aa2204);
+        press(ui.formOv, "Start");
+        ck(asked >= 1 && ui.sigTimer, "it asks the node");
+        for (int i = 0; i < 12; i++)
+            ui.updateSignal(0x11aa2204, -98 + i * 3, -4 + i);
+        shot("88_signal_finder");
+        pump(100000);
+        ck(!ui.sigTimer && asked == 15, "it stops by itself");
+        ui.closeForm();
+        ui.closeNode();
+
+        // channels
+        ui.openSettings();
+        ui.showSettingsPage(HopticsUI::SI_CHANNELS);
+        pump(50);
+        shot("89_channels");
+        ui.openChannel(1);
+        pump(50);
+        shot("90_channel_edit");
+        lv_textarea_set_text(ui.chnKey, "notakey");
+        press(ui.formOv, "Save");
+        ck(ch[1].keyLen == 32 && ui.formOv, "a bad key is refused");
+        ui.closeForm();
+        ui.openChannel(3);
+        lv_textarea_set_text(ui.chnName, "Search");
+        lv_dropdown_set_selected(ui.chnPos, 3);
+        press(ui.formOv, "Save");
+        ck(ch[3].on && ch[3].keyLen == 32 && ch[3].precision == 32 && !strcmp(ch[3].name, "Search"), "a new private channel");
+        ui.openChannel(0);
+        lv_dropdown_set_selected(ui.chnPos, 3);
+        press(ui.formOv, "Save");
+        ck(ch[0].precision == 15 && ch[0].keyLen == 1, "no exact position on a public channel");
+        ch[0].precision = 14;
+        ui.openChannel(0);
+        press(ui.formOv, "Save");
+        ck(ch[0].precision == 14, "a precision set in the phone app is left alone");
+        ui.openChannel(1);
+        press(ui.formOv, "Share by QR");
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        shot("91_channel_qr");
+        ui.closeSheet();
+        press(ui.formOv, "Remove this");
+        press(ui.sheetOv, "Remove");
+        ck(!ch[1].on && !ui.formOv, "removed");
+        uint8_t raw[40];
+        for (size_t n : {0, 1, 16, 32}) {
+            uint8_t k[32];
+            ui.cbs.randomBytes(k, 32);
+            for (bool url : {false, true}) {
+                const std::string s = b64Encode(k, n, url);
+                ck(b64Decode(s.c_str(), raw, 32) == (int)n && !memcmp(raw, k, n), "base64 round trip");
+            }
+        }
+        ck(b64Decode(b64Encode(raw, 33, false).c_str(), raw, 32) == -1, "a key that is too long is refused");
+        ck(b64Decode("AQ=x", raw, 32) == -1 && b64Decode("A", raw, 32) == -1, "broken base64 is refused");
+        ui.openQuickEditor();
+        pump(50);
+        shot("92_quick_editor");
+        ui.closeForm();
+        ui.closeSettings();
+
+        // screen lock
+        ui.setLock(true, 0);
+        ui.lockNow();
+        ck(!ui.lockOv, "no PIN chosen: never locked out");
+        ui.openLockForm();
+        lv_textarea_set_text(ui.lockPinTa, "246810");
+        lv_obj_add_state(ui.lockSw, LV_STATE_CHECKED);
+        pump(50);
+        shot("93_lock_settings");
+        press(ui.formOv, "Save");
+        ck(lockSaved && ui.lockOn, "lock saved");
+        ui.setAsleep(true);
+        ui.addMessage(0, 0x11aa2204, now, "secret words", 0, 7, false, 77);
+        ui.setAsleep(false);
+        pump(50);
+        shot("94_locked");
+        ck(ui.isLocked(), "locked after sleep");
+        ui.keyCommand(HopticsUI::KEY_CHATS);
+        ck(ui.activeTab != HopticsUI::T_CHAT, "the M9's keys don't get past it");
+        for (int t = 0; t < 5; t++)
+            for (char c : std::string("111111"))
+                ui.lockKey(c);
+        shot("95_lock_wait");
+        for (char c : std::string("246810"))
+            ui.lockKey(c);
+        ck(ui.isLocked(), "the right PIN waits too");
+        pump(31000);
+        for (char c : std::string("246810"))
+            ui.lockKey(c);
+        pump(50);
+        ck(!ui.isLocked(), "unlocked");
+        ui.setLock(false, 246810);
+        ui.setTheme((ui.themeIdx + 1) % HopticsUI::TH_COUNT);
+        ui.openChat(0);
+        shot("96_chat_other_theme");
+        ui.closeChat();
+        printf("catch-up features: %d failed checks\n", cf);
+        if (cf)
             return 1;
     }
     return panCheck();
