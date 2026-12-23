@@ -1255,10 +1255,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..2aa88fd
+index 0000000..7fa655c
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,918 @@
+@@ -0,0 +1,929 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1473,6 +1473,9 @@ index 0000000..2aa88fd
 +        std::function<void(uint32_t convKey)> deleteChat; // its saved messages, so they don't come back
 +        std::function<bool(int index, ChanInfo &out)> getChannel;
 +        std::function<bool(int index, const ChanInfo &ci)> saveChannel; // on = false removes it
++        std::function<void(int index)> requestChannel; // read it from the radio again (-1: all)
++        std::function<void(uint32_t node)> pingNode;
++        std::function<void(char what)> reset; // 'M' all messages, 'N' node list, 'F' factory settings
 +        std::function<std::string(int index)> channelUrl;               // for the QR code that shares it
 +        std::function<std::string(void)> contactUrl;
 +        std::function<void(uint8_t *out, size_t n)> randomBytes; // for new keys: a cryptographic source
@@ -1582,6 +1585,7 @@ index 0000000..2aa88fd
 +    void setChannelMuted(uint8_t index, bool muted);
 +    void refreshChannels(void); // the Channels page's list, if it is built
 +    void setLock(bool on, uint32_t pin);
++    void setClock12(bool on) { clock12 = on; }
 +    bool isLocked(void) const { return lockOv != nullptr; }
 +    void setMessageStatus(uint32_t requestId, uint8_t status);
 +    void setChannel(uint8_t index, const char *name, bool enabled);
@@ -1783,6 +1787,8 @@ index 0000000..2aa88fd
 +    void openLockForm(void);
 +    void lockNow(void);
 +    void refreshLock(void);
++    void startLockWait(void);
++    bool lockFailsRead = false;
 +    void lockKey(char c);
 +    void unlock(void);
 +    std::vector<SheetItem> sheetItems;
@@ -1805,11 +1811,16 @@ index 0000000..2aa88fd
 +    lv_obj_t *lockOv = nullptr, *lockPad = nullptr, *lockTime = nullptr, *lockMsg = nullptr, *lockDots = nullptr,
 +             *lockPinTa = nullptr, *lockSw = nullptr;
 +    lv_group_t *lockGroup = nullptr, *lockPrevGroup = nullptr;
-+    bool lockOn = false;
++    bool lockOn = false, lockWait = false, clock12 = false;
++    uint32_t lockSaidAt = 0; // when "Wrong PIN" was put up
++    void clockText(uint32_t t, char *buf, size_t len) const;
++    bool channelFormSaved(void) const;
++    void openReset(char what);
++    std::string chnSeen; // the list as drawn, to redraw it only when something changed
 +    uint32_t lockPin = 0, lockFails = 0, lockUntil = 0;
 +    char lockEntry[7] = {0};
 +    lv_obj_t *nodeFind = nullptr, *nodeFilterDd = nullptr, *nodeOvFav = nullptr, *nodeOvIgn = nullptr, *nodeOvSig = nullptr;
-+    enum NodeFilter { NF_ALL, NF_ONLINE, NF_DIRECT, NF_FAV, NF_POS, NF_KEY, NF_RF };
++    enum NodeFilter { NF_ALL, NF_ONLINE, NF_DIRECT, NF_FAV, NF_POS, NF_KEY, NF_RF, NF_NAMED, NF_NEAR };
 +    bool nodeMatches(const Node &n) const;
 +
 +    // ---------- refresh ----------
@@ -2597,10 +2608,10 @@ index 0000000..719d1c6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsMore.inc b/source/graphics/TFT/HopticsMore.inc
 new file mode 100644
-index 0000000..f038ca1
+index 0000000..7ef58d2
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsMore.inc
-@@ -0,0 +1,1133 @@
+@@ -0,0 +1,1254 @@
 +// Hoptics MT: what the stock Meshtastic screen offers beyond the basics - message actions, quick messages, channel
 +// editing and QR sharing, the signal finder and the screen lock. Included at the end of HopticsUI.cpp (it uses that
 +// file's palette and widget helpers). Everything here is built when it is opened and deleted when it closes, so it
@@ -2751,6 +2762,33 @@ index 0000000..f038ca1
 +#endif
 +}
 +
++uint8_t loadLockFails(void)
++{
++    uint8_t v = 0;
++#if defined(ARDUINO_ARCH_ESP32)
++    nvs_handle_t h;
++    if (nvs_open("hoptics", NVS_READONLY, &h) == ESP_OK) {
++        nvs_get_u8(h, "lockfail", &v);
++        nvs_close(h);
++    }
++#endif
++    return v;
++}
++
++void saveLockFails(uint8_t v)
++{
++#if defined(ARDUINO_ARCH_ESP32)
++    nvs_handle_t h;
++    if (nvs_open("hoptics", NVS_READWRITE, &h) == ESP_OK) {
++        nvs_set_u8(h, "lockfail", v); // no write when it is the same
++        nvs_commit(h);
++        nvs_close(h);
++    }
++#else
++    (void)v;
++#endif
++}
++
 +std::vector<std::string> splitLines(const std::string &t)
 +{
 +    std::vector<std::string> v;
@@ -2809,7 +2847,7 @@ index 0000000..f038ca1
 +    oneLine(t);
 +    lv_obj_set_width(t, LV_PCT(100));
 +    if (qrText) {
-+        const int32_t side = LV_MIN(W(), H()) - (LAND ? 116 : 76);
++        const int32_t side = LV_MIN(W(), H()) - (LAND ? 104 : 76);
 +        lv_obj_t *box = plain(c);
 +        lv_obj_set_size(box, side + 12, side + 12); // white round it: phones need the quiet edge
 +        lv_obj_set_style_bg_color(box, lv_color_white(), 0);
@@ -2824,7 +2862,7 @@ index 0000000..f038ca1
 +        lv_obj_center(qr);
 +    }
 +    if (note) {
-+        lv_obj_t *n = label(c, &F12, C_TEXT, note);
++        lv_obj_t *n = label(c, qrText && LAND ? FSMALL : &F12, C_TEXT, note);
 +        lv_obj_set_width(n, LV_PCT(100));
 +        lv_label_set_long_mode(n, LV_LABEL_LONG_MODE_WRAP);
 +    }
@@ -2967,6 +3005,11 @@ index 0000000..f038ca1
 +{
 +    if (text.empty() || chatKey == UINT32_MAX)
 +        return;
++    if (text.size() > 200) { // bytes: letters outside English take two or more
++        lv_textarea_set_text(chatInput, text.c_str());
++        showToast(LV_SYMBOL_WARNING " Too long for one message: shorten it", 4000);
++        return;
++    }
 +    const uint32_t rep = replyId;
 +    uint32_t id = 0;
 +    if (rep && cbs.sendReply)
@@ -2975,7 +3018,7 @@ index 0000000..f038ca1
 +        id = cbs.sendText(chatKey, text.c_str());
 +    endReply();
 +    hoptics::Reach::get().track(id, chatKey, nowTs, text.c_str()); // reach check: watch for MQTT copies
-+    addMessage(chatKey, myNode, nowTs, text.c_str(), id, eNone, false, id, rep);
++    addMessage(chatKey, myNode, nowTs, text.c_str(), id, id || !cbs.sendReply ? eNone : eFailed, false, id, rep);
 +}
 +
 +// a reaction to a message of this conversation. false: that message isn't here (it then shows as a message)
@@ -3062,13 +3105,13 @@ index 0000000..f038ca1
 +    if (c && !c->msgs.empty() && cbs.deleteChat)
 +        v.push_back({LV_SYMBOL_TRASH " Delete these messages", C_RED, [this, key]() {
 +                         openSheet("Delete these messages?",
-+                                   {{LV_SYMBOL_TRASH " Delete", C_RED,
++                                   {{LV_SYMBOL_CLOSE " Keep them", C_CYAN, nullptr},
++                                    {LV_SYMBOL_TRASH " Delete", C_RED,
 +                                     [this, key]() {
 +                                         cbs.deleteChat(key);
 +                                         eraseChat(key);
 +                                         showToast(LV_SYMBOL_TRASH " Messages deleted");
-+                                     }},
-+                                    {LV_SYMBOL_CLOSE " Keep them", C_CYAN, nullptr}},
++                                     }}},
 +                                   "They go from this radio only. Everyone else keeps their copy.");
 +                     }});
 +    char buf[64];
@@ -3194,7 +3237,7 @@ index 0000000..f038ca1
 +    NoAutoGroup noAuto(keysOn);
 +    lv_obj_t *c = card(openForm("Quick messages"), "ONE PER LINE, UP TO 8");
 +    quickText = lv_textarea_create(c);
-+    lv_textarea_set_max_length(quickText, QUICK_BYTES / 4); // characters: up to 4 bytes each
++    lv_textarea_set_max_length(quickText, QUICK_BYTES);
 +    lv_obj_set_size(quickText, LV_PCT(100), LAND ? 96 : 130);
 +    styleTextarea(quickText);
 +    lv_textarea_set_text(quickText, loadQuick().c_str());
@@ -3207,7 +3250,11 @@ index 0000000..f038ca1
 +        std::string all;
 +        for (const std::string &l : splitLines(lv_textarea_get_text(ui->quickText)))
 +            all += (all.empty() ? "" : "\n") + l;
-+        const bool ok = all.size() <= QUICK_BYTES && saveQuick(all.empty() ? QUICK_DEFAULT : all.c_str());
++        if (all.size() > QUICK_BYTES) {
++            ui->showToast(LV_SYMBOL_WARNING " Too much text: shorten one", 4000);
++            return;
++        }
++        const bool ok = saveQuick(all.empty() ? QUICK_DEFAULT : all.c_str());
 +        ui->closeForm();
 +        ui->showToast(ok ? LV_SYMBOL_OK " Quick messages saved" : LV_SYMBOL_WARNING " Could not save them");
 +    });
@@ -3220,6 +3267,15 @@ index 0000000..f038ca1
 +{
 +    if (!chnList)
 +        return;
++    std::string now;
++    for (int i = 0; i < (int)kMaxChannels; i++) {
++        ChanInfo ci;
++        if (channelEnabled[i] && cbs.getChannel && cbs.getChannel(i, ci))
++            now += std::to_string(i) + ci.name + "\n" + std::to_string(ci.keyLen) + (ci.muted ? "m" : "") + (ci.precision ? "p" : "");
++    }
++    if (now == chnSeen && lv_obj_get_child_count(chnList))
++        return; // the radio sent what is shown already: leave the rows (and the focus) alone
++    chnSeen = now;
 +    lv_obj_clean(chnList);
 +    int used = 0;
 +    for (int i = 0; i < (int)kMaxChannels; i++) {
@@ -3239,12 +3295,13 @@ index 0000000..f038ca1
 +        oneLine(t);
 +        lv_obj_set_width(t, LV_PCT(86));
 +        lv_obj_set_pos(t, 0, 4);
-+        const char *kind = ci.keyLen == 0 ? "Open: no key" : ci.keyLen == 1 ? "Public key" : "Private key";
++        // the radio encrypts a secondary channel without a key with the primary's
++        const char *kind = ci.keyLen == 0 ? (i ? "Primary's key" : "Open: no key") : ci.keyLen == 1 ? "Public key" : "Private key";
 +        std::string sub = std::string(i == 0 ? "Primary  -  " : "") + kind;
 +        if (ci.muted)
 +            sub += "  -  muted";
 +        if (ci.precision)
-+            sub += "  -  shares position";
++            sub += "  -  position";
 +        lv_obj_t *s = label(b, FSMALL, ci.keyLen > 1 ? C_GREEN : ci.keyLen ? C_AMBER : C_RED, sub.c_str());
 +        oneLine(s);
 +        lv_obj_set_width(s, LV_PCT(86));
@@ -3303,9 +3360,10 @@ index 0000000..f038ca1
 +    lv_obj_set_size(kr, LV_PCT(100), LV_SIZE_CONTENT);
 +    row(kr, 6);
 +    auto third = [&](const char *t, lv_event_cb_t cb) { lv_obj_set_flex_grow(formButton(kr, t, C_CYAN, cb), 1); };
-+    third("Show", [](lv_event_t *e) {
++    third(isNew ? "Hide" : "Show", [](lv_event_t *e) {
 +        HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
 +        lv_textarea_set_password_mode(ui->chnKey, !lv_textarea_get_password_mode(ui->chnKey));
++        setButtonText((lv_obj_t *)lv_event_get_current_target(e), lv_textarea_get_password_mode(ui->chnKey) ? "Show" : "Hide");
 +    });
 +    third("New", [](lv_event_t *e) {
 +        HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
@@ -3341,13 +3399,19 @@ index 0000000..f038ca1
 +    formButton(c, LV_SYMBOL_SAVE " Save", C_GREEN, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->saveChannelForm(); });
 +    if (!isNew) {
 +        formButton(c, LV_SYMBOL_IMAGE " Share by QR code", C_CYAN,
-+                   [](lv_event_t *e) { HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e); ui->openChannelQr(ui->chnEdit); });
++                   [](lv_event_t *e) { HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e); 
++                       if (ui->channelFormSaved())
++                           ui->openChannelQr(ui->chnEdit);
++                       else
++                           ui->showToast(LV_SYMBOL_WARNING " Save your changes first");
++                   });
 +        if (!ci.primary)
 +            formButton(c, LV_SYMBOL_TRASH " Remove this channel", C_RED, [](lv_event_t *e) {
 +                HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
 +                const int k = ui->chnEdit;
 +                ui->openSheet("Remove this channel?",
-+                              {{LV_SYMBOL_TRASH " Remove", C_RED,
++                              {{LV_SYMBOL_CLOSE " Keep it", C_CYAN, nullptr},
++                               {LV_SYMBOL_TRASH " Remove", C_RED,
 +                                [ui, k]() {
 +                                    ChanInfo off;
 +                                    if (!ui->cbs.saveChannel || !ui->cbs.saveChannel(k, off)) {
@@ -3361,12 +3425,22 @@ index 0000000..f038ca1
 +                                    ui->refreshChannels();
 +                                    ui->keyScope();
 +                                    ui->showToast(LV_SYMBOL_TRASH " Channel removed");
-+                                }},
-+                               {LV_SYMBOL_CLOSE " Keep it", C_CYAN, nullptr}},
++                                }}},
 +                              "Its key and messages go from this radio. You need the key to join again.");
 +            });
 +    }
 +    keyScope(chnName);
++}
++
++// the name and key typed here are the ones the channel has
++bool HopticsUI::channelFormSaved(void) const
++{
++    ChanInfo ci;
++    uint8_t k[32];
++    if (!cbs.getChannel || !cbs.getChannel(chnEdit, ci))
++        return false;
++    const int n = b64Decode(lv_textarea_get_text(chnKey), k, sizeof(k));
++    return n == ci.keyLen && !memcmp(k, ci.key, n) && !strcmp(lv_textarea_get_text(chnName), ci.name);
 +}
 +
 +void HopticsUI::saveChannelForm(void)
@@ -3416,7 +3490,8 @@ index 0000000..f038ca1
 +    refreshChannels();
 +    keyScope();
 +    showToast(coarse  ? LV_SYMBOL_OK " Saved. Public channel: position kept to about 700 m"
-+              : n == 0 ? LV_SYMBOL_WARNING " Saved. No key: anyone can read this channel"
++              : n == 0 ? (i ? LV_SYMBOL_OK " Saved. No key of its own: it uses the primary's"
++                            : LV_SYMBOL_WARNING " Saved. No key: anyone can read this channel")
 +                       : LV_SYMBOL_OK " Channel saved",
 +              4000);
 +}
@@ -3498,8 +3573,9 @@ index 0000000..f038ca1
 +                return;
 +            }
 +            ui->sigTries++;
-+            if (ui->cbs.requestPosition)
-+                ui->cbs.requestPosition(ui->sigNode);
++            lv_display_trigger_activity(NULL); // the screen stays on while you walk
++            if (ui->cbs.pingNode)
++                ui->cbs.pingNode(ui->sigNode);
 +        },
 +        SIG_EVERY_MS, this);
 +    lv_timer_ready(sigTimer);
@@ -3545,7 +3621,9 @@ index 0000000..f038ca1
 +{
 +    if (!lockOn || lockOv || !mainScreen)
 +        return;
++    closeUpdate(false); // it has the keys: hand them back first
 +    closeSheet();
++    closeForm(); // a key or PIN may be on it
 +    hideKeyboard();
 +    lockPrevGroup = lv_group_get_default();
 +    lv_group_set_default(nullptr);
@@ -3570,10 +3648,11 @@ index 0000000..f038ca1
 +        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
 +    }
 +    lv_label_set_long_mode(lockMsg, LV_LABEL_LONG_MODE_WRAP);
-+    static const char *const keys[] = {"1", "2", "3", "\n", "4", "5", "6", "\n", "7", "8", "9", "\n", LV_SYMBOL_BACKSPACE, "0", LV_SYMBOL_OK, ""};
++    static const char *const keys[] = {"1", "2", "3", "\n", "4", "5", "6", "\n", "7", "8", "9", "\n", LV_SYMBOL_BACKSPACE, "0", " ", ""};
 +    lockPad = lv_buttonmatrix_create(lockOv);
 +    lv_obj_remove_style_all(lockPad);
 +    lv_buttonmatrix_set_map(lockPad, keys);
++    lv_buttonmatrix_set_button_ctrl(lockPad, 11, LV_BUTTONMATRIX_CTRL_HIDDEN); // the sixth digit is enough
 +    lv_obj_set_size(lockPad, LAND ? 180 : 210, LAND ? 210 : 190);
 +    lv_obj_set_style_pad_gap(lockPad, 6, 0);
 +    lv_obj_set_style_text_font(lockPad, &F20, LV_PART_ITEMS);
@@ -3591,7 +3670,7 @@ index 0000000..f038ca1
 +            const uint32_t b = lv_buttonmatrix_get_selected_button(ui->lockPad);
 +            const char *t = b == LV_BUTTONMATRIX_BUTTON_NONE ? nullptr : lv_buttonmatrix_get_button_text(ui->lockPad, b);
 +            if (t)
-+                ui->lockKey(strcmp(t, LV_SYMBOL_BACKSPACE) == 0 ? '\b' : strcmp(t, LV_SYMBOL_OK) == 0 ? '\r' : t[0]);
++                ui->lockKey(strcmp(t, LV_SYMBOL_BACKSPACE) == 0 ? '\b' : t[0]);
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_add_event_cb( // digits typed on a real keyboard
@@ -3613,7 +3692,20 @@ index 0000000..f038ca1
 +    if (cbs.setKeyContext)
 +        cbs.setKeyContext(KC_NAVIGATE);
 +    lockEntry[0] = 0;
++    if (!lockFailsRead) { // after a restart: carry on from the tries before it
++        lockFailsRead = true;
++        lockFails = loadLockFails();
++        startLockWait();
++    }
 +    refreshLock();
++}
++
++// from the fifth wrong PIN: 30 s, then twice as long each time, up to 16 minutes
++void HopticsUI::startLockWait(void)
++{
++    lockWait = lockFails >= 5;
++    if (lockWait)
++        lockUntil = lv_tick_get() + (30000u << LV_MIN(lockFails - 5, 5u));
 +}
 +
 +void HopticsUI::refreshLock(void)
@@ -3622,15 +3714,16 @@ index 0000000..f038ca1
 +        return;
 +    char t[16] = "Locked";
 +    if (clockValid) {
-+        time_t tt = nowTs;
-+        struct tm tmv;
-+        localtime_r(&tt, &tmv);
-+        snprintf(t, sizeof(t), "%02d:%02d", tmv.tm_hour, tmv.tm_min);
++        clockText(nowTs, t, sizeof(t));
 +    }
 +    hxSetText(lockTime, t);
 +    const int32_t wait = (int32_t)(lockUntil - lv_tick_get());
-+    if (lockFails >= 5 && wait > 0)
++    if (wait <= 0)
++        lockWait = false; // over for good: the clock wraps after some weeks
++    if (lockWait)
 +        hxSetTextFmt(lockMsg, "Too many tries.\nWait %d s", (int)((wait + 999) / 1000));
++    else if (lockSaidAt && lv_tick_elaps(lockSaidAt) < 3000)
++        hxSetText(lockMsg, "Wrong PIN");
 +    else {
 +        uint32_t unread = 0;
 +        for (const Conv &c : convs)
@@ -3649,7 +3742,8 @@ index 0000000..f038ca1
 +
 +void HopticsUI::lockKey(char c)
 +{
-+    if (lockFails >= 5 && (int32_t)(lockUntil - lv_tick_get()) > 0)
++    refreshLock(); // a wait may just have ended
++    if (lockWait)
 +        return;
 +    size_t n = strlen(lockEntry);
 +    if (c == '\b') {
@@ -3663,14 +3757,15 @@ index 0000000..f038ca1
 +            memset(lockEntry, 0, sizeof(lockEntry));
 +            if (ok) {
 +                lockFails = 0;
++                saveLockFails(0);
 +                unlock();
 +                return;
 +            }
-+            if (++lockFails >= 5) // 30 s, then twice as long each time, up to 16 minutes
-+                lockUntil = lv_tick_get() + (30000u << LV_MIN(lockFails - 5, 5));
++            lockFails++;
++            saveLockFails((uint8_t)LV_MIN(lockFails, 200u)); // kept, so a restart doesn't give fresh tries
++            lockSaidAt = LV_MAX(lv_tick_get(), 1u);
++            startLockWait();
 +            refreshLock();
-+            if (lockFails < 5)
-+                hxSetText(lockMsg, "Wrong PIN");
 +            return;
 +        }
 +    }
@@ -3730,9 +3825,46 @@ index 0000000..f038ca1
 +            ui->closeForm();
 +            ui->lockNow();
 +        });
-+    formNote(c, "Asked for each time the screen comes back on, and after a restart. New messages show as a number, never "
++    formNote(c, "Asked for each time the screen comes back on, and after a restart (with Screen off after: Never, only after a "
++                "restart or Lock now). New messages show as a number, never "
 +                "their text. A forgotten PIN means installing Hoptics again with Erase ticked, which clears the radio.");
 +    keyScope(hasKeypad() ? lockPinTa : save);
++}
++
++// ================================================================= CLOCK, RESETS
++void HopticsUI::clockText(uint32_t t, char *buf, size_t len) const
++{
++    time_t tt = t;
++    struct tm tmv;
++    localtime_r(&tt, &tmv);
++    if (clock12) // Display > 12-hour clock in All Meshtastic settings
++        snprintf(buf, len, "%d:%02d%s", tmv.tm_hour % 12 ? tmv.tm_hour % 12 : 12, tmv.tm_min, tmv.tm_hour < 12 ? "am" : "pm");
++    else
++        snprintf(buf, len, "%02d:%02d", tmv.tm_hour, tmv.tm_min);
++}
++
++void HopticsUI::openReset(char what)
++{
++    if (!cbs.reset)
++        return;
++    const char *ask = what == 'M' ? "Delete all messages?" : what == 'N' ? "Clear the node list?" : "Back to factory settings?";
++    const char *note = what == 'M'   ? "Every chat on this radio, channels and direct messages. Nobody else's copy changes."
++                       : what == 'N' ? "Every node goes, favourites too, and the radio restarts. They come back as they are heard."
++                                     : "Region, channels and their keys, Wi-Fi, MQTT, names and the node list are all cleared, and the "
++                                       "radio restarts as new. Save your channel keys first.";
++    openSheet(ask,
++              {{LV_SYMBOL_CLOSE " Keep everything", C_CYAN, nullptr},
++               {what == 'F' ? LV_SYMBOL_WARNING " Erase my settings" : LV_SYMBOL_TRASH " Yes, clear it", C_RED,
++                [this, what]() {
++                    cbs.reset(what);
++                    if (what == 'M') {
++                        while (!convs.empty())
++                            eraseChat(convs.back().key);
++                        showToast(LV_SYMBOL_TRASH " All messages deleted");
++                    } else
++                        showToast(LV_SYMBOL_REFRESH " Cleared - restarting", 6000);
++                }}},
++              note);
 +}
 diff --git a/source/graphics/TFT/HopticsReach.cpp b/source/graphics/TFT/HopticsReach.cpp
 new file mode 100644
@@ -5862,10 +5994,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..bda3728
+index 0000000..82ddb54
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9532 @@
+@@ -0,0 +1,9559 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -7748,6 +7880,7 @@ index 0000000..bda3728
 +    chatBubbles.clear();
 +    chatSel = -1;
 +    replyId = 0;
++    chnSeen.clear();
 +    chatReplyBar = nullptr;
 +    chnList = nullptr;
 +    kbTarget = nullptr;
@@ -7840,12 +7973,9 @@ index 0000000..bda3728
 +        snprintf(buf, sizeof(buf), HOPTICS_NAME);
 +    hxSetText(statusName, buf);
 +
-+    if (clockValid) {
-+        time_t t = nowTs;
-+        struct tm tmv;
-+        localtime_r(&t, &tmv);
-+        snprintf(buf, sizeof(buf), "%02d:%02d", tmv.tm_hour, tmv.tm_min);
-+    } else
++    if (clockValid)
++        clockText(nowTs, buf, sizeof(buf));
++    else
 +        snprintf(buf, sizeof(buf), "--:--");
 +    hxSetText(statusTime, buf);
 +
@@ -8567,7 +8697,7 @@ index 0000000..bda3728
 +        },
 +        LV_EVENT_READY, this);
 +    nodeFilterDd = lv_dropdown_create(fr);
-+    lv_dropdown_set_options(nodeFilterDd, "All nodes\nOnline\nHeard direct\nFavourites\nOn the map\nHas a key\nNot MQTT");
++    lv_dropdown_set_options(nodeFilterDd, "All nodes\nOnline\nHeard direct\nFavourites\nOn the map\nHas a key\nNot MQTT\nNamed only\nUp to 2 hops");
 +    lv_obj_set_width(nodeFilterDd, 116);
 +    styleDropdown(nodeFilterDd);
 +    lv_obj_set_style_text_font(nodeFilterDd, &F12, 0);
@@ -8638,6 +8768,14 @@ index 0000000..bda3728
 +        break;
 +    case NF_KEY:
 +        if (!n.hasKey)
++            return false;
++        break;
++    case NF_NAMED:
++        if (!n.longName[0])
++            return false;
++        break;
++    case NF_NEAR:
++        if (n.hops < 0 || n.hops > 2)
 +            return false;
 +        break;
 +    case NF_RF:
@@ -9133,12 +9271,9 @@ index 0000000..bda3728
 +
 +    char ts[24] = "";
 +    if (m.time && m.time <= nowTs + 60) {
-+        if (clockValid && m.time > 1600000000) {
-+            time_t tt = m.time;
-+            struct tm tmv;
-+            localtime_r(&tt, &tmv);
-+            snprintf(ts, sizeof(ts), "%02d:%02d", tmv.tm_hour, tmv.tm_min);
-+        } else
++        if (clockValid && m.time > 1600000000)
++            clockText(m.time, ts, sizeof(ts));
++        else
 +            agoString(m.time, ts, sizeof(ts));
 +    }
 +    lv_obj_t *meta = plain(b);
@@ -9237,6 +9372,8 @@ index 0000000..bda3728
 +
 +void HopticsUI::openChat(uint32_t key)
 +{
++    if (key < kMaxChannels && cbs.requestChannel)
++        cbs.requestChannel((int)key); // its menu can change it: start from what the radio has now
 +    endReply(); // it belonged to the conversation before
 +    chatKey = key;
 +    char buf[64];
@@ -9569,8 +9706,8 @@ index 0000000..bda3728
 +                return;
 +            }
 +            ui->openSheet("Ignore this node?",
-+                          {{LV_SYMBOL_CLOSE " Ignore it", C_RED, [ui, num]() { ui->cbs.nodeFlag(num, 'I', true); }},
-+                           {LV_SYMBOL_LEFT " Keep it", C_CYAN, nullptr}},
++                          {{LV_SYMBOL_CLOSE " Keep it", C_CYAN, nullptr},
++                           {LV_SYMBOL_WARNING " Ignore it", C_RED, [ui, num]() { ui->cbs.nodeFlag(num, 'I', true); }}},
 +                          "This radio drops everything it sends, and doesn't pass it on.");
 +        },
 +        LV_EVENT_CLICKED, this);
@@ -11369,6 +11506,12 @@ index 0000000..bda3728
 +        },
 +        LV_EVENT_CLICKED, this);
 +
++    formButton(cdv, LV_SYMBOL_TRASH " Reset...", C_AMBER, [](lv_event_t *e) {
++        HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++        ui->openSheet("Reset", {{LV_SYMBOL_ENVELOPE " Delete all messages", C_CYAN, [ui]() { ui->openReset('M'); }},
++                                {LV_SYMBOL_LIST " Clear the node list", C_CYAN, [ui]() { ui->openReset('N'); }},
++                                {LV_SYMBOL_WARNING " Back to factory settings", C_RED, [ui]() { ui->openReset('F'); }}});
++    });
 +    lv_obj_t *repBtn = flatButton(cdv, LV_SYMBOL_WARNING " Report a problem", C_CYAN, W() - 2 * PAD - 16, 36);
 +    stop(repBtn);
 +    lv_obj_add_event_cb(
@@ -11623,6 +11766,8 @@ index 0000000..bda3728
 +{
 +    if (cat < 0 || cat >= SI_COUNT)
 +        return;
++    if ((cat == SI_CHANNELS || cat == SI_MQTT) && cbs.requestChannel)
++        cbs.requestChannel(-1);
 +    static const char *const kNames[SI_COUNT] = {"Radio", "Channels", "Connect", "MQTT", "Display", "Sensors", "Storage", "System",
 +                                                 "All Meshtastic settings"};
 +    hideKeyboard();
@@ -11699,6 +11844,7 @@ index 0000000..bda3728
 +    }
 +    kbTarget = ta;
 +    lv_keyboard_set_textarea(keyboard, ta);
++    lv_keyboard_set_mode(keyboard, ta == lockPinTa ? LV_KEYBOARD_MODE_NUMBER : LV_KEYBOARD_MODE_TEXT_LOWER);
 +    lv_obj_remove_flag(keyboard, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_move_to_index(keyboard, -1);
 +    int32_t kbH = lv_obj_get_height(keyboard);
@@ -12191,7 +12337,7 @@ index 0000000..bda3728
 +            }
 +        }
 +    const bool open = mainScreen && chatKey == key && !lv_obj_has_flag(chatOv, LV_OBJ_FLAG_HIDDEN);
-+    if (from != myNode && !open && (!restoring || status == eUnread))
++    if (from != myNode && (!open || lockOv) && (!restoring || status == eUnread))
 +        c.unread++;
 +    dirtyChats = true;
 +    if (open) {
@@ -12240,6 +12386,8 @@ index 0000000..bda3728
 +    snprintf(channelNames[index], sizeof(channelNames[index]), "%s", name ? name : "");
 +    channelEnabled[index] = enabled;
 +    dirtyChats = true;
++    if (mainScreen && setCat == SI_CHANNELS && !formOv && !sheetOv)
++        refreshChannels();
 +}
 +
 +void HopticsUI::setChannelMuted(uint8_t index, bool muted)
@@ -15275,6 +15423,17 @@ index 0000000..bda3728
 +        return;
 +    case LV_KEY_UP:
 +    case LV_KEY_DOWN: // keypad only (an encoder's were turned into LEFT / RIGHT above)
++        if (obj == quickText && !enc) { // several lines: move between them, and out at the first and last
++            const uint32_t at = lv_textarea_get_cursor_pos(obj);
++            if (k == LV_KEY_UP)
++                lv_textarea_cursor_up(obj);
++            else
++                lv_textarea_cursor_down(obj);
++            if (lv_textarea_get_cursor_pos(obj) != at) {
++                done();
++                return;
++            }
++        }
 +        if (!enc && arrowNav && spatialMove(k)) { // arrow keys (ThinkNode M9): up / down on the screen, not in list order
 +            done();
 +            return;
@@ -15400,10 +15559,10 @@ index 0000000..bda3728
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..ee97d6f
+index 0000000..32ecfec
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2215 @@
+@@ -0,0 +1,2245 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -15718,7 +15877,7 @@ index 0000000..ee97d6f
 +            meshtastic_Channel c = channel0;
 +            c.settings.uplink_enabled = w.a == "1";
 +            c.settings.downlink_enabled = w.b == "1";
-+            channel0 = c;
++            updateChannelConfig(c);
 +            controller->sendConfig(c, ownNode);
 +            ui.setDownlink(c.settings.downlink_enabled); // the screen and the reach check follow at once
 +        } else
@@ -15786,7 +15945,20 @@ index 0000000..ee97d6f
 +        return true;
 +    }
 +
-+    // ViewController::sendTextMessage, plus the reply fields and the message's number in the log. A reaction
++    // read a channel from the radio again: the phone app can change one without this screen being told
++    bool requestChannel(uint8_t index)
++    {
++        if (!client || !client->isConnected())
++            return false;
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        a.which_payload_variant = meshtastic_AdminMessage_get_channel_request_tag;
++        a.get_channel_request = index + 1u; // the protocol counts from 1 here
++        meshtastic_Data_payload_t b;
++        b.size = pb_encode_to_bytes(b.bytes, sizeof(b.bytes), &meshtastic_AdminMessage_msg, &a);
++        return b.size && send(myNodeNum, meshtastic_PortNum_ADMIN_APP, b, true);
++    }
++
++    // ViewController::sendTextMessage, plus the reply fields. A reaction
 +    // (emoji) isn't logged: it belongs to the message it is on.
 +    bool sendText(uint32_t to, uint8_t ch, uint8_t hopLimit, uint32_t msgTime, uint32_t requestId, bool usePkc, const char *text,
 +                  uint32_t replyId, bool emoji)
@@ -15795,10 +15967,9 @@ index 0000000..ee97d6f
 +        if (!client || !len || len > (size_t)meshtastic_Constants_DATA_PAYLOAD_LEN - 1)
 +            return false;
 +        if (!emoji) {
-+            auto entry = std::make_unique<LogMessageEnv>(myNodeNum, to, ch, msgTime, LogMessage::eDefault, false, len,
-+                                                         (const uint8_t *)text);
-+            entry->reserved = requestId;
-+            if (!messageLog.append(std::move(entry), requestId, c_request_timeout))
++            if (!messageLog.append(std::make_unique<LogMessageEnv>(myNodeNum, to, ch, msgTime, LogMessage::eDefault, false, len,
++                                                                   (const uint8_t *)text),
++                                   requestId, c_request_timeout))
 +                return false;
 +        }
 +        meshtastic_ToRadio r = meshtastic_ToRadio_init_zero;
@@ -16215,6 +16386,8 @@ index 0000000..ee97d6f
 +        return;
 +    allCfg[t] = cfg;
 +    haveCfg |= 1u << t;
++    if (t == meshtastic_Config_display_tag)
++        ui.setClock12(cfg.payload_variant.display.use_12h_clock);
 +    for (int s = 0; s < hxall::NUM_SECTIONS; s++)
 +        if (!hxall::SECTIONS[s].module && hxall::SECTIONS[s].tag == t)
 +            ui.allSectionArrived(s);
@@ -16309,6 +16482,9 @@ index 0000000..ee97d6f
 +        break;
 +    case meshtastic_Config_security_tag:
 +        updateSecurityConfig(c.payload_variant.security);
++        break;
++    case meshtastic_Config_display_tag:
++        ui.setClock12(c.payload_variant.display.use_12h_clock);
 +        break;
 +    default:
 +        break; // Bluetooth is left out on purpose: its update can switch the screen to phone mode
@@ -16569,9 +16745,8 @@ index 0000000..ee97d6f
 +        if (!static_cast<HopticsController *>(controller)
 +                 ->sendText(to, ch, hopLimit, (uint32_t)time(nullptr), requestId, usePkc, text, replyId, emoji)) {
 +            requests.removeRequest(requestId);
-+            if (emoji)
-+                return 0; // not shown on the message then
 +            ui.showToast(LV_SYMBOL_WARNING " Not sent: the radio didn't take it");
++            return 0;
 +        }
 +        return requestId;
 +    };
@@ -16599,6 +16774,20 @@ index 0000000..ee97d6f
 +            o.muted = c.settings.module_settings.is_muted;
 +        }
 +        return true;
++    };
++    cb.requestChannel = [this](int i) {
++        for (int k = i < 0 ? 0 : i; k <= (i < 0 ? 7 : i); k++)
++            static_cast<HopticsController *>(controller)->requestChannel((uint8_t)k);
++    };
++    // a node's own readings, straight from it (0 hops): unlike a position it answers every time
++    cb.pingNode = [this](uint32_t node) { controller->requestTelemetry(node, nodeChannel(node), 0, meshtastic_Telemetry_device_metrics_tag); };
++    cb.reset = [this](char what) {
++        if (what == 'M') {
++            controller->removeTextMessages(0, 0, 0); // all of them
++            return;
++        }
++        controller->requestReset(what == 'F', ownNode);
++        controller->requestReboot(5, ownNode); // as the stock screen: it starts again with what is left
 +    };
 +    cb.saveChannel = [this](int i, const HopticsUI::ChanInfo &n) {
 +        if (i < 0 || i >= 8 || (n.keyLen != 0 && n.keyLen != 1 && n.keyLen != 16 && n.keyLen != 32))
@@ -16864,7 +17053,7 @@ index 0000000..ee97d6f
 +            meshtastic_Channel c = channel0;
 +            c.settings.downlink_enabled = downlink;
 +            c.settings.uplink_enabled = uplink;
-+            channel0 = c;
++            updateChannelConfig(c);
 +            controller->sendConfig(c, ownNode);
 +        }
 +        if (haveLora && lora.config_ok_to_mqtt != okToMqtt) {
@@ -17517,7 +17706,7 @@ index 0000000..ee97d6f
 +    size_t n = std::min<size_t>(msg._size, messagePayloadSize);
 +    memcpy(text, msg.bytes, n);
 +    text[n] = 0;
-+    ui.addMessage(convKeyFor(msg.from, msg.to, msg.ch), msg.from, (uint32_t)msg.time, text, 0, (uint8_t)msg.status, true, msg.reserved);
++    ui.addMessage(convKeyFor(msg.from, msg.to, msg.ch), msg.from, (uint32_t)msg.time, text, 0, (uint8_t)msg.status, true);
 +}
 +
 +void HopticsView::textMessageStatus(uint32_t requestId, LogMessage::MsgStatus status)
@@ -17620,7 +17809,7 @@ index 0000000..ee97d6f
 +    return HopticsView::copySnapshot(out);
 +}
 diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
-index 98541c7..a342e66 100644
+index 98541c7..916dd19 100644
 --- a/source/graphics/common/ViewController.cpp
 +++ b/source/graphics/common/ViewController.cpp
 @@ -543,6 +543,15 @@ bool ViewController::requestPosition(uint32_t to, uint8_t ch, uint32_t requestId
@@ -17663,24 +17852,38 @@ index 98541c7..a342e66 100644
                  ILOG_DEBUG("handleFromRadio module subtype=%u", module.which_payload_variant);
                  delay(5);
                  switch (module.which_payload_variant) {
-@@ -1002,9 +1014,14 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -986,7 +998,13 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+     case meshtastic_PortNum_DETECTION_SENSOR_APP:
+     case meshtastic_PortNum_TEXT_MESSAGE_APP:
+     case meshtastic_PortNum_RANGE_TEST_APP: {
+-        ILOG_INFO("received text message '%s'", (const char *)p.decoded.payload.bytes);
++        // Hoptics: a payload can fill all 233 bytes, with no room for a terminator, and LogMessageEnv asserts on that
++        // length: anyone on a shared channel could restart the radio with one long message. Use a bounded copy.
++        char text[messagePayloadSize];
++        const size_t textLen = std::min<size_t>(p.decoded.payload.size, sizeof(text) - 1);
++        memcpy(text, p.decoded.payload.bytes, textLen);
++        text[textLen] = 0;
++        ILOG_INFO("received text message '%s'", text);
+         if (!messagesRestored && log.count() > 0) {
+             // houston we have a problem! Haven't finished restoring messages incrementally while new ones come in
+             if (!configCompleted) {
+@@ -1002,9 +1020,12 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              ILOG_WARN("ignoring message with invalid channel %d", (int)p.channel);
              break;
          }
+-        view->newMessage(p.from, p.to, p.channel, (const char *)p.decoded.payload.bytes, time);
+-        if (!messageLog.append(std::make_unique<LogMessageEnv>(p.from, p.to, p.channel, time, LogMessage::eDefault, false,
+-                                                               p.decoded.payload.size, p.decoded.payload.bytes)))
 +        if (p.decoded.portnum == meshtastic_PortNum_TEXT_MESSAGE_APP && p.decoded.emoji && p.decoded.reply_id &&
 +            view->reactionReceived(p)) // Hoptics
 +            break;
-         view->newMessage(p.from, p.to, p.channel, (const char *)p.decoded.payload.bytes, time);
--        if (!messageLog.append(std::make_unique<LogMessageEnv>(p.from, p.to, p.channel, time, LogMessage::eDefault, false,
--                                                               p.decoded.payload.size, p.decoded.payload.bytes)))
-+        auto entry = std::make_unique<LogMessageEnv>(p.from, p.to, p.channel, time, LogMessage::eDefault, false,
-+                                                     p.decoded.payload.size, p.decoded.payload.bytes);
-+        entry->reserved = p.id; // Hoptics: so a reply still works after a restart
-+        if (!messageLog.append(std::move(entry)))
++        view->newMessage(p.from, p.to, p.channel, text, time);
++        if (!messageLog.append(std::make_unique<LogMessageEnv>(p.from, p.to, p.channel, time, LogMessage::eDefault, false, textLen,
++                                                               (const uint8_t *)text)))
              ILOG_ERROR("Message log is shutting down; incoming message not persisted");
          break;
      }
-@@ -1056,7 +1073,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1056,7 +1077,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
                  return false;
              }
              case meshtastic_Telemetry_local_stats_tag: {
@@ -17693,7 +17896,7 @@ index 98541c7..a342e66 100644
                  return false;
              }
              default:
-@@ -1140,6 +1161,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1140,6 +1165,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_config_response_tag: {
                  meshtastic_Config &config = admin.get_config_response;
@@ -17701,7 +17904,7 @@ index 98541c7..a342e66 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_Config_device_tag: {
                      const meshtastic_Config_DeviceConfig &cfg = config.payload_variant.device;
-@@ -1184,6 +1206,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1184,6 +1210,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_module_config_response_tag: {
                  meshtastic_ModuleConfig &config = admin.get_module_config_response;
@@ -17709,6 +17912,17 @@ index 98541c7..a342e66 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_ModuleConfig_mqtt_tag: {
                      const meshtastic_ModuleConfig_MQTTConfig &cfg = config.payload_variant.mqtt;
+@@ -1200,6 +1227,10 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+                 view->updateRingtone(admin.get_ringtone_response);
+                 break;
+             }
++            case meshtastic_AdminMessage_get_channel_response_tag: { // Hoptics asks: the phone app may have changed it
++                view->updateChannelConfig(admin.get_channel_response);
++                break;
++            }
+             case meshtastic_AdminMessage_set_channel_tag: {
+                 // TODO
+                 ILOG_WARN("meshtastic_AdminMessage_set_channel_tag not implemented");
 diff --git a/source/graphics/common/ViewFactory.cpp b/source/graphics/common/ViewFactory.cpp
 index 6a2389a..9aec5ff 100644
 --- a/source/graphics/common/ViewFactory.cpp

@@ -1669,7 +1669,9 @@ int main(int argc, char **argv)
         ui.cbs.sendReply = [](uint32_t, const char *t, uint32_t r, bool e) { sentTxt = t; sentReply = r; sentEmoji = e; return ++sentId; };
         ui.cbs.sendText = [](uint32_t, const char *t) { sentTxt = t; sentReply = 0; return ++sentId; };
         ui.cbs.deleteChat = [](uint32_t k) { delKey = k; };
-        ui.cbs.requestPosition = [](uint32_t) { asked++; };
+        ui.cbs.pingNode = [](uint32_t) { asked++; };
+        static char didReset = 0;
+        ui.cbs.reset = [](char w) { didReset = w; };
         ui.cbs.nodeFlag = [&](uint32_t n, char w, bool on) {
             const HopticsUI::Node *nd = ui.findNode(n);
             ui.setNodeFlags(n, w == 'F' ? on : nd->favorite, w == 'I' ? on : nd->ignored);
@@ -1792,7 +1794,12 @@ int main(int argc, char **argv)
         press(ui.formOv, "Save");
         ck(ch[0].precision == 14, "a precision set in the phone app is left alone");
         ui.openChannel(1);
+        lv_textarea_set_text(ui.chnName, "Hikers2");
         press(ui.formOv, "Share by QR");
+        ck(!ui.sheetOv, "no QR of a key that is not saved yet");
+        lv_textarea_set_text(ui.chnName, "Hikers");
+        press(ui.formOv, "Share by QR");
+        pump(500);
         lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
         shot("91_channel_qr");
         ui.closeSheet();
@@ -1810,6 +1817,13 @@ int main(int argc, char **argv)
         }
         ck(b64Decode(b64Encode(raw, 33, false).c_str(), raw, 32) == -1, "a key that is too long is refused");
         ck(b64Decode("AQ=x", raw, 32) == -1 && b64Decode("A", raw, 32) == -1, "broken base64 is refused");
+        lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
+        const size_t before = ui.convRef(2).msgs.size();
+        ui.openChat(2);
+        ui.sendText(std::string(150, 'x') + std::string(60, 'y'));
+        ck(ui.convRef(2).msgs.size() == before && lv_textarea_get_text(ui.chatInput)[0], "too long: not sent, text kept");
+        lv_textarea_set_text(ui.chatInput, "");
+        ui.closeChat();
         ui.openQuickEditor();
         pump(50);
         shot("92_quick_editor");
@@ -1839,6 +1853,7 @@ int main(int argc, char **argv)
             for (char c : std::string("111111"))
                 ui.lockKey(c);
         shot("95_lock_wait");
+        ck(ui.lockWait, "five wrong PINs: wait");
         for (char c : std::string("246810"))
             ui.lockKey(c);
         ck(ui.isLocked(), "the right PIN waits too");
@@ -1848,6 +1863,19 @@ int main(int argc, char **argv)
         pump(50);
         ck(!ui.isLocked(), "unlocked");
         ui.setLock(false, 246810);
+        ui.setClock12(true);
+        ui.selectTab(HopticsUI::T_HOME);
+        ui.refreshStatusBar();
+        shot("97b_clock_12h");
+        ui.setClock12(false);
+        ui.openReset('F');
+        shot("98_factory_reset_ask");
+        ui.closeSheet();
+        ck(!didReset, "backing out resets nothing");
+        ui.openReset('M');
+        press(ui.sheetOv, "Yes, clear");
+        ck(didReset == 'M' && ui.convs.empty(), "all messages gone");
+        ui.addMessage(0, 0x11aa2204, now, "back again", 0, 7, true);
         ui.setTheme((ui.themeIdx + 1) % HopticsUI::TH_COUNT);
         ui.openChat(0);
         shot("96_chat_other_theme");
