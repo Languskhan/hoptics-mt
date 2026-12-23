@@ -1281,7 +1281,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..bb4ff60 100644
+index 7f9fbc4..02da561 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,25 @@
@@ -1422,7 +1422,7 @@ index 7f9fbc4..bb4ff60 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1148 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +955,1183 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2145,6 +2145,9 @@ index 7f9fbc4..bb4ff60 100644
 +    hxWriteAll(res, HOPTICS_FILES_PAGE, sizeof(HOPTICS_FILES_PAGE));
 +}
 +
++// TEST BUILD ONLY: timings of the last upload, and of the last one that failed (in the folder list)
++static char putLast[200] = "", putFail[200] = "";
++
 +static void handleFilesList(HTTPRequest *req, HTTPResponse *res)
 +{
 +    if (!filesAuth(req, res))
@@ -2154,6 +2157,10 @@ index 7f9fbc4..bb4ff60 100644
 +        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
 +    std::string out = "{\"path\":";
 +    jsonStr(out, p.c_str());
++    out += ",\"putLast\":";
++    jsonStr(out, putLast);
++    out += ",\"putFail\":";
++    jsonStr(out, putFail);
 +    {
 +        concurrency::LockGuard g(spiLock); // (printf here has no 64-bit numbers: std::to_string does them)
 +        out += ",\"total\":" + std::to_string((unsigned long long)SD.totalBytes()) +
@@ -2255,6 +2262,8 @@ index 7f9fbc4..bb4ff60 100644
 +    size_t total = 0, have = 0; // have: bytes waiting in buf
 +    bool ok = true, late = false;
 +    const uint32_t started = millis();
++    uint32_t tRead = 0, tLock = 0, tWrite = 0, slow = 0, atRead = 0, atWrite = 0;
++    const char *why = "";
 +    uint32_t lastData = started;
 +    while (!req->requestComplete()) {
 +        // this runs on the main loop: keep its watchdog fed so a long upload isn't mistaken for a hang (the radio
@@ -2263,16 +2272,22 @@ index 7f9fbc4..bb4ff60 100644
 +        if (millis() - started > 600000) {
 +            ok = false;
 +            late = true;
++            why = "10min";
 +            break;
 +        }
 +        const size_t n = req->readBytes(buf.get() + have, FILES_BUF - have);
 +        if (!n) {
 +            if (millis() - lastData > 15000) { // the browser went away mid-file
 +                ok = false;
++                why = "nodata";
 +                break;
 +            }
 +            delay(1);
 +            continue;
++        }
++        if (millis() - lastData > tRead) {
++            tRead = millis() - lastData;
++            atRead = total + have;
 +        }
 +        lastData = millis();
 +        if (webServerThread)
@@ -2282,14 +2297,34 @@ index 7f9fbc4..bb4ff60 100644
 +        // busy for over half a second fails the write, and many small writes keep it busy
 +        if (have < FILES_BUF && !req->requestComplete())
 +            continue;
++        const uint32_t t0 = millis();
 +        concurrency::LockGuard g(spiLock);
-+        if (f.write(buf.get(), have) != have) {
++        const uint32_t t1 = millis();
++        const bool wrote = f.write(buf.get(), have) == have;
++        const uint32_t t2 = millis();
++        lastData = t2; // so time spent on the card isn't counted as waiting for the browser
++        if (t1 - t0 > tLock)
++            tLock = t1 - t0;
++        if (t2 - t1 > tWrite) {
++            tWrite = t2 - t1;
++            atWrite = total;
++        }
++        if (t2 - t1 > 200)
++            slow++;
++        if (!wrote) {
 +            ok = false;
++            why = "write";
 +            break;
 +        }
 +        total += have;
 +        have = 0;
 +    }
++    snprintf(putLast, sizeof(putLast), "ok=%d why=%s at=%u ms=%u read=%u@%u lock=%u write=%u@%u slow=%u", ok, why, (unsigned)total,
++             (unsigned)(millis() - started), (unsigned)tRead, (unsigned)atRead, (unsigned)tLock, (unsigned)tWrite,
++             (unsigned)atWrite, (unsigned)slow);
++    if (!ok)
++        strlcpy(putFail, putLast, sizeof(putFail));
++    LOG_INFO("upload: %s", putLast);
 +    bool swapped = false;
 +    {
 +        concurrency::LockGuard g(spiLock);
