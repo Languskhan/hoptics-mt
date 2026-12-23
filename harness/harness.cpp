@@ -1773,6 +1773,12 @@ int main(int argc, char **argv)
         ui.showSettingsPage(HopticsUI::SI_CHANNELS);
         pump(50);
         shot("89_channels");
+        ch[2].muted = false; // as a change in the phone app arrives: the list redraws, and the keys still work on it
+        ui.setChannel(2, "Ops", true);
+        pump(50);
+        for (int i = 0; ui.keysOn && i < 4; i++)
+            key(LV_KEY_DOWN);
+        ck(!ui.keysOn || lv_group_get_obj_count(ui.keyGroup) == ui.scopeStops.size(), "keys follow the redrawn list");
         ui.openChannel(1);
         pump(50);
         shot("90_channel_edit");

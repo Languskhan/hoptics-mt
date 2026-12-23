@@ -2608,10 +2608,10 @@ index 0000000..719d1c6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsMore.inc b/source/graphics/TFT/HopticsMore.inc
 new file mode 100644
-index 0000000..7ef58d2
+index 0000000..8b2f779
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsMore.inc
-@@ -0,0 +1,1254 @@
+@@ -0,0 +1,1258 @@
 +// Hoptics MT: what the stock Meshtastic screen offers beyond the basics - message actions, quick messages, channel
 +// editing and QR sharing, the signal finder and the screen lock. Included at the end of HopticsUI.cpp (it uses that
 +// file's palette and widget helpers). Everything here is built when it is opened and deleted when it closes, so it
@@ -3790,6 +3790,10 @@ index 0000000..7ef58d2
 +    lv_obj_delete_async(o); // this may run inside its own key's event
 +    keyCtx = -1;
 +    updateKeyContext();
++    if (Conv *c = convPtr(chatKey)) { // on screen again: what came in meanwhile is read
++        c->unread = 0;
++        dirtyChats = true;
++    }
 +}
 +
 +void HopticsUI::openLockForm(void)
@@ -5994,10 +5998,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..82ddb54
+index 0000000..c1dfeaf
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9559 @@
+@@ -0,0 +1,9561 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -12386,8 +12390,10 @@ index 0000000..82ddb54
 +    snprintf(channelNames[index], sizeof(channelNames[index]), "%s", name ? name : "");
 +    channelEnabled[index] = enabled;
 +    dirtyChats = true;
-+    if (mainScreen && setCat == SI_CHANNELS && !formOv && !sheetOv)
++    if (mainScreen && setCat == SI_CHANNELS && !formOv && !sheetOv && topOverlay() == setOv) {
 +        refreshChannels();
++        keyScope(); // the rows may be new ones
++    }
 +}
 +
 +void HopticsUI::setChannelMuted(uint8_t index, bool muted)
@@ -12600,7 +12606,7 @@ index 0000000..82ddb54
 +        return false;
 +    uint32_t reqId = cbs.sendText ? cbs.sendText(ch, text) : 0;
 +    hoptics::Reach::get().track(reqId, ch, nowTs, text); // reach check, as for a message typed here
-+    addMessage(ch, myNode, nowTs, text, reqId, eNone, false, reqId);
++    addMessage(ch, myNode, nowTs, text, reqId, reqId || !cbs.sendReply ? eNone : eFailed, false, reqId);
 +    return true;
 +}
 +
@@ -15559,10 +15565,10 @@ index 0000000..82ddb54
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..32ecfec
+index 0000000..beaeb7f
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2245 @@
+@@ -0,0 +1,2246 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -17482,6 +17488,8 @@ index 0000000..32ecfec
 +
 +void HopticsView::updateChannelConfig(const meshtastic_Channel &ch)
 +{
++    if (ch.index < 0 || ch.index >= 8)
++        return;
 +    if (ch.index == 0 && ch.has_settings)
 +        strncpy(channel0Name, ch.settings.name, sizeof(channel0Name) - 1);
 +    if (ch.index < 8) // no module settings: the radio shares no position there either
@@ -17494,8 +17502,7 @@ index 0000000..32ecfec
 +        ui.setDownlink(ch.has_settings && ch.settings.downlink_enabled);
 +        ui.setUplink(ch.has_settings && ch.settings.uplink_enabled);
 +    }
-+    if (ch.index >= 0 && ch.index < 8)
-+        channels[ch.index] = ch;
++    channels[ch.index] = ch;
 +    ui.setChannelMuted((uint8_t)ch.index, ch.has_settings && ch.settings.has_module_settings && ch.settings.module_settings.is_muted);
 +    ui.setChannel((uint8_t)ch.index, ch.has_settings ? ch.settings.name : "", ch.role != meshtastic_Channel_Role_DISABLED);
 +    if (ch.index == 0)
@@ -17809,7 +17816,7 @@ index 0000000..32ecfec
 +    return HopticsView::copySnapshot(out);
 +}
 diff --git a/source/graphics/common/ViewController.cpp b/source/graphics/common/ViewController.cpp
-index 98541c7..916dd19 100644
+index 98541c7..90d8974 100644
 --- a/source/graphics/common/ViewController.cpp
 +++ b/source/graphics/common/ViewController.cpp
 @@ -543,6 +543,15 @@ bool ViewController::requestPosition(uint32_t to, uint8_t ch, uint32_t requestId
@@ -17852,7 +17859,18 @@ index 98541c7..916dd19 100644
                  ILOG_DEBUG("handleFromRadio module subtype=%u", module.which_payload_variant);
                  delay(5);
                  switch (module.which_payload_variant) {
-@@ -986,7 +998,13 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -974,7 +986,9 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+     view->packetReceived(p);
+ 
+     // only for direct neighbors print rssi/snr
+-    if (p.hop_limit == p.hop_start && p.hop_limit > 0) {
++    // Hoptics: also a packet sent with no hops at all (the signal finder's answers). The bitfield tells it from very old
++    // firmware, which left hop_start at 0
++    if (p.hop_limit == p.hop_start && (p.hop_limit > 0 || (p.decoded.has_bitfield && !p.via_mqtt && p.from != myNodeNum))) {
+         view->updateSignalStrength(p.from, p.rx_rssi, p.rx_snr);
+     } else if (p.hop_start > 0) {
+         view->updateHopsAway(p.from, p.hop_start - p.hop_limit);
+@@ -986,7 +1000,13 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
      case meshtastic_PortNum_DETECTION_SENSOR_APP:
      case meshtastic_PortNum_TEXT_MESSAGE_APP:
      case meshtastic_PortNum_RANGE_TEST_APP: {
@@ -17867,7 +17885,7 @@ index 98541c7..916dd19 100644
          if (!messagesRestored && log.count() > 0) {
              // houston we have a problem! Haven't finished restoring messages incrementally while new ones come in
              if (!configCompleted) {
-@@ -1002,9 +1020,12 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1002,9 +1022,12 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              ILOG_WARN("ignoring message with invalid channel %d", (int)p.channel);
              break;
          }
@@ -17883,7 +17901,7 @@ index 98541c7..916dd19 100644
              ILOG_ERROR("Message log is shutting down; incoming message not persisted");
          break;
      }
-@@ -1056,7 +1077,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1056,7 +1079,11 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
                  return false;
              }
              case meshtastic_Telemetry_local_stats_tag: {
@@ -17896,7 +17914,16 @@ index 98541c7..916dd19 100644
                  return false;
              }
              default:
-@@ -1140,6 +1165,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1130,6 +1157,8 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+         break;
+     }
+     case meshtastic_PortNum_ADMIN_APP: {
++        if (p.from != myNodeNum) // Hoptics: settings come only from our own radio. A forged reply from the mesh gets this far
++            break;
+         meshtastic_AdminMessage admin;
+         if (pb_decode_from_bytes(p.decoded.payload.bytes, p.decoded.payload.size, &meshtastic_AdminMessage_msg, &admin)) {
+             switch (admin.which_payload_variant) {
+@@ -1140,6 +1169,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_config_response_tag: {
                  meshtastic_Config &config = admin.get_config_response;
@@ -17904,7 +17931,7 @@ index 98541c7..916dd19 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_Config_device_tag: {
                      const meshtastic_Config_DeviceConfig &cfg = config.payload_variant.device;
-@@ -1184,6 +1210,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1184,6 +1214,7 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
              }
              case meshtastic_AdminMessage_get_module_config_response_tag: {
                  meshtastic_ModuleConfig &config = admin.get_module_config_response;
@@ -17912,7 +17939,7 @@ index 98541c7..916dd19 100644
                  switch (config.which_payload_variant) {
                  case meshtastic_ModuleConfig_mqtt_tag: {
                      const meshtastic_ModuleConfig_MQTTConfig &cfg = config.payload_variant.mqtt;
-@@ -1200,6 +1227,10 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
+@@ -1200,6 +1231,10 @@ bool ViewController::packetReceived(const meshtastic_MeshPacket &p)
                  view->updateRingtone(admin.get_ringtone_response);
                  break;
              }
