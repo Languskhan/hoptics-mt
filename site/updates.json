@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics-MC 0.3.7-beta: pick your own region's live feed",
+      "text": "The live feed no longer points at Sacramento's CoreScope for everyone. Enter your region's server on the radio or its web page and the feed is yours; until then nothing is contacted. If the radio's own feed was already on, it carries on as before. If you only used the feed on the web page, set the server once."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "v0.4.0: replies, channels, a signal finder and a screen lock",
       "text": "Hoptics MT does much more without a phone. Hold a message to reply or react, and send ready-made messages with one tap. Add, edit and share channels by QR code. Search and filter the node list, find where a node is by its signal, and lock the screen with a PIN. There is a 12-hour clock and resets too, and the radio copes better with bad messages. Tried so far on the V4-R8 kit: tell us how it goes on yours."
     },
