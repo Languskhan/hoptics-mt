@@ -63,6 +63,9 @@ is upstream Meshtastic 2.8.3, unchanged.
 - **Nodes**: sort by recent, signal, hops or name. Node detail shows sensor readings (if the node shares
   them), signal, battery, channel use, position, distance, an SNR history graph, and buttons for **DM**,
   **Trace route** and **Request position**.
+- **New in v0.4.0**: reply and react (hold a message), one-tap **quick messages**, mute and delete a chat, **channels** added,
+  edited and shared by QR on the radio, node search, filters, favourite and ignore, a **signal finder**, a PIN **screen
+  lock**, a 12-hour clock and resets. How-to: the [wiki](https://languskhan.github.io/hoptics-mt/wiki/#mt-messages).
 - **Stats**: channel load and airtime over time, packets per minute, RSSI/SNR of recent packets,
   nodes by hop count, traffic mix, and **top talkers** (who is using the airtime).
 - **Settings** (gear icon): theme, brightness, screen timeout, message pop-ups and **message sound**
@@ -275,6 +278,9 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 
 The latest release is always on the [releases page](https://github.com/Languskhan/hoptics-mt/releases/latest), and every change is
 listed under What's new on the [website](https://languskhan.github.io/hoptics-mt/).
+
+v0.4.0: catches up with the stock screen: **replies and reactions**, **quick messages**, **channels and QR codes**, node search and
+filters, **signal finder**, **screen lock**, 12-hour clock and resets.
 
 v0.3.6 to v0.3.22: **Hoptics MT Lite on the Station G2** (v0.3.6). A **new web dashboard** with node tools (v0.3.11), **themes**
 (v0.3.14) and a **Map tab** (v0.3.18). **Backup and restore** of settings (v0.3.20). A **Launcher** file for the T-Deck Plus and
