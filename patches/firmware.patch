@@ -808,10 +808,34 @@ index d5951c1..878252b 100644
  #if defined(MESHTASTIC_ENCRYPTED_STORAGE) && defined(MESHTASTIC_PHONEAPI_ACCESS_CONTROL)
      if (lockdownDisablePending) {
 diff --git a/src/mesh/MeshService.cpp b/src/mesh/MeshService.cpp
-index 8399b8e..f8aa68d 100644
+index 8399b8e..62135ff 100644
 --- a/src/mesh/MeshService.cpp
 +++ b/src/mesh/MeshService.cpp
-@@ -68,6 +68,10 @@ Allocator<meshtastic_QueueStatus> &queueStatusPool = staticQueueStatusPool;
+@@ -52,13 +52,23 @@ the new node can build its node db)
+ MeshService *service;
+ 
+ #define MAX_MQTT_PROXY_MESSAGES 16
++#if defined(HOPTICS_UI) && defined(BOARD_HAS_PSRAM)
++// Hoptics MT: allocated when used (in PSRAM: each is over the malloc threshold), like Router's packet pool on these
++// boards, instead of 8 KB of internal RAM held all the time. The queue to the phone still caps how many can wait.
++static MemoryDynamic<meshtastic_MqttClientProxyMessage> staticMqttClientProxyMessagePool;
++#else
+ static MemoryPool<meshtastic_MqttClientProxyMessage, MAX_MQTT_PROXY_MESSAGES> staticMqttClientProxyMessagePool;
++#endif
+ 
+ #define MAX_QUEUE_STATUS 4
+ static MemoryPool<meshtastic_QueueStatus, MAX_QUEUE_STATUS> staticQueueStatusPool;
+ 
+ #define MAX_CLIENT_NOTIFICATIONS 4
++#if defined(HOPTICS_UI) && defined(BOARD_HAS_PSRAM)
++static MemoryDynamic<meshtastic_ClientNotification> staticClientNotificationPool; // Hoptics MT: as above, 2 KB
++#else
+ static MemoryPool<meshtastic_ClientNotification, MAX_CLIENT_NOTIFICATIONS> staticClientNotificationPool;
++#endif
+ 
+ Allocator<meshtastic_MqttClientProxyMessage> &mqttClientProxyMessagePool = staticMqttClientProxyMessagePool;
+ 
+@@ -68,6 +78,10 @@ Allocator<meshtastic_QueueStatus> &queueStatusPool = staticQueueStatusPool;
  
  #include "PositionPrecision.h"
  #include "Router.h"
@@ -822,7 +846,7 @@ index 8399b8e..f8aa68d 100644
  
  MeshService::MeshService()
  #ifdef ARCH_PORTDUINO
-@@ -540,6 +544,27 @@ void MeshService::sendToPhone(meshtastic_MeshPacket *p)
+@@ -540,6 +554,27 @@ void MeshService::sendToPhone(meshtastic_MeshPacket *p)
          return;
      }
  
@@ -1281,15 +1305,16 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..f7fb6f0 100644
+index 7f9fbc4..676b58e 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
-@@ -38,6 +38,25 @@
+@@ -38,6 +38,26 @@
  // Includes for the https server
  //   https://github.com/fhessel/esp32_https_server
  #include <HTTPRequest.hpp>
 +
 +#if defined(HOPTICS_UI)
++#include <esp_heap_caps.h>
 +// Hoptics MT hardening (see README "Security"):
 +//  - browsers on other websites may no longer drive the radio API; only the official hosted client may
 +//  - reboot / file upload / file delete are HTTPS-only (never on plain HTTP)
@@ -1310,7 +1335,7 @@ index 7f9fbc4..f7fb6f0 100644
  #include <HTTPResponse.hpp>
  #include <HTTPSServer.hpp>
  #include <HTTPServer.hpp>
-@@ -86,6 +105,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -86,6 +106,14 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      ResourceNode *nodeJsonFsBrowseStatic = new ResourceNode("/json/fs/browse/static", "GET", &handleFsBrowseStatic);
      ResourceNode *nodeJsonDelete = new ResourceNode("/json/fs/delete/static", "DELETE", &handleFsDeleteStatic);
  
@@ -1325,7 +1350,7 @@ index 7f9fbc4..f7fb6f0 100644
      ResourceNode *nodeRoot = new ResourceNode("/*", "GET", &handleStatic);
  
      // Secure nodes
-@@ -108,11 +135,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
+@@ -108,11 +136,15 @@ void registerHandlers(HTTPServer *insecureServer, HTTPSServer *secureServer)
      insecureServer->registerNode(nodeAPIv1ToRadio);
      insecureServer->registerNode(nodeAPIv1FromRadioOptions);
      insecureServer->registerNode(nodeAPIv1FromRadio);
@@ -1341,7 +1366,7 @@ index 7f9fbc4..f7fb6f0 100644
      insecureServer->registerNode(nodeJsonReport);
      insecureServer->registerNode(nodeAdmin);
      insecureServer->registerNode(nodeRoot); // This has to be last
-@@ -139,7 +170,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -139,7 +171,7 @@ void handleAPIv1FromRadio(HTTPRequest *req, HTTPResponse *res)
  
      // Status code is 200 OK by default.
      res->setHeader("Content-Type", "application/x-protobuf");
@@ -1350,7 +1375,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -189,7 +220,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
+@@ -189,7 +221,7 @@ void handleAPIv1ToRadio(HTTPRequest *req, HTTPResponse *res)
  
      res->setHeader("Content-Type", "application/x-protobuf");
      res->setHeader("Access-Control-Allow-Headers", "Content-Type");
@@ -1359,7 +1384,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "PUT, OPTIONS");
      res->setHeader("X-Protobuf-Schema", "https://raw.githubusercontent.com/meshtastic/protobufs/master/meshtastic/mesh.proto");
  
-@@ -349,7 +380,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
+@@ -349,7 +381,7 @@ std::string htmlListDir(const char *dirname, uint8_t levels)
  void handleFsBrowseStatic(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1368,7 +1393,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      std::string fileList;
-@@ -383,7 +414,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
+@@ -383,7 +415,7 @@ void handleFsDeleteStatic(HTTPRequest *req, HTTPResponse *res)
      std::string paramValDelete;
  
      res->setHeader("Content-Type", "application/json");
@@ -1377,7 +1402,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "DELETE");
  
      if (params->getQueryParameter("delete", paramValDelete)) {
-@@ -648,7 +679,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
+@@ -648,7 +680,7 @@ void handleReport(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1386,7 +1411,7 @@ index 7f9fbc4..f7fb6f0 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -780,7 +811,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -780,7 +812,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  
      if (content == "json") {
          res->setHeader("Content-Type", "application/json");
@@ -1395,7 +1420,7 @@ index 7f9fbc4..f7fb6f0 100644
          res->setHeader("Access-Control-Allow-Methods", "GET");
      } else {
          res->setHeader("Content-Type", "text/html");
-@@ -860,7 +891,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
+@@ -860,7 +892,7 @@ void handleNodes(HTTPRequest *req, HTTPResponse *res)
  void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1404,7 +1429,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -872,7 +903,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
+@@ -872,7 +904,7 @@ void handleAdmin(HTTPRequest *req, HTTPResponse *res)
  void handleRestart(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "text/html");
@@ -1413,7 +1438,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
  
      res->println("<h1>Meshtastic</h1>");
-@@ -885,7 +916,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
+@@ -885,7 +917,7 @@ void handleRestart(HTTPRequest *req, HTTPResponse *res)
  void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
  {
      res->setHeader("Content-Type", "application/json");
@@ -1422,7 +1447,7 @@ index 7f9fbc4..f7fb6f0 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +955,1119 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +956,1136 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2023,6 +2048,17 @@ index 7f9fbc4..f7fb6f0 100644
 +    res->print("Hoptics MT dashboard: /hoptics");
 +}
 +
++// One 4 KB block for the file and update transfers, in PSRAM and taken on first use (each kept its own in internal RAM).
++// They all run to the end in the web server's thread, so never two at once.
++static constexpr size_t kHxBlock = 4096;
++static uint8_t *hxBlock()
++{
++    static uint8_t *block = nullptr;
++    if (!block)
++        block = (uint8_t *)heap_caps_malloc_prefer(kHxBlock, 2, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT, MALLOC_CAP_8BIT);
++    return block;
++}
++
 +#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
 +// ---- Files over Wi-Fi: the SD card, only while it is turned on on the radio's own screen (Settings > Storage),
 +// which shows a 6-digit code that every request must carry in X-Hoptics-Code. The custom header also keeps
@@ -2182,6 +2218,9 @@ index 7f9fbc4..f7fb6f0 100644
 +    std::string p;
 +    if (!filesPath(req, p))
 +        return filesJson(res, 400, "{\"error\":\"Bad path\"}");
++    uint8_t *buf = hxBlock();
++    if (!buf)
++        return filesJson(res, 503, "{\"error\":\"Not enough memory: restart the radio and try again\"}");
 +    File f;
 +    {
 +        concurrency::LockGuard g(spiLock);
@@ -2191,12 +2230,11 @@ index 7f9fbc4..f7fb6f0 100644
 +        return filesJson(res, 404, "{\"error\":\"No such file\"}");
 +    res->setHeader("Content-Type", "application/octet-stream");
 +    res->setHeader("Content-Length", std::to_string((unsigned)f.size()));
-+    static uint8_t buf[4096];
 +    for (;;) {
 +        size_t n;
 +        {
 +            concurrency::LockGuard g(spiLock);
-+            n = f.read(buf, sizeof(buf));
++            n = f.read(buf, kHxBlock);
 +        }
 +        if (!n || !hxWriteAll(res, buf, n))
 +            break;
@@ -2225,6 +2263,9 @@ index 7f9fbc4..f7fb6f0 100644
 +    const std::string cl = req->getHeader("Content-Length");
 +    if (cl.empty() || cl.size() > 10 || cl.find_first_not_of("0123456789") != std::string::npos)
 +        return filesJson(res, 411, "{\"error\":\"Missing file size\"}");
++    uint8_t *buf = hxBlock();
++    if (!buf)
++        return filesJson(res, 503, "{\"error\":\"Not enough memory: restart the radio and try again\"}");
 +    filesMkdirs(p);
 +    // write to name.part and swap it in only when the whole file arrived, so a failed or cut-off upload never
 +    // destroys a file that was already there
@@ -2236,7 +2277,6 @@ index 7f9fbc4..f7fb6f0 100644
 +    }
 +    if (!f)
 +        return filesJson(res, 500, "{\"error\":\"Can't write there\"}");
-+    static uint8_t buf[4096];
 +    size_t total = 0;
 +    bool ok = true, late = false;
 +    const uint32_t started = millis();
@@ -2250,7 +2290,7 @@ index 7f9fbc4..f7fb6f0 100644
 +            late = true;
 +            break;
 +        }
-+        const size_t n = req->readBytes(buf, sizeof(buf));
++        const size_t n = req->readBytes(buf, kHxBlock);
 +        if (!n) {
 +            if (millis() - lastData > 15000) { // the browser went away mid-file
 +                ok = false;
@@ -2449,12 +2489,14 @@ index 7f9fbc4..f7fb6f0 100644
 +    const size_t len = req->getContentLength();
 +    if (!hxuPart || len < 100000 || len > hxuPart->size)
 +        return hxJson(res, 400, "{\"error\":\"That isn't a firmware update for this radio (wrong size)\"}");
++    uint8_t *buf = hxBlock();
++    if (!buf)
++        return hxJson(res, 503, "{\"error\":\"Not enough memory: restart the radio and try again\"}");
 +    esp_ota_handle_t h = 0;
 +    if (esp_ota_begin(hxuPart, OTA_WITH_SEQUENTIAL_WRITES, &h) != ESP_OK)
 +        return hxJson(res, 500, "{\"error\":\"Couldn't start the update\"}");
 +    hxuBusy = true;
 +    hx::BoardTagScan tag;
-+    static uint8_t buf[4096];
 +    size_t total = 0;
 +    bool ok = true, first = true;
 +    // the upload runs in the main loop, which the 90 s watchdog guards: a 6 MB image (each 4 KB erased as it goes)
@@ -2467,7 +2509,7 @@ index 7f9fbc4..f7fb6f0 100644
 +            ok = false;
 +            break;
 +        }
-+        const size_t n = req->readBytes(buf, sizeof(buf));
++        const size_t n = req->readBytes(buf, kHxBlock);
 +        if (!n) {
 +            if (millis() - lastData > 15000) // the browser went away
 +                ok = false;
@@ -3872,7 +3914,7 @@ index 0000000..f1c8647
 +}
 +#endif
 diff --git a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
-index fa2b4a5..8005355 100644
+index fa2b4a5..5fa2f14 100644
 --- a/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 +++ b/variants/esp32s3/ELECROW-ThinkNode-M9/platformio.ini
 @@ -29,7 +29,10 @@ build_flags =
@@ -3895,7 +3937,7 @@ index fa2b4a5..8005355 100644
    -D LGFX_PANEL=ST7789
    -D LGFX_ROTATION=3
    -D LGFX_CFG_HOST=SPI3_HOST
-@@ -97,6 +101,14 @@ lib_deps =
+@@ -97,6 +101,18 @@ lib_deps =
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -3907,11 +3949,15 @@ index fa2b4a5..8005355 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: malloc() puts anything over 256 bytes in PSRAM and keeps 48 KB of internal RAM for what has to be
++  ; there (Wi-Fi, locks, task stacks, DMA), as on the Heltec kits, where small allocations filled internal RAM over hours
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
  
  extra_scripts =
    ${esp32s3_base.extra_scripts}
 diff --git a/variants/esp32s3/heltec_v4/platformio.ini b/variants/esp32s3/heltec_v4/platformio.ini
-index 6f2bb57..65bf39e 100644
+index 6f2bb57..0108f14 100644
 --- a/variants/esp32s3/heltec_v4/platformio.ini
 +++ b/variants/esp32s3/heltec_v4/platformio.ini
 @@ -69,7 +69,7 @@ build_flags =
@@ -3919,7 +3965,7 @@ index 6f2bb57..65bf39e 100644
    -D HAS_TFT=1
    -D MAP_TILES_GREY ; required for 2MB PSRAM
 -  -D RAM_SIZE=1432
-+  -D RAM_SIZE=1152 ; Hoptics MT: UI peaks well under this; the rest of the 2 MB PSRAM is for Wi-Fi, MQTT and nodes
++  -D RAM_SIZE=960 ; Hoptics MT: UI peaks under 600 KB (32-bit stress run, 300 nodes); the rest of the 2 MB PSRAM is for Wi-Fi, MQTT and nodes
    -D MAX_NUM_NODES_VIEW=128 ; 2MB PSRAM: caps MUI nodes and map markers so the LVGL pool can't run out
    -D LV_CACHE_DEF_SIZE=0
    -D LV_LVGL_H_INCLUDE_SIMPLE
@@ -4009,10 +4055,10 @@ index a0a51a7..9834320 100644
  extra_scripts =
    ${heltec_v4_r8_base.extra_scripts}
 diff --git a/variants/esp32s3/station-g2/platformio.ini b/variants/esp32s3/station-g2/platformio.ini
-index 2b4d849..385aa71 100755
+index 2b4d849..5d1fdc3 100755
 --- a/variants/esp32s3/station-g2/platformio.ini
 +++ b/variants/esp32s3/station-g2/platformio.ini
-@@ -29,3 +29,44 @@ build_flags =
+@@ -29,3 +29,48 @@ build_flags =
    -DBOARD_HAS_PSRAM
    -DSTATION_G2
    -DARDUINO_USB_MODE=1
@@ -4054,6 +4100,10 @@ index 2b4d849..385aa71 100755
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: malloc() puts anything over 256 bytes in PSRAM and keeps 48 KB of internal RAM for what has to be
++  ; there (Wi-Fi, locks, task stacks, DMA), as on the Heltec kits, where small allocations filled internal RAM over hours
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
 +extra_scripts =
 +  ${esp32_common.extra_scripts}
 +  ${device-ui_base.extra_scripts}
@@ -4076,7 +4126,7 @@ index fdd7c28..e79cac3 100755
 +#define TX_GAIN_LORA 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 20, 20, 19, 19, 18
 +#endif
 diff --git a/variants/esp32s3/t-deck/platformio.ini b/variants/esp32s3/t-deck/platformio.ini
-index 2c1a2c4..50eded7 100644
+index 2c1a2c4..705559e 100644
 --- a/variants/esp32s3/t-deck/platformio.ini
 +++ b/variants/esp32s3/t-deck/platformio.ini
 @@ -85,6 +85,7 @@ build_flags =
@@ -4087,7 +4137,7 @@ index 2c1a2c4..50eded7 100644
    -D USE_PACKET_API
    -D MAP_FULL_REDRAW
  ;  -D CUSTOM_TOUCH_DRIVER
-@@ -97,3 +98,26 @@ lib_deps =
+@@ -97,3 +98,30 @@ lib_deps =
  custom_sdkconfig =
    ${esp32s3_base.custom_sdkconfig}
    ${device-ui_base.custom_sdkconfig}
@@ -4114,6 +4164,10 @@ index 2c1a2c4..50eded7 100644
 +  CONFIG_ESP32_ENABLE_COREDUMP=y
 +  CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
 +  CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
++  ; Hoptics MT: malloc() puts anything over 256 bytes in PSRAM and keeps 48 KB of internal RAM for what has to be
++  ; there (Wi-Fi, locks, task stacks, DMA), as on the Heltec kits, where small allocations filled internal RAM over hours
++  CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=256
++  CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=49152
 diff --git a/variants/esp32s3/t-deck/variant.h b/variants/esp32s3/t-deck/variant.h
 index 96ac191..1f4954c 100644
 --- a/variants/esp32s3/t-deck/variant.h
