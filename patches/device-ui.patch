@@ -4032,10 +4032,10 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..d8bfe7e
+index 0000000..6507b0d
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
-@@ -0,0 +1,565 @@
+@@ -0,0 +1,604 @@
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsUI.h" // HOPTICS_VERSION
@@ -4057,6 +4057,8 @@ index 0000000..d8bfe7e
 +#include "esp_core_dump.h"
 +#endif
 +#include "esp_cpu.h"
++#include "esp_debug_helpers.h"
++#include "esp_memory_utils.h"
 +#include "esp_flash.h"
 +#include "esp_system.h"
 +#include "esp_timer.h"
@@ -4065,6 +4067,10 @@ index 0000000..d8bfe7e
 +#include "util/ILog.h"
 +#else
 +#include <chrono>
++#endif
++
++#if defined(ARDUINO_ARCH_ESP32)
++extern TaskHandle_t loopTaskHandle; // Arduino core: the task the watchdog guards
 +#endif
 +
 +namespace hoptics
@@ -4124,6 +4130,7 @@ index 0000000..d8bfe7e
 +struct WdtNote {
 +    uint32_t magic;
 +    char running[2][16];
++    uint32_t loopAt[9]; // where the main loop's task was sleeping, innermost first; 0 ends it (all 0: it was running)
 +};
 +RTC_NOINIT_ATTR WdtNote wdtNote;
 +
@@ -4237,6 +4244,29 @@ index 0000000..d8bfe7e
 +            wdtNote.running[c][i] = n[i];
 +        wdtNote.running[c][i] = 0;
 +    }
++    // A main loop asleep in a call that never returns leaves its core idle, and the core dump has only the idle task.
++    // Its own registers were saved on its stack when it went to sleep: walk the calls from there.
++    int n = 0;
++    const TaskHandle_t loop = loopTaskHandle;
++    if (loop && loop != xTaskGetCurrentTaskHandleForCore(0) && loop != xTaskGetCurrentTaskHandleForCore(1)) {
++        const uint32_t top = *(const uint32_t *)loop; // a task's first field: the top of its saved stack
++        esp_backtrace_frame_t f = {};
++        if (esp_stack_ptr_is_sane(top)) {
++            if (((const XtSolFrame *)top)->exit == 0) { // gave way by itself
++                const XtSolFrame *w = (const XtSolFrame *)top;
++                f.pc = w->pc, f.sp = w->a1, f.next_pc = w->a0;
++            } else { // was interrupted
++                const XtExcFrame *w = (const XtExcFrame *)top;
++                f.pc = w->pc, f.sp = w->a1, f.next_pc = w->a0;
++            }
++            if (esp_stack_ptr_is_sane(f.sp)) {
++                wdtNote.loopAt[n++] = codeAddr(f.pc);
++                while (n < 8 && f.next_pc && esp_backtrace_get_next_frame(&f))
++                    wdtNote.loopAt[n++] = codeAddr(f.pc) - 3; // the call itself, not where it returns to
++            }
++        }
++    }
++    wdtNote.loopAt[n] = 0;
 +    wdtNote.magic = kWdtMagic;
 +}
 +#endif
@@ -4391,6 +4421,15 @@ index 0000000..d8bfe7e
 +                wdtNote.running[core][15] = 0;
 +                if (wdtNote.running[core][0])
 +                    snprintf(r.task, sizeof(r.task), "%s", wdtNote.running[core]);
++                if (strncmp(wdtNote.running[core], "IDLE", 4) == 0 && wdtNote.loopAt[0]) {
++                    snprintf(r.task, sizeof(r.task), "loopTask (wait)");
++                    r.pc = wdtNote.loopAt[0];
++                    r.btDepth = 0;
++                    while (r.btDepth < 7 && wdtNote.loopAt[r.btDepth + 1]) {
++                        r.bt[r.btDepth] = wdtNote.loopAt[r.btDepth + 1];
++                        r.btDepth++;
++                    }
++                }
 +                snprintf(r.reason, sizeof(r.reason), "Task watchdog: core %d stuck", core);
 +                ILOG_WARN("Hoptics: watchdog - core 0 ran %.15s, core 1 ran %.15s", wdtNote.running[0], wdtNote.running[1]);
 +            }
