@@ -1,5 +1,5 @@
 diff --git a/src/HTTPConnection.cpp b/src/HTTPConnection.cpp
-index 828cd22..9790af0 100644
+index 828cd22..dbc558e 100644
 --- a/src/HTTPConnection.cpp
 +++ b/src/HTTPConnection.cpp
 @@ -329,6 +329,9 @@ void HTTPConnection::readLine(int lengthLimit) {
@@ -12,7 +12,21 @@ index 828cd22..9790af0 100644
      } else {
        _parserLine.text += newChar;
        _bufferProcessed += 1;
-@@ -547,6 +550,11 @@ void HTTPConnection::loop() {
+@@ -425,7 +428,12 @@ void HTTPConnection::loop() {
+ 
+       while (_bufferProcessed < _bufferUnusedIdx && !isClosed()) {
+         readLine(HTTPS_REQUEST_MAX_HEADER_LENGTH);
+-        if (_parserLine.parsingFinished && _connectionState != STATE_ERROR) {
++        // Hoptics: no full line yet (at a \r whose \n has not arrived, readLine leaves the \r in the buffer): go on in
++        // the next round. This loop never reads more, so it would spin here until the watchdog restarts the radio.
++        if (!_parserLine.parsingFinished) {
++          break;
++        }
++        if (_connectionState != STATE_ERROR) {
+ 
+           if (_parserLine.text.empty()) {
+             HTTPS_LOGD("Headers finished, FID=%d", _socket);
+@@ -547,6 +555,11 @@ void HTTPConnection::loop() {
              req.discardRequestBody();
            }
  
