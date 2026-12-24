@@ -3841,6 +3841,65 @@ index ea1d5dd..373fb69 100644
      }
      return connected;
  }
+diff --git a/src/platform/esp32/HopticsSd.cpp b/src/platform/esp32/HopticsSd.cpp
+new file mode 100644
+index 0000000..a53c181
+--- /dev/null
++++ b/src/platform/esp32/HopticsSd.cpp
+@@ -0,0 +1,53 @@
++// Hoptics MT: a second try for SD card writes. The Arduino card driver gives up at once when the card stays busy for
++// over half a second (cards do that while they tidy up) or a command goes unanswered, and one failed write ends the
++// whole file: about 1 in 8 uploads of 3 MB to a V4-R8 kit stopped with "The card is full or failed".
++// Every card the driver mounts passes through ff_diskio_register(), so the retry goes in there. Linked with
++// -Wl,--wrap=ff_diskio_register (PLATFORMIO_BUILD_FLAGS in the Hoptics workflow).
++#include "configuration.h"
++#if defined(ARDUINO_ARCH_ESP32) && defined(HOPTICS_UI)
++#include "diskio_impl.h"
++
++extern "C" void __real_ff_diskio_register(BYTE pdrv, const ff_diskio_impl_t *impl);
++
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++// the card driver's own functions (libraries/SD/src/sd_diskio.cpp)
++DSTATUS ff_sd_initialize(uint8_t pdrv);
++DRESULT ff_sd_write(uint8_t pdrv, const uint8_t *buffer, DWORD sector, UINT count);
++
++static DRESULT hxSdWrite(BYTE pdrv, const BYTE *buffer, DWORD sector, UINT count)
++{
++    DRESULT r = ff_sd_write(pdrv, buffer, sector, count);
++    if (r == RES_OK || r == RES_WRPRT || r == RES_PARERR)
++        return r;
++    // Writing the same blocks again is harmless. One at a time: a multi-block write that broke off is what failed.
++    // The caller holds the SPI lock, so not for long: 3 s, then the error stands.
++    const uint32_t start = millis();
++    uint32_t tries = 0;
++    UINT done = 0;
++    while (done < count && millis() - start < 3000) {
++        tries++;
++        delay(50);
++        ff_sd_initialize(pdrv); // does nothing unless the driver has given up on the card
++        while (done < count && (r = ff_sd_write(pdrv, buffer + done * 512, sector + done, 1)) == RES_OK)
++            done++;
++    }
++    LOG_WARN("SD card: write of %u blocks at %u %s after %u more tries, %u ms", (unsigned)count, (unsigned)sector,
++             done == count ? "went through" : "failed", (unsigned)tries, (unsigned)(millis() - start));
++    return done == count ? RES_OK : r;
++}
++#endif
++
++// used: the only caller reaches this through the linker's renaming, which link-time optimisation cannot see
++extern "C" __attribute__((used, externally_visible)) void __wrap_ff_diskio_register(BYTE pdrv, const ff_diskio_impl_t *impl)
++{
++#if defined(HAS_SDCARD) && !defined(SDCARD_USE_SOFT_SPI) && !defined(HAS_SD_MMC)
++    ff_diskio_impl_t retrying; // copied by ff_diskio_register()
++    if (impl && impl->write == ff_sd_write) {
++        retrying = *impl;
++        retrying.write = hxSdWrite;
++        impl = &retrying;
++    }
++#endif
++    __real_ff_diskio_register(pdrv, impl);
++}
++#endif
 diff --git a/src/platform/esp32/HopticsSockets.cpp b/src/platform/esp32/HopticsSockets.cpp
 new file mode 100644
 index 0000000..f1c8647
