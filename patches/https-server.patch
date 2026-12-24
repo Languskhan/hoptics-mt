@@ -70,3 +70,64 @@ index 2a83a09..0b9ce02 100644
    }
  }
  
+diff --git a/src/HTTPSConnection.cpp b/src/HTTPSConnection.cpp
+index 01833d4..5aa19df 100644
+--- a/src/HTTPSConnection.cpp
++++ b/src/HTTPSConnection.cpp
+@@ -34,8 +34,25 @@ bool HTTPSConnection::setup(mbedtls_ssl_config *sslConfig) {
+   }
+ }
+ 
++// Hoptics: how long one handshake, or one read, may take in all. A client that sends part of a TLS record and stops, or
++// sends it a byte at a time, kept the loops below waiting for the rest until the watchdog restarted the radio.
++#define HTTPS_IO_DEADLINE 10000
++
++int HTTPSConnection::bioRecv(void *ctx, unsigned char *buf, size_t len) {
++  HTTPSConnection *con = (HTTPSConnection *)ctx;
++  if (millis() - con->_ioStart > HTTPS_IO_DEADLINE) {
++    return MBEDTLS_ERR_SSL_TIMEOUT;
++  }
++  return mbedtls_net_recv(&con->_socket, buf, len);
++}
++
++int HTTPSConnection::bioSend(void *ctx, const unsigned char *buf, size_t len) {
++  return mbedtls_net_send(&((HTTPSConnection *)ctx)->_socket, buf, len);
++}
++
+ bool HTTPSConnection::handshake() {
+   int res;
++  _ioStart = millis();
+   while (true) {
+     res = mbedtls_ssl_handshake(&_ssl);
+     if (res == 0) {
+@@ -65,7 +82,7 @@ int HTTPSConnection::initialize(int serverSocketID, mbedtls_ssl_config *sslConfi
+ 
+       if (_sslCreated) {
+         // Bind SSL to the socket
+-        mbedtls_ssl_set_bio(&_ssl, &_socket, mbedtls_net_send, mbedtls_net_recv, NULL);
++        mbedtls_ssl_set_bio(&_ssl, this, bioSend, bioRecv, NULL);
+ 
+         // Perform the handshake
+         if (handshake()) {
+@@ -140,6 +157,7 @@ size_t HTTPSConnection::writeBuffer(byte* buffer, size_t length) {
+ }
+ 
+ size_t HTTPSConnection::readBytesToBuffer(byte* buffer, size_t length) {
++  _ioStart = millis();
+   while (true) {
+     int res = mbedtls_ssl_read(&_ssl, buffer, length);
+     if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
+diff --git a/src/HTTPSConnection.hpp b/src/HTTPSConnection.hpp
+index 7aa1201..a11a007 100644
+--- a/src/HTTPSConnection.hpp
++++ b/src/HTTPSConnection.hpp
+@@ -53,6 +53,9 @@ private:
+   // SSL context for this connection
+   mbedtls_ssl_context _ssl;
+   bool _sslCreated;
++  unsigned long _ioStart = 0;
++  static int bioRecv(void *ctx, unsigned char *buf, size_t len);
++  static int bioSend(void *ctx, const unsigned char *buf, size_t len);
+   int _socket;
+ 
+ };
