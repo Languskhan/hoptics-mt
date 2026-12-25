@@ -112,6 +112,7 @@
 <h2>Cardputer Zero</h2>
 <a href="#zero">Hoptics Zero</a>
 <a href="#zero-keys">Keys and screens</a>
+<a href="#zero-reach">Reach: where your packets go</a>
 <a href="#zero-more">Meshtastic, TV, app and tools</a>
 <h2>Chasqui teams</h2>
 <a href="#chasqui">Chasqui on a handheld</a>
@@ -724,13 +725,30 @@
 <li><b>fn + F, X, Z, C</b>: up, down, left, right. <b>OK</b> (Enter) selects or sends. <b>ESC</b> goes back. <b>TAB</b> moves to the next item.</li>
 <li><b>fn + 1 to 6</b>: the tabs (Home, Map, Live, Nodes, Chats, More). <b>fn + K</b>: back to Home. <b>fn + L / M</b>: page up and down.</li>
 <li><b>fn + U / I</b>: screen dimmer or brighter. Any key wakes the screen.</li>
+<li><b>I</b> and <b>U</b> on any map, from 0.16.0-beta: zoom in and out.</li>
 <li><b>ctrl + P</b>: the Public channel, ready to type.</li>
 <li><b>ctrl + A</b>: send a zero-hop advert. <b>ctrl + shift + A</b>: send a flood advert across the mesh.</li>
+<li><b>ctrl + E</b>: <a href="#zero-reach">Reach</a>, where your packets go (from 0.16.0-beta). <b>ctrl + G</b>: your Chasqui team.</li>
 <li><b>ctrl + R</b>: your contact as a QR code. Scan it with the MeshCore app to add this radio.</li>
 <li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall. <b>ctrl + U</b>: software update. <b>ctrl + L</b>: refresh the screens.</li>
 <li><b>ctrl + D</b>: the TV. Gives it to the Pi desktop, or back to Hoptics (see <a href="#zero-more">the TV</a>). <b>ctrl + T</b>: the Zero's keys drive the TV dashboard, or come back. <b>ctrl + Q</b>: the home screen.</li>
 </ul>
+<p>No need to learn them: from 0.16.0-beta, <b>More &gt; Tools</b> lists most of them with their shortcuts, and OK opens the one you pick.</p>
 <p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. From 0.15.5-beta, <b>F, X, Z, C</b> without fn move the map up, down, left and right (hold to keep moving). <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (from 0.15.4-beta, <b>Add or remove channels</b> at the end of the list joins one, like <code>#alerts</code>, or a private one with its key, and leaves one; from 0.15.7-beta, <b>New direct chat</b> and <b>Delete direct chats</b> are there too). <b>More</b> holds the rest of the pages.</p>
+</article>
+
+<article class="entry" id="zero-reach">
+<h3>Reach: where your packets go</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>from 0.16.0-beta</span></div>
+<p>Press <b>ctrl + E</b>, or press OK on a message you sent and pick <b>Where it went</b>. Reach shows what this radio sent and every repeater heard passing it on, on a map you can move, zoom and play back.</p>
+<ul>
+<li><b>On the map</b>: P plays the trip again. Tab goes from stop to stop, L lists them, A shows it all. Colours count the hops. A hollow dot, or "maybe", means more than one repeater uses that code.</li>
+<li><b>T, a reach test</b>: sends one flood advert and tells you how well this radio gets out, what to try if it doesn't, and how it compares with the test before. O tests another radio instead, such as a new repeater: pick it, then make it send a flood advert.</li>
+<li><b>C, trace a route</b>: pick up to six repeaters in order. One packet goes out along them and back, and each hop's signal shows which one is weak.</li>
+<li><b>W, who hears you</b>: how many of your packets each radio heard, and how many of its packets you heard. This one needs a server.</li>
+<li><b>V, a server</b>: with only your radio, Reach shows the repeaters you can hear yourself. A CoreScope server's observers show far more of the trip. None is used until you pick one; it then sees your internet address and what you look up.</li>
+</ul>
+<p>With a TV, Reach has its own page there too.</p>
 </article>
 
 <article class="entry" id="zero-more">

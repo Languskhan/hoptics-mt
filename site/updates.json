@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.16.0-beta: see where your packets go",
+      "text": "Press ctrl + E on the Cardputer Zero for Reach: a map of every repeater that passed your message on, a test of how well your radio gets out, and a trace that finds the weak hop. Every map zooms with I and U, your Chasqui team's included. More > Tools now lists the shortcuts, the TV has a Reach page, and a long list of small faults is gone."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Try the 10.1\" P4 Console in your browser",
       "text": "The Try page now runs the P4 Console's real screens, the same code as the panel, at its full 1024×600. A guided tour shows someone using it: the map in 3D, chats, a trace, a packet's path and a Chasqui team calling for help. Touch the screen to take over. Everything in it is made up and nothing leaves the page."
     },
