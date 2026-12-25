@@ -88,7 +88,7 @@
     }
   }
 
-  async function start(dev, tourToo = true) {
+  async function start(dev, tourToo = true, theme = dev.board) {
     const my = ++gen;
     run = null;
     tourStop(false);
@@ -138,7 +138,7 @@
       ex._initialize();
       const tz = Math.max(-12, Math.min(14, Math.round(-new Date().getTimezoneOffset() / 60)));
       const seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
-      if (!ex.hx_init(dev.board, dev.w, dev.h, seed, tz)) throw new Error("the demo didn't start");
+      if (!ex.hx_init(theme, dev.w, dev.h, seed, tz)) throw new Error("the demo didn't start");
       run = { dev, ex, mem, t0: performance.now(), img: ctx.createImageData(dev.w, dev.h), bl: -1 };
       run.rgba = new Uint32Array(run.img.data.buffer);
       status.textContent = "";
@@ -159,6 +159,9 @@
     try {
       // the first frame's timestamp can be a little before t0: never let that wrap round to 49 days (a black screen)
       ex.hx_frame(Math.max(0, now - run.t0) >>> 0);
+      // the console asked to restart (a new theme): start it again with the theme it saved
+      const rs = ex.hx_restart ? ex.hx_restart() : 0;
+      if (rs) { run = null; start(dev, false, rs - 1); return; }
       if (ex.hx_backlight) { // the console dims itself: show it, but keep a lit screen readable
         const bl = ex.hx_backlight();
         if (bl !== run.bl) { run.bl = bl; screen.style.filter = bl >= 100 ? "" : bl <= 0 ? "brightness(0.04)" : `brightness(${(0.6 + bl * 0.004).toFixed(2)})`; }
