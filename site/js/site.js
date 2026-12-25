@@ -169,89 +169,45 @@
     draw();
   }
 
-  // ---------- the story: the pinned radio shows the screen for the part you're reading ----------
-  const beats = $$('#beats .beat'), dev = $('#story-device');
-  if (beats.length && dev) {
-    const a = $('#story-a'), b = $('#story-b'), meter = $('#story-meter');
-    let cur = 0, front = a;
-    const show = (i) => {
-      cur = i;
-      beats.forEach((el, k) => el.classList.toggle('on', k === i));
-      const src = beats[i].dataset[d.dataset.fw === 'mc' ? 'mc' : 'mt'];
-      const web = src.includes('/web/'), port = !web && d.dataset.fw !== 'mc';
-      dev.className = 'device ' + (port ? 'port' : 'land') + (web ? ' web' : '');
-      if (front.getAttribute('src') !== src) {
-        const back = front === a ? b : a;
-        back.src = src;
-        const go = () => { back.style.opacity = 1; front.style.opacity = 0; front = back; };
-        back.complete ? go() : back.addEventListener('load', go, { once: true });
-      }
-      meter.style.width = ((i + 1) / beats.length * 100) + '%';
+  // ---------- tab groups: a section shows one of its parts at a time ----------
+  // Without this script every part shows, one under another, so nothing is ever out of reach.
+  const sets = $$('[data-tabset]').map(set => {
+    const bar = $(':scope > [role="tablist"]', set);
+    const tabs = $$(':scope > [role="tab"]', bar);
+    const panels = tabs.map(t => document.getElementById(t.getAttribute('aria-controls')));
+    const pick = (i, focus) => {
+      tabs.forEach((t, k) => {
+        const on = k === i;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        panels[k].toggleAttribute('data-on', on);
+      });
+      if (focus) tabs[i].focus();
     };
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) show(beats.indexOf(e.target)); }),
-      { rootMargin: '-45% 0px -45% 0px' });
-    beats.forEach(el => io.observe(el));
-    document.addEventListener('hoptics:look', () => show(cur));
-    show(0);
-  }
-
-  // ---------- try it: a radio you can tap through ----------
-  const SIM = {
-    mt: [
-      ['Home', 'home', 'Nodes online, channel use, your airtime, packets a minute and the sensors, on one screen.'],
-      ['Live', 'live', 'Every packet as it\'s heard: who, what kind, how many hops, how strong. Filter to radio only or MQTT only.'],
-      ['Map', 'map-street', 'Nodes on a street map with range rings. Each packet makes its sender ping.'],
-      ['Chat', 'chat', 'Channels and direct messages. Your messages show how many gateways heard them, and at how many hops.'],
-      ['Node', 'node', 'One node\'s signal, battery, route, position and any sensor readings it shares.'],
-      ['Stats', 'stats', 'Channel load, airtime, signal of recent packets, hop counts and the top talkers.'],
-      ['Sensors', 'env', 'Temperature, humidity and pressure with 24 hours of graphs and the 3-hour pressure trend.'],
-      ['MQTT', 'mqtt', 'Set up MQTT on the radio. The checklist turns green as each part starts working.'],
-      ['Settings', 'all-settings', 'Every Meshtastic setting the firmware has, on the radio itself.'],
-    ],
-    mc: [
-      ['Home', 'home', 'Nodes heard, repeaters, packets a minute and the noise floor. Tap any number for the full story.'],
-      ['Live', 'live', 'Every packet heard or sent, with its type, sender, hops and signal.'],
-      ['Map', 'map', 'Nodes at their positions, with each packet animated along the route it took.'],
-      ['Chat', 'chat-reach', 'Channels and direct messages. Your messages show the repeats heard and the observers that caught them.'],
-      ['Nodes', 'nodes', 'Chat radios, repeaters, rooms and sensors, with how long ago and how far.'],
-      ['Noise', 'stat-noise', 'The noise floor over 30 minutes: how hard your radio has to listen.'],
-      ['Manage', 'manage-status', 'Log in to a repeater or room server: uptime, battery, noise floor, settings and its command line.'],
-      ['Site check', 'site-check', 'About two seconds of listening, nothing sent, then a plain answer on whether a filter would help.'],
-      ['Settings', 'settings', 'Quick switches, then six categories that each show what they\'re set to.'],
-    ],
-  };
-  const rail = $('#sim-rail');
-  if (rail) {
-    const img = $('#sim-img'), sdev = $('#sim-device');
-    let at = 0;
-    const draw = () => {
-      const fw = d.dataset.fw === 'mc' ? 'mc' : 'mt', list = SIM[fw];
-      at = Math.min(at, list.length - 1);
-      rail.replaceChildren(...list.map(([name], i) => {
-        const btn = document.createElement('button');
-        btn.type = 'button'; btn.setAttribute('role', 'tab'); btn.id = 'sim-tab-' + i;
-        btn.setAttribute('aria-selected', String(i === at)); btn.setAttribute('aria-controls', 'sim-panel');
-        btn.tabIndex = i === at ? 0 : -1; btn.textContent = name;
-        btn.addEventListener('click', () => { at = i; draw(); });
-        return btn;
-      }));
-      const [name, file, text] = list[at];
-      sdev.className = 'device ' + (fw === 'mc' ? 'land' : 'port');
-      img.src = 'img/shots/' + fw + '/' + file + '.png';
-      img.alt = (fw === 'mc' ? 'Hoptics-MC ' : 'Hoptics MT ') + name + ' screen';
-      $('#sim-panel').setAttribute('aria-labelledby', 'sim-tab-' + at);
-      $('#sim-title').textContent = name; $('#sim-text').textContent = text;
-    };
-    rail.addEventListener('keydown', e => {
-      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
-      if (!step) return;
-      e.preventDefault();
-      const n = SIM[d.dataset.fw === 'mc' ? 'mc' : 'mt'].length;
-      at = (at + step + n) % n; draw(); rail.children[at].focus();
+    tabs.forEach((t, i) => t.addEventListener('click', () => pick(i)));
+    bar.addEventListener('keydown', e => {
+      const i = tabs.indexOf(document.activeElement), n = tabs.length;
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || to === undefined) return;
+      e.preventDefault(); pick((to + n) % n, true);
     });
-    document.addEventListener('hoptics:look', draw);
-    draw();
-  }
+    pick(Math.max(0, panels.findIndex(p => p.hasAttribute('data-on'))));
+    return { set, panels, pick };
+  });
+  // a link to a part (#g2, #fix, from this page or another) opens its tab and scrolls to it
+  const openHash = () => {
+    const id = location.hash.slice(1);
+    if (!id) return;
+    for (const s of sets) {
+      const i = s.panels.findIndex(p => p.id === id);
+      if (i < 0) continue;
+      s.pick(i);
+      requestAnimationFrame(() => s.set.scrollIntoView({ block: 'start' }));
+      return;
+    }
+  };
+  window.addEventListener('hashchange', openHash);
+  openHash();
 
   // ---------- fix my mesh: a symptom, the screen that shows why, what to do ----------
   const FIX = [

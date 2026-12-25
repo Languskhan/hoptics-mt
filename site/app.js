@@ -33,7 +33,7 @@ function versionLine(node, ver) {
 function renderUpdates(list) {
   const box = $('#update-list');
   if (!box) return;
-  box.replaceChildren(...list.slice(0, 6).map(u => make('article', { class: 'card' },
+  box.replaceChildren(...list.slice(0, 3).map(u => make('article', { class: 'card' },
     make('div', { class: 'top' },
       make('span', { class: 'pill ' + (TAGS[u.tag] ? u.tag : 'released') }, TAGS[u.tag] || 'Update'),
       make('span', { class: 'date' }, u.date || '')),

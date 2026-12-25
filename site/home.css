@@ -145,10 +145,7 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .door .go{display:inline-block;margin-top:20px;font-weight:600;color:var(--c)}
 .door.on{background:var(--panel2);box-shadow:inset 0 3px 0 var(--c)}
 
-/* ---------- the story: a pinned radio, the screen follows your scroll ---------- */
-.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;margin-top:56px}
-.stage{position:sticky;top:120px;height:min(72vh,640px);display:grid;place-items:center}
-.stage .halo{position:absolute;inset:8% 4%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) calc(var(--glow)*24%),transparent),transparent);filter:blur(10px)}
+/* ---------- a radio frame for a screenshot ---------- */
 .device{position:relative;padding:12px;border-radius:30px;background:linear-gradient(160deg,var(--line2),var(--panel) 60%);border:1px solid var(--line2);
   box-shadow:0 40px 80px -30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .device.land{width:min(100%,520px)}.device.port{width:min(70%,340px)}
@@ -160,14 +157,6 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .device .scr img+img{position:absolute;inset:0}
 .device .meter{position:absolute;left:24px;right:24px;bottom:-22px;height:3px;border-radius:3px;background:var(--line)}
 .device .meter i{display:block;height:100%;width:0;border-radius:3px;background:var(--acc);box-shadow:0 0 10px var(--acc);transition:width .45s}
-.beats{display:flex;flex-direction:column}
-.beat{min-height:72vh;display:flex;flex-direction:column;justify-content:center;padding:20px 0;opacity:.32;transition:opacity .5s}
-.beat.on{opacity:1}
-.beat h3{margin:0;font-size:clamp(26px,2.8vw,36px);letter-spacing:-.8px;line-height:1.1}
-.beat p{margin:14px 0 0;color:var(--soft);max-width:48ch}
-.beat .use{margin-top:18px;padding-left:16px;border-left:2px solid var(--acc);color:var(--text);max-width:48ch}
-.beat .use b{display:block;font-size:14px;color:var(--acc);font-weight:600}
-@media (min-width:1001px){.beat .mshot{display:none!important}}
 
 /* ---------- the layers: where Hoptics sits ---------- */
 .layers{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center;margin-top:48px}
@@ -192,20 +181,31 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .layer-list b{display:block;font-size:18px}
 .layer-list p{margin:4px 0 0;color:var(--soft);font-size:16px}
 
-/* ---------- try it ---------- */
-.trybox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:48px;align-items:center;margin-top:44px;padding:36px;border-radius:26px;
+/* ---------- tab groups: one part of a section at a time ---------- */
+.tabset{scroll-margin-top:96px}
+.tabbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:32px}
+.js [data-tabset]>[role="tabpanel"]:not([data-on]){display:none}
+.tpanel{margin-top:30px}
+.tpanel>h3{margin:0;font-size:clamp(24px,2.6vw,32px);letter-spacing:-.8px;line-height:1.1}
+.tpanel .psub{margin:10px 0 0;color:var(--soft);max-width:66ch}
+.tpanel .psub b{color:var(--text);font-weight:600}
+/* one screen: the radio on one side, what it tells you on the other */
+.screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;align-items:center;margin-top:24px;padding:36px;border-radius:26px;
   background:radial-gradient(800px 400px at 0 0,color-mix(in srgb,var(--acc) calc(var(--glow)*12%),transparent),transparent 70%),var(--panel);border:1px solid var(--line)}
-.sim{display:flex;gap:12px;align-items:stretch}
-.sim .rail{display:flex;flex-direction:column;gap:6px}
-.sim .rail button{min-height:42px;min-width:92px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--soft);
-  font:inherit;font-size:14px;text-align:left;cursor:pointer}
-.sim .rail button[aria-selected="true"]{border-color:var(--acc);color:var(--text);background:color-mix(in srgb,var(--acc) 14%,var(--bg2));font-weight:600}
-.sim .device{width:auto}
-.sim .device.land .scr{width:min(52vw,480px)}.sim .device.port .scr{width:min(42vw,300px)}
-.simtxt h3{margin:0;font-size:28px;letter-spacing:-.6px}
-.simtxt p{margin:10px 0 0;color:var(--soft)}
-.simtxt .tag{margin-top:18px;font-size:14px;color:var(--muted)}
-.simtxt .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.screen .shot{display:grid;place-items:center;min-height:420px}
+.screen .device{width:min(100%,520px)}.screen .device.port{width:min(78%,330px)}.screen .device.web{width:100%}
+.screen h3{margin:0;font-size:clamp(26px,2.8vw,36px);letter-spacing:-.8px;line-height:1.1}
+.screen p{margin:14px 0 0;color:var(--soft);max-width:48ch}
+.screen .use{margin-top:18px;padding-left:16px;border-left:2px solid var(--acc);color:var(--text)}
+.screen .use b{display:block;font-size:14px;color:var(--acc);font-weight:600}
+.extras{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:24px}
+.extras>div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.extras b{display:block;font-size:17px}
+.extras span{display:block;margin-top:6px;color:var(--soft);font-size:15px}
+.extras span span{display:inline;margin:0}
+.trynext{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;margin-top:22px}
+.trynext p{margin:0;color:var(--soft)}
+.trynext .cta{display:flex;flex-wrap:wrap;gap:10px}
 
 /* ---------- line of sight ---------- */
 .los{margin-top:40px;border:1px solid var(--line);border-radius:26px;background:var(--panel);overflow:hidden}
@@ -270,7 +270,7 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .tab[aria-selected="true"]{border-color:var(--acc);color:var(--text);font-weight:600}
 .sw{width:16px;height:16px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--b) 50%,var(--a) 50%);box-shadow:0 0 0 1px var(--line2)}
 .theme-info{margin-top:22px}
-.theme-info h3{margin:0;font-size:22px}
+.theme-info h4{margin:0;font-size:22px}
 .theme-info p{margin:4px 0 0;color:var(--soft)}
 .screens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:22px}
 .screens figure{margin:0}
@@ -295,7 +295,7 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .step{padding:6px 28px 6px 0}
 .step+.step{padding-left:28px;border-left:1px solid var(--line)}
 .step .n{font-size:15px;color:var(--acc)}
-.step h3{margin:8px 0 6px;font-size:21px}
+.step h3,.step h4{margin:8px 0 6px;font-size:21px}
 .step p{margin:0;color:var(--soft);font-size:16px}
 .sec .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 
@@ -374,13 +374,9 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
 
 /* ---------- small screens ---------- */
 @media (max-width:1000px){
-  .story{grid-template-columns:minmax(0,1fr);gap:0}
-  .stage{display:none}
-  .beat{min-height:0;opacity:1;padding:34px 0;border-top:1px solid var(--line)}
-  [data-fw="mc"] .beat .mshot[data-only="mt"],[data-fw="mt"] .beat .mshot[data-only="mc"]{display:none}
-  .beat .mshot{display:block;margin-top:20px;border-radius:16px;border:8px solid var(--panel2);filter:var(--shot-filter);height:auto}
-  .beat .mshot.port{width:min(320px,75%)}
-  .layers,.link,.trybox{grid-template-columns:minmax(0,1fr)}
+  .layers,.link,.screen{grid-template-columns:minmax(0,1fr)}
+  .screen{gap:28px}
+  .screen .shot{min-height:0}
   .stack3d{height:380px}
   .only{grid-template-columns:repeat(3,minmax(0,1fr))}
   .only.land{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -417,25 +413,21 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
   .radios{grid-template-columns:repeat(2,minmax(0,1fr))}
   .radio:nth-child(odd){border-left:0}
   .radio:nth-child(n+3){border-top:1px solid var(--line)}
-  .trybox{padding:22px}
-  .sim{flex-direction:column-reverse}
-  .sim .rail{flex-direction:row;overflow-x:auto}
-  .sim .rail button{min-width:auto;white-space:nowrap}
-  .sim .device.land .scr,.sim .device.port .scr{width:100%}
-  .sim .device.port{width:min(100%,300px);align-self:center}
   .link{padding:22px}
+  .screen{padding:22px}
+  .tabbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-right:-20px;padding-right:20px}
+  .tabbar .tab{flex:none;white-space:nowrap}
   .toc{columns:1}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
-  .beat{opacity:1}
 }
 
 /* Station G2 (Hoptics MT Lite) blocks: home page, flasher, wiki */
 .hw{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:40px;align-items:start;margin-top:36px}
 .hw .pic img{display:block;width:100%;height:auto}
-.hw h3{margin:0;font-size:22px;letter-spacing:-.4px}
+.hw h3,.hw h4{margin:0;font-size:22px;letter-spacing:-.4px}
 .hw p,.hw li{color:var(--soft)}
 .hw p{margin:10px 0 0;max-width:64ch}
 .hw ol,.hw ul{margin:10px 0 0;padding-left:20px;max-width:64ch}
