@@ -99,6 +99,10 @@ jobs:
 
       - name: Apply Hoptics MT
         run: |
+          # the Station G2's screen prints its own copy of the Hoptics version: stop if it no longer matches HopticsUI.h
+          HXV=$(grep -oE 'define HOPTICS_VERSION "[^"]+"' patches/device-ui.patch | head -1 | sed -E 's/.*"(.*)"/\1/')
+          OLV=$(grep -oE 'kVersion = "[^"]+"' patches/firmware.patch | head -1 | sed -E 's/.*"(.*)"/\1/')
+          [ -n "$HXV" ] && [ "$HXV" = "$OLV" ] || { echo "::error::G2 screen version '$OLV' != HOPTICS_VERSION '$HXV' (patches/firmware.patch kVersion)"; exit 1; }
           git -C device-ui apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/device-ui.patch"
           git -C fw apply --whitespace=nowarn "$GITHUB_WORKSPACE/patches/firmware.patch"
           python tools/embed_web.py web/hoptics.html fw/src/mesh/http/HopticsWebPage.h --device "site/img/radios/${{ matrix.art }}.svg"
