@@ -21,16 +21,20 @@ fi
 FW=$P4/firmware; SIM=$FW/tools/sim
 L=$B/lvgl
 [ -d "$L/src" ] || git clone -q --depth 1 -b v9.3.0 https://github.com/lvgl/lvgl.git "$L"
-# A copy of the sources with three small changes for WebAssembly (the console's own tree is never touched):
+# A copy of the sources with four small changes for WebAssembly (the console's own tree is never touched):
 #  - the emoji pack and the terrain are C arrays, not linker-embedded files
 #  - the fake clock starts at the visitor's real time (hx_demo_boot_unix in p4demo.cpp)
+#  - esp_restart() really restarts (hx_demo_restart in p4demo.cpp)
 if [ ! -d $B/src ]; then
   mkdir -p $B/src/main $B/src/sim
   cp -r $FW/main/. $B/src/main/; cp -r $SIM/src/. $B/src/sim/
   sed -i 's|^extern const uint8_t emoji_start\[\].*|extern "C" const uint8_t hx_emoji_bin[]; extern "C" const unsigned hx_emoji_len;\n#define emoji_start hx_emoji_bin|; s|^extern const uint8_t emoji_end\[\].*|#define emoji_end (hx_emoji_bin + hx_emoji_len)|' $B/src/main/fonts.cpp
   sed -i 's|^extern const uint8_t dem_s\[\].*|extern "C" const uint8_t hx_dem_bin[]; extern "C" const unsigned hx_dem_len;\n#define dem_s hx_dem_bin|; s|^extern const uint8_t dem_e\[\].*|#define dem_e (hx_dem_bin + hx_dem_len)|' $B/src/main/ui_holo.cpp
   sed -i 's|^#define SIM_UNIX_AT_BOOT .*|extern uint32_t hx_demo_boot_unix;\n#define SIM_UNIX_AT_BOOT hx_demo_boot_unix|' $B/src/sim/sim.h
+  # esp_restart() is ignored by the console's simulator; in the demo it asks the page to restart the console (so a new theme shows)
+  sed -i 's|^extern "C" void esp_restart(void) {.*|extern "C" void hx_demo_restart(void);\nextern "C" void esp_restart(void) { hx_demo_restart(); }|' $B/src/sim/sim_platform.cpp
   grep -q hx_emoji_bin $B/src/main/fonts.cpp && grep -q hx_dem_bin $B/src/main/ui_holo.cpp && grep -q hx_demo_boot_unix $B/src/sim/sim.h \
+    && grep -q "esp_restart(void) { hx_demo_restart(); }" $B/src/sim/sim_platform.cpp \
     || { echo "build.sh: the source edits didn't apply (hoptics-p4 changed?)"; exit 1; }
   # the simulator's test names (edge cases and a few real call signs from the local mesh) become plain invented
   # ones, so a visitor sees an ordinary mesh: the Try page says everything in the demo is made up

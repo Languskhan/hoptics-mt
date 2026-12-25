@@ -2,7 +2,7 @@
 // main/ui*.cpp, theme, fonts, map, 3D terrain) on LVGL 9.3, with the console's own simulator stand-ins for the radio,
 // Wi-Fi and storage (hoptics-p4 firmware/tools/sim/src, everything made up). Same calls as the other Try page
 // modules: hx_init, hx_frame, hx_fb, hx_touch, hx_key, plus hx_scroll (mouse wheel), hx_dirty (skip unchanged
-// frames) and hx_backlight (the console dims itself). No network, no files: it can only draw into its own memory.
+// frames), hx_backlight (the console dims itself) and hx_restart (the console asked to restart). No network, no files: it can only draw into its own memory.
 // MIT licence.
 #include <stdint.h>
 #include <string.h>
@@ -81,6 +81,12 @@ EXPORT("hx_init") int hx_init(int theme, int w, int h, uint32_t seed, int tzHour
 }
 
 EXPORT("hx_fb") uint16_t *hx_fb(void) { return s_fb; }
+
+// esp_restart() (see build.sh): the console can't reboot inside WebAssembly, so it raises a flag and the page starts a
+// fresh module with the saved theme. hx_restart returns that theme + 1 once, else 0.
+static int s_restart;
+extern "C" void hx_demo_restart(void) { s_restart = hx_theme_saved() + 1; }
+EXPORT("hx_restart") int hx_restart(void) { int r = s_restart; s_restart = 0; return r; }
 
 EXPORT("hx_frame") int hx_frame(uint32_t ms) {
     if (!s_started || ms <= s_last) return 0;
