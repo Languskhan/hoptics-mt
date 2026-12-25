@@ -381,7 +381,7 @@ index 0000000..33ca7f8
 +{
 +namespace
 +{
-+const char *kVersion = "0.3.7"; // Hoptics MT
++const char *kVersion = "0.4.0"; // Hoptics MT: must equal HOPTICS_VERSION in device-ui.patch (build.yml checks it)
 +
 +// The Station G2's amplifier: what each SX1262 setting (6..19) puts out at the antenna socket, in tenths of a dBm,
 +// from B&Q's conduction test (wiki.bqvoy.com/en/meshtastic/station-g2). US915 and EU868.
