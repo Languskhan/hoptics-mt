@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-fw="mc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- One outside address, and only for fetch: the open elevation tiles this page turns into your terrain file. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://s3.amazonaws.com/elevation-tiles-prod/; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Make a 3D Holo Terrain map of your own mesh area for the Hoptics CrowPanel 10.1&quot; Console, anywhere in the world.">
+<title>Holo Terrain maker: a 3D map of your area for the Hoptics Console</title>
+<meta property="og:title" content="Hoptics Holo Terrain maker">
+<meta property="og:description" content="Make a 3D Holo Terrain map of your own mesh area for the Hoptics CrowPanel 10.1&quot; Console, anywhere in the world.">
+<meta property="og:image" content="https://languskhan.github.io/hoptics-mt/img/og.png?v=3">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hoptics: on the radio and in the browser. Tiles show a radio home screen, the web dashboard, Chasqui, Reach, Insights and the Hoptics Scope command deck">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://languskhan.github.io/hoptics-mt/img/og.png?v=3">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<script src="../js/site.js" defer></script>
+<script src="terrain-core.js" defer></script>
+<script src="terrain.js" defer></script>
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>The terrain maker is in beta. Tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="../wiki/">Wiki</a>
+<a href="../learn/">Learn</a>
+<a href="../download/">Download</a>
+<a href="../try/">Try it</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../scope/">Scope</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+</div>
+<div class="navend">
+<a class="btn" href="../download/?radio=crowpanel#beta">Get the Console</a>
+</div>
+</nav>
+</div>
+</header>
+<main id="main">
+<section class="xhero slim">
+<div class="wrap xhero-in">
+<div>
+<h1>Holo Terrain maker. <span>Your mesh area, in 3D.</span></h1>
+<p class="lead">The CrowPanel 10.1" Console's <b>3D Holo Terrain</b> shows your nodes standing on real elevation, with line-of-sight paths
+between repeaters. It comes with the Sacramento Valley built in. Make a terrain file for <b>your</b> area here, anywhere in the world, and put it on the Console's SD card.</p>
+<ul class="trust"><li>Free, made in your browser</li><li>Nothing about you is uploaded</li><li>For the CrowPanel 10.1" Console</li></ul>
+</div>
+</div>
+</section>
+
+<div class="wrap">
+<section class="sec tmk" id="make">
+<h2>Make your terrain file</h2>
+<p class="sub">Put in the middle of your mesh area and how big it should be. The middle of your local repeaters works well.</p>
+<div class="card tmk-card">
+<div class="wf">
+<label>Latitude <input id="tlat" inputmode="decimal" autocomplete="off" placeholder="38.66" aria-describedby="thelp"></label>
+<label>Longitude <input id="tlon" inputmode="decimal" autocomplete="off" placeholder="-121.18" aria-describedby="thelp"></label>
+<label>Area size <select id="tsize"></select></label>
+<label>Name on the Console <input id="tname" maxlength="31" autocomplete="off" placeholder="Area 38.66N 121.18W"></label>
+</div>
+<p class="note" id="thelp">Decimal degrees: south and west are negative. Tip: on Google Maps, right-click your spot and click the numbers to copy them, then paste both into Latitude.</p>
+<div class="acts">
+<button type="button" class="btn" id="tmake">Make my terrain file</button>
+<button type="button" class="btn ghost" id="tgeo">Use my location</button>
+</div>
+<p class="tmk-status" id="tstatus" role="status" aria-live="polite"></p>
+<div class="tmk-result" id="tresult" hidden>
+<canvas id="tprev" width="480" height="480" role="img" aria-label="Shaded relief preview of your terrain file"></canvas>
+<div>
+<h3 id="rname">Your area</h3>
+<dl class="tmk-facts">
+<dt>Covers</dt><dd id="rcover"></dd>
+<dt>Size</dt><dd id="rsize"></dd>
+<dt>Detail</dt><dd id="rdetail"></dd>
+<dt>Heights</dt><dd id="rheights"></dd>
+<dt>File</dt><dd id="rfile"></dd>
+</dl>
+<div class="acts"><a class="btn big" id="tdl" href="#" download="terrain.hxd">Download terrain.hxd</a></div>
+<p class="note">The Console looks for exactly <span class="mono">terrain.hxd</span>. If your browser saves it as <span class="mono">terrain (1).hxd</span> or similar, rename it to <span class="mono">terrain.hxd</span> before uploading.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="sec" id="load">
+<h2>Put it on the Console</h2>
+<div class="steps4">
+<div class="stp"><p class="num">01</p><h3>Open the dashboard</h3><p>On the same Wi-Fi as the Console, open its web dashboard and sign in.</p></div>
+<div class="stp"><p class="num">02</p><h3>Upload the file</h3><p>In the dashboard's <b>SD card</b> list, upload <span class="mono">terrain.hxd</span>. Or copy it into the <span class="mono">files</span> folder on the SD card from a computer.</p></div>
+<div class="stp"><p class="num">03</p><h3>Restart</h3><p>Restart the Console. After a restart it reads the file the first time you open 3D.</p></div>
+<div class="stp"><p class="num">04</p><h3>Open 3D</h3><p><b>Map &rarr; 3D</b>. Your area's name shows at the top. Back to the Sacramento Valley: delete the file and restart.</p></div>
+</div>
+<p class="sub">Needs a Console build with card terrain (0.5.4-beta or newer). If the Console can't use a file it says why at the bottom of the 3D view, and shows the built-in map instead.</p>
+</section>
+
+<section class="sec" id="about">
+<h2>Good to know</h2>
+<div class="infobox">
+<ul class="pts" style="margin:0">
+<li><b>Far north or south</b>, the biggest sizes are greyed out: the Console takes at most 8° of longitude.</li>
+<li><b>Bigger isn't always better.</b> Every size has about the same number of points, so a 50 km area shows more detail than a 300 km one. Pick the smallest area that holds your repeaters.</li>
+<li><b>Sea and anything below sea level</b> show as flat ground at 0 m.</li>
+<li><b>Nodes outside the area</b> aren't drawn in 3D. They still show on the flat map.</li>
+<li><b>Privacy:</b> your browser downloads the map squares (elevation tiles) for the area straight from the open data server on Amazon Web Services, so that server sees which area was asked for, like any online map. Nothing else is sent, and Use my location stays in your browser.</li>
+<li><b>Not for safety-of-life decisions.</b> The elevation is free global data, accurate to tens of metres and coarser in places. Check a real path before relying on it.</li>
+</ul>
+</div>
+<p class="note" id="credits">Elevation: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen, a Linux Foundation project), made from 3DEP, SRTM and GMTED2010 data courtesy of the U.S. Geological Survey, ETOPO1, and other national sources (<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">full credits</a>).</p>
+</section>
+</div>
+</main>
+<footer class="site">
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by openHop, the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../wiki/">Wiki</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../try/">Try it</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
+</div>
+</footer>
+</body>
+</html>
