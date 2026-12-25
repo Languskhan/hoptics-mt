@@ -4,6 +4,18 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Try the 10.1\" P4 Console in your browser",
+      "text": "The Try page now runs the P4 Console's real screens, the same code as the panel, at its full 1024×600. A guided tour shows someone using it: the map in 3D, chats, a trace, a packet's path and a Chasqui team calling for help. Touch the screen to take over. Everything in it is made up and nothing leaves the page."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Scope 0.8.10: direct messages and chat history",
+      "text": "MeshCore chat in Scope has Direct, Channels and Contacts tabs with unread counts, and earlier messages load from openHop's history, so a chat survives a page refresh. The CoreScope address now starts empty: enter your own region's server, or press SacMesh."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics Zero 0.15.8-beta: one command to install",
       "text": "The Cardputer Zero build is now a normal Linux package. Copy one command from the Download page, paste it on the Zero, and it downloads, checks and installs Hoptics. It installs over what you have and keeps your settings and your radio's identity. ctrl + U still updates it, and sudo apt remove hoptics-zero takes it off."
     },
