@@ -40,4 +40,9 @@ window.HX_TRY_DEVICES = [
     hint: "The bare board with Hoptics-MC Lite: its small screen shows the basics, and its Hoptics dashboard does the rest. Open the web page demo." },
   { id: "mt-g2", fw: "mt", name: "B&Q Station G2 (MT Lite)", signin: "The web page asks for a 6-digit PIN: the G2 shows it on its small screen, with the page's address. In the demo, any six digits sign you in.", web: "web-mt.html?board=g2", art: "../img/radios/g2.svg", vb: [-2, -112, 268, 600],
     hint: "Hoptics MT Lite: the full Hoptics web page, with Hoptics info on the G2's small screen. Open the web page demo." },
+  // the P4 Console: its real 1024x600 screens, with a guided tour (p4-tour.js) of someone using it
+  { id: "p4-crowpanel", fw: "p4", name: 'CrowPanel Advanced 10.1"', art: "../img/radios/crowpanel.svg", vb: [-10, -70, 494, 378],
+    scr: [12.5, 14.5, 445, 260.7], crop: [-10, -14, 494, 322], wide: true, keys: false, tour: "p4",
+    wasm: "wasm/hx-p4.wasm", board: 0, w: 1024, h: 600,
+    hint: "A 10.1\" touch screen: tap or click and drag on it (a mouse wheel scrolls lists). The tour plays first: touch the screen to take over, and it stops. This console is a command post on a made-up Chasqui team, and its 3D terrain is the Sacramento Valley." },
 ];

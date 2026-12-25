@@ -9,19 +9,27 @@
   const $ = (id) => document.getElementById(id);
   const devices = window.HX_TRY_DEVICES || [];
   const stage = $("stage"), art = $("art"), screen = $("screen"), picker = $("picker"), hint = $("hint"), status = $("status"), webBtn = $("webBtn"), signin = $("signin");
+  const finger = $("finger"), tourBox = $("tour"), tourSay = $("tourSay"), tourBtn = $("tourBtn"), fullBtn = $("fullBtn"), stageWrap = $("stageWrap");
   const ctx = screen.getContext("2d", { alpha: false });
   const modules = new Map(); // wasm file -> compiled module (fetched once)
   let run = null; // the running device: { dev, ex, mem, img, rgba }
   let gen = 0;
 
-  // ---- the module's few needs from its "operating system": a clock, and somewhere for printf to go (nowhere)
+  // ---- the module's few needs from its "operating system": a clock, and somewhere for printf to go (nowhere).
+  // No folders are given to it (fd_prestat_get says there are none), so it can't open a single file; anything else
+  // it asks for gets "not supported".
   function wasi(get) {
-    return {
+    const own = {
       fd_write: (fd, iov, n, out) => { const v = new DataView(get().buffer); let t = 0; for (let i = 0; i < n; i++) t += v.getUint32(iov + i * 8 + 4, true); v.setUint32(out, t, true); return 0; },
       fd_close: () => 0,
       fd_seek: () => 70, // ESPIPE
       clock_time_get: (id, prec, out) => { new DataView(get().buffer).setBigUint64(out, BigInt(Date.now()) * 1000000n, true); return 0; },
+      environ_sizes_get: (c, b) => { const v = new DataView(get().buffer); v.setUint32(c, 0, true); v.setUint32(b, 0, true); return 0; },
+      environ_get: () => 0,
+      fd_prestat_get: () => 8, // EBADF: no folders
+      proc_exit: (c) => { throw new Error(`exit ${c}`); },
     };
+    return new Proxy(own, { get: (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : () => 52) }); // ENOSYS
   }
   async function compile(file) {
     if (!modules.has(file)) {
@@ -80,13 +88,19 @@
     }
   }
 
-  async function start(dev) {
+  async function start(dev, tourToo = true) {
     const my = ++gen;
     run = null;
+    tourStop(false);
+    tourBox.hidden = !dev.tour;
+    fullBtn.hidden = !dev.wide;
+    stage.classList.toggle("ty-wide", !!dev.wide);
+    screen.style.filter = "";
     // the part of the drawing shown fills the stage; the drawing and the screen are placed as fractions of that part
     const [vx, vy, vw, vh] = dev.vb, [cx, cy, cw, ch] = dev.crop || dev.vb, [sx, sy, sw, sh] = dev.scr || [0, 0, 0, 0];
     const pct = (v) => `${v * 100}%`;
     stage.style.setProperty("--ar", `${cw} / ${ch}`);
+    stage.style.setProperty("--arn", String(cw / ch));
     art.src = dev.art;
     art.alt = `${dev.name} running Hoptics`;
     Object.assign(art.style, { left: pct((vx - cx) / cw), top: pct((vy - cy) / ch), width: pct(vw / cw), height: pct(vh / ch) });
@@ -106,7 +120,7 @@
     screen.hidden = false;
     screen.width = dev.w; screen.height = dev.h;
     ctx.fillStyle = "#05080c"; ctx.fillRect(0, 0, dev.w, dev.h);
-    document.querySelectorAll(".ty-keys").forEach((k) => { k.hidden = false; });
+    document.querySelectorAll(".ty-keys").forEach((k) => { k.hidden = dev.keys === false; });
     document.querySelectorAll("[data-only]").forEach((el) => { el.hidden = !el.dataset.only.split(" ").includes(dev.id); });
     document.querySelectorAll("[data-fw-only]").forEach((el) => { el.hidden = el.dataset.fwOnly !== dev.fw; });
     // the last tab is More on Hoptics-MC and Stats on Hoptics MT
@@ -125,9 +139,10 @@
       const tz = Math.max(-12, Math.min(14, Math.round(-new Date().getTimezoneOffset() / 60)));
       const seed = (crypto.getRandomValues(new Uint32Array(1))[0] >>> 0) || 1;
       if (!ex.hx_init(dev.board, dev.w, dev.h, seed, tz)) throw new Error("the demo didn't start");
-      run = { dev, ex, mem, t0: performance.now(), img: ctx.createImageData(dev.w, dev.h) };
+      run = { dev, ex, mem, t0: performance.now(), img: ctx.createImageData(dev.w, dev.h), bl: -1 };
       run.rgba = new Uint32Array(run.img.data.buffer);
       status.textContent = "";
+      if (dev.tour && tourToo) tourStart(dev);
     } catch (e) {
       if (my === gen) status.textContent = "This browser couldn't start the demo. A recent Chrome, Edge, Firefox or Safari runs it.";
     }
@@ -144,6 +159,11 @@
     try {
       // the first frame's timestamp can be a little before t0: never let that wrap round to 49 days (a black screen)
       ex.hx_frame(Math.max(0, now - run.t0) >>> 0);
+      if (ex.hx_backlight) { // the console dims itself: show it, but keep a lit screen readable
+        const bl = ex.hx_backlight();
+        if (bl !== run.bl) { run.bl = bl; screen.style.filter = bl >= 100 ? "" : bl <= 0 ? "brightness(0.04)" : `brightness(${(0.6 + bl * 0.004).toFixed(2)})`; }
+      }
+      if (ex.hx_dirty && !ex.hx_dirty()) return; // nothing changed on the screen
       const px = new Uint16Array(run.mem.buffer, ex.hx_fb(), dev.w * dev.h);
       for (let i = 0; i < px.length; i++) {
         const c = px[i];
@@ -164,6 +184,7 @@
   }
   screen.addEventListener("pointerdown", (e) => {
     if (!run) return;
+    if (e.isTrusted) tourStop(false);
     e.preventDefault();
     screen.setPointerCapture(e.pointerId);
     screen.focus({ preventScroll: true });
@@ -174,7 +195,13 @@
   screen.addEventListener("pointerup", up);
   screen.addEventListener("pointercancel", up);
   // the mouse wheel scrolls lists like a drag would
-  screen.addEventListener("wheel", (e) => { if (!run) return; e.preventDefault(); run.ex.hx_key(e.deltaY > 0 ? K.DOWN : K.UP); }, { passive: false });
+  screen.addEventListener("wheel", (e) => {
+    if (!run) return;
+    e.preventDefault();
+    tourStop(false);
+    if (run.ex.hx_scroll) { const [x, y] = at(e); run.ex.hx_scroll(x, y, Math.max(-240, Math.min(240, Math.round(e.deltaMode ? e.deltaY * 40 : e.deltaY)))); }
+    else run.ex.hx_key(e.deltaY > 0 ? K.DOWN : K.UP);
+  }, { passive: false });
 
   // ---- keys: the visitor's keyboard stands in for the radio's (once the radio has been clicked)
   const named = { ArrowUp: K.UP, ArrowDown: K.DOWN, ArrowLeft: K.LEFT, ArrowRight: K.RIGHT, Enter: K.ENTER, Escape: K.BACK, Backspace: K.BKSP, Tab: K.TAB, Home: K.HOME };
@@ -184,6 +211,7 @@
     if (!k && [...e.key].length === 1) k = e.key.codePointAt(0);
     if (!k) return;
     e.preventDefault();
+    tourStop(false);
     run.ex.hx_key(k);
   });
   document.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", () => {
@@ -193,8 +221,82 @@
     stage.focus({ preventScroll: true });
   }));
 
+  // ---- the guided tour: a pretend person uses the radio (p4-tour.js). A ghost fingertip moves to each spot and taps
+  // it through the same calls a visitor's touches use; a caption says what is happening. Any touch, key or wheel
+  // from the visitor stops it at once.
+  const TOURS = { p4: () => window.HX_P4_TOUR };
+  let tour = null;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  function place(x, y) { // console pixels -> % of the stage, inside the screen's box
+    const d = run.dev, [cx, cy, cw, ch] = d.crop || d.vb, [sx, sy, sw, sh] = d.scr;
+    finger.style.left = `${((sx - cx + (x / d.w) * sw) / cw) * 100}%`;
+    finger.style.top = `${((sy - cy + (y / d.h) * sh) / ch) * 100}%`;
+  }
+  function tourStart(dev) {
+    const steps = TOURS[dev.tour] && TOURS[dev.tour]();
+    if (!Array.isArray(steps) || !run) return;
+    tour = { steps, i: 0, my: gen, timers: [] };
+    tourBox.classList.add("on");
+    tourBtn.textContent = "Stop the tour";
+    tourSay.textContent = "";
+    finger.hidden = true;
+    tourNext();
+  }
+  function tourStop(finished) {
+    if (!tour) return;
+    tour.timers.forEach(clearTimeout);
+    if (tour.held && run && tour.my === gen) run.ex.hx_touch(tour.held[0], tour.held[1], 0); // never leave a finger down
+    tour = null;
+    finger.hidden = true;
+    finger.classList.remove("press");
+    tourBox.classList.remove("on");
+    tourBtn.textContent = "Replay the tour";
+    if (!finished) tourSay.textContent = "Your turn: the radio is yours. Replay the tour any time.";
+  }
+  const later = (fn, ms) => { const t = tour; t.timers.push(setTimeout(() => { if (tour === t && t.my === gen && run) fn(); }, ms)); };
+  function tourNext() {
+    const t = tour;
+    if (t.i >= t.steps.length) { tourStop(true); return; }
+    const s = t.steps[t.i++];
+    later(() => tourDo(s), Math.max(0, +s.wait || 0));
+  }
+  function tourDo(s) {
+    if (s.say) tourSay.textContent = s.say;
+    if (Array.isArray(s.tap)) {
+      const [x, y] = s.tap;
+      const first = finger.hidden;
+      finger.hidden = false;
+      place(x, y);
+      later(() => {
+        finger.classList.add("press");
+        tour.held = [x, y];
+        run.ex.hx_touch(x, y, 1);
+        later(() => { run.ex.hx_touch(x, y, 0); tour.held = null; finger.classList.remove("press"); tourNext(); }, 120);
+      }, first || reduce.matches ? 250 : 650);
+    } else if (typeof s.type === "string") {
+      const chars = [...s.type];
+      const one = (i) => { if (i >= chars.length) { tourNext(); return; } run.ex.hx_key(chars[i].codePointAt(0)); later(() => one(i + 1), 55); };
+      one(0);
+    } else if (s.key) { run.ex.hx_key(s.key); tourNext(); }
+    else tourNext();
+  }
+  tourBtn.addEventListener("click", () => {
+    const dev = run && run.dev;
+    if (tour) { tourStop(false); return; }
+    if (dev && dev.tour) start(dev, true); // a fresh console, then the tour from the start
+  });
+  // a hidden tab stops drawing, so its tour would tap a frozen screen: stop it
+  document.addEventListener("visibilitychange", () => { if (document.hidden) tourStop(false); });
+
+  // ---- full screen, for the big console (the wrapper goes full screen; the radio keeps its shape inside it)
+  fullBtn.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (stageWrap.requestFullscreen) stageWrap.requestFullscreen().catch(() => {});
+  });
+  document.addEventListener("fullscreenchange", () => { fullBtn.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
+
   // ---- the device picker: a heading for each firmware, then its radios
-  const groups = { mc: "Hoptics-MC · MeshCore", mt: "Hoptics MT · Meshtastic" };
+  const groups = { p4: "Hoptics P4 Console · MeshCore", mc: "Hoptics-MC · MeshCore", mt: "Hoptics MT · Meshtastic" };
   for (const [fwId, title] of Object.entries(groups)) {
     const list = devices.filter((d) => d.fw === fwId);
     if (!list.length) continue;
@@ -209,9 +311,10 @@
       b.dataset.id = d.id;
       b.dataset.fw = d.fw;
       b.setAttribute("aria-pressed", "false");
-      const fw = document.createElement("span"); fw.className = "ty-fw"; fw.textContent = d.fw === "mc" ? "MC" : "MT";
+      const fw = document.createElement("span"); fw.className = "ty-fw"; fw.textContent = d.fw.toUpperCase();
       const nm = document.createElement("span"); nm.textContent = d.name;
       b.append(fw, nm);
+      if (d.tour) { const nw = document.createElement("span"); nw.className = "ty-new mono"; nw.textContent = "TOUR"; b.append(nw); }
       b.addEventListener("click", () => {
         start(d);
         if (matchMedia("(max-width: 860px)").matches) stage.scrollIntoView({ behavior: "smooth", block: "center" }); // the radio is above the list
@@ -221,4 +324,9 @@
   }
   const want = devices.find((d) => `#${d.id}` === location.hash) || devices[0];
   if (want) start(want);
+  // a link on this page to another radio (#id)
+  addEventListener("hashchange", () => {
+    const d = devices.find((x) => `#${x.id}` === location.hash);
+    if (d && (!run || run.dev !== d)) { start(d); stage.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  });
 })();

@@ -44,7 +44,7 @@ const RADIOS = [
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
 // the Try page's demo of each radio, per firmware (../try/devices.js)
-const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32" },
+const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32", crowpanel: "p4-crowpanel" },
   mt: { tdeck: "mt-tdeck", m9: "mt-m9", v4kit: "mt-v4kit", v4r8kit: "mt-v4r8kit", g2: "mt-g2" } };
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
 

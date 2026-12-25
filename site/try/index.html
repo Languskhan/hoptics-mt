@@ -19,6 +19,7 @@
 <script src="../js/site.js" defer></script>
 <script src="devices.js" defer></script>
 <script src="m9-keys.js" defer></script>
+<script src="p4-tour.js" defer></script>
 <script src="try.js" defer></script>
 <link rel="icon" href="../img/logo.svg" type="image/svg+xml">
 </head>
@@ -53,6 +54,7 @@
 <p class="kicker mono">LIVE DEMO</p>
 <h1>Try Hoptics <span>before you flash.</span></h1>
 <p class="sub">This is the real firmware's screen code, built for your browser and running inside a drawing of each radio. Tap, drag and type: it boots, hears made-up traffic, and you can send messages. There is no radio here and nothing leaves this page.</p>
+<p class="try-new"><a href="#p4-crowpanel"><b class="mono">NEW</b> The 10.1" P4 Console, with a guided tour: watch someone use it, then take over.</a></p>
 </section>
 <div class="try-grid">
 <aside class="try-side">
@@ -69,9 +71,17 @@
 </div>
 </aside>
 <section class="try-main" aria-label="Demo">
+<div id="stageWrap" class="ty-full">
 <div id="stage" class="ty-stage" tabindex="0" aria-label="The radio. Click it, then type to use its keyboard.">
 <img id="art" alt="" draggable="false">
 <canvas id="screen" tabindex="-1" aria-label="The radio's screen"></canvas>
+<div id="finger" class="ty-finger" aria-hidden="true" hidden></div>
+</div>
+</div>
+<div id="tour" class="ty-tour" hidden>
+<span class="ty-live mono" aria-hidden="true">TOUR</span>
+<p id="tourSay" aria-live="polite"></p>
+<div class="ty-tour-btns"><button type="button" id="tourBtn" class="btn ghost">Stop the tour</button><button type="button" id="fullBtn" class="btn ghost" hidden>Full screen</button></div>
 </div>
 <p id="status" class="ty-status" role="status" aria-live="polite"></p>
 <div class="ty-keys" role="group" aria-label="Radio buttons">

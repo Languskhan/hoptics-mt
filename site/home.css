@@ -447,3 +447,15 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
 .hw .pages span{display:block;margin-top:4px;color:var(--soft);font-size:14px}
 .hw .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
 @media (max-width:720px){.hw{grid-template-columns:minmax(0,1fr);gap:20px}.hw .pic{max-width:160px}}
+/* the P4 Console's live tour, under the Try box */
+.p4try{display:flex;align-items:center;gap:22px;margin-top:18px;padding:18px 24px;border-radius:18px;border:1px solid color-mix(in srgb,var(--cyan) 35%,transparent);
+  background:linear-gradient(100deg,color-mix(in srgb,var(--cyan) 9%,transparent),transparent 70%);color:var(--text);text-decoration:none;transition:border-color .2s,transform .2s}
+.p4try:hover{border-color:var(--cyan);transform:translateY(-2px)}
+.p4try img{flex:none;width:150px;height:auto;filter:drop-shadow(0 12px 24px rgba(0,0,0,.45))}
+.p4try .t{display:flex;flex-direction:column;gap:4px;flex:1}
+.p4try .t b{align-self:flex-start;font-size:11px;letter-spacing:1.5px;color:#04121a;background:var(--cyan);padding:3px 8px;border-radius:999px}
+.p4try .t strong{font-size:20px}
+.p4try .t span{color:var(--soft)}
+.p4try .go{flex:none;color:var(--cyan);font-weight:600;white-space:nowrap}
+@media (max-width:700px){.p4try{flex-direction:column;align-items:flex-start;gap:12px}.p4try img{width:120px}}
+@media (prefers-reduced-motion:reduce){.p4try{transition:none}.p4try:hover{transform:none}}
