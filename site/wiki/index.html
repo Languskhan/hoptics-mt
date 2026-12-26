@@ -112,6 +112,8 @@
 <h2>Cardputer Zero</h2>
 <a href="#zero">Hoptics Zero</a>
 <a href="#zero-keys">Keys and screens</a>
+<a href="#zero-yours">Themes, wallpaper, your spot</a>
+<a href="#zero-team">The team map</a>
 <a href="#zero-more">Meshtastic, TV, app and tools</a>
 <h2>Chasqui teams</h2>
 <a href="#chasqui">Chasqui on a handheld</a>
@@ -687,7 +689,7 @@
 <div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>Linux</span></div>
 <img class="port" src="../img/radios/cardputer-zero.svg" width="640" height="712" loading="lazy" alt="M5Stack Cardputer Zero with the Cap LoRa-1262, running Hoptics Zero">
 <h4>What it is</h4>
-<p>Hoptics-MC for the M5Stack Cardputer Zero (the Cardputer with a Raspberry Pi CM0 inside) and its Cap LoRa-1262 (LoRa and GNSS). You get the same Hoptics screens as the other radios on its 1.9" screen and keyboard. Because the Zero runs Linux, it can also do things the ESP32 radios can't: run two radios at once (MeshCore and Meshtastic), show a dashboard on a TV, share its radio with the MeshCore phone app over Wi-Fi, scan QR codes with the camera, flash other radios over USB and show a live RTL-SDR waterfall. Beta.</p>
+<p>Hoptics-MC for the M5Stack Cardputer Zero (the Cardputer with a Raspberry Pi CM0 inside) and its Cap LoRa-1262 (LoRa and GNSS). You get the same Hoptics screens as the other radios on its 1.9" screen and keyboard. Because the Zero runs Linux, it can also do things the ESP32 radios can't: run two radios at once (MeshCore and Meshtastic), show a dashboard on a TV, share its radio with the MeshCore phone app over Wi-Fi, run a Chasqui team map, scan QR codes with the camera, flash other radios over USB and show a live RTL-SDR waterfall. Beta.</p>
 <h4>Before you start</h4>
 <ul>
 <li>A Cardputer Zero on M5Stack's stock Linux, with the Cap LoRa-1262 fitted. Power it off before you fit or remove the cap.</li>
@@ -728,9 +730,37 @@
 <li><b>ctrl + A</b>: send a zero-hop advert. <b>ctrl + shift + A</b>: send a flood advert across the mesh.</li>
 <li><b>ctrl + R</b>: your contact as a QR code. Scan it with the MeshCore app to add this radio.</li>
 <li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall. <b>ctrl + U</b>: software update. <b>ctrl + L</b>: refresh the screens.</li>
+<li><b>ctrl + G</b>: your <a href="#zero-team">Chasqui team</a>. <b>ctrl + E</b>: <b>Reach</b>, which shows who hears you.</li>
 <li><b>ctrl + D</b>: the TV. Gives it to the Pi desktop, or back to Hoptics (see <a href="#zero-more">the TV</a>). <b>ctrl + T</b>: the Zero's keys drive the TV dashboard, or come back. <b>ctrl + Q</b>: the home screen.</li>
 </ul>
-<p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. From 0.15.5-beta, <b>F, X, Z, C</b> without fn move the map up, down, left and right (hold to keep moving). <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (from 0.15.4-beta, <b>Add or remove channels</b> at the end of the list joins one, like <code>#alerts</code>, or a private one with its key, and leaves one; from 0.15.7-beta, <b>New direct chat</b> and <b>Delete direct chats</b> are there too). <b>More</b> holds the rest of the pages.</p>
+<p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. From 0.15.5-beta, <b>F, X, Z, C</b> without fn move the map up, down, left and right (hold to keep moving). <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (from 0.15.4-beta, <b>Add or remove channels</b> at the end of the list joins one, like <code>#alerts</code>, or a private one with <b>Private channel? Add its key</b>, and leaves one; from 0.15.7-beta, <b>New direct chat</b> and <b>Delete direct chats</b> are there too). <b>More</b> holds the rest of the pages, and its <b>TOOLS</b> list has the ctrl tools as buttons, for the day you forget a letter.</p>
+</article>
+
+<article class="entry" id="zero-yours">
+<h3>Make it yours: themes, wallpaper, favourites and your spot</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span></div>
+<ul>
+<li><b>Themes</b> (from 0.16.5-beta): <b>More &gt; Display &gt; Theme</b>. Seven are the Zero's own: <b>8-Bit</b>, <b>Containment</b>, <b>Terminal</b>, <b>Rainbow</b>, <b>Waifu</b>, <b>Field Ops</b> and <b>Bunker</b>. If a TV is plugged in, it changes outfit at the same moment.</li>
+<li><b>Your own wallpaper</b> (from 0.16.4-beta): name a PNG <code>hoptics-wallpaper.png</code> (up to 2560x1600) and put it on the SD card's boot drive, the one your computer shows when the card is in it. Then pick <b>More &gt; Display &gt; Wallpaper &gt; My picture</b>. To swap it, replace the file, pick None, then My picture again.</li>
+<li><b>Favourites</b> (from 0.16.4-beta): open a contact and press <b>Favourite</b>. Your favourites sit at the top of Nodes and are never replaced when the radio's list is full.</li>
+<li><b>Choose where you are</b> (from 0.16.6-beta): <b>More &gt; Location &gt; Pick my position on the map</b>. Move the map with F, X, Z, C until the cross is on your spot, then press Enter. Or type it as latitude, longitude. No GPS fix indoors? Now it doesn't matter. Don't want to show your front door? Pick the park down the road. The GPS leaves your choice alone until you press <b>Use the GPS again</b>. Your adverts carry it only while <b>Share my position</b> is on. A Chasqui team still gets your real position.</li>
+</ul>
+</article>
+
+<article class="entry" id="zero-team">
+<h3>The team map on the Zero</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>Chasqui</span></div>
+<p>Your whole team on one little map: who is where, how they're doing, and what they've marked. All of it goes over the mesh, with no internet. Create a team or join one in <b>More &gt; Messages &gt; CHASQUI TEAM</b>, then press <b>ctrl + G</b>. New to teams? Start with <a href="#chasqui">what Chasqui is</a>.</p>
+<ul>
+<li><b>Move and zoom</b>: F, X, Z, C (or the arrows) move the map. I zooms in, U zooms out. <b>A</b> fits everyone and every marker on the screen: the one to press when you're lost. TAB goes to the next teammate, Enter shows what you can do for them.</li>
+<li><b>Tell the team</b>: <b>S</b> your status, <b>R</b> a quick report, <b>P</b> your position.</li>
+<li><b>Markers</b>: <b>M</b> puts one at the cross, and you can give it a name. <b>K</b> lists them all.</li>
+<li><b>Clear a marker</b>: press K, pick it and press <b>Delete</b>, then Delete again (from 0.16.7-beta; before that, X). It works in the team log too. Your own marker goes from the whole team's map. A teammate's is hidden on your Zero only: just its owner can remove it for everyone.</li>
+<li><b>L</b> lists your teammates. <b>G</b> opens the team log: from 0.16.7-beta, the violet lines are markers still on the map.</li>
+<li><b>NEED HELP</b>: hold <b>H</b> for 1.5 seconds to send at once, or tap it to be asked first. When you're safe, set your status to OK. Chasqui isn't an emergency service: if you can call 911 or your local number, do that.</li>
+<li><b>O</b>: the command post's menu, if this Zero is the command post.</li>
+</ul>
+<p>With a TV plugged in, its <b>Team</b> tab shows the same team on the big screen.</p>
 </article>
 
 <article class="entry" id="zero-more">
@@ -742,13 +772,14 @@
 <li><b>A second MeshCore radio</b>: plug a MeshCore companion board into USB and add <code>--radio usb0=serial:/dev/ttyACM0</code>. Its packets show in Live next to the cap's.</li>
 <li><b>TV dashboard</b>: add <code>--hdmi auto</code> and restart. Plug the TV in before or after: one plugged in later shows the dashboard within a few seconds. The TV shows packets per minute (MeshCore and Meshtastic side by side), the noise floor over 24 hours, the most-heard nodes, the repeaters you hear through and a live list. It starts from the packet log, so the last 24 hours are there straight away. Tabs show unread messages, new nodes and any radio that's offline. Add <code>--hdmi-mirror</code> to show the Zero's own screens on the TV instead.</li>
 <li><b>Using the TV</b> (from 0.13.0-beta): plug a USB mouse into the Zero, or use a paired Bluetooth one, and click anything. With the keys, ctrl + T hands them to the TV. Besides the overview there's <b>Nodes</b>, a page for each node, <b>Messages</b> (message text shows on the TV, so anyone in the room can read it) and, from 0.15.0-beta, <b>Insights</b>: six charts of who relays to you, link quality, where nodes are and traffic. Click part of a chart to see the packets behind it, down to the bytes.</li>
+<li><b>New on the TV in 0.16</b>: write and send messages from the couch, see every node on a map (<b>Map</b> on the Nodes page, or <b>See on map</b> on a node's own page), follow your team in <b>Team</b>, and see who hears you in <b>Reach</b>.</li>
 <li><b>TV shows only a zoomed-in corner?</b> Run <code>sudo hoptics-tv-mode 1080p</code> (or <code>720p</code>), then <code>sudo reboot</code>. <code>sudo hoptics-tv-mode auto</code> undoes it.</li>
 <li><b>The TV and the Pi desktop</b> (from 0.12.0-beta): with <code>--hdmi</code>, the TV is Hoptics' from boot and the Pi desktop isn't started, which also leaves Hoptics more memory. Press <b>ctrl + D</b>, then OK, to give the TV to the desktop, along with your USB or Bluetooth keyboard. The Zero's own keys stay with Hoptics, so ctrl + D and OK bring the TV back. Going back closes the desktop and anything open in it. Hoptics restarts by itself each time; the radio keeps running. The desktop keeps the TV until you switch back or reboot. Over SSH: <code>sudo hoptics-tv desktop</code> or <code>sudo hoptics-tv hoptics</code>. To keep the desktop at boot, leave <code>--hdmi</code> out.</li>
-<li><b>The MeshCore phone app</b>: on by default. Connect the app to the Zero's address on port <b>5001</b> (not 5000). The app and the screens share the radio, and messages the app fetches show on the screen too. Only devices on your home network can connect, and the radio's private key and factory reset are refused there. To turn it off, remove <code>--app-port 5001 --app-lan</code>.</li>
+<li><b>The MeshCore phone app</b>: on by default. Connect the app to the Zero's address on port <b>5001</b> (not 5000). The app and the screens share the radio, and each sees every message: the Zero keeps the last 256 for the app until it restarts, so your phone catches up when it connects. A channel you join in the app shows on the Zero at once. One you join on the Zero shows in the app the next time it connects. Answer a chat from the app and its badge clears on the Zero (from 0.16.6-beta). Only devices on your home network can connect, and the radio's private key and factory reset are refused there. To turn it off, remove <code>--app-port 5001 --app-lan</code>.</li>
 <li><b>Map</b>: on Wi-Fi the street map downloads OpenStreetMap tiles for the areas you look at and keeps them, so they work offline later (up to 500 MB). Tiles you copy to <code>/var/lib/hoptics-zero/tiles/&lt;z&gt;/&lt;x&gt;/&lt;y&gt;.png</code> are used first. <code>--no-map-download</code> keeps the map offline.</li>
-<li><b>GPS</b>: read from the cap's GNSS. Your position shows on the map once it has a fix. <code>--gps off</code> turns it off.</li>
+<li><b>GPS</b>: read from the cap's GNSS. Your position shows on the map once it has a fix, or <a href="#zero-yours">pick your spot yourself</a>. <code>--gps off</code> turns it off.</li>
 <li><b>Packet log</b>: every packet heard, one line each, in <code>/var/lib/hoptics-zero/packets/</code> (one file a day, 30 days kept). <code>--no-log</code> turns it off.</li>
-<li><b>QR codes</b>: ctrl + S scans a MeshCore contact or channel QR with the camera. Nothing is added until you press OK. It needs the Cardputer Zero with the camera (the Lite model has none). Installing adds the tools it needs; if the scan says something is missing, run <code>sudo apt install rpicam-apps zbar-tools</code>.</li>
+<li><b>QR codes</b>: ctrl + S scans a MeshCore contact or channel QR with the camera. Hold it about 2 inches (5 cm) away and let the Zero do the rest: from 0.16.6-beta it takes up to 12 pictures by itself until one reads. ESC stops. Nothing is added until you press OK. It needs the Cardputer Zero with the camera (the Lite model has none). If its two helper programs are missing, the Zero offers to install them for you (from 0.16.7-beta). By hand: <code>sudo apt install rpicam-apps zbar-tools</code>.</li>
 <li><b>Field flasher</b>: copy Hoptics <code>.factory.bin</code> builds from the Download page to the Zero (<code>scp hoptics-*.factory.bin pi@&lt;the Zero's address&gt;:/var/lib/hoptics-firmware/</code>). Plug a board into the Zero's USB, press ctrl + F, pick the build, press OK, then OK again to flash. The radios Hoptics is using are never offered. It needs esptool, which the installer adds; after a ctrl + U update, <code>sudo apt install esptool</code> if it's missing.</li>
 <li><b>RTL-SDR waterfall</b>: nothing to install from 0.15.4-beta: the drivers come with Hoptics, the RTL-SDR Blog V4's included. With an RTL-SDR (RTL2832U) on USB, within a few seconds the TV's noise panel becomes a live waterfall 1 MHz wide around the MeshCore radio's frequency, with each decoded packet marked. Press ctrl + W to see it on the Zero's screen. Options: <code>--sdr-freq</code> (MHz), <code>--sdr-gain</code> (dB, default 40), <code>--sdr off</code>.</li>
 <li><b>#alerts bot</b>: posts US National Weather Service alerts and USGS earthquakes to a channel you've joined. It's off until you add it. Join the channel first (Chats &gt; Add or remove channels, join <code>#alerts</code>), then add for example <code>--alerts --alerts-channel '#alerts'</code>. It uses the GPS fix, or a fixed spot with <code>--alerts-at &lt;lat&gt;,&lt;lon&gt;</code>. It posts one at a time, at most 6 an hour, and never the same alert twice. Needs python3.</li>
@@ -761,7 +792,7 @@
 
 <article class="entry" id="chasqui">
 <h3>Chasqui: your team, on a handheld</h3>
-<div class="where"><span class="mc">Hoptics-MC</span><span>T-Deck Plus, M9, Heltec kits</span><span>beta</span><span>no internet needed</span></div>
+<div class="where"><span class="mc">Hoptics-MC</span><span>T-Deck Plus, M9, Heltec kits, Cardputer Zero</span><span>beta</span><span>no internet needed</span></div>
 <h4>What it is</h4>
 <p>A shared picture for a group in the field, over the mesh only: who is where, who is moving, who needs help. The <a href="#p4-chasqui">P4 Console</a> is the command post, and people carrying a Hoptics-MC handheld are the runners. Try it first in the <a href="../try/chasqui/">Chasqui simulator</a>.</p>
 <h4>Join a team</h4>
@@ -777,7 +808,7 @@
 <li><b>NEED HELP</b>: tap it and confirm, or hold it for 1.5 seconds to send at once. The page shows who has your call and who is on the way. Until someone answers, the radio sends it again every 30 seconds, three times at most. Tap OK when you're safe.</li>
 <li><b>Roll call</b>: the radio wakes and asks; tap <b>Answer</b>. Auto-answer is there too, off until you turn it on.</li>
 <li><b>Position beacon</b>: off until you turn it on. Smart sends when you've moved 150 m, at most once a minute, and every 15 minutes when you stay put. Or pick every 5, 10 or 15 minutes.</li>
-<li><b>Markers, and teammates on the map</b>: T-Deck Plus only.</li>
+<li><b>Markers, and teammates on the map</b>: T-Deck Plus and Cardputer Zero. The Zero has <a href="#zero-team">its own keys for this</a>.</li>
 </ul>
 <h4>On the web page</h4>
 <p>From 0.3.6-beta, the <b>Team</b> tab has the same team page for a phone or laptop. Joining, leaving and the team code stay on the radio's screen.</p>
