@@ -4,8 +4,20 @@
     {
       "date": "Dec 2026",
       "tag": "released",
-      "title": "Hoptics Zero 0.16.8-beta: Bluffman, and the little things testers asked for",
-      "text": "A new comic-book theme, Bluffman, for the Zero and the TV. Clear a marker right from the team log: Delete, then Delete again. The QR scan offers to install what it's missing, so no typing commands. Joining a channel is one short box, with the private key tucked away until you need it, and your location is at the top of its page. The A key no longer blanks an empty team map. Press ctrl + U on the Zero to get it."
+      "title": "Reach: see where your packets go (Hoptics-MC 0.3.9-beta, dashboards 0.7.0)",
+      "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7, G2, RC32 and Heltec dashboards. It's fresh, so tell us how it goes on yours."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.8-beta: only the regions you want",
+      "text": "Some live feed servers cover far more than your area. Name your region, like SMF or SMF,RNO, and the rest stays out. Leave it empty for all of them, as before."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.16.9-beta: Bluffman, and the little things testers asked for",
+      "text": "A new comic-book theme, Bluffman, for the Zero and the TV. Clear a marker right from the team log: Delete, then Delete again. The QR scan offers to install what it's missing, so no typing commands. Joining a channel is one short box, with the private key tucked away until you need it, and your location is at the top of its page. The A key no longer blanks an empty team map, and holding ESC for 3 seconds closes Hoptics. Press ctrl + U on the Zero to get it."
     },
     {
       "date": "Dec 2026",

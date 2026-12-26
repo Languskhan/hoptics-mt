@@ -198,6 +198,12 @@
   const openHash = () => {
     const id = location.hash.slice(1);
     if (!id) return;
+    // a part only one firmware has: show that firmware, or the link lands on nothing (the visitor's own pick stays saved)
+    const el = document.getElementById(id), only = el && el.closest('[data-only]');
+    if (only && only.dataset.only !== d.dataset.fw) {
+      setFw(only.dataset.only, false);
+      requestAnimationFrame(() => el.scrollIntoView({ block: 'start' }));
+    }
     for (const s of sets) {
       const i = s.panels.findIndex(p => p.id === id);
       if (i < 0) continue;
