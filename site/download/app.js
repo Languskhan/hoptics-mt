@@ -241,7 +241,7 @@ const GUIDES = {
       "Installed it before the package came out (0.15.7 or older)? ctrl + U still updates it. Run the command above once to move to the package; everything is kept."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset under More > Radio (the Sacramento / Foothills mesh, SMF, has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
-      "Web page: More > Connect > Web page turns it on and shows the address and PIN."],
+      "Wi-Fi and the web page: Set up this radio over USB above puts your Wi-Fi on it down the cable and shows the page's address and PIN. Or on the radio: More > Connect > Web page turns it on and shows the address and PIN."],
     update: ["Open the node's web page and sign in (More > Connect > Web page shows the address and PIN).",
       "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
       "Tap Install on the radio's screen within two minutes. It restarts on the new build; sign in again with the same PIN.",
@@ -280,7 +280,8 @@ const GUIDES = {
     update: ["Over Wi-Fi: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
       "Builds are checked against their published SHA-256 and the RC32's own tag; a build that doesn't stay up is rolled back by itself. No button press needed, so it can live out of reach.",
       "System > Role switches the RC32 to another role, the Hoptics-MC companion included, over Wi-Fi."] },
-  "dash-v4": { after: ["On its first start it makes a Wi-Fi network called Hoptics-Setup-XXXX: join it from a phone and follow the setup page (if it doesn't open, go to http://192.168.4.1). Set your Wi-Fi and a new admin password.",
+  "dash-v4": { after: ["Leave it plugged in and use Set up this radio over USB above: name, Wi-Fi, admin password, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size in one go. When it has joined your Wi-Fi, its address shows there with a button to open the dashboard.",
+      "No computer? On its first start it makes a Wi-Fi network called Hoptics-Setup-XXXX: join it from a phone and follow the setup page (if it doesn't open, go to http://192.168.4.1). Set your Wi-Fi and a new admin password.",
       "Then open http://<the node's address>/hoptics on your own network; with the 0.96\" screen fitted, the address shows on it.",
       "Change the radio to your mesh's settings (for example the Sacramento / Foothills mesh, SMF: 909.875 MHz, 62.5 kHz, SF9, CR5) and the name on the dashboard."],
     update: ["Over Wi-Fi: System > Updates > Check for updates installs the newest build in one click, or upload an .update.bin there.",
@@ -296,8 +297,8 @@ const GUIDES = {
       "System > Role switches the G2 to another role, the Hoptics-MC companion included, over Wi-Fi."] },
   "observer": { after: ["On its first start it makes a Wi-Fi network called MeshCore-Setup-XXXX: join it from a phone and follow the setup page to add your Wi-Fi, MQTT servers and a new admin password."],
     update: ["Install a new build from this page over USB."] },
-  "stock-node": { after: ["Set it up over USB with MeshCore's config tool (config.meshcore.dev), or from the MeshCore app's remote admin once it is on the air.",
-      "The admin password starts as \"password\": change it before the node goes up."],
+  "stock-node": { after: ["Leave it plugged in and use Set up this radio over USB above: name, admin password, room / guest password, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size in one go. It restarts on them.",
+      "The admin password starts as \"password\": change it before the node goes up. Other settings: MeshCore's config tool (config.meshcore.dev) over USB, or the MeshCore app's remote admin once it is on the air."],
     update: ["Over USB from this page. Or over Wi-Fi with MeshCore's own update: send start ota (USB or the app's remote admin), join the Wi-Fi network the node makes, and open the page it names."] },
   "usb-only": { after: ["Plug it into the computer or phone that uses it: the MeshCore web app (app.meshcore.nz), a serial terminal, or the program it serves."],
     update: ["This build has no Wi-Fi: install new builds from this page over USB."] },
@@ -315,7 +316,10 @@ const GUIDES = {
       "On a build from before December 2026, or with no Wi-Fi: install the new build from this page over USB."] },
 };
 // builds the page can set up over USB right after installing (setup.js): their serial command set
-const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "observer": "cli", "mc-lite": "hx", "mc-lite-usb": "hx" };
+// ("stock": MeshCore's own repeater / room server / sensor builds, which have the commands but no Wi-Fi). The USB-only,
+// KISS and plain Bluetooth / Ethernet companions talk binary frames over the cable, so they have nothing to set up here
+const SETUP = { "dash-rc32": "cli", "dash-g2": "cli", "dash-m7": "cli", "dash-v4": "cli", "observer": "cli",
+  "mc-lite": "hx", "mc-lite-usb": "hx", "mc-kit": "hx", "stock-node": "stock" };
 function guideBox(id) {
   const g = GUIDES[id];
   const d = el("details", "guide"); d.open = true;

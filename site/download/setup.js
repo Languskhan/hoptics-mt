@@ -1,6 +1,7 @@
 // Hoptics Download page: "Set up this radio" over USB, right after installing. Name, Wi-Fi, admin password, radio and
 // path hash size go down the cable as the firmware's own serial commands; then the page waits for the radio to join
-// Wi-Fi and shows its address, so a board with no screen never has to be hunted for. Nothing typed here leaves this
+// Wi-Fi and shows its address, so a board with no screen never has to be hunted for. Builds with no Wi-Fi (MeshCore's
+// own repeater, room server and sensor) get the same box without the Wi-Fi part. Nothing typed here leaves this
 // computer except over the USB cable, nothing is stored, and only the firmware's short replies are read: never shown
 // raw. MIT licence.
 "use strict";
@@ -58,19 +59,23 @@
     };
   }
 
-  // kind: "cli" (MeshCore repeater / observer / room builds: the dashboards) or "hx" (Hoptics-MC Lite)
+  // kind: "cli" (MeshCore repeater / observer / room builds with Wi-Fi: the dashboards), "stock" (the same commands on a
+  // build with no Wi-Fi: MeshCore's own repeater, room server and sensor) or "hx" (Hoptics-MC companions: Lite and kits)
   window.hopticsSetupBox = function (kind, wifiOptional) {
     const d = el("details", "setup"); d.open = true;
     d.append(el("summary", null, "Set up this radio over USB"));
+    const cli = kind !== "hx", wifi = kind !== "stock";
     d.append(el("p", "desc", kind === "hx"
       ? "After \"Installation complete\", close the installer, leave the radio plugged in and press Set up. The Wi-Fi name and password go down the cable only. When it has joined, its address and PIN show here."
+      : kind === "stock"
+      ? "After \"Installation complete\", close the installer, leave the radio plugged in, fill this in and press Set up. Everything goes down the cable only, nothing is kept by this page. This build has no Wi-Fi: it restarts on the new settings, ready to go up."
       : "After \"Installation complete\", close the installer, leave the radio plugged in, fill this in and press Set up. Everything goes down the cable only, nothing is kept by this page. When the radio has joined your Wi-Fi, its address shows here."));
     const f = el("div", "wf");
     const field = (label, input) => { const l = el("label", null, label); l.append(input); f.append(l); return input; };
     const inp = (type, max, ph) => { const i = el("input"); i.type = type; i.maxLength = max; i.autocomplete = "off"; i.spellcheck = false; if (ph) i.placeholder = ph; return i; };
-    const name = kind === "cli" ? field("Node name", inp("text", 31, "e.g. Ridge Repeater")) : null;
-    const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
-    const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
+    const name = cli ? field("Node name", inp("text", 31, "e.g. Ridge Repeater")) : null;
+    const ssid = wifi ? field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31)) : null;
+    const wpass = wifi ? field("Wi-Fi password", inp("password", 63, "empty for an open network")) : null;
     // Lite: the radio's own connection to the region's live feed (observers), like a kit's More > Connect > Live feed
     let feed = null, feedSrv = null;
     if (kind === "hx") {
@@ -80,11 +85,11 @@
       feedSrv = field("Your region's CoreScope server", inp("text", 95, "e.g. scope.sacmesh.org"));
       const row = feedSrv.parentNode; row.hidden = true; feed.onchange = () => { row.hidden = !feed.checked; };
     }
-    const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
+    const admin = cli ? field("New admin password (up to 15)", inp("password", 15)) : null;
     // a room server's (or repeater's) guest password: the factory one is "hello" on every board, so offer to change it here
-    const guest = kind === "cli" ? field("Room / guest password (optional, up to 15)", inp("password", 15, "leave empty to keep")) : null;
+    const guest = cli ? field("Room / guest password (optional, up to 15)", inp("password", 15, "leave empty to keep")) : null;
     let preset = null, cust = null, hash = null, iata = null;
-    if (kind === "cli") {
+    if (cli) {
       preset = el("select");
       preset.append(new Option("Keep what it has", "keep"));
       PRESETS.forEach((p, i) => preset.append(new Option(p[0] + " — " + p[1] + " MHz, BW" + p[2] + ", SF" + p[3] + ", CR" + p[4], String(i))));
@@ -101,12 +106,14 @@
       hash = el("select");
       [["Keep what it has", "keep"], ["1 byte", "0"], ["2 bytes (SMF)", "1"], ["3 bytes", "2"]].forEach((o) => hash.append(new Option(o[0], o[1])));
       field("Path hash size", hash);
-      iata = field("MQTT region code (airport, e.g. SMF)", inp("text", 3, "3 letters, empty to keep"));
-      iata.autocapitalize = "characters";
+      if (wifi) { // only the observers upload to MQTT
+        iata = field("MQTT region code (airport, e.g. SMF)", inp("text", 3, "3 letters, empty to keep"));
+        iata.autocapitalize = "characters";
+      }
     }
     d.append(f); if (cust) d.append(cust);
     const acts = el("div", "acts"), go = el("button", "btn", "Set up"), find = el("button", "btn ghost", "Find its address");
-    go.type = find.type = "button"; acts.append(go, find);
+    go.type = find.type = "button"; acts.append(go); if (wifi) acts.append(find); // nothing to find with no Wi-Fi
     const out = el("p", "msg mono"), link = el("p", "acts"); link.hidden = true;
     d.append(acts, out, link);
     const say = (t, cls) => { out.textContent = t; out.className = "msg mono" + (cls ? " " + cls : ""); };
@@ -123,8 +130,9 @@
     function plan() {
       const c = [];
       if (name && name.value) { if (ctl(name.value) || bytes(name.value) > 31 || name.value.trim() !== name.value) throw new Error("The name is up to 31 characters, with no spaces at the start or end."); c.push(["set name " + name.value, "Name"]); }
-      const s = ssid.value, p = wpass.value;
-      if (s) {
+      const s = ssid ? ssid.value : "", p = wpass ? wpass.value : "";
+      if (!wifi) ;
+      else if (s) {
         if (ctl(s) || bytes(s) > 31) throw new Error("The Wi-Fi name is up to 31 characters.");
         if (ctl(p) || (p && (bytes(p) < 8 || bytes(p) > 63))) throw new Error("A Wi-Fi password is 8 to 63 characters (empty for an open network).");
       } else if (!wifiOptional) throw new Error("Enter your Wi-Fi name: the radio needs it to show its page.");
@@ -149,7 +157,7 @@
       if (r) c.push(["set radio " + r.join(","), "Radio"]);
       if (hash.value !== "keep") c.push(["set path.hash.mode " + hash.value, "Path hash size"]);
       // the observer's MQTT servers wait until the node has a region code (letters and digits only, like the firmware checks)
-      const code = iata.value.trim().toUpperCase();
+      const code = iata ? iata.value.trim().toUpperCase() : "";
       if (code) { if (!/^[A-Z0-9]{3}$/.test(code)) throw new Error("The region code is 3 letters or digits, like SMF."); c.push(["set mqtt.iata " + code, "MQTT region code"]); }
       // the ones the radio might turn down go first, the passwords last
       if (s) c.push(["set wifi.ssid " + s, "Wi-Fi name"], ["set wifi.pwd " + p, "Wi-Fi password", true]);
@@ -170,7 +178,7 @@
     }
     async function wake(s) { // it may still be starting
       const probe = kind === "hx" ? "hx help" : "get name";
-      for (let i = 0; i < 10; i++) if (await s.send(probe, 1500)) return true;
+      for (let i = 0; i < (kind === "hx" ? 20 : 10); i++) if (await s.send(probe, 1500)) return true; // a touch screen takes longer to start
       return false;
     }
     // ask for the address until it has one (or give up after about a minute)
@@ -221,12 +229,19 @@
           // the board drops off USB while it restarts; the same port comes back
           let back = false;
           for (let i = 0; i < 30 && !back; i++) { await sleep(1000); try { await port.open({ baudRate: 115200 }); back = true; } catch (e) {} }
+          if (!wifi) { // no Wi-Fi, no address to wait for: just check it came back up
+            if (!back) { port = null; say("✓ Saved. It's restarting on the new settings.", "ok"); return; }
+            s = await session(port, kind);
+            if (await wake(s)) say("✓ Saved and restarted on the new settings. It's ready to go up.", "ok");
+            else say("Saved and restarted, but it hasn't answered on USB yet. Give it a minute, then unplug it and plug it back in.", "bad");
+            return;
+          }
           if (!back) { port = null; say("Saved and restarted. Press Find its address in a moment to see where it is.", "ok"); return; }
           s = await session(port, kind);
           say("Restarted. Waiting for it to join Wi-Fi…");
           if (!(await wake(s))) { say("Saved and restarted. Press Find its address in a moment to see where it is.", "ok"); return; }
         } else say("Looking for its address…");
-        if (!(await waitAddr(s, doSetup ? 25 : 3))) say(ssid.value || doSetup ? "It hasn't joined Wi-Fi yet. Check the Wi-Fi name and password, or try Find its address again in a minute." : "It isn't on a network yet: fill in the Wi-Fi above and press Set up.", "bad");
+        if (!(await waitAddr(s, doSetup ? 25 : 3))) say((ssid && ssid.value) || doSetup ? "It hasn't joined Wi-Fi yet. Check the Wi-Fi name and password, or try Find its address again in a minute." : "It isn't on a network yet: fill in the Wi-Fi above and press Set up.", "bad");
       } finally {
         await s.close(); if (port) { try { await port.close(); } catch (e) {} }
         busy = false;
