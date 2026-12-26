@@ -92,6 +92,7 @@
 <h2 data-only="mc">Hoptics-MC only</h2>
 <a href="#manage" data-only="mc">Manage a repeater</a>
 <a href="#feed" data-only="mc">Live feed and observers</a>
+<a href="#mc-reach" data-only="mc">Reach: where your packets go</a>
 <a href="#sitecheck" data-only="mc">Site check: do I need a filter?</a>
 <a href="#messages" data-only="mc">Message details and replies</a>
 <a href="#lite" data-only="mc">Bare Heltec boards</a>
@@ -114,6 +115,7 @@
 <a href="#zero-keys">Keys and screens</a>
 <a href="#zero-yours">Themes, wallpaper, your spot</a>
 <a href="#zero-team">The team map</a>
+<a href="#zero-reach">Reach on the Zero</a>
 <a href="#zero-more">Meshtastic, TV, app and tools</a>
 <h2>Chasqui teams</h2>
 <a href="#chasqui">Chasqui on a handheld</a>
@@ -463,9 +465,38 @@
 <li><b>First, your region's server:</b> from 0.3.7-beta none is set to begin with. Enter your region's CoreScope address (Sacramento Valley: <code>scope.sacmesh.org</code>). If the radio's own feed was already on, it keeps the server it had.</li>
 <li><b>Boards with a screen:</b> More → Connect → Live feed: enter the server, then turn it on.</li>
 <li><b>Any board, from its web page:</b> Device tab → Internet feed: enter the server and press <b>Save server</b>, then <b>Turn it on on the node</b>. The same card shows whether it's live.</li>
+<li><b>Only your region</b> (from 0.3.8-beta): one server can cover several regions, and you may not want all of them. On a screen: the same Live feed page, <b>Only these regions</b>. On the web page: type yours and press <b>Save region</b>. Over USB: <code>hx feed region SMF</code>. Regions are 3-letter codes, with commas between several, like <code>SMF,RNO</code>. Empty (or <code>all</code> over USB) means every region.</li>
 <li><b>Bare Heltec V4 / V4-R8 (Lite), easiest:</b> tick <b>Also turn on the internet feed</b> and enter the server when you <a href="#usb-setup">set the radio up over USB</a>, or press <b>Internet feed on</b> in the Wi-Fi box on the <a href="../testers/#wifi">Testers page</a>. By hand: <code>hx feed server &lt;address&gt;</code>, then <code>hx feed on</code> (<code>hx feed off</code> to stop) in a serial terminal.</li>
 </ul>
 <p>Once a server is set, the web page also tries the feed in your browser by itself, but some servers refuse browsers from other sites: turning it on on the node gets round that. Older builds need updating first for the node switch.</p>
+</article>
+
+<article class="entry" id="mc-reach" data-only="mc">
+<h3>Reach: where your packets go</h3>
+<div class="where"><span class="mc">Hoptics-MC</span><span>from 0.3.9-beta</span><span>beta</span></div>
+<h4>What it is</h4>
+<p>Ever sent a message and wondered where it ended up? Reach shows you: every repeater that passed it on, who picked it up, and how well your radio gets out. It's new and has been tried on only a few boards so far, so tell us how it goes on yours.</p>
+<h4>Where to find it</h4>
+<ul>
+<li><b>T-Deck Plus, ThinkNode M9 and the Heltec V4 and V4-R8 kits:</b> More &gt; <b>Reach</b>. Or open the menu of a message you sent and pick <b>Where it went</b>.</li>
+<li><b>Any Hoptics-MC board, from its web page:</b> the <b>Reach</b> tab.</li>
+<li><b>Dashboards (ThinkNode M7, Station G2, RC32, bare Heltec), from 0.7.0:</b> the <b>Reach</b> tab, signed in as admin.</li>
+<li><b>Cardputer Zero:</b> it has <a href="#zero-reach">its own Reach</a>.</li>
+</ul>
+<h4>The four tools</h4>
+<ul>
+<li><b>Packets</b>: pick one and watch its trip replayed on a map.</li>
+<li><b>Test</b>: sends one advert to the whole mesh and counts who picks it up. Move the antenna, test again, and it compares the two.</li>
+<li><b>Hears</b>: who hears you and who you hear, so one-way links stand out.</li>
+<li><b>Trace</b>: pick up to 6 repeaters in order. One small packet goes out along them and back, and you see the signal at every step.</li>
+</ul>
+<h4>Good to know</h4>
+<ul>
+<li><b>It works better with a server.</b> Without one, Reach shows only what your own radio heard. Set your region's CoreScope server on the <a href="#feed">live feed</a> page to see much more. None is set to begin with, and nothing is sent or looked up until you open Reach.</li>
+<li><b>A "?" after a repeater's name</b> means it's a best guess: its code is short, or more than one repeater uses it.</li>
+<li><b>"No observer has it" is normal.</b> It doesn't mean your message was lost.</li>
+<li>On the radios, the live feed pauses while Reach looks something up, and comes back by itself.</li>
+</ul>
 </article>
 
 <article class="entry" id="sitecheck" data-only="mc">
@@ -634,6 +665,7 @@
 <li><b>Packets</b>: every packet heard or sent; click one to see it decoded byte by byte.</li>
 <li><b>Chat</b>: Public and hashtag channels, read and send as this node, with a reply button on each message.</li>
 <li><b>Insights</b>: packet types, which repeaters hand packets to you, "who carries this node", hops and the busiest hours.</li>
+<li><b>Reach</b> (from 0.7.0): follow a packet across the mesh, test how well the node gets out, see who hears it, and trace a route step by step. <a href="#mc-reach">How Reach works</a>.</li>
 <li><b>MQTT</b>, <b>Advisor</b>, <b>Console</b> and <b>System</b>: upload servers and the regional feed; after a day of listening, suggested txdelay, rxdelay and other timings with the reasons; the MeshCore command line; and role, updates, backups and security.</li>
 </ul>
 <div class="gal">
@@ -715,6 +747,7 @@
 <p>Only one program can drive the cap. Installing turns MeshZero (the stock Zero's Meshtastic service) off. If MeshCoreRPI is there, its identity, contacts and channels are carried over and it is stopped, so you stay the same node on the mesh. For another companion, stop it first, install Hoptics, then set the new identity aside and bring the old one in: <code>sudo systemctl stop hoptics-radio &amp;&amp; sudo mv /var/lib/hoptics-radio /var/lib/hoptics-radio.old &amp;&amp; sudo hoptics-import &lt;its data folder&gt;</code> (the folder that holds <code>identity/_main.id</code>).</p>
 <h4>The home screen</h4>
 <p>Hoptics starts on the screen straight away and every time the Zero boots. While it runs, the stock M5Stack launcher is paused. <b>ctrl + Q</b> goes to the home screen (Hoptics is in its list of apps to come back; the radio keeps running, so the node stays on the mesh). To have the home screen at boot instead: <code>sudo hoptics-boot launcher</code>. <code>sudo hoptics-boot hoptics</code> puts it back.</p>
+<p><b>Running Ground0?</b> Hoptics works with it too. Its MESH/FREE chip shows Hoptics Radio, and other LoRa apps get the cap when they open and give it back when they close. If you installed Ground0 after Hoptics, open Hoptics from it once to set this up. Ground0 uses it from its next start.</p>
 <p>Both programs run as their own locked-down users. Hoptics Zero can reach only the screen, keyboard, USB radios and its own data folder. Hoptics Radio can reach only the cap (its SPI bus, its three GPIO pins, the antenna switch and the cap's power switch) and 127.0.0.1: it never talks to the network, and the radio's private key never leaves the Zero. Logs: <code>journalctl -u hoptics-radio -u hoptics-zero -f</code>.</p>
 </article>
 
@@ -730,7 +763,9 @@
 <li><b>ctrl + A</b>: send a zero-hop advert. <b>ctrl + shift + A</b>: send a flood advert across the mesh.</li>
 <li><b>ctrl + R</b>: your contact as a QR code. Scan it with the MeshCore app to add this radio.</li>
 <li><b>ctrl + S</b>: scan a contact or channel QR with the camera. <b>ctrl + F</b>: the field flasher. <b>ctrl + W</b>: the RTL-SDR waterfall. <b>ctrl + U</b>: software update. <b>ctrl + L</b>: refresh the screens.</li>
-<li><b>ctrl + G</b>: your <a href="#zero-team">Chasqui team</a>. <b>ctrl + E</b>: <b>Reach</b>, which shows who hears you.</li>
+<li><b>ctrl + G</b>: your <a href="#zero-team">Chasqui team</a>. <b>ctrl + E</b>: <b><a href="#zero-reach">Reach</a></b>, where your packets go and who hears you.</li>
+<li><b>sym + a key</b>: the blue symbols (. - : / ? and the rest). Hold sym, or tap it once for just the next key. Tap it twice to lock it on, and once more to unlock.</li>
+<li><b>I and U on any map</b>: zoom in and out.</li>
 <li><b>ctrl + D</b>: the TV. Gives it to the Pi desktop, or back to Hoptics (see <a href="#zero-more">the TV</a>). <b>ctrl + T</b>: the Zero's keys drive the TV dashboard, or come back. <b>ctrl + Q</b>: close Hoptics and go to the home screen. From 0.16.9-beta, holding <b>ESC</b> for 3 seconds does the same.</li>
 </ul>
 <p><b>Home</b> shows your radio at a glance. <b>Map</b> shows nodes and, with a GPS fix, where you are. From 0.15.5-beta, <b>F, X, Z, C</b> without fn move the map up, down, left and right (hold to keep moving). <b>Live</b> shows every packet as it's heard, from every radio. <b>Nodes</b> lists who you hear. <b>Chats</b> holds channels and direct messages (from 0.15.4-beta, <b>Add or remove channels</b> at the end of the list joins one, like <code>#alerts</code>, or a private one with <b>Private channel? Add its key</b>, and leaves one; from 0.15.7-beta, <b>New direct chat</b> and <b>Delete direct chats</b> are there too). <b>More</b> holds the rest of the pages, and its <b>TOOLS</b> list has the ctrl tools as buttons, for the day you forget a letter.</p>
@@ -761,6 +796,19 @@
 <li><b>O</b>: the command post's menu, if this Zero is the command post.</li>
 </ul>
 <p>With a TV plugged in, its <b>Team</b> tab shows the same team on the big screen.</p>
+</article>
+
+<article class="entry" id="zero-reach">
+<h3>Reach on the Zero: where did my message go?</h3>
+<div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span><span>from 0.16.0-beta</span></div>
+<p>Send something, then watch it travel. Press <b>ctrl + E</b>, or press OK on a message you sent and pick <b>Where it went</b>. You see what this radio sent and every repeater heard passing it on, on a map you can move and zoom.</p>
+<ul>
+<li><b>On a trip</b>: <b>P</b> plays it back, <b>TAB</b> goes from stop to stop, <b>L</b> lists them.</li>
+<li><b>T, test</b>: sends one flood advert and tells you how well this radio gets out, with something to try if it didn't. <b>O</b> tests another radio, such as a new repeater.</li>
+<li><b>C, trace</b>: pick the repeaters and see how strongly each hop was heard.</li>
+<li><b>W, who hears me</b>: needs a CoreScope server for your area, which <b>V</b> sets. None is used until you pick one, because it sees your Zero's internet address and what you look up. Without one, Reach shows the repeaters your radio hears itself.</li>
+</ul>
+<p><b>maybe</b>, or a hollow dot on the map, means more than one repeater uses that code. Reach starts a fresh list each time Hoptics opens.</p>
 </article>
 
 <article class="entry" id="zero-more">
