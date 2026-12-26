@@ -1,0 +1,4 @@
+2a53c1ecd170dc10a19ed292d060d284f1ebd688f0f6ff9316305c8023c7535d  hoptics-mt-lilygo-t-deck-plus-mt-mt2.8.3.factory.bin
+81298cd5fbcf3df6346dea19b06ac6090b2c6f5d2d65b47579ca6c9ec26a6b6a  hoptics-mt-lilygo-t-deck-plus-mt-mt2.8.3.launcher.bin
+18b412c80c215db3b47b0ffcaeaa38d8b700bac13bf2191ca7fbbf37ee1437b3  hoptics-mt-lilygo-t-deck-plus-mt-mt2.8.3.update.bin
+3e62c5451afda604bac372444f058fc689dd588a87772ad4be90c228e04c1995  mt-esp32s3-ota.bin
