@@ -4,6 +4,18 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics Zero 0.16.8-beta: Bluffman, and the little things testers asked for",
+      "text": "A new comic-book theme, Bluffman, for the Zero and the TV. Clear a marker right from the team log: Delete, then Delete again. The QR scan offers to install what it's missing, so no typing commands. Joining a channel is one short box, with the private key tucked away until you need it, and your location is at the top of its page. The A key no longer blanks an empty team map. Press ctrl + U on the Zero to get it."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.16: your Zero, your way",
+      "text": "Seven new themes that dress the TV too, your own picture as wallpaper, and favourites at the top of the list. Pick your spot on the map when the GPS can't. The team map fills the screen, the QR scan keeps trying until it reads, and Reach shows who hears you. On the TV, send messages from the couch and see your nodes on a map."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Try the 10.1\" P4 Console in your browser",
       "text": "The Try page now runs the P4 Console's real screens, the same code as the panel, at its full 1024×600. A guided tour shows someone using it: the map in 3D, chats, a trace, a packet's path and a Chasqui team calling for help. Touch the screen to take over. Everything in it is made up and nothing leaves the page."
     },
