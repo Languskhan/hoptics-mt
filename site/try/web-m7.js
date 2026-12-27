@@ -2,8 +2,36 @@
 // the real page (hoptics-mc m7/web/hoptics.html) with a made-up MeshCore observer answering it in this tab instead of
 // a radio. Packets are real MeshCore packets built here (channel messages encrypted with the channel's key, so the
 // page's own decoder reads them). Every node, name, message and number is invented, and nothing leaves the page.
+// Reach answers come from a made-up CoreScope server (hoptics-mc hoptics/web/reach_demo.js, included below) at
+// corescope.example, a name that can't belong to anyone.
 // MIT licence.
 "use strict";
+/* Hoptics Reach: a made-up CoreScope server for the previews (not part of the firmware). It answers Reach's lookups in a
+ * real server's shape, from the preview's own made-up nodes. MIT licence. */
+// world: () => { me: { key (64 hex), name, lat, lon }, nodes: [{ key (64 hex), name, lat, lon, repeater }] }
+const HxReachDemo = (world) => {
+  const U = (s, n) => s.slice(0, n).toUpperCase(), adverts = [], types = new Map(), times = new Map();
+  const reps = () => world().nodes.filter((n) => n.repeater && n.lat != null), far = (a, b) => Math.hypot((a.lon - b.lon) * 0.78, a.lat - b.lat);
+  const watchers = () => { const m = world().me, r = reps().sort((a, b) => far(m, b) - far(m, a)); return [0.15, 0.4, 0.65, 0.85].map((f) => r[Math.floor(f * r.length)]).filter((x, i, l) => x && l.indexOf(x) === i); };
+  const way = (to, seed) => { const m = world().me, d = far(m, to); return reps().filter((r) => r !== to && far(m, r) + far(r, to) < d * 1.18).sort((a, b) => far(m, a) - far(m, b)).filter((r, i) => (parseInt(r.key.slice(0, 2), 16) + seed + i) % 3).slice(0, 5); };
+  const json = (x) => JSON.parse(JSON.stringify(x));
+  return {
+    sent(hash, type, at) { types.set(hash, type); times.set(hash, at); if (type === 4) adverts.unshift(hash); },
+    async ask(kind, arg) {
+      await new Promise((r) => setTimeout(r, kind === "links" ? 1200 : 250));
+      const m = world().me, seed = parseInt(String(arg).slice(0, 2), 16) || 0;
+      if (kind === "packet") { const t = types.get(arg) ?? 5; return json({ packets: [{ hash: arg, route_type: 1, payload_type: t, first_seen: new Date((times.get(arg) || Date.now() / 1000) * 1000).toISOString(), decoded_json: t === 4 ? JSON.stringify({ pubKey: m.key, name: m.name, lat: m.lat, lon: m.lon }) : "{}" }] }); }
+      if (kind === "traces") return json({ traces: watchers().map((o, i) => ({ observer: o.key, observer_name: o.name, snr: [6.5, 1.25, -4.5, -9][i], rssi: -92 - i * 6, path_json: JSON.stringify(way(o, seed).map((r) => U(r.key, 4))) })) });
+      if (kind === "hops") return json({ resolved: Object.fromEntries(String(arg).split(",").map((c) => [c, reps().filter((r) => U(r.key, c.length) === c)]).filter(([, l]) => l.length).map(([c, l]) => [c, { confidence: l.length === 1 ? "unique_prefix" : "ambiguous", candidates: l.map((r) => ({ name: r.name, pubkey: r.key, lat: r.lat, lon: r.lon })) }])) });
+      if (kind === "observers") return json({ observers: watchers().map((o) => ({ id: o.key, name: o.name, lat: o.lat, lon: o.lon, iata: "DEMO" })) });
+      if (kind === "adverts") return json({ packets: adverts.map((h) => ({ hash: h, decoded_json: JSON.stringify({ pubKey: m.key }) })) });
+      if (kind === "find") return json({ nodes: world().nodes.filter((n) => n.name.toLowerCase().includes(String(arg).toLowerCase()) || n.key.startsWith(String(arg).toLowerCase())).slice(0, 8).map((n) => ({ public_key: n.key, name: n.name, role: n.repeater ? "repeater" : "companion", lat: n.lat, lon: n.lon })) });
+      if (kind === "links") { const at = world().nodes.find((n) => n.key === arg) || m; return json({ links: reps().filter((r) => r.key !== arg).sort((a, b) => far(at, a) - far(at, b)).slice(0, 11).map((r, i) => ({ pubkey: r.key, name: r.name, lat: r.lat, lon: r.lon, we_hear: Math.round(420 / (1 + i * 0.7)), they_hear: i === 4 || i === 8 ? 0 : Math.round(390 / (1 + i * 0.8)) })), window: {} }); }
+      return null;
+    },
+    async trace(codes) { await new Promise((r) => setTimeout(r, 2200)); return { snr: codes.map((c, i) => Math.round((9 - ((parseInt(c, 16) + i * 5) % 17)) * 4) / 4), back: 5.25 }; },
+  };
+};
 (() => {
   // ---- a small seeded random, so the made-up mesh looks the same each visit
   let seed = 20261215;
@@ -37,7 +65,7 @@
     v4bare: ["Hoptics Demo V4", "WiFi"], v4r8bare: ["Hoptics Demo V4-R8", "WiFi"] };
   const askedBoard = new URLSearchParams(location.search).get("board");
   const board = Object.prototype.hasOwnProperty.call(BRD, askedBoard) ? askedBoard : "m7";
-  const self = { name: BRD[board][0], id: hex(bytes(32)), board, role: "repeater", lat: C.lat, lon: C.lon, uptime: 0, psram: 6123456, version: "0.6.7 demo" };
+  const self = { name: BRD[board][0], id: hex(bytes(32)), board, role: "repeater", lat: C.lat, lon: C.lon, uptime: 0, psram: 6123456, version: "0.7.0 demo" };
 
   // ---- packets: [seq, t (uptime s), tx, type, route, hops, len, src, snr4, rssi, "hash", "path"]
   const pkts = [], raws = new Map();
@@ -63,6 +91,32 @@
     const ts = new DataView(new ArrayBuffer(4)); ts.setUint32(0, nowS(), true);
     return Uint8Array.from([1 | (4 << 2), path.length, ...path, ...n.pub, ...new Uint8Array(ts.buffer), ...bytes(64), ...app, ...new Uint8Array(loc.buffer), ...new TextEncoder().encode(n.name)]);
   }
+  // MeshCore's packet hash (first 8 bytes of SHA-256 over the type and payload), as reach.js works it out
+  function hashOf(raw) {
+    if (typeof SHA === "undefined") return null;
+    const type = (raw[0] >> 2) & 15, n = raw[1] & 63, size = (raw[1] >> 6) + 1, at = 2 + n * size;
+    const head = type === 9 ? [type, raw[1], 0] : [type];
+    return hex(SHA.sha256(Uint8Array.from([...head, ...raw.subarray(at)])).subarray(0, 8));
+  }
+  const flip4 = (h) => (h || "").slice(0, 8).match(/../g).reverse().join("");
+  const reach = HxReachDemo(() => ({ me: { key: self.id, name: self.name, lat: self.lat, lon: self.lon },
+    nodes: nodes.map((n) => ({ key: hex(n.pub), name: n.name, lat: n.lat, lon: n.lon, repeater: n.type === 2 || n.type === 3 })) }));
+  // this node sends a flood: it goes out, and a few repeaters nearby are heard passing it on (its echoes)
+  function sendOwn(raw, type) {
+    const h = hashOf(raw), at = uptime();
+    seq++;
+    pkts.push([seq, at, 1, type, raw[0] & 3, 0, raw.length, raw[2], 0, 0, h ? flip4(h) : hex(bytes(4)), ""]);
+    raws.set(seq, { raw: hex(raw), score: 0, air: Math.round(raw.length * 4.1) });
+    if (!h) return;
+    reach.sent(h, type, nowS());
+    reps.filter((r) => r.hops === 0).slice(0, 3).forEach((r, i) => setTimeout(() => {
+      const echo = Uint8Array.from([raw[0], 1, r.pub[0], ...raw.subarray(2)]);
+      seq++;
+      pkts.push([seq, uptime(), 0, type, raw[0] & 3, 1, echo.length, raw[2], Math.round((8 - i * 4) * 4), -78 - i * 9, flip4(h), hex(Uint8Array.of(r.pub[0]))]);
+      raws.set(seq, { raw: hex(echo), score: 700 - i * 90, air: Math.round(echo.length * 4.1) });
+    }, 1200 + i * 900));
+  }
+  const selfNode = () => ({ ...nodes[0], name: self.name, type: 2, lat: self.lat, lon: self.lon, pub: new Uint8Array(self.id.match(/../g).map((h) => parseInt(h, 16))) });
   function packet(tx) {
     const n = pick(nodes), type = tx ? 4 : pick([4, 5, 5, 2, 1, 3, 8, 9]);
     const hops = tx ? 0 : Math.max(0, n.hops + ri(0, 2));
@@ -75,7 +129,8 @@
     const snr4 = tx ? 0 : (hops ? ri(-48, 30) : Math.round(n.snr * 4) + ri(-4, 4));
     const route = (raw[0] & 3);
     const src = type === 4 ? raw[2 + hops] : type === 5 ? raw[2 + hops] : raw[3 + hops];
-    pkts.push([seq, uptime(), tx ? 1 : 0, type, route, hops, raw.length, src, snr4, tx ? 0 : ri(-122, -70), hex(bytes(4)), hex(Uint8Array.from(path))]);
+    const h = hashOf(raw);
+    pkts.push([seq, uptime(), tx ? 1 : 0, type, route, hops, raw.length, src, snr4, tx ? 0 : ri(-122, -70), h ? flip4(h) : hex(bytes(4)), hex(Uint8Array.from(path))]);
     raws.set(seq, { raw: hex(raw), score: tx ? 0 : ri(300, 990), air: Math.round(raw.length * 4.1) });
     if (pkts.length > 600) { const old = pkts.shift(); raws.delete(old[0]); }
     n.seen = nowS();
@@ -85,9 +140,12 @@
   function prime() {
     if (primed) return;
     primed = true;
-    for (let i = 0; i < 160; i++) packet(i % 40 === 0);
+    for (let i = 0; i < 160; i++) packet(false);
     pkts.forEach((p, i) => { p[1] = Math.max(1, uptime() - (160 - i) * 20); });
-    const tickPackets = () => { packet(rnd() < 0.05); setTimeout(tickPackets, ri(900, 2600)); };
+    // what this node sent lately, for Reach's Sent log and Follow a packet
+    sendOwn(advertRaw(selfNode(), []), 4);
+    { const raw = grpRaw(self.name, "Repeater check from the ridge, who hears this?", 0, []); if (raw) sendOwn(raw, 5); }
+    const tickPackets = () => { packet(false); setTimeout(tickPackets, ri(900, 2600)); };
     setTimeout(tickPackets, 1500);
   }
 
@@ -104,6 +162,10 @@
 
   // ---- what the radio's web server answers
   const cliOut = new Map();
+  const regionSrc = "https://corescope.example";
+  let traceState = {};
+  const asks = new Map();
+  let askN = 0;
   const answers = {
     whoami: () => ({ admin: true, viewer: false, viewers: false }),
     self: () => ({ ...self, uptime: uptime() }),
@@ -115,7 +177,7 @@
       for (const p of pkts) if (p[0] > since && p[3] === 5 && g.length < 64) g.push([p[0], p[1], p[2], p[8], p[5], raws.get(p[0]).raw]);
       return { seq, now: uptime(), g, next: g.length === 64 ? g[63][0] : seq }; },
     raw: (q) => { const r = raws.get(+q.get("seq")); return r ? { seq: +q.get("seq"), ...r } : { error: "gone" }; },
-    region: () => ({ count: 0, age: 0, err: "", src: "", areas: [], nodes: [] }),
+    region: () => ({ count: 0, age: 0, err: "", src: regionSrc, areas: [], nodes: [] }),
     alerts: () => ({ set: false, hint: "", flags: 7, msgs: [] }),
     statson: () => ({ on: false }),
     ha: () => ({ on: false }),
@@ -123,7 +185,7 @@
     sched: () => ({ on: false }),
     admin: () => ({ state: 0 }),
     room: () => ({ on: false, posts: [] }),
-    trace: () => ({}),
+    trace: () => traceState,
     dm: () => ({ seq: 0, msgs: [], contacts: [] }),
     tls: () => ({ running: false, ok: 0, failed: 0, err: "", fingerprint: "" }),
     link: () => ({ on: false }),
@@ -132,7 +194,7 @@
   };
   const stats = () => ({ uptime_s: uptime(), noise: -112 + ri(-2, 2), rssi: -96, snr: 7.5, ip: "192.168.1.57", network_medium: BRD[board][1].toLowerCase(), heap_free: 131000, heap_min: 98000,
     recv: pkts.length * 9, sent: pkts.length * 3, recv_flood: pkts.length * 7, recv_direct: pkts.length * 2, sent_flood: pkts.length * 2, sent_direct: pkts.length,
-    slots: [{ n: 1, name: "mqtt.sacmesh.example", state: "ok", ok: 18342 + seq, err: 3 }, { n: 2, name: "observer.example.org", state: "ok", ok: 9120 + seq, err: 11 }] });
+    slots: [{ n: 1, name: "mqtt.region.example", state: "ok", ok: 18342 + seq, err: 3 }, { n: 2, name: "observer.example.org", state: "ok", ok: 9120 + seq, err: 11 }] });
   const config = () => ({ name: self.name, lat: self.lat, lon: self.lon, freq: 910.525, bw: 62.5, sf: 7, cr: 5, tx: 22, repeat: true, role: "repeater" });
 
   const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { "Content-Type": "application/json" } });
@@ -150,7 +212,9 @@
     if (p === "/api/cli" && method === "POST") {
       let b = {}; try { b = JSON.parse((init && init.body) || "{}"); } catch (e) { /* ignored */ }
       const id = String(b.reqid || "").slice(0, 40), cmds = Array.isArray(b.cmds) ? b.cmds.slice(0, 8) : [];
-      cliOut.set(id, cmds.map((c) => ({ cmd: String(c).slice(0, 80), out: /repeat/.test(String(c)) ? "> on" : "> (demo: no radio here)" })));
+      const reply = (c) => /^advert$/.test(c) ? (sendOwn(advertRaw(selfNode(), []), 4), "> OK - Advert sent") : /^get radio$/.test(c) ? "> 910.525,62.5,7,5"
+        : /repeat/.test(c) ? "> on" : "> (demo: no radio here)";
+      cliOut.set(id, cmds.map((c) => ({ cmd: String(c).slice(0, 80), out: reply(String(c)) })));
       return json({ ok: true });
     }
     if (p === "/api/cli/result") { const r = cliOut.get(q.get("reqid")) || []; return json({ done: true, busy: false, out: r, results: r }); }
@@ -160,6 +224,25 @@
       const path = []; seq++;
       const raw = grpRaw(self.name, text, 0, path);
       if (raw) { pkts.push([seq, uptime(), 1, 5, 1, 0, raw.length, raw[2], 0, 0, hex(bytes(4)), ""]); raws.set(seq, { raw: hex(raw), score: 0, air: Math.round(raw.length * 4.1) }); }
+      return json({ ok: true });
+    }
+    const form = () => new URLSearchParams((init && init.body) || "");
+    // Reach: a lookup is asked, then fetched by its id (as the node does it)
+    if (p === "/api/hx/reach" && method === "POST") {
+      const f = form(), id = String(++askN), k = String(f.get("k") || "").slice(0, 12), a = String(f.get("a") || "").slice(0, 200);
+      asks.set(id, null); reach.ask(k, a).then((r) => asks.set(id, r || { none: true }));
+      if (asks.size > 40) asks.delete(asks.keys().next().value);
+      return json({ id });
+    }
+    if (p === "/api/hx/reach" && method === "GET") {
+      const id = q.get("id");
+      if (!asks.has(id)) return json({ error: "not found" }, 404);
+      const r = asks.get(id);
+      return r === null ? new Response("", { status: 202 }) : r.none ? json({ error: "not found" }, 404) : json(r);
+    }
+    if (p === "/api/hx/trace" && method === "POST") {
+      const path = String(form().get("path") || "").slice(0, 36), codes = path.match(/../g) || [];
+      traceState = { busy: true }; reach.trace(codes).then((t) => { traceState = { done: true, ...t }; });
       return json({ ok: true });
     }
     if (method === "POST") return json({ error: "This is a demo: changes aren't kept." }, 403);
