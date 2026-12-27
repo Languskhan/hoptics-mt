@@ -77,7 +77,7 @@
       feed = el("input"); feed.type = "checkbox";
       const l = el("label", "check"); l.append(feed, document.createTextNode(" Also turn on the internet feed (see what the region's observers hear; uses more power)"));
       f.append(l);
-      feedSrv = field("Your region's CoreScope server", inp("text", 95, "e.g. scope.sacmesh.org"));
+      feedSrv = field("Your region's CoreScope server", inp("text", 95, "your region's server address"));
       const row = feedSrv.parentNode; row.hidden = true; feed.onchange = () => { row.hidden = !feed.checked; };
     }
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
@@ -132,7 +132,7 @@
         c.push(["hx tz " + String(-new Date().getTimezoneOffset()), "Clock"], ["hx ssid " + s, "Wi-Fi name"], ["hx pass" + (p ? " " + p : ""), "Wi-Fi password", true], ["hx web on", "Web page"]);
         if (feed.checked) { // last: older builds don't know it. The radio has no server of its own, so it is set first
           const u = feedSrv.value.trim();
-          if (!/^[\x21-\x7e]{1,95}$/.test(u)) throw new Error("Enter your region's CoreScope server for the internet feed (Sacramento Valley: scope.sacmesh.org), or untick it.");
+          if (!/^[\x21-\x7e]{1,95}$/.test(u)) throw new Error("Enter your region's CoreScope server for the internet feed, or untick it.");
           c.push(["hx feed server " + u, "Feed server", false, true], ["hx feed on", "Internet feed", false, true]);
         }
         return c;
