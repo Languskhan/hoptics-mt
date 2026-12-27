@@ -46,9 +46,9 @@
   const lines = ["Good morning mesh! Signal check from the foothills", "Copy, hearing you 3 hops out", "New antenna is up, how am I getting out?",
     "Heard 14 repeaters overnight", "Meetup Saturday at the park, bring your nodes", "Solar repeater survived the storm", "Net check-in at 19:00",
     "Loud and clear from Folsom", "First time on the mesh, hello everyone", "Weather mast reading 12 mph gusts"];
-  function grpRaw(from, text, hopsTaken, path) {
+  function grpRaw(from, text, hopsTaken, path, keyHex) {
     if (typeof SHA === "undefined" || typeof AES === "undefined") return null; // the page's crypto (its own script, after this one)
-    const key = new Uint8Array(PUBLIC.match(/../g).map((h) => parseInt(h, 16)));
+    const key = new Uint8Array((keyHex || PUBLIC).match(/../g).map((h) => parseInt(h, 16)));
     const secret = new Uint8Array(32); secret.set(key);
     const body = new TextEncoder().encode(`${from}: ${text}`);
     const pt = new Uint8Array(Math.ceil((5 + body.length) / 16) * 16);
@@ -87,8 +87,48 @@
     primed = true;
     for (let i = 0; i < 160; i++) packet(i % 40 === 0);
     pkts.forEach((p, i) => { p[1] = Math.max(1, uptime() - (160 - i) * 20); });
+    teamStart();
     const tickPackets = () => { packet(rnd() < 0.05); setTimeout(tickPackets, ri(900, 2600)); };
     setTimeout(tickPackets, 1500);
+  }
+
+  // ---- Chasqui: the made-up team "Ridge-7" of the Try page's demo radios (the same demo key), with its own command
+  // post "Ridge Base". This page joins it the first time (the visitor can leave it and make their own on the Team tab).
+  const TEAM = Array.from({ length: 16 }, (_, i) => (0xc3 ^ (i * 41)) & 255), TEAMHEX = hex(TEAM);
+  try { if (!localStorage.getItem("hx.chq")) localStorage.setItem("hx.chq", JSON.stringify({ name: "Ridge-7", key: TEAMHEX, own: false })); } catch (e) { /* no storage: the visitor joins by hand */ }
+  const mates = [{ name: "Mara", lat: 38.7012, lon: -121.1805, dl: 0.00031, dn: -0.00022, st: "MOVE" }, { name: "Tomas", lat: 38.6781, lon: -121.2053, dl: -0.00012, dn: 0.00027, st: "OK" },
+    { name: "Ana", lat: 38.6892, lon: -121.1624, dl: 0.00018, dn: 0.00015, st: "MOVE" }, { name: "Kai", lat: 38.6635, lon: -121.1881, dl: 0.00008, dn: -0.0003, st: "RALLY" }];
+  const ll = (m) => m.lat.toFixed(5) + "," + m.lon.toFixed(5);
+  function teamLine(from, text, hops, tx) {
+    const path = []; for (let i = 0; i < hops; i++) path.push(pick(reps).pub[0]);
+    const raw = grpRaw(from, text, hops, path, TEAMHEX); if (!raw) return;
+    seq++; pkts.push([seq, uptime(), tx ? 1 : 0, 5, 1, hops, raw.length, raw[2 + hops], tx ? 0 : ri(-30, 30), tx ? 0 : ri(-118, -80), hex(bytes(4)), hex(Uint8Array.from(path))]);
+    raws.set(seq, { raw: hex(raw), score: ri(300, 990), air: Math.round(raw.length * 4.1) });
+    if (pkts.length > 600) { const old = pkts.shift(); raws.delete(old[0]); }
+  }
+  const later = (ms, f) => setTimeout(f, ms);
+  let roll = 40, helpOn = false;
+  function matePos(m) { m.lat += m.dl; m.lon += m.dn; teamLine(m.name, `^P ${ll(m)} ${m.st}`, ri(1, 3)); }
+  function answerRoll(s, only) { mates.forEach((m, i) => { if (!only || only.includes(m.name)) later(3000 + 2500 * i, () => teamLine(m.name, `^A ${s} ${m.st} ${ll(m)}`, 2)); }); }
+  function teamStart() {
+    teamLine("Ridge Base", "^S OK command post up at the trailhead", 1);
+    mates.forEach((m) => matePos(m));
+    teamLine("Ridge Base", "^M a1z WATER 38.68400,-121.17900 Spring by the oak", 1);
+    teamLine("Ridge Base", "^M c7k HAZ 38.69900,-121.19500 Washout", 1);
+    teamLine("Mara", "^Q CP 38.69500,-121.18400 At checkpoint", 2);
+    const walk = () => { matePos(pick(mates)); later(ri(15000, 30000), walk); }; later(12000, walk);
+    later(60000, () => { roll++; teamLine("Ridge Base", "^R " + roll, 1); answerRoll(roll, ["Mara", "Ana", "Kai"]); });
+    const help = () => { const t = mates[1]; t.st = "HELP"; helpOn = true; teamLine("Tomas", `^H ${ll(t)} twisted ankle at the creek`, 2);
+      later(120000, () => { if (!helpOn) return; helpOn = false; t.st = "OK"; teamLine("Tomas", "^S OK walking out with Mara", 2); });
+      later(420000, help); };
+    later(25000, help);
+  }
+  // what the team does with this page's own lines
+  function teamHears(text) {
+    let m;
+    if ((m = /^\^R (\d{1,3})(?: (.+))?$/.exec(text))) { roll = +m[1]; answerRoll(roll, m[2] ? m[2].split(",") : null); }
+    else if ((m = /^\^K ACK (.+)$/.exec(text)) && m[1] === "Tomas" && helpOn) later(5000, () => teamLine("Mara", "^K ENRT Tomas", 2));
+    else if (/^\^K HEARD /.test(text)) { /* nothing to answer */ }
   }
 
   // ---- 5-minute history for two days: t,up,noise,tx_ms,rx_ms,recv,sent,rf,rd,sf,sd,rxerr,uniq,dup,nbr_strong,nbr_snr4,mqtt_ok,mqtt_err,heap,temp
@@ -155,10 +195,12 @@
     }
     if (p === "/api/cli/result") { const r = cliOut.get(q.get("reqid")) || []; return json({ done: true, busy: false, out: r, results: r }); }
     if (p === "/api/hx/chat" && method === "POST") {
-      const text = new URLSearchParams((init && init.body) || "").get("text") || "";
-      if (!text || text.length > 140) return json({ error: "Type 1 to 140 characters" }, 400);
+      const form = new URLSearchParams((init && init.body) || ""), text = form.get("text") || "", key = form.get("key") || "";
+      if (!text || new TextEncoder().encode(text).length > 140) return json({ error: "Type 1 to 140 characters" }, 400);
+      if (!/^[0-9a-f]{32}$/.test(key)) return json({ error: "bad key" }, 400);
+      if (key === TEAMHEX) teamHears(text);
       const path = []; seq++;
-      const raw = grpRaw(self.name, text, 0, path);
+      const raw = grpRaw(self.name, text, 0, path, key);
       if (raw) { pkts.push([seq, uptime(), 1, 5, 1, 0, raw.length, raw[2], 0, 0, hex(bytes(4)), ""]); raws.set(seq, { raw: hex(raw), score: 0, air: Math.round(raw.length * 4.1) }); }
       return json({ ok: true });
     }
