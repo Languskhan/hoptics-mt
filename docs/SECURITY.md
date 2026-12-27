@@ -67,8 +67,9 @@ don't start it. Keep Wi-Fi-enabled nodes on a trusted network (or a separate IoT
   read as the next reply); a short reply or a failed write closes the connection as before.
 - The dashboard's bigger replies set `Content-Length` (`hxSendBody`).
 - The radio still has only 2 HTTPS slots. When both hold kept-open connections and a new client knocks, one that has
-  waited 1 s or more for its next request is closed to make room, so one browser can't lock others out. Idle
-  connections still close after 20 s. No new memory is allocated for any of this.
+  waited 1 s or more for its next request (counted from the end of its handshake) is closed to make room, so one browser can't lock others out. Idle
+  connections still close after 20 s (now also when the radio's clock wraps after 49.7 days). Plain HTTP (only used
+  while HTTPS isn't up) closes big replies as before. No new memory is allocated for any of this.
 
 ## 2. Hostile names and messages can't inject code into the web page
 

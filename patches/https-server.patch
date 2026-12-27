@@ -1,8 +1,18 @@
 diff --git a/src/HTTPConnection.cpp b/src/HTTPConnection.cpp
-index 828cd22..534567e 100644
+index 828cd22..40ae3d6 100644
 --- a/src/HTTPConnection.cpp
 +++ b/src/HTTPConnection.cpp
-@@ -284,6 +284,16 @@ bool HTTPConnection::canWriteData() {
+@@ -76,7 +76,8 @@ IPAddress HTTPConnection::getClientIP() {
+  * (Should be checkd in the loop and transition should go to CONNECTION_CLOSE if exceeded)
+  */
+ bool HTTPConnection::isTimeoutExceeded() {
+-  return _lastTransmissionTS + HTTPS_CONNECTION_TIMEOUT < millis();
++  // Hoptics: subtract, so the timeout still works when millis() wraps (every 49.7 days)
++  return millis() - _lastTransmissionTS > HTTPS_CONNECTION_TIMEOUT;
+ }
+ 
+ /**
+@@ -284,6 +285,16 @@ bool HTTPConnection::canWriteData() {
    return select(_socket + 1, NULL, &sockfds, NULL, &timeout) > 0;
  }
  
@@ -19,7 +29,7 @@ index 828cd22..534567e 100644
  void HTTPConnection::abortConnection() {
    // STATE_ERROR skips the TLS close notify, which is a write and could block on a stalled peer.
    // The client state is left alone: the websocket branch reads it as a lost client and would
-@@ -329,6 +339,9 @@ void HTTPConnection::readLine(int lengthLimit) {
+@@ -329,6 +340,9 @@ void HTTPConnection::readLine(int lengthLimit) {
            return;
          }
        }
@@ -29,7 +39,7 @@ index 828cd22..534567e 100644
      } else {
        _parserLine.text += newChar;
        _bufferProcessed += 1;
-@@ -547,6 +560,11 @@ void HTTPConnection::loop() {
+@@ -547,6 +561,11 @@ void HTTPConnection::loop() {
              req.discardRequestBody();
            }
  
@@ -41,7 +51,7 @@ index 828cd22..534567e 100644
            // Finally, after the handshake is done, we create the WebsocketHandler and change the internal state.
            if(websocketRequested) {
              _wsHandler = ((WebsocketNode*)resolvedResource.getMatchingNode())->newHandler();
-@@ -571,10 +589,14 @@ void HTTPConnection::loop() {
+@@ -571,10 +590,14 @@ void HTTPConnection::loop() {
                  _connectionState = STATE_BODY_FINISHED;
                }
              } else {
@@ -103,7 +113,7 @@ index 2a83a09..0b9ce02 100644
  }
  
 diff --git a/src/HTTPResponse.cpp b/src/HTTPResponse.cpp
-index baabc39..f30607c 100644
+index baabc39..a654194 100644
 --- a/src/HTTPResponse.cpp
 +++ b/src/HTTPResponse.cpp
 @@ -13,6 +13,9 @@ HTTPResponse::HTTPResponse(ConnectionContext * con):
@@ -141,7 +151,7 @@ index baabc39..f30607c 100644
  void HTTPResponse::finalize() {
    if (isResponseBuffered()) {
      drainBuffer();
-@@ -153,12 +174,37 @@ size_t HTTPResponse::writeBytesInternal(const void * data, int length, bool skip
+@@ -153,12 +174,38 @@ size_t HTTPResponse::writeBytesInternal(const void * data, int length, bool skip
          // .., and the buffer is too small. This is the point where we switch from
          // caching to streaming
          if (!_headerWritten) {
@@ -149,7 +159,8 @@ index baabc39..f30607c 100644
 +          // Hoptics: with a Content-Length from the handler the end of the body can still be counted, so the
 +          // browser's connection (and its TLS session) is kept for the next request instead of a new handshake
 +          size_t declared;
-+          if (declaredLength(getHeader("Content-Length"), declared) &&
++          // (HTTPS only: plain HTTP has no slot sharing for kept-open connections, so it closes as before)
++          if (_con->isSecure() && declaredLength(getHeader("Content-Length"), declared) &&
 +              declared >= _responseCachePointer + (size_t)length) {
 +            _counted = true;
 +            _owed = declared;
@@ -180,7 +191,7 @@ index baabc39..f30607c 100644
      return _con->writeBuffer((byte*)data, length);
    } else {
      return 0;
-@@ -178,7 +224,15 @@ void HTTPResponse::drainBuffer(bool onOverflow) {
+@@ -178,7 +225,15 @@ void HTTPResponse::drainBuffer(bool onOverflow) {
      // Check for 0 as it may be an overflow reaction without any data that has been written earlier
      if(_responseCachePointer > 0) {
        // FIXME: Return value?
@@ -221,3 +232,17 @@ index bcbc326..0ed2329 100644
  
    // Response cache
    byte * _responseCache;
+diff --git a/src/HTTPSConnection.cpp b/src/HTTPSConnection.cpp
+index 01833d4..c1a0cdd 100644
+--- a/src/HTTPSConnection.cpp
++++ b/src/HTTPSConnection.cpp
+@@ -69,6 +69,9 @@ int HTTPSConnection::initialize(int serverSocketID, mbedtls_ssl_config *sslConfi
+ 
+         // Perform the handshake
+         if (handshake()) {
++          // Hoptics: the handshake can take 1-2 s; count idle time from its end, so a new connection is never
++          // mistaken for a kept-open one that is waiting (HTTPConnection::dropIfIdle)
++          _lastTransmissionTS = millis();
+           return resSocket;
+         } else {
+           HTTPS_LOGE("SSL handshake failed. Aborting handshake. FID=%d", resSocket);
