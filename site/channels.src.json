@@ -201,7 +201,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. New and little tested: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
-      "dir": "v4"
+      "dir": "v4",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
@@ -260,7 +261,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Not yet confirmed on a real board: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
-      "dir": "v4r8"
+      "dir": "v4r8",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
@@ -594,7 +596,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
      "source": {
       "branch": "heltec-test",
-      "dir": "v4"
+      "dir": "v4",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
@@ -723,7 +726,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
      "source": {
       "branch": "heltec-test",
-      "dir": "v4r8"
+      "dir": "v4r8",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {

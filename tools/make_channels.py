@@ -167,6 +167,14 @@ def branch_group(g):
             roles.append(role)
         except Exception as e:
             print(f"  {g['id']}/{r['key']}: left out ({e})")
+    if not version and g["source"].get("latest"):  # the bare boards: the version the Lite companion reports itself
+        lf = "/".join(x for x in (g["source"]["dir"], g["source"]["latest"]) if x)
+        if safe(lf) and lf in files:
+            try:
+                v = str(json.loads(raw(commit, lf)).get("version", ""))
+                version = v if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?", v) else None
+            except ValueError as e:
+                print(f"  {g['id']}: unreadable {lf} ({e})")
     if not version and "version.txt" in files:  # the bare boards' branches: the hoptics-mc commit they were built from
         v = raw(commit, "version.txt").strip()
         version = "build " + v[:7] if SHA1.fullmatch(v) else None
