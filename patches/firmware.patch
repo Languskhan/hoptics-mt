@@ -3201,7 +3201,7 @@ index 0000000..3526dc8
 +};
 +}  // namespace hx
 diff --git a/src/mesh/http/WebServer.cpp b/src/mesh/http/WebServer.cpp
-index fe5718a..63101cb 100644
+index fe5718a..bdc9b8e 100644
 --- a/src/mesh/http/WebServer.cpp
 +++ b/src/mesh/http/WebServer.cpp
 @@ -148,6 +148,19 @@ class MeshHTTPSServer : public HTTPSServer
@@ -3224,7 +3224,7 @@ index fe5718a..63101cb 100644
      /// Turns the waiting client away with a close, so it fails at once instead of timing out in the backlog.
      void rejectPendingConnection()
      {
-@@ -173,7 +186,12 @@ static void handleWebResponse()
+@@ -173,10 +186,23 @@ static void handleWebResponse()
              if (secureServer) {
                  // Reap first so the probe sees the heap a finished session just returned. Nowhere to put
                  // a connection, or nobody knocking: either way the probe would buy nothing.
@@ -3237,8 +3237,20 @@ index fe5718a..63101cb 100644
 +                if (!freeSlot || !secureServer->hasPendingConnection()) {
                      secureServer->serviceExistingConnections();
                  } else {
-                     const TlsHeapVerdict verdict = judgeTlsSessionHeap();
-@@ -292,6 +310,9 @@ void createSSLCert()
+-                    const TlsHeapVerdict verdict = judgeTlsSessionHeap();
++                    TlsHeapVerdict verdict = judgeTlsSessionHeap();
++#if defined(HOPTICS_UI)
++                    // Hoptics: a kept-open connection that is only waiting holds TLS memory too; free it before
++                    // turning the new client away, so an open dashboard can't keep every other client out
++                    if (verdict != TlsHeapVerdict::Ok && secureServer->dropIdleConnection()) {
++                        secureServer->reapClosedConnections();
++                        verdict = judgeTlsSessionHeap();
++                    }
++#endif
+                     if (verdict == TlsHeapVerdict::Ok) {
+                         secureServer->loop();
+                     } else {
+@@ -292,6 +318,9 @@ void createSSLCert()
  }
  
  WebServerThread *webServerThread;
@@ -3248,7 +3260,7 @@ index fe5718a..63101cb 100644
  
  WebServerThread::WebServerThread() : concurrency::OSThread("WebServer")
  {
-@@ -323,6 +344,9 @@ int32_t WebServerThread::runOnce()
+@@ -323,6 +352,9 @@ int32_t WebServerThread::runOnce()
          disable();
      }
  
@@ -3258,7 +3270,7 @@ index fe5718a..63101cb 100644
      handleWebResponse();
  
      if (requestRestart && (millis() / 1000) > requestRestart) {
-@@ -335,6 +359,63 @@ int32_t WebServerThread::runOnce()
+@@ -335,6 +367,63 @@ int32_t WebServerThread::runOnce()
      return webSocketAttached && interval > MEDIUM_INTERVAL_MS ? MEDIUM_INTERVAL_MS : interval;
  }
  

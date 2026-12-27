@@ -233,7 +233,7 @@ index bcbc326..0ed2329 100644
    // Response cache
    byte * _responseCache;
 diff --git a/src/HTTPSConnection.cpp b/src/HTTPSConnection.cpp
-index 01833d4..c1a0cdd 100644
+index 01833d4..e62c396 100644
 --- a/src/HTTPSConnection.cpp
 +++ b/src/HTTPSConnection.cpp
 @@ -69,6 +69,9 @@ int HTTPSConnection::initialize(int serverSocketID, mbedtls_ssl_config *sslConfi
@@ -246,3 +246,12 @@ index 01833d4..c1a0cdd 100644
            return resSocket;
          } else {
            HTTPS_LOGE("SSL handshake failed. Aborting handshake. FID=%d", resSocket);
+@@ -114,7 +117,7 @@ void HTTPSConnection::closeConnection() {
+       // This means we are safe to close the socket
+       mbedtls_ssl_free(&_ssl);
+       _sslCreated = false;
+-    } else if (_shutdownTS + HTTPS_SHUTDOWN_TIMEOUT < millis()) {
++    } else if (millis() - _shutdownTS > HTTPS_SHUTDOWN_TIMEOUT) { // Hoptics: wrap-safe
+       // The timeout has been hit, we force SSL shutdown now by resetting the session
+       mbedtls_ssl_free(&_ssl);
+       _sslCreated = false;
