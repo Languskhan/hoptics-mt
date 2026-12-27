@@ -456,7 +456,7 @@
      "platform": "meshcore",
      "radio": "crowpanel",
      "name": "Elecrow CrowPanel Advanced 10.1\"",
-     "note": "A 10.1\" touch console for MeshCore, with Elecrow's SX1262 LoRa module fitted. For board V1.2 or V1.3 (ESP32-P4 chip revision v1.x): check the version in the listing or on the board. A V2.0 board has a newer chip that can't run this build. Reach is on the screen. Reach on its web dashboard comes in 0.5.5, not released yet.",
+     "note": "A 10.1\" touch console for MeshCore, with Elecrow's SX1262 LoRa module fitted. For board V1.2 or V1.3 (ESP32-P4 chip revision v1.x): check the version in the listing or on the board. A V2.0 board has a newer chip that can't run this build. Reach is on the screen and on its web dashboard.",
      "app_only": "This release doesn't have the USB install image yet, so this page can't set up a new panel with it. Already running Hoptics? Use this file to update from the panel's web dashboard.",
      "source": {
       "release": {

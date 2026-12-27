@@ -484,7 +484,7 @@
 <li><b>T-Deck Plus, ThinkNode M9 and the Heltec V4 and V4-R8 kits:</b> More &gt; <b>Reach</b>. Or open the menu of a message you sent and pick <b>Where it went</b>.</li>
 <li><b>Any Hoptics-MC companion board, from its web page</b> (bare Heltec boards and the Station G2's Lite companion too): the <b>Reach</b> tab.</li>
 <li><b>Dashboards, from 0.7.0 beta</b> (Station G2, RC32, and the ThinkNode M7's Beta build): the <b>Reach</b> tab, signed in as admin. The M7's Stable build (0.6.4) doesn't have it yet.</li>
-<li><b>P4 Console:</b> <a href="#p4-reach">its own Reach page</a> on the screen, from 0.5.4-beta. Reach on its web dashboard is coming in 0.5.5, not released yet.</li>
+<li><b>P4 Console:</b> <a href="#p4-reach">its own Reach page</a> on the screen from 0.5.4-beta, and a Reach card on its web dashboard from 0.5.5-beta (current: 0.5.6-beta).</li>
 <li><b>Cardputer Zero:</b> <b>ctrl + E</b>, <a href="#zero-reach">its own Reach</a>.</li>
 <li><b>Hoptics Scope:</b> coming in the next Scope release (0.8.22, on main, not released yet). The released 0.8.11 doesn't have it.</li>
 </ul>
@@ -869,7 +869,7 @@
 <p>From 0.3.6-beta, the <b>Team</b> tab has the same team page for a phone or laptop. Joining, leaving and the team code stay on the radio's screen.</p>
 <h4>Good to know</h4>
 <p><b>Chasqui isn't an emergency service.</b> A message only arrives if the mesh carries it. In an emergency, call 911 or your local number if you can.</p>
-<p>The command post can be the <a href="#p4-chasqui">P4 Console</a> (released, 0.5.4-beta) or a <a href="#zero-team">Cardputer Zero</a> (0.16.9-beta). Hoptics Scope's command post is only in its v0.9.3 pre-release test build, not in the openHop catalogue or the released 0.8.11.</p>
+<p>The command post can be the <a href="#p4-chasqui">P4 Console</a> (0.5.6-beta) or a <a href="#zero-team">Cardputer Zero</a> (0.16.9-beta). Hoptics Scope's command post is only in its v0.9.3 pre-release test build, not in the openHop catalogue or the released 0.8.11.</p>
 <p>Quick reports and answers to a call for help need Hoptics-MC 0.3.5-beta and P4 Console 0.5.2-beta or newer. Older radios stay on the team, and show those lines as plain chat. The bare Heltec boards, RC32 and Station G2 don't have the team page: use the MeshCore app, <a href="#p4-chasqui">as described here</a>.</p>
 </article>
 
@@ -909,13 +909,13 @@
 <li>Sign in with the access code: tap it in Settings to show it. <b>New code</b> makes another and signs every browser out.</li>
 </ol>
 <img class="wide" src="../img/shots/p4/dashboard.webp" width="1800" height="1330" loading="lazy" alt="The P4 Console's web dashboard: node, radio, GPS and system cards, firmware update and MQTT observer">
-<p>The dashboard shows the radio, GPS, live packets, contacts and restart history. It also has the MQTT observer, radio settings, firmware updates, field tests, SD card files and the <a href="#p4-chasqui">Chasqui team</a> card. Reach on the dashboard is coming in 0.5.5, not released yet: for now, use <a href="#p4-reach">Reach on the screen</a>.</p>
+<p>The dashboard shows the radio, GPS, live packets, contacts and restart history. It also has the MQTT observer, radio settings, firmware updates, field tests, SD card files and the <a href="#p4-chasqui">Chasqui team</a> card. From 0.5.5-beta it also has a Reach card with the same tools as <a href="#p4-reach">Reach on the screen</a>; nothing is asked until you scroll to it.</p>
 </article>
 
 <article class="entry" id="p4-reach">
 <h3>Reach on the console: where your packets go</h3>
 <div class="where"><span class="mc">MeshCore</span><span>CrowPanel 10.1"</span><span>from 0.5.4-beta</span></div>
-<p>Open <b>Reach</b> from the Map page, from Radio (above the packet log), or with <b>Follow in Reach</b> in a message's or packet's details. Answers are drawn on a real map. It's on the panel's screen only for now: Reach on the web dashboard is coming in 0.5.5, not released yet.</p>
+<p>Open <b>Reach</b> from the Map page, from Radio (above the packet log), or with <b>Follow in Reach</b> in a message's or packet's details. Answers are drawn on a real map. From 0.5.5-beta the web dashboard has a Reach card with the same tools. From 0.5.6-beta a packet shows what the console heard right away while the server is still asked, and Trace a route lists the repeaters it hears directly first.</p>
 <h4>Pick a server first (optional)</h4>
 <p>Reach asks a CoreScope server what its observers heard. None is set for you. On the <b>Region</b> page press <b>Change source</b>, then <b>Public servers</b>, and tap your area, or type your own server. Then type the region code and press <b>Save</b>. Without a server, Reach shows only what this console heard, and says so.</p>
 <h4>The five tabs</h4>

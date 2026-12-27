@@ -220,7 +220,7 @@ const GUIDES = {
     after: ["Type a name for the node. Under it, press Choose preset and pick your mesh's radio preset (it starts on one that may not be yours). Then press Start.",
       "Settings > Wi-Fi and web dashboard > Choose network (2.4 GHz, WPA2 or WPA3). The dashboard's address and access code then show there.",
       "Radio > Advert announces you to the mesh. Nothing is sent before you do that.",
-      "Reach (where your packets go): the Reach button on the Map or Radio page. It asks the server set on the Region page, and none is set for you: with none it shows only what this console heard. Reach on the web dashboard comes in 0.5.5, not released yet.",
+      "Reach (where your packets go): the Reach button on the Map or Radio page. It asks the server set on the Region page, and none is set for you: with none it shows only what this console heard. The web dashboard has a Reach card with the same tools.",
       "Every feature is explained in the wiki, under CrowPanel 10.1\"."],
     update: ["On the panel: Settings > About > Updates > Check, then Download, then Install.",
       "Or upload hoptics_p4.bin on the web dashboard (Firmware update) and tap Install on the panel within 5 minutes.",

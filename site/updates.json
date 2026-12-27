@@ -4,6 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics P4 Console 0.5.6-beta: Reach on the web dashboard",
+      "text": "The console's web dashboard now has a Reach card with the same tools as the screen: follow a packet on a map, test the console with one advert, see who hears it and trace a route. On the screen, a packet shows what the console heard right away while the server is still asked, and Trace a route lists the repeaters it hears directly first. Update from the dashboard, or flash hoptics_p4.bin at 0x50000 (not the factory file)."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Reach: see where your packets go (Hoptics-MC 0.3.9-beta, dashboards 0.7.0)",
       "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7 (beta), G2 and RC32 dashboards. On the Hoptics Zero it's ctrl + E. It's fresh, so tell us how it goes on yours."
     },
@@ -28,8 +34,8 @@
     {
       "date": "Dec 2026",
       "tag": "coming",
-      "title": "Coming next: Reach in Hoptics Scope and on the P4 web dashboard",
-      "text": "Hoptics Scope's next release brings Reach to openHop repeaters, and P4 Console 0.5.5 puts Reach on the console's web dashboard. Neither is out yet: we'll post here when they are."
+      "title": "Coming next: Reach in Hoptics Scope",
+      "text": "Hoptics Scope's next release brings Reach to openHop repeaters. It isn't out yet: we'll post here when it is."
     },
     {
       "date": "Dec 2026",

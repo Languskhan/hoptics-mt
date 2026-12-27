@@ -7,7 +7,7 @@
 # OUT=<dir> copies the module there (site/try/wasm). Rebuild after the console's screens change (bump P4_REF).
 set -euo pipefail
 cd "$(dirname "$0")"
-P4_REF=${P4_REF:-46d5c8c2c624ef47a3c9361e000c0486aae46c64}   # 0.5.4-beta, the newest release
+P4_REF=${P4_REF:-b4daa1dff26aba35dc210d326909c2b4aa26cb36}   # 0.5.6-beta, the newest release
 ZIG=${ZIG:-python3 -m ziglang}
 B=build; mkdir -p $B out
 if [ -z "${P4:-}" ]; then
