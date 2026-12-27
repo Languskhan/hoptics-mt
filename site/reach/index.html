@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="midnight" data-fw="mc" data-fw-lock>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Hoptics Reach: how it works (a simulation)</title>
+<meta name="description" content="Watch a MeshCore flood packet spread hop by hop, see echoes and observer reports come back, and learn how Hoptics Reach turns them into an honest map. A simulation with made-up data.">
+<meta name="theme-color" content="#070b10">
+<link rel="icon" href="../img/logo.svg" type="image/svg+xml">
+<script src="../js/boot.js"></script>
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="../pages.css">
+<link rel="stylesheet" href="reach.css">
+<script src="../js/site.js" defer></script>
+<script src="reach.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="betabar" role="note"><div class="wrap"><b>BETA</b><span>Hoptics firmware is in beta. Tell us what breaks on the <a href="https://discord.gg/sPsYFkdVFq">Hoptics Discord</a>.</span></div></div>
+<header class="top">
+<div class="wrap">
+<nav aria-label="Main">
+<a class="brand" href="../"><img src="../img/logo.svg" width="30" height="30" alt="">HOPTICS</a>
+<div class="links">
+<a href="../#features">Features</a>
+<a href="../wiki/">Wiki</a>
+<a href="../learn/">Learn</a>
+<a href="../download/">Download</a>
+<a href="../try/">Try it</a>
+<a href="../mc-test/">MeshCore</a>
+<a href="../scope/">Scope</a>
+<a href="../testers/">Testers</a>
+<a href="https://discord.gg/sPsYFkdVFq">Discord</a>
+<a href="https://github.com/Languskhan/hoptics-mt">GitHub</a>
+</div>
+<div class="navend">
+<a class="btn" href="../download/">Get Hoptics</a>
+</div>
+</nav>
+</div>
+</header>
+
+<main id="main">
+<section class="xhero slim">
+<div class="wrap xhero-in">
+<div>
+<p class="rx-tag"><span class="rx-badge">Simulation</span> Made-up mesh, made-up data</p>
+<h1>Reach, step by step.<span>Where did my packet go?</span></h1>
+<p class="lead">Reach puts together what your own radio hears with what observers uploaded to a CoreScope server, and draws it on a map. Press <b>Send</b> to watch one flood packet spread across a pretend mesh, then step through the five Reach tools.</p>
+</div>
+</div>
+</section>
+
+<section class="wrap rx-wrap" aria-labelledby="rx-h">
+<h2 id="rx-h" class="sr">Reach simulation</h2>
+<div class="rx-tabs" role="tablist" aria-label="Reach tools" id="rx-tabs">
+<button type="button" role="tab" id="tab-follow" aria-controls="rx-sim" aria-selected="true" data-tool="follow"><b>1</b>Follow a packet</button>
+<button type="button" role="tab" id="tab-test" aria-controls="rx-sim" aria-selected="false" tabindex="-1" data-tool="test"><b>2</b>Test a node</button>
+<button type="button" role="tab" id="tab-links" aria-controls="rx-sim" aria-selected="false" tabindex="-1" data-tool="links"><b>3</b>Who hears you</button>
+<button type="button" role="tab" id="tab-log" aria-controls="rx-sim" aria-selected="false" tabindex="-1" data-tool="log"><b>4</b>Sent log</button>
+<button type="button" role="tab" id="tab-trace" aria-controls="rx-sim" aria-selected="false" tabindex="-1" data-tool="trace"><b>5</b>Trace a route</button>
+</div>
+
+<div class="rx-sim" id="rx-sim" role="tabpanel" aria-labelledby="tab-follow" tabindex="-1">
+<div class="rx-stage">
+<div class="rx-map" id="rx-map"><noscript><p class="rx-nojs">This simulation needs JavaScript. Everything it shows is also written out in “The honest parts” below.</p></noscript></div>
+<div class="rx-ctl" role="group" aria-label="Playback">
+<button type="button" class="btn rx-send" id="rx-send">Send</button>
+<button type="button" class="rx-b" id="rx-play" aria-label="Play">▶</button>
+<button type="button" class="rx-b" id="rx-back" aria-label="Step back">⏮</button>
+<button type="button" class="rx-b" id="rx-step" aria-label="Step forward">⏭</button>
+<button type="button" class="rx-b" id="rx-restart" aria-label="Restart">↺</button>
+<div class="rx-speed" role="group" aria-label="Speed">
+<button type="button" data-speed="0.5" aria-pressed="false">½×</button><button type="button" data-speed="1" aria-pressed="true">1×</button><button type="button" data-speed="2" aria-pressed="false">2×</button>
+</div>
+<span class="rx-count num" id="rx-count" aria-hidden="true"></span>
+</div>
+<p class="rx-swipe">Swipe the map sideways to see all of it. It follows the packet on its own.</p>
+<p class="rx-keys">Keys: <kbd>Space</kbd> play or pause, <kbd>→</kbd> step, <kbd>←</kbd> back, <kbd>R</kbd> restart.</p>
+</div>
+<aside class="rx-side">
+<div class="rx-pick" id="rx-pick"></div>
+<div class="rx-cap" id="rx-cap" aria-live="polite"></div>
+<div class="rx-out" id="rx-out"></div>
+</aside>
+</div>
+<ul class="rx-legend" id="rx-legend" aria-label="Map key"></ul>
+</section>
+
+<section class="wrap sec" id="honest">
+<h2>The honest parts.</h2>
+<p class="sub">Reach never pretends to know more than the mesh told it. These four rules are why its numbers can be trusted, and why they're often smaller than what really happened.</p>
+<div class="rx-honest">
+<div class="card"><h3>Every number is the least it did</h3><p>A node that heard the packet but didn't repeat it or report it can't show up. In the simulation, Grange Hall, Coast Relay and Bay Point all pass the message on and two companions hear it, but nothing reports them, so Reach can't count them.</p><button type="button" class="btn ghost rx-show" data-show="least">Show me</button></div>
+<div class="card"><h3>No echo doesn't mean lost</h3><p>Your radio only hears an echo if it can hear the repeater that passed the packet on. Grange Hall hears you but you can't hear it, so you get no echo from it, even though it carried your packet.</p><button type="button" class="btn ghost rx-show" data-show="echo">Show me</button></div>
+<div class="card"><h3>Shared codes are guesses</h3><p>A packet names each repeater by the first 1 to 3 bytes of its key. A 1-byte code is often shared by many repeaters, so Reach picks the nearest one that fits and draws it dashed with a <b>?</b>. Here, Grange Hall and Quarry both use <span class="mono">A3</span>.</p><button type="button" class="btn ghost rx-show" data-show="guess">Show me</button></div>
+<div class="card"><h3>Adverts stop after 8 hops</h3><p>Repeaters on MeshCore 1.16 and newer don't pass an advert on once it has been through 8 repeaters (unless their owner changes it), so an advert test shows local reach. Follow a channel message to see the full distance.</p><button type="button" class="btn ghost rx-show" data-show="advert">Show me</button></div>
+</div>
+</section>
+
+<section class="wrap sec" id="facts">
+<h2>Where the facts come from.</h2>
+<ul class="rx-src">
+<li>How Reach builds its picture, its five tools, the verdict words and the signal colours: <a href="https://github.com/Languskhan/hoptics-scope#how-to-use-reach">Hoptics Scope, How to use Reach</a>, and Scope's own code (<span class="mono">reachlib.js</span>, <span class="mono">reach.js</span>). Scope's Reach is the standard that Hoptics-MC, the dashboards, the P4 Console and Hoptics Zero follow.</li>
+<li>Repeaters pass a flood packet on once, add their path code to it, and stop passing adverts on at 8 hops by default: MeshCore source, <span class="mono">RoutingPolicy.h</span> (<span class="mono">flood_max_advert</span>) and <span class="mono">simple_repeater</span>, MeshCore 1.16 and newer.</li>
+<li>The weakest signal LoRa can read at each spreading factor (SF7 −7.5 dB to SF12 −20 dB): Semtech SX1262 datasheet. The simulation uses SF8, which reads down to −10 dB.</li>
+</ul>
+<p class="rx-fine">Every node, name, distance, packet hash and signal on this page is made up. Real meshes are messier: repeaters wait a short random time before passing a packet on, and packets collide.</p>
+</section>
+</main>
+<footer class="site">
+<div class="wrap foot">
+<div class="about"><a class="brand" href="../"><img src="../img/logo.svg" width="26" height="26" alt="">HOPTICS</a><p>A personal project by Bluffs. This site is not affiliated with or endorsed by the Meshtastic project, MeshCore, LilyGO, Heltec, Elecrow, B&amp;Q Consulting or M5Stack. Meshtastic® is a registered trademark of Meshtastic LLC. Free and open source.</p></div>
+<nav aria-label="Footer"><a href="../">Home</a><a href="../wiki/">Wiki</a><a href="../learn/">Learn</a><a href="../download/">Download</a><a href="../try/">Try it</a><a href="../mc-test/">MeshCore</a><a href="../scope/">Scope</a><a href="../testers/">Testers</a><a href="https://discord.gg/sPsYFkdVFq">Report a problem on the Discord</a><a href="https://github.com/Languskhan/hoptics-mt">GitHub</a><a href="https://buymeacoffee.com/Bluffs">Buy me a coffee</a></nav>
+<div class="themes" role="group" aria-label="Page theme"><button type="button" data-set-theme="midnight" aria-label="Midnight theme" aria-pressed="true" style="--a:#22d3ee;--b:#0a0f14"></button><button type="button" data-set-theme="daylight" aria-label="Daylight theme" aria-pressed="false" style="--a:#1d6fd6;--b:#f4f6f8"></button><button type="button" data-set-theme="nightred" aria-label="Night-red theme" aria-pressed="false" style="--a:#ef4444;--b:#000"></button><button type="button" data-set-theme="amber" aria-label="Amber theme" aria-pressed="false" style="--a:#fbbf24;--b:#0d0a04"></button></div>
+</div>
+</footer>
+</body>
+</html>
