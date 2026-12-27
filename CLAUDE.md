@@ -10,6 +10,9 @@ fetches it at a pinned commit and applies our patches.
 - `harness/`: renders every screen on a PC, no radio needed (`harness/build_and_run.sh`).
 - `demo/`: the same screens in WebAssembly for the website's Try page (`site/try/`): `OUT=../site/try/wasm bash demo/build.sh`,
   then `node demo/test.js`. The Hoptics-MC modules come from hoptics-mc `demo/build.sh`. Rebuild both after screen changes.
+- `demo/p4/`: the CrowPanel 10.1" P4 Console demo for the Try page, from hoptics-p4's own screens and UI simulator (pinned
+  by `P4_REF` in `demo/p4/build.sh`): `OUT=../../site/try/wasm bash demo/p4/build.sh`, then `node demo/p4/test.js`. Its guided
+  tour is `site/try/p4-tour.js` (console pixels, 1024x600); the test plays it. Bump `P4_REF` and rebuild after console screen changes.
 - `site/try/web-mt.html` is made from `web/hoptics.html` by `tools/make_web_demo.py` (rerun after changing the page);
   `site/try/web-m7.html` by hoptics-mc `m7/tools/make_page.py --demo`, `site/mc-test/web-demo.html` by hoptics-mc
   `tools/make_web.py --preview`.

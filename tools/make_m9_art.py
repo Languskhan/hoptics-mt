@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Draws the Elecrow ThinkNode M9 for the website (site/img/radios/m9.svg) as it really looks: a black phone-shaped
-case, the 2.4" screen with "M9" above its corner, the blue band of shortcut keys (messages, home, quick message,
-the square navigation key, back, location, map) and the four-row keyboard with its second characters. It also writes
+case, the 2.4" screen with "M9" above its corner, the black shortcut keys with white icons (messages, home, quick
+message, the square navigation key in its silver ring, back, location, map) and the four-row keyboard with its second characters. It also writes
 where each button is (site/try/m9-keys.js), so the Try page can make the drawing's buttons press the demo's keys.
 
   tools/make_m9_art.py [screen.png]   (the screen picture shown in the drawing; default: keep the current one)
@@ -38,18 +38,16 @@ def esc(t):
 
 
 a(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -6 {W + 16} {H + 22}" role="img" '
-  'aria-label="Elecrow ThinkNode M9 running Hoptics: a 2.4-inch screen above a blue band of shortcut keys around a square '
-  'navigation key, and a four-row QWERTY keyboard">')
+  'aria-label="Elecrow ThinkNode M9 running Hoptics: a 2.4-inch screen above black shortcut keys around a square '
+  'navigation key with a silver ring, and a four-row QWERTY keyboard">')
 a('<defs>'
   '<linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26282c"/><stop offset=".25" stop-color="#111214"/><stop offset="1" stop-color="#060607"/></linearGradient>'
   '<linearGradient id="rim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6a7078"/><stop offset=".05" stop-color="#1d1f22"/><stop offset=".95" stop-color="#1d1f22"/><stop offset="1" stop-color="#5a6068"/></linearGradient>'
   '<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".34" stop-color="#fff" stop-opacity=".02"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-  '<linearGradient id="band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3aa6e6"/><stop offset=".45" stop-color="#1676b8"/><stop offset="1" stop-color="#0b4a7d"/></linearGradient>'
-  '<linearGradient id="bandHi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset=".51" stop-color="#fff" stop-opacity="0"/></linearGradient>'
   '<linearGradient id="k" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".4" stop-color="#1a1b1e"/><stop offset="1" stop-color="#08080a"/></linearGradient>'
-  '<radialGradient id="nav" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#e9f6ff"/><stop offset=".3" stop-color="#8fb9d6"/><stop offset=".7" stop-color="#3d6f93"/><stop offset="1" stop-color="#16405f"/></radialGradient>'
-  '<linearGradient id="navRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset=".5" stop-color="#2d8fd0"/><stop offset="1" stop-color="#0e4d7e"/></linearGradient>'
-  '<radialGradient id="round" cx=".45" cy=".35" r=".7"><stop offset="0" stop-color="#5fb8ec"/><stop offset="1" stop-color="#0d4f86"/></radialGradient>'
+  '<radialGradient id="nav" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#4a4e54"/><stop offset=".35" stop-color="#26282c"/><stop offset="1" stop-color="#0c0d0f"/></radialGradient>'
+  '<linearGradient id="navRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".35" stop-color="#9ba1a8"/><stop offset=".6" stop-color="#d9dde1"/><stop offset="1" stop-color="#6d737a"/></linearGradient>'
+  '<radialGradient id="round" cx=".45" cy=".3" r=".8"><stop offset="0" stop-color="#33363b"/><stop offset="1" stop-color="#101113"/></radialGradient>'
   f'<clipPath id="scr"><rect x="{SCR[0]}" y="{SCR[1]}" width="{SCR[2]}" height="{SCR[3]}" rx="1.5"/></clipPath>'
   '</defs>')
 # case
@@ -65,21 +63,18 @@ a(f'<g clip-path="url(#scr)"><rect x="{SCR[0]}" y="{SCR[1]}" width="{SCR[2]}" he
   f'<image href="{pic}" x="{SCR[0]}" y="{SCR[1]}" width="{SCR[2]}" height="{SCR[3]}" preserveAspectRatio="none"/></g>')
 a(f'<rect x="3" y="2.5" width="{W - 6}" height="240" rx="31" fill="url(#glass)"/>')
 
-# ---- the blue band of shortcut keys
+# ---- the shortcut keys: white icons straight on the black case
 BY, BH = 244, 78
-a(f'<rect x="9" y="{BY}" width="{W - 18}" height="{BH}" rx="9" fill="url(#band)"/>')
-a(f'<rect x="9" y="{BY}" width="{W - 18}" height="{BH}" rx="9" fill="url(#bandHi)"/>')
-a(f'<rect x="9.5" y="{BY + .5}" width="{W - 19}" height="{BH - 1}" rx="8.5" fill="none" stroke="#9ad6ff" stroke-opacity=".55"/>')
 cy = BY + BH / 2
 def ic(w=1.6):
-    return f'fill="none" stroke="#f4fbff" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"'
+    return f'fill="none" stroke="#f2f4f6" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"'
 
 
 ICON = ic()
 
 
 def round_key(cx, path, key, label):
-    a(f'<circle cx="{cx}" cy="{cy}" r="16" fill="url(#round)" stroke="#bfe6ff" stroke-opacity=".7"/>')
+    a(f'<circle cx="{cx}" cy="{cy}" r="16" fill="url(#round)" stroke="#fff" stroke-opacity=".12"/>')
     a(f'<g transform="translate({cx} {cy})">{path}</g>')
     hot.append([cx - 18, cy - 18, 36, 36, key, label])
 
@@ -93,13 +88,13 @@ def small(cx, y, path, key, label):
 round_key(36, f'<path d="M-7 -6h9a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-5l-3 3v-3h-1a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2z" {ICON}/>'
               f'<path d="M5 -3h1a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-1v3l-3 -3h-3" {ICON}/>', "chats", "Messages")
 round_key(W - 36, f'<rect x="-7" y="-7" width="14" height="14" rx="2.5" {ICON}/><path d="M-2 -7v14M3 -7v14" {ic(1.1)}/>'
-                  f'<path d="M1 -1a2.2 2.2 0 1 1 4.4 0c0 1.7 -2.2 3.6 -2.2 3.6s-2.2 -1.9 -2.2 -3.6z" fill="#f4fbff"/>', "map", "Map")
+                  f'<path d="M1 -1a2.2 2.2 0 1 1 4.4 0c0 1.7 -2.2 3.6 -2.2 3.6s-2.2 -1.9 -2.2 -3.6z" fill="#f2f4f6"/>', "map", "Map")
 # left column: home above, quick message below; right column: back above, location below
 small(72, cy - 17, f'<path d="M-6 0l6 -6 6 6M-4 -1.5v6.5h8v-6.5" {ICON}/>', "home", "Home")
 small(72, cy + 17, f'<rect x="-6" y="-5" width="12" height="9" rx="1.5" {ICON}/><path d="M-2 4l-1.5 3 4 -3M-3.5 -1.5h7M-3.5 1h4.5" {ic(1.2)}/>',
       "quick", "Quick message")
 small(W - 72, cy - 17, f'<path d="M-3 -6l-4 4 4 4M-7 -2h8a5 5 0 0 1 0 10h-2" {ICON}/>', "back", "Back")
-small(W - 72, cy + 17, f'<path d="M0 6s-5 -5 -5 -8.5a5 5 0 0 1 10 0c0 3.5 -5 8.5 -5 8.5z" {ICON}/><circle cy="-2.5" r="1.7" fill="#f4fbff"/>'
+small(W - 72, cy + 17, f'<path d="M0 6s-5 -5 -5 -8.5a5 5 0 0 1 10 0c0 3.5 -5 8.5 -5 8.5z" {ICON}/><circle cy="-2.5" r="1.7" fill="#f2f4f6"/>'
       f'<path d="M-6 7.5h12" {ic(1.2)}/>', "advert", "Location: send an advert (hold for the whole mesh)")
 # the square navigation key in the middle: four directions and its centre (Enter)
 NX, NS = W / 2, 60
@@ -107,7 +102,7 @@ a(f'<rect x="{NX - NS / 2 - 3}" y="{cy - NS / 2 - 3}" width="{NS + 6}" height="{
 a(f'<rect x="{NX - NS / 2}" y="{cy - NS / 2}" width="{NS}" height="{NS}" rx="12" fill="url(#nav)"/>')
 for r in range(4, 27, 4):  # the brushed, spun-metal rings of the key
     a(f'<circle cx="{NX}" cy="{cy}" r="{r}" fill="none" stroke="#fff" stroke-opacity="{.05 + r / 300:.2f}" stroke-width=".7"/>')
-a(f'<rect x="{NX - NS / 2}" y="{cy - NS / 2}" width="{NS}" height="{NS / 2}" rx="12" fill="#fff" opacity=".12"/>')
+a(f'<rect x="{NX - NS / 2}" y="{cy - NS / 2}" width="{NS}" height="{NS / 2}" rx="12" fill="#fff" opacity=".05"/>')
 t = NS / 3
 hot += [[NX - t / 2, cy - NS / 2, t, t, "up", "Up"], [NX - t / 2, cy + NS / 2 - t, t, t, "down", "Down"],
         [NX - NS / 2, cy - t / 2, t, t, "left", "Left"], [NX + NS / 2 - t, cy - t / 2, t, t, "right", "Right"],

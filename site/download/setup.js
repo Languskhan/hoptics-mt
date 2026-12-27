@@ -72,11 +72,13 @@
     const ssid = field("Wi-Fi name" + (wifiOptional ? " (leave empty for Ethernet only)" : ""), inp("text", 31));
     const wpass = field("Wi-Fi password", inp("password", 63, "empty for an open network"));
     // Lite: the radio's own connection to the region's live feed (observers), like a kit's More > Connect > Live feed
-    let feed = null;
+    let feed = null, feedSrv = null;
     if (kind === "hx") {
       feed = el("input"); feed.type = "checkbox";
       const l = el("label", "check"); l.append(feed, document.createTextNode(" Also turn on the internet feed (see what the region's observers hear; uses more power)"));
       f.append(l);
+      feedSrv = field("Your region's CoreScope server", inp("text", 95, "e.g. scope.sacmesh.org"));
+      const row = feedSrv.parentNode; row.hidden = true; feed.onchange = () => { row.hidden = !feed.checked; };
     }
     const admin = kind === "cli" ? field("New admin password (up to 15)", inp("password", 15)) : null;
     // a room server's (or repeater's) guest password: the factory one is "hello" on every board, so offer to change it here
@@ -128,7 +130,11 @@
       } else if (!wifiOptional) throw new Error("Enter your Wi-Fi name: the radio needs it to show its page.");
       if (kind === "hx") {
         c.push(["hx tz " + String(-new Date().getTimezoneOffset()), "Clock"], ["hx ssid " + s, "Wi-Fi name"], ["hx pass" + (p ? " " + p : ""), "Wi-Fi password", true], ["hx web on", "Web page"]);
-        if (feed && feed.checked) c.push(["hx feed on", "Internet feed", false, true]); // last: older builds don't know it
+        if (feed.checked) { // last: older builds don't know it. The radio has no server of its own, so it is set first
+          const u = feedSrv.value.trim();
+          if (!/^[\x21-\x7e]{1,95}$/.test(u)) throw new Error("Enter your region's CoreScope server for the internet feed (Sacramento Valley: scope.sacmesh.org), or untick it.");
+          c.push(["hx feed server " + u, "Feed server", false, true], ["hx feed on", "Internet feed", false, true]);
+        }
         return c;
       }
       const a = admin.value;

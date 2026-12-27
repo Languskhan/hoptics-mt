@@ -8,7 +8,7 @@ window.HX_TRY_DEVICES = [
     hint: "Type on your own keyboard: it stands in for the T-Deck's. Arrow keys are the trackball, Enter is its click. This radio is on a made-up Chasqui team, Ridge-7: tap the CHASQUI TEAM card on Home to see the team page. A roll call comes after about a minute, and a teammate calls for help a little later." },
   { id: "mc-m9", fw: "mc", name: "Elecrow ThinkNode M9", signin: "The web page asks for a 6-digit PIN. A real radio shows it on its screen: open More, then Connect, and scroll to the bottom, where it says PIN to sign in. Try finding it on this demo radio first: it shows 123456 there. In the demo, any six digits sign you in.", web: "../mc-test/web-demo.html", art: "../img/radios/m9.svg", vb: [-8, -6, 284, 522], scr: [32, 72, 204, 153],
     wasm: "wasm/hx-mc-land.wasm", board: 1, w: 320, h: 240, keyboard: true, hot: "m9",
-    hint: "The M9 has no touch screen: press its buttons in the drawing (the blue keys above the keyboard, the square navigation key and the keyboard itself), or type on your own keyboard. Hold the location key to send an advert to the whole mesh. This radio is on a made-up Chasqui team, Ridge-7: tap the CHASQUI TEAM card on Home to see the team page. A roll call comes after about a minute, and a teammate calls for help a little later." },
+    hint: "The M9 has no touch screen: press its buttons in the drawing (the shortcut keys above the keyboard, the square navigation key and the keyboard itself), or type on your own keyboard. Hold the location key to send an advert to the whole mesh. This radio is on a made-up Chasqui team, Ridge-7: tap the CHASQUI TEAM card on Home to see the team page. A roll call comes after about a minute, and a teammate calls for help a little later." },
   { id: "mc-v4kit", fw: "mc", name: "Heltec V4 Expansion Kit", signin: "The web page asks for a 6-digit PIN. A real radio shows it on its screen: open More, then Connect, and scroll to the bottom, where it says PIN to sign in. Try finding it on this demo radio first: it shows 123456 there. In the demo, any six digits sign you in.", web: "../mc-test/web-demo.html", art: "../img/radios/v4kit.svg", vb: [-8, -794, 276, 1212], scr: [29, 64, 202, 269.3], crop: [-8, -50, 276, 468],
     wasm: "wasm/hx-mc-port.wasm", board: 2, w: 240, h: 320, keyboard: false,
     hint: "A touch screen: tap and drag on it. Typing brings up the on-screen keyboard, as on the radio. This radio is on a made-up Chasqui team, Ridge-7: tap the CHASQUI TEAM card on Home to see the team page. A roll call comes after about a minute, and a teammate calls for help a little later." },
@@ -26,7 +26,7 @@ window.HX_TRY_DEVICES = [
     hint: "Touch, or type on your own keyboard: it stands in for the T-Deck's. Arrow keys roll the trackball." },
   { id: "mt-m9", fw: "mt", name: "Elecrow ThinkNode M9", signin: "The web page asks for a 6-digit PIN. A real radio shows it on its screen under Settings (the gear), then Connect, then Web page. Try finding it on this demo radio first: it shows 123456 there. In the demo, any six digits sign you in.", web: "web-mt.html?board=m9", art: "../img/radios/m9.svg", vb: [-8, -6, 284, 522], scr: [32, 72, 204, 153],
     wasm: "wasm/hx-mt-m9.wasm", board: 0, w: 320, h: 240, keyboard: true, hot: "m9",
-    hint: "The M9 has no touch screen: press its buttons in the drawing (the square navigation key, the blue keys and the keyboard), or type on your own keyboard." },
+    hint: "The M9 has no touch screen: press its buttons in the drawing (the square navigation key, the shortcut keys and the keyboard), or type on your own keyboard." },
   // no colour screen: the web page is what you use, so that is the demo
   { id: "mc-m7", fw: "mc", name: "Elecrow ThinkNode M7", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=m7", art: "../img/radios/m7.svg", vb: [-14, -872, 328, 1186], crop: [-14, -300, 328, 614],
     hint: "A PoE gateway with no screen: its Hoptics dashboard is the whole show. Open the web page demo: its Team tab runs the Ridge-7 Chasqui team as a command post (Tomas calls for help after about 25 s)." },
@@ -40,4 +40,9 @@ window.HX_TRY_DEVICES = [
     hint: "The bare board with Hoptics-MC Lite: its small screen shows the basics, and its Hoptics dashboard does the rest. Open the web page demo." },
   { id: "mt-g2", fw: "mt", name: "B&Q Station G2 (MT Lite)", signin: "The web page asks for a 6-digit PIN: the G2 shows it on its small screen, with the page's address. In the demo, any six digits sign you in.", web: "web-mt.html?board=g2", art: "../img/radios/g2.svg", vb: [-2, -112, 268, 600],
     hint: "Hoptics MT Lite: the full Hoptics web page, with Hoptics info on the G2's small screen. Open the web page demo." },
+  // the P4 Console: its real 1024x600 screens, with a guided tour (p4-tour.js) of someone using it
+  { id: "p4-crowpanel", fw: "p4", name: 'CrowPanel Advanced 10.1"', art: "../img/radios/crowpanel.svg", vb: [-10, -70, 494, 378],
+    scr: [12.5, 14.5, 445, 260.7], crop: [-10, -14, 494, 322], wide: true, keys: false, tour: "p4",
+    wasm: "wasm/hx-p4.wasm", board: 0, w: 1024, h: 600,
+    hint: "A 10.1\" touch screen: tap or click and drag on it (a mouse wheel scrolls lists). The tour plays first: touch the screen to take over, and it stops. This console is a command post on a made-up Chasqui team, and its 3D terrain is the Sacramento Valley." },
 ];

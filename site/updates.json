@@ -6,6 +6,56 @@
       "tag": "released",
       "title": "Hoptics dashboard 0.6.8 (Beta): a Chasqui command post on the M7",
       "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Team tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
+      "title": "Reach: see where your packets go (Hoptics-MC 0.3.9-beta, dashboards 0.7.0)",
+      "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7, G2, RC32 and Heltec dashboards. It's fresh, so tell us how it goes on yours."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.8-beta: only the regions you want",
+      "text": "Some live feed servers cover far more than your area. Name your region, like SMF or SMF,RNO, and the rest stays out. Leave it empty for all of them, as before."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.16.9-beta: Bluffman, and the little things testers asked for",
+      "text": "A new comic-book theme, Bluffman, for the Zero and the TV. Clear a marker right from the team log: Delete, then Delete again. The QR scan offers to install what it's missing, so no typing commands. Joining a channel is one short box, with the private key tucked away until you need it, and your location is at the top of its page. The A key no longer blanks an empty team map, and holding ESC for 3 seconds closes Hoptics. Press ctrl + U on the Zero to get it."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.16: your Zero, your way",
+      "text": "Seven new themes that dress the TV too, your own picture as wallpaper, and favourites at the top of the list. Pick your spot on the map when the GPS can't. The team map fills the screen, the QR scan keeps trying until it reads, and Reach shows who hears you. On the TV, send messages from the couch and see your nodes on a map."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Try the 10.1\" P4 Console in your browser",
+      "text": "The Try page now runs the P4 Console's real screens, the same code as the panel, at its full 1024×600. A guided tour shows someone using it: the map in 3D, chats, a trace, a packet's path and a Chasqui team calling for help. Touch the screen to take over. Everything in it is made up and nothing leaves the page."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Scope 0.8.10: direct messages and chat history",
+      "text": "MeshCore chat in Scope has Direct, Channels and Contacts tabs with unread counts, and earlier messages load from openHop's history, so a chat survives a page refresh. The CoreScope address now starts empty: enter your own region's server, or press SacMesh."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Zero 0.15.8-beta: one command to install",
+      "text": "The Cardputer Zero build is now a normal Linux package. Copy one command from the Download page, paste it on the Zero, and it downloads, checks and installs Hoptics. It installs over what you have and keeps your settings and your radio's identity. ctrl + U still updates it, and sudo apt remove hoptics-zero takes it off."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics-MC 0.3.7-beta: pick your own region's live feed",
+      "text": "The live feed no longer points at Sacramento's CoreScope for everyone. Enter your region's server on the radio or its web page and the feed is yours; until then nothing is contacted. If the radio's own feed was already on, it carries on as before. If you only used the feed on the web page, set the server once."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "v0.4.0: replies, channels, a signal finder and a screen lock",
+      "text": "Hoptics MT does much more without a phone. Hold a message to reply or react, and send ready-made messages with one tap. Add, edit and share channels by QR code. Search and filter the node list, find where a node is by its signal, and lock the screen with a PIN. There is a 12-hour clock and resets too, and the radio copes better with bad messages. Tried so far on the V4-R8 kit: tell us how it goes on yours."
     },
     {
       "date": "Dec 2026",

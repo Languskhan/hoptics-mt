@@ -44,7 +44,7 @@ const RADIOS = [
 ];
 const RADIO_IDS = new Set(RADIOS.map((r) => r.id));
 // the Try page's demo of each radio, per firmware (../try/devices.js)
-const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32" },
+const TRY = { mc: { tdeck: "mc-tdeck", m9: "mc-m9", v4kit: "mc-v4kit", v4r8kit: "mc-v4r8kit", v4: "mc-v4bare", v4r8: "mc-v4r8bare", g2: "mc-g2", m7: "mc-m7", rc32: "mc-rc32", crowpanel: "p4-crowpanel" },
   mt: { tdeck: "mt-tdeck", m9: "mt-m9", v4kit: "mt-v4kit", v4r8kit: "mt-v4r8kit", g2: "mt-g2" } };
 const pic = (r, small) => "../img/radios/" + (r.img || r.id) + (small && r.thumb ? "-thumb" : "") + ".svg";
 
@@ -225,18 +225,20 @@ const GUIDES = {
       "Or upload hoptics_p4.bin on the web dashboard (Firmware update) and tap Install on the panel within 5 minutes.",
       "Leave it alone for the first two minutes after an update, while it checks itself. Restarting it in that time brings the old version back.",
       "Or install from this page over USB, and say no to erasing."] },
-  "zero": { install: ["Nothing else is needed: Hoptics brings its own MeshCore radio program for the cap.",
-      "Press Download: the page checks the file's SHA-256 before saving it.",
-      "Copy it to the Zero. On your computer (Windows: in PowerShell, in your Downloads folder), not on the Zero: scp hoptics-zero.tar.gz pi@<the Zero's address>:~",
-      "Log in to the Zero: ssh pi@<the Zero's address>. Check the file matches the SHA-256 below: sha256sum hoptics-zero.tar.gz",
-      "Install: rm -rf hoptics-zero && tar xzf hoptics-zero.tar.gz && cd hoptics-zero && sudo ./install.sh (if it says to reboot, sudo reboot once: Hoptics starts by itself after)",
-      "Only one program can use the cap's radio: the installer turns MeshZero (the stock Meshtastic service) off, and stops a MeshCoreRPI companion after copying its identity and contacts over."],
+  "zero": { install: ["Put the Zero on Wi-Fi with the Cap LoRa-1262 fitted. Nothing else is needed: Hoptics brings its own MeshCore radio program for the cap.",
+      "Open the Zero's terminal, or log in from your computer: ssh pi@<the Zero's address>.",
+      "Paste the command above and press Enter. It downloads this build, checks its SHA-256 and installs it. Say yes when apt asks. If it says to reboot, run sudo reboot once.",
+      "No Wi-Fi on the Zero? Press Download, copy the file over (on your computer: scp hoptics-zero.deb pi@<the Zero's address>:~), then on the Zero: sudo apt install --no-install-recommends ./hoptics-zero.deb",
+      "Only one program can use the cap's radio: installing turns MeshZero (the stock Meshtastic service) off, and stops a MeshCoreRPI companion after copying its identity and contacts over."],
     after: ["Set your region first: More > Radio > Preset. A new radio sends no adverts by itself.",
       "Hoptics starts on the Zero's screen. fn + F, X, Z, C are the arrows, OK selects, ESC goes back, fn + 1 to 6 open the tabs.",
       "Meshtastic radio on USB, TV dashboard, the MeshCore app on Wi-Fi: see the Cardputer Zero guide in the wiki.",
       "TV dashboard on: ctrl + D, then OK, gives the TV to the Pi desktop and back.",
-      "ctrl + Q goes to the home screen (Hoptics stays in its list of apps; the radio keeps running). To start on the home screen at boot, in the hoptics-zero folder: sudo ./install.sh --boot launcher. To take Hoptics off and turn MeshZero back on: sudo hoptics-zero-uninstall"],
-    update: ["Press ctrl + U on the Zero: C checks for a newer build, I installs it after you confirm. Or download the new file here and install it the same way. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay."] },
+      "ctrl + Q goes to the home screen (Hoptics stays in its list of apps; the radio keeps running). To start on the home screen at boot: sudo hoptics-boot launcher (sudo hoptics-boot hoptics puts it back).",
+      "To take Hoptics off and turn MeshZero back on: sudo apt remove hoptics-zero. The radio's identity and contacts are kept."],
+    update: ["Press ctrl + U on the Zero: C checks for a newer build, I installs it after you confirm.",
+      "Or run the command above again. Your settings, messages, map tiles, packet log and the radio's identity and contacts stay.",
+      "Installed it before the package came out (0.15.7 or older)? ctrl + U still updates it. Run the command above once to move to the package; everything is kept."] },
   "mc-kit": { after: ["Set your region and your mesh's radio preset under More > Radio (the Sacramento / Foothills mesh, SMF, has its own preset).",
       "Pair the MeshCore app over Bluetooth with the PIN on the screen, or use the radio by itself.",
       "Web page: More > Connect > Web page turns it on and shows the address and PIN."],
@@ -249,7 +251,7 @@ const GUIDES = {
   "mc-lite": { after: ["With a screen, the pages show on it: click the button for the next page, hold for that page's action.",
       "With no screen, the Bluetooth PIN for the MeshCore app is 123456.",
       "Wi-Fi goes in over USB: Set up this radio over USB above, the Wi-Fi box on the Testers page (it then links straight to the node's page with its PIN), or hx ssid / hx pass in a serial terminal. hx status shows the address and PINs.",
-      "Internet feed (what the region's observers hear): tick Also turn on the internet feed when you set it up above, or on the web page press Device > Internet feed > Turn it on on the node. Off by default: it uses more power.",
+      "Internet feed (what the region's observers hear): tick Also turn on the internet feed and enter your region's CoreScope server when you set it up above, or do both on the web page under Device > Internet feed. Off by default: it uses more power.",
       "Name, radio preset (the Sacramento / Foothills mesh's SMF preset included) and path hash size: on the web page under Device > Node settings, or in the MeshCore app."],
     update: ["Open the node's web page and sign in (hx status over USB shows the address and PIN).",
       "Device > Firmware update: pick Stable or Testing and press Check for updates, then Install (or choose an .update.bin file yourself).",
@@ -439,13 +441,31 @@ async function saveChecked(btn, f, msg) {
   btn.disabled = false;
 }
 
+// the install command for a .deb: this exact build, held to its SHA-256 before apt sees it. Every part of it has passed
+// the page's own checks (a pinned address, a hex hash, a plain file name), so nothing in the list can add to it.
+function commandBox(cmd) {
+  const d = el("section", "cmdbox"), code = el("code", null, cmd), say = el("span", "msg mono");
+  code.tabIndex = 0;
+  say.setAttribute("role", "status");
+  const copy = el("button", "btn", "Copy the command"); copy.type = "button";
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(cmd); say.textContent = "✓ Copied. Paste it on the Zero."; say.className = "msg mono ok"; }
+    catch (e) { getSelection().selectAllChildren(code); say.textContent = "Selected: copy it with ctrl + C."; say.className = "msg mono"; }
+  };
+  const acts = el("div", "acts"); acts.append(copy, say);
+  d.append(el("p", "desc gh", "Install or update: run this on the Zero"), code, acts);
+  return d;
+}
+
 // a Linux package (the Cardputer Zero): no USB install, the page downloads it, checks its SHA-256 and saves it
 function packageBody(box, g, r, acts, msg) {
   const name = fileName(r.package);
-  const get = el("button", "btn", "Download " + name);
+  const get = el("button", "btn ghost", "Download " + name);
   get.type = "button";
   acts.append(get);
   get.onclick = () => saveChecked(get, r.package, msg);
+  if (PINNED.test(r.package.url) && /^[a-z0-9-]+\.deb$/.test(name)) box.append(commandBox(
+    "curl -fLO " + r.package.url + " && echo \"" + r.package.sha256 + "  " + name + "\" | sha256sum -c && sudo apt update && sudo apt install ./" + name));
   box.append(acts, msg, guideBox(r.guide));
   const d = el("details", "sums");
   d.append(el("summary", null, "SHA-256"), el("code", null, r.package.sha256 + "  " + name));
