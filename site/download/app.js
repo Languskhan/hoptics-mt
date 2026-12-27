@@ -217,7 +217,7 @@ const GUIDES = {
       "Press Install: the page checks every file. Then press Connect and install and pick the port, often named CH340.",
       "First time on Hoptics? Let it erase. Updating? Say no to erasing: your name, contacts, channels and settings stay.",
       "Wait for \"Installation complete\". The panel restarts on Hoptics."],
-    after: ["Type a name for the node. Under it, press Choose preset and pick your mesh's radio preset. Then press Start.",
+    after: ["Type a name for the node. Under it, press Choose preset and pick your mesh's radio preset (it starts on one that may not be yours). Then press Start.",
       "Settings > Wi-Fi and web dashboard > Choose network (2.4 GHz, WPA2 or WPA3). The dashboard's address and access code then show there.",
       "Radio > Advert announces you to the mesh. Nothing is sent before you do that.",
       "Reach (where your packets go): the Reach button on the Map or Radio page. It asks the server set on the Region page, and none is set for you: with none it shows only what this console heard. Reach on the web dashboard comes in 0.5.5, not released yet.",
