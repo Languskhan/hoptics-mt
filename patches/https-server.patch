@@ -1,8 +1,25 @@
 diff --git a/src/HTTPConnection.cpp b/src/HTTPConnection.cpp
-index 828cd22..9790af0 100644
+index 828cd22..534567e 100644
 --- a/src/HTTPConnection.cpp
 +++ b/src/HTTPConnection.cpp
-@@ -329,6 +329,9 @@ void HTTPConnection::readLine(int lengthLimit) {
+@@ -284,6 +284,16 @@ bool HTTPConnection::canWriteData() {
+   return select(_socket + 1, NULL, &sockfds, NULL, &timeout) > 0;
+ }
+ 
++bool HTTPConnection::dropIfIdle(unsigned long idleMs) {
++  // Hoptics: only a kept-alive connection between requests, with nothing of the next one received yet
++  if (_connectionState != STATE_INITIAL || _bufferProcessed != _bufferUnusedIdx || !_parserLine.text.empty())
++    return false;
++  if (millis() - _lastTransmissionTS < idleMs || canReadData())
++    return false;
++  abortConnection(); // no reply is in flight, so nothing can be cut short
++  return true;
++}
++
+ void HTTPConnection::abortConnection() {
+   // STATE_ERROR skips the TLS close notify, which is a write and could block on a stalled peer.
+   // The client state is left alone: the websocket branch reads it as a lost client and would
+@@ -329,6 +339,9 @@ void HTTPConnection::readLine(int lengthLimit) {
            return;
          }
        }
@@ -12,7 +29,7 @@ index 828cd22..9790af0 100644
      } else {
        _parserLine.text += newChar;
        _bufferProcessed += 1;
-@@ -547,6 +550,11 @@ void HTTPConnection::loop() {
+@@ -547,6 +560,11 @@ void HTTPConnection::loop() {
              req.discardRequestBody();
            }
  
@@ -24,6 +41,35 @@ index 828cd22..9790af0 100644
            // Finally, after the handshake is done, we create the WebsocketHandler and change the internal state.
            if(websocketRequested) {
              _wsHandler = ((WebsocketNode*)resolvedResource.getMatchingNode())->newHandler();
+@@ -571,10 +589,14 @@ void HTTPConnection::loop() {
+                 _connectionState = STATE_BODY_FINISHED;
+               }
+             } else {
+-              if (res.isResponseBuffered()) {
++              const bool buffered = res.isResponseBuffered();
++              if (buffered) {
+                 // If the response could be buffered:
+                 res.setHeader("Connection", "keep-alive");
+                 res.finalize();
++              }
++              // Hoptics: or a bigger reply streamed with its Content-Length, all of it sent
++              if ((buffered || res.sentInFull()) && !isClosed()) {
+                 if (_clientState != CSTATE_CLOSED) {
+                   // Refresh the timeout for the new request
+                   refreshTimeout();
+diff --git a/src/HTTPConnection.hpp b/src/HTTPConnection.hpp
+index 2f66571..471867e 100644
+--- a/src/HTTPConnection.hpp
++++ b/src/HTTPConnection.hpp
+@@ -48,6 +48,8 @@ public:
+   void loop();
+   bool isClosed();
+   bool isError();
++  // Hoptics: close a kept-alive connection that has waited idleMs or more for its next request (true if closed)
++  bool dropIfIdle(unsigned long idleMs);
+ 
+ protected:
+   friend class HTTPRequest;
 diff --git a/src/HTTPRequest.cpp b/src/HTTPRequest.cpp
 index 2a83a09..0b9ce02 100644
 --- a/src/HTTPRequest.cpp
@@ -56,3 +102,122 @@ index 2a83a09..0b9ce02 100644
    }
  }
  
+diff --git a/src/HTTPResponse.cpp b/src/HTTPResponse.cpp
+index baabc39..f30607c 100644
+--- a/src/HTTPResponse.cpp
++++ b/src/HTTPResponse.cpp
+@@ -13,6 +13,9 @@ HTTPResponse::HTTPResponse(ConnectionContext * con):
+   _statusText = "OK";
+   _headerWritten = false;
+   _isError = false;
++  _counted = false;
++  _overrun = false;
++  _owed = 0;
+ 
+   _responseCacheSize = con->getCacheSize();
+   _responseCachePointer = 0;
+@@ -69,6 +72,24 @@ bool HTTPResponse::isResponseBuffered() {
+   return _responseCache != NULL;
+ }
+ 
++bool HTTPResponse::sentInFull() {
++  return _counted && !_overrun && _owed == 0 && !_isError;
++}
++
++// Hoptics: the Content-Length a handler set, if it is a plain decimal number (1-9 digits)
++static bool declaredLength(const std::string &v, size_t &out) {
++  if (v.empty() || v.size() > 9)
++    return false;
++  size_t n = 0;
++  for (char c : v) {
++    if (c < '0' || c > '9')
++      return false;
++    n = n * 10 + (size_t)(c - '0');
++  }
++  out = n;
++  return true;
++}
++
+ void HTTPResponse::finalize() {
+   if (isResponseBuffered()) {
+     drainBuffer();
+@@ -153,12 +174,37 @@ size_t HTTPResponse::writeBytesInternal(const void * data, int length, bool skip
+         // .., and the buffer is too small. This is the point where we switch from
+         // caching to streaming
+         if (!_headerWritten) {
+-          setHeader("Connection", "close");
++          // Hoptics: with a Content-Length from the handler the end of the body can still be counted, so the
++          // browser's connection (and its TLS session) is kept for the next request instead of a new handshake
++          size_t declared;
++          if (declaredLength(getHeader("Content-Length"), declared) &&
++              declared >= _responseCachePointer + (size_t)length) {
++            _counted = true;
++            _owed = declared;
++            setHeader("Connection", "keep-alive");
++          } else {
++            setHeader("Connection", "close");
++          }
+         }
+         drainBuffer(true);
+       }
+     }
+ 
++    if (_counted && !skipBuffer) {
++      // never more than declared: extra bytes would be read as the start of the next reply
++      if (_overrun || (size_t)length > _owed) {
++        _overrun = true;
++        return 0;
++      }
++      size_t written = _con->writeBuffer((byte*)data, length);
++      if (written > (size_t)length) { // an mbedTLS error comes back as a huge count
++        _overrun = true;
++      } else {
++        _owed -= written;
++      }
++      return written;
++    }
++
+     return _con->writeBuffer((byte*)data, length);
+   } else {
+     return 0;
+@@ -178,7 +224,15 @@ void HTTPResponse::drainBuffer(bool onOverflow) {
+     // Check for 0 as it may be an overflow reaction without any data that has been written earlier
+     if(_responseCachePointer > 0) {
+       // FIXME: Return value?
+-      _con->writeBuffer((byte*)_responseCache, _responseCachePointer);
++      size_t written = _con->writeBuffer((byte*)_responseCache, _responseCachePointer);
++      // Hoptics: a counted reply has to get all of it out (it is under one TLS record, so one write)
++      if (_counted) {
++        if (written != _responseCachePointer) {
++          _overrun = true;
++        } else {
++          _owed -= written;
++        }
++      }
+     }
+     delete[] _responseCache;
+     _responseCache = NULL;
+diff --git a/src/HTTPResponse.hpp b/src/HTTPResponse.hpp
+index bcbc326..0ed2329 100644
+--- a/src/HTTPResponse.hpp
++++ b/src/HTTPResponse.hpp
+@@ -45,6 +45,8 @@ public:
+ 
+   bool isResponseBuffered();
+   void finalize();
++  // Hoptics: a streamed reply sent exactly the Content-Length it declared, so the connection can stay open
++  bool sentInFull();
+ 
+   ConnectionContext * _con;
+   
+@@ -59,6 +61,10 @@ private:
+   HTTPHeaders _headers;
+   bool _headerWritten;
+   bool _isError;
++  // Hoptics: a reply too big for the keep-alive cache whose handler set Content-Length is streamed and counted
++  bool _counted;
++  bool _overrun;   // more than declared was offered, or a write failed: the connection must close
++  size_t _owed;    // body bytes still to send
+ 
+   // Response cache
+   byte * _responseCache;
