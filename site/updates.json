@@ -5,7 +5,7 @@
       "date": "Dec 2026",
       "tag": "released",
       "title": "Hoptics dashboard 0.7.1 (Beta): a Chasqui command post on the M7",
-      "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Team tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
+      "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Chasqui tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
     },
     {
       "date": "Dec 2026",

@@ -151,7 +151,7 @@ const HxReachDemo = (world) => {
   }
 
   // ---- Chasqui: the made-up team "Ridge-7" of the Try page's demo radios (the same demo key), with its own command
-  // post "Ridge Base". This page joins it the first time (the visitor can leave it and make their own on the Team tab).
+  // post "Ridge Base". This page joins it the first time (the visitor can leave it and make their own on the Chasqui tab).
   const TEAM = Array.from({ length: 16 }, (_, i) => (0xc3 ^ (i * 41)) & 255), TEAMHEX = hex(TEAM);
   try { if (!localStorage.getItem("hx.chq")) localStorage.setItem("hx.chq", JSON.stringify({ name: "Ridge-7", key: TEAMHEX, own: false })); } catch (e) { /* no storage: the visitor joins by hand */ }
   const mates = [{ name: "Mara", lat: 38.7012, lon: -121.1805, dl: 0.00031, dn: -0.00022, st: "MOVE" }, { name: "Tomas", lat: 38.6781, lon: -121.2053, dl: -0.00012, dn: 0.00027, st: "OK" },
