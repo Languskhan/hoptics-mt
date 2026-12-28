@@ -107,7 +107,7 @@
      "platform": "meshcore",
      "name": "LilyGO T-Deck Plus",
      "img": "../mc-test/img/devices/tdeck.svg",
-     "note": "Keyboard handheld with trackball, touch screen and GPS. Hold the trackball down while plugging in if Chrome doesn't see it.",
+     "note": "Keyboard handheld with trackball, touch screen and GPS. Hold the trackball down while plugging in if Chrome doesn't see it. Reach (where your packets go) is under More > Reach and on the web page.",
      "source": {
       "branch": "builds",
       "dir": "hoptics-mc-lilygo-t-deck-plus-companion/hoptics-mc-lilygo-t-deck-plus-companion"
@@ -130,7 +130,7 @@
      "platform": "meshcore",
      "name": "Elecrow ThinkNode M9",
      "img": "../mc-test/img/devices/m9.svg",
-     "note": "Keyboard handheld with a 2.4\" screen and GPS.",
+     "note": "Keyboard handheld with a 2.4\" screen and GPS. Reach (where your packets go) is under More > Reach and on the web page.",
      "source": {
       "branch": "builds",
       "dir": "hoptics-mc-elecrow-thinknode-m9-companion/hoptics-mc-elecrow-thinknode-m9-companion"
@@ -153,7 +153,7 @@
      "platform": "meshcore",
      "name": "Heltec V4 Expansion Kit",
      "img": "../mc-test/img/devices/v4.svg",
-     "note": "WiFi LoRa 32 V4 in the 2.8\" touch case. If the board says V4-R8, pick the V4-R8 kit.",
+     "note": "WiFi LoRa 32 V4 in the 2.8\" touch case. If the board says V4-R8, pick the V4-R8 kit. Reach (where your packets go) is under More > Reach and on the web page.",
      "source": {
       "branch": "builds",
       "dir": "hoptics-mc-heltec-v4-expansion-kit-companion/hoptics-mc-heltec-v4-expansion-kit-companion"
@@ -175,7 +175,7 @@
      "platform": "meshcore",
      "name": "Heltec V4-R8 Expansion Kit V2",
      "img": "../mc-test/img/devices/v4r8.svg",
-     "note": "The newer touch kit with an SD slot and 8 MB PSRAM.",
+     "note": "The newer touch kit with an SD slot and 8 MB PSRAM. Reach (where your packets go) is under More > Reach and on the web page.",
      "source": {
       "branch": "builds",
       "dir": "hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion/hoptics-mc-heltec-v4-r8-expansion-kit-v2-companion"
@@ -201,12 +201,13 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. New and little tested: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
-      "dir": "v4"
+      "dir": "v4",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
        "name": "Companion, Bluetooth (with the Hoptics web page)",
-       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on), Reach tab included.",
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
@@ -260,12 +261,13 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Not yet confirmed on a real board: please report how it goes.",
      "source": {
       "branch": "heltec-builds",
-      "dir": "v4r8"
+      "dir": "v4r8",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
        "name": "Companion, Bluetooth (with the Hoptics web page)",
-       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on).",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics web page (off until you turn it on), Reach tab included.",
        "key": "companion-ble",
        "factory": "companion-ble.factory.bin",
        "update": "companion-ble.update.bin",
@@ -325,7 +327,7 @@
       {
        "key": "Hoptics_G2_repeater_observer",
        "name": "Observer + repeater (Hoptics dashboard)",
-       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Choose Observer only on its System tab to stop repeating.",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Choose Observer only on its System tab to stop repeating. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_G2_repeater_observer",
        "factory": "Hoptics_G2_repeater_observer.factory.bin",
        "update": "Hoptics_G2_repeater_observer.update.bin",
@@ -336,7 +338,7 @@
       {
        "key": "Hoptics_G2_room_observer",
        "name": "Observer + room server (Hoptics dashboard)",
-       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_G2_room_observer",
        "factory": "Hoptics_G2_room_observer.factory.bin",
        "update": "Hoptics_G2_room_observer.update.bin",
@@ -347,7 +349,7 @@
       {
        "key": "Hoptics_G2_companion",
        "name": "Companion, Bluetooth (with the Hoptics-MC page)",
-       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics-MC web page and Hoptics pages on the 1.3\" screen.",
+       "note": "Hoptics-MC Lite: for the MeshCore app over Bluetooth, with the Hoptics-MC web page (Reach tab included) and Hoptics pages on the 1.3\" screen.",
        "dir": "Hoptics_G2_companion",
        "factory": "Hoptics_G2_companion.factory.bin",
        "update": "Hoptics_G2_companion.update.bin",
@@ -427,7 +429,7 @@
       {
        "key": "Hoptics_RC32_repeater_observer",
        "name": "Observer + repeater (Hoptics dashboard)",
-       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_RC32_repeater_observer",
        "factory": "Hoptics_RC32_repeater_observer.factory.bin",
        "update": "Hoptics_RC32_repeater_observer.update.bin",
@@ -438,7 +440,7 @@
       {
        "key": "Hoptics_RC32_room_observer",
        "name": "Observer + room server (Hoptics dashboard)",
-       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_RC32_room_observer",
        "factory": "Hoptics_RC32_room_observer.factory.bin",
        "update": "Hoptics_RC32_room_observer.update.bin",
@@ -454,7 +456,7 @@
      "platform": "meshcore",
      "radio": "crowpanel",
      "name": "Elecrow CrowPanel Advanced 10.1\"",
-     "note": "A 10.1\" touch console for MeshCore, with Elecrow's SX1262 LoRa module fitted. For board V1.2 or V1.3 (ESP32-P4 chip revision v1.x): check the version in the listing or on the board. A V2.0 board has a newer chip that can't run this build.",
+     "note": "A 10.1\" touch console for MeshCore, with Elecrow's SX1262 LoRa module fitted. For board V1.2 or V1.3 (ESP32-P4 chip revision v1.x): check the version in the listing or on the board. A V2.0 board has a newer chip that can't run this build. Reach is on the screen and on its web dashboard.",
      "app_only": "This release doesn't have the USB install image yet, so this page can't set up a new panel with it. Already running Hoptics? Use this file to update from the panel's web dashboard.",
      "source": {
       "release": {
@@ -480,7 +482,7 @@
      "radio": "cardputer-zero",
      "name": "M5Stack Cardputer Zero",
      "img": "../img/radios/cardputer-zero.svg",
-     "note": "The Linux Cardputer with the Cap LoRa-1262. Hoptics-MC on its screen and keyboard, plus what the ESP32 radios can't do: a Meshtastic radio on USB at the same time, a live dashboard on a TV over HDMI, the MeshCore app on Wi-Fi, QR codes with the camera, and a field flasher for other boards. Installs with one command on the Zero, not over USB from this page.",
+     "note": "The Linux Cardputer with the Cap LoRa-1262. Hoptics-MC on its screen and keyboard, plus what the ESP32 radios can't do: a Meshtastic radio on USB at the same time, a live dashboard on a TV over HDMI, the MeshCore app on Wi-Fi, QR codes with the camera, and a field flasher for other boards. Installs with one command on the Zero, not over USB from this page. Reach is ctrl + E.",
      "source": {
       "branch": "zero-builds",
       "dir": ""
@@ -512,7 +514,7 @@
       {
        "key": "Hoptics_M7_repeater_observer",
        "name": "Observer + repeater (Hoptics dashboard)",
-       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only.",
+       "note": "Uploads what it hears to MQTT and repeats for others, with the Hoptics web dashboard. Turn repeating off on its page for observer only. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_M7_repeater_observer",
        "factory": "Hoptics_M7_repeater_observer.factory.bin",
        "update": "Hoptics_M7_repeater_observer.update.bin",
@@ -523,7 +525,7 @@
       {
        "key": "Hoptics_M7_room_observer",
        "name": "Observer + room server (Hoptics dashboard)",
-       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard.",
+       "note": "Uploads to MQTT and hosts a message board people can log in to, with the Hoptics web dashboard. Reach tab on the dashboard (admin only).",
        "dir": "Hoptics_M7_room_observer",
        "factory": "Hoptics_M7_room_observer.factory.bin",
        "update": "Hoptics_M7_room_observer.update.bin",
@@ -594,7 +596,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
      "source": {
       "branch": "heltec-test",
-      "dir": "v4"
+      "dir": "v4",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {
@@ -723,7 +726,8 @@
      "note": "The board alone, with the 0.96\" screen or without. One button: click for the next page, hold for its action. Tools for testers: Wi-Fi over USB and a log recorder are on the testers' page.",
      "source": {
       "branch": "heltec-test",
-      "dir": "v4r8"
+      "dir": "v4r8",
+      "latest": "companion-ble.latest.json"
      },
      "roles": [
       {

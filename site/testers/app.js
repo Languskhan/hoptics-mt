@@ -50,7 +50,7 @@ const tzNow=()=>String(-new Date().getTimezoneOffset());
 const bytes=s=>new TextEncoder().encode(s).length,ctl=s=>/[\x00-\x1f\x7f]/.test(s);
 // the feed's commands: the server first when one is typed (a new radio has none), null when it can't be right
 const feedCmds=need=>{const u=$("wfsrv").value.trim();
-  if(u?!/^[\x21-\x7e]{1,95}$/.test(u):need){out.textContent="Enter your region's CoreScope server for the internet feed (Sacramento Valley: scope.sacmesh.org).";return null;}
+  if(u?!/^[\x21-\x7e]{1,95}$/.test(u):need){out.textContent="Enter your region's CoreScope server for the internet feed. Ask your local mesh group for its address.";return null;}
   return u?["hx feed server "+u,"hx feed on"]:["hx feed on"];};
 $("wfsave").onclick=async()=>{
   const s=$("wfssid").value,pe=$("wfpass"),p=pe.value;
