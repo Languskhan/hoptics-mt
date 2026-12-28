@@ -10,8 +10,38 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "Hoptics P4 Console 0.5.6-beta: Reach on the web dashboard",
+      "text": "The console's web dashboard now has a Reach card with the same tools as the screen: follow a packet on a map, test the console with one advert, see who hears it and trace a route. On the screen, a packet shows what the console heard right away while the server is still asked, and Trace a route lists the repeaters it hears directly first. Update from the dashboard, or flash hoptics_p4.bin at 0x50000 (not the factory file)."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Reach: see where your packets go (Hoptics-MC 0.3.9-beta, dashboards 0.7.0)",
-      "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7, G2, RC32 and Heltec dashboards. It's fresh, so tell us how it goes on yours."
+      "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7 (beta), G2 and RC32 dashboards. On the Hoptics Zero it's ctrl + E. It's fresh, so tell us how it goes on yours."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics Scope 0.8.11: steadier MeshCore chat",
+      "text": "Text you haven't sent stays with its own companion, messages come in properly after the companion link drops, two people sending the same text in the same second both show, and Send waits until the chat you picked is on screen. Install the .whl on openHop's Plugins page, then press Restart on Hoptics Scope."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Hoptics P4 Console 0.5.4-beta: Reach on a real map",
+      "text": "A new Reach page shows where your packets go: follow a packet on a map, test a node with one advert, see who hears you, check your sent log and trace a route. Messages you send get a ✓ Verified mark once enough observers on your Region server heard them. New too: an Options page, New ID for when another node shares your path code (make a Backup first), 3D terrain for your own area and a Violet theme. The Region page lists public servers to pick from, and none is set for you."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "progress",
+      "title": "Being tested: the site check (do I need a filter?)",
+      "text": "Hoptics-MC's site check listens for about two seconds, sends nothing, and says plainly whether a filter would help, and which kind. Run it from More > Radio > Site check, the Site check page on a bare Heltec, or the Site check tab on the web page. Then save the test report there and post it in #site-check-tests on the Hoptics Discord."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "coming",
+      "title": "Coming next: Reach in Hoptics Scope",
+      "text": "Hoptics Scope's next release brings Reach to openHop repeaters. It isn't out yet: we'll post here when it is."
     },
     {
       "date": "Dec 2026",
@@ -197,7 +227,7 @@
       "date": "Dec 2026",
       "tag": "released",
       "title": "✓ Verified: know your message got out",
-      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed (such as SacMesh) heard it: 2 by default, or pick 1, 3 or 5. It's in Hoptics Scope 0.8.3 (MeshCore chat; your own boards don't count; Settings > Chat and alerts) and on the Hoptics-MC web page's channel chat (pick the level at the top of the Reach log). Turn on the live feed first. Thanks to Crecken for the idea."
+      "text": "A message you send now shows ✓ Verified once enough different observers on your region's live feed heard it: 2 by default, or pick 1, 3 or 5. It's in Hoptics Scope 0.8.3 (MeshCore chat; your own boards don't count; Settings > Chat and alerts) and on the Hoptics-MC web page's channel chat (pick the level at the top of the Reach log). Turn on the live feed first. Thanks to Crecken for the idea."
     },
     {
       "date": "Dec 2026",

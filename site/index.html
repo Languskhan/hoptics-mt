@@ -80,7 +80,7 @@
 <p class="sub">Hoptics comes in two versions, one for each kind of mesh. Pick the one your area runs with the switch at the top: the whole page follows it.</p>
 <div class="duo">
 <a class="door" data-fw-door="mt" style="--c:var(--cyan)" href="download/"><span class="proto">For Meshtastic</span><h3>Hoptics MT</h3><p>The Hoptics screens on Meshtastic. The radio, routing, encryption and phone apps stay stock Meshtastic, so it talks to every node on your mesh.</p><ul><li>MQTT set up on the radio</li><li>Reach by gateway</li><li>Towns built in, no internet</li><li>Every Meshtastic setting</li></ul><span class="go">Get Hoptics MT</span></a>
-<a class="door" data-fw-door="mc" style="--c:var(--violet)" href="mc-test/"><span class="proto">For MeshCore</span><h3>Hoptics-MC</h3><p>The Hoptics screens on MeshCore, working with the MeshCore apps. Built for people who run repeaters as well as carry radios.</p><ul><li>Manage repeaters and rooms</li><li>Do I need a filter?</li><li>Live region feed</li><li>HTTPS web page</li></ul><span class="go">Tour Hoptics-MC</span></a>
+<a class="door" data-fw-door="mc" style="--c:var(--violet)" href="mc-test/"><span class="proto">For MeshCore</span><h3>Hoptics-MC</h3><p>The Hoptics screens on MeshCore, working with the MeshCore apps. Built for people who run repeaters as well as carry radios.</p><ul><li>Manage repeaters and rooms</li><li>Reach: where your packets go</li><li>Do I need a filter? (being tested)</li><li>Live region feed</li><li>HTTPS web page</li></ul><span class="go">Tour Hoptics-MC</span></a>
 </div>
 </section>
 
@@ -123,7 +123,7 @@
 <div class="screen" role="tabpanel" id="s-chat" aria-labelledby="st-chat">
 <div class="shot"><div class="device port" data-only="mt"><div class="scr"><img src="img/shots/mt/chat.png" width="720" height="960" loading="lazy" alt="Hoptics MT chat: a sent message marked 12 gateways, 3 hops"></div></div><div class="device land" data-only="mc"><div class="scr"><img src="img/shots/mc/chat-reach.png" width="960" height="720" loading="lazy" alt="Hoptics-MC chat: a sent message marked 4 repeats, 3 obs"></div></div></div>
 <div class="say"><h3>Chat that tells you how far it got</h3>
-<p>A message you send reports back how many repeats your radio heard and how far a copy travelled. <span data-only="mt">With MQTT on, it also counts the gateways that uploaded it: "12 gw - 3 hops".</span><span data-only="mc">With the live feed on, it also counts the observers that heard it: "4 repeats, 3 obs".</span></p>
+<p>A message you send reports back how many repeats your radio heard and how far a copy travelled. <span data-only="mt">With MQTT on, it also counts the gateways that uploaded it: "12 gw - 3 hops".</span><span data-only="mc">With the live feed on, it also counts the observers that heard it: "4 repeats, 3 obs". On the web page it gets a <b>✓ Verified</b> mark once at least 2 different observers heard it.</span></p>
 <p class="use"><b>On your mesh</b>Send "radio check" from the trailhead. A count under your message means the mesh carried it. Nothing means nobody passed it on: walk to higher ground and try again.</p></div>
 </div>
 
@@ -151,7 +151,7 @@
 <div class="screen" role="tabpanel" id="s-web" aria-labelledby="st-web">
 <div class="shot"><div class="device land web" data-only="mt"><div class="scr"><img src="img/shots/web/mt-dashboard.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics MT web page: nodes online, channel use, airtime, packets and charts of channel load and signal"></div></div><div class="device land web" data-only="mc"><div class="scr"><img src="img/shots/web/mc-overview.webp" width="2400" height="1500" loading="lazy" alt="The Hoptics-MC web page: nodes heard, packets a minute, noise floor, battery and a traffic chart"></div></div></div>
 <div class="say"><h3>A dashboard on your own <span class="nw">Wi-Fi</span></h3>
-<p>Put the radio on Wi-Fi and it serves its own web page to phones and computers on your network: bigger charts, a bigger map, line of sight, and nothing to install. Both have the Reach log with a CSV download, channel chat, files on the card, backups and updates, behind a PIN over HTTPS. <span data-only="mt">Hoptics MT adds every Meshtastic setting.</span><span data-only="mc">Hoptics-MC adds managing repeaters and room servers, and the device log.</span></p>
+<p>Put the radio on Wi-Fi and it serves its own web page to phones and computers on your network: bigger charts, a bigger map, line of sight, and nothing to install. Both have the Reach log with a CSV download, channel chat, files on the card, backups and updates, behind a PIN over HTTPS. <span data-only="mt">Hoptics MT adds every Meshtastic setting.</span><span data-only="mc">Hoptics-MC adds a Reach tab on every board, managing repeaters and room servers, the site check (being tested) and the device log.</span></p>
 <p class="use"><b>On your mesh</b>Leave the radio by the window and watch the mesh from the couch, on a screen big enough to read.</p></div>
 </div>
 </div>
@@ -221,10 +221,13 @@
 <div><b>A microSD card, used well</b><span>On the T-Deck Plus, ThinkNode M9 and V4-R8 Kit V2, map tiles live on the card, ready-made map packs show on the map, and files can be sent from a browser over Wi-Fi.</span></div>
 <div data-only="mt"><b>Replies, reactions, quick messages</b><span>Hold a message to reply or react, send a quick message in one tap, and mute or delete a chat.</span></div>
 <div data-only="mt"><b>Channels by QR code</b><span>Add, edit and share channels right on the radio, with a QR code your friends can scan.</span></div>
-<div data-only="mt"><b>Signal finder and screen lock</b><span>A signal finder for hunting down a node, and a PIN screen lock for when the radio leaves your hands.</span></div>
+<div data-only="mt"><b>Signal finder and screen lock</b><span>A signal finder for hunting down a node, and a 6-digit PIN screen lock for when the radio leaves your hands. Write the PIN down: if you forget it, you have to erase the radio and install again.</span></div>
+<div data-only="mt"><b>Find any node</b><span>Search the node list by name or ID, filter it, and mark favourites or ignore a node. Plus a 12-hour clock if you like.</span></div>
 <div data-only="mt"><b>Report a problem</b><span>A QR code that fills in your firmware version, board and memory for you. After a crash, the radio shows what went wrong by itself.</span></div>
 <div data-only="mt"><b>Warns before it dies</b><span>A clear warning when the battery runs low, so a flat radio is never a surprise.</span></div>
-<div data-only="mc"><b>Chasqui team</b><span>Beta, on the T-Deck Plus, ThinkNode M9 and Heltec kits: your status in one tap, share your position, call for help and answer a roll call, over the mesh only.</span></div>
+<div data-only="mc"><b>Reach</b><span>Where your packets go: follow a packet on a map, test the radio with one advert, see who hears you and trace a route. On the web page's Reach tab on every board, and under More &gt; Reach on the T-Deck Plus, ThinkNode M9 and Heltec kits. It uses the live feed server you set; with none it shows only what your radio heard. <a href="reach/">Watch Reach in a simulation</a>.</span></div>
+<div data-only="mc"><b>Reach on the other boards</b><span>The M7, G2 and RC32 dashboards have it from 0.7.0 (the M7's stable 0.6.4 doesn't). The P4 Console has it on its screen and its web dashboard (0.5.6-beta). Hoptics Zero opens it with ctrl + E. Hoptics Scope gets it in its next release.</span></div>
+<div data-only="mc"><b>Chasqui team</b><span>Beta, on the T-Deck Plus, ThinkNode M9 and Heltec kits: your status in one tap, share your position, call for help and answer a roll call, over the mesh only. The P4 Console or Hoptics Zero can be the command post.</span></div>
 <div data-only="mc"><b>Backups on the card</b><span>Settings, channels and contacts are backed up to the card, and brought back from there or from a file.</span></div>
 <div data-only="mc"><b>A lock screen</b><span>Time, date, battery and new messages at a glance when the screen wakes.</span></div>
 <div data-only="mc"><b>Powers down before it's flat</b><span>A clear low-battery warning, then the radio turns itself off near empty to save the cell.</span></div>

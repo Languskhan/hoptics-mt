@@ -7,7 +7,7 @@
 # OUT=<dir> copies the module there (site/try/wasm). Rebuild after the console's screens change (bump P4_REF).
 set -euo pipefail
 cd "$(dirname "$0")"
-P4_REF=${P4_REF:-e38681d8645094876718a4a7166e09df78dc7982}
+P4_REF=${P4_REF:-b4daa1dff26aba35dc210d326909c2b4aa26cb36}   # 0.5.6-beta, the newest release
 ZIG=${ZIG:-python3 -m ziglang}
 B=build; mkdir -p $B out
 if [ -z "${P4:-}" ]; then
@@ -33,6 +33,11 @@ if [ ! -d $B/src ]; then
   sed -i 's|^#define SIM_UNIX_AT_BOOT .*|extern uint32_t hx_demo_boot_unix;\n#define SIM_UNIX_AT_BOOT hx_demo_boot_unix|' $B/src/sim/sim.h
   # esp_restart() is ignored by the console's simulator; in the demo it asks the page to restart the console (so a new theme shows)
   sed -i 's|^extern "C" void esp_restart(void) {.*|extern "C" void hx_demo_restart(void);\nextern "C" void esp_restart(void) { hx_demo_restart(); }|' $B/src/sim/sim_platform.cpp
+  # the simulator's map-tile coroutine (ucontext, only with SIM_TILES=1) doesn't exist in WebAssembly: the demo has no tasks
+  if grep -q '#include <ucontext.h>' $B/src/sim/sim_platform.cpp; then
+    perl -0pi -e 's|#include <ucontext\.h>.*?\nextern "C" void sim_task_run\(void\) \{[^\n]*\n|extern "C" void sim_task_create(void (*fn)(void *), const char *name) { (void)fn; (void)name; }\nextern "C" void sim_task_yield(void) {}\nextern "C" void sim_task_run(void) {}\n|s' $B/src/sim/sim_platform.cpp
+    ! grep -q ucontext $B/src/sim/sim_platform.cpp || { echo "build.sh: the task stub didn't apply"; exit 1; }
+  fi
   grep -q hx_emoji_bin $B/src/main/fonts.cpp && grep -q hx_dem_bin $B/src/main/ui_holo.cpp && grep -q hx_demo_boot_unix $B/src/sim/sim.h \
     && grep -q "esp_restart(void) { hx_demo_restart(); }" $B/src/sim/sim_platform.cpp \
     || { echo "build.sh: the source edits didn't apply (hoptics-p4 changed?)"; exit 1; }
@@ -83,6 +88,7 @@ if [ ! -f $B/liblvgl93.a ]; then
 fi
 O=$B/obj; rm -rf $O; mkdir -p $O
 SRCS="$(ls $S/main/ui*.cpp) $S/main/tones.cpp $S/main/theme.cpp $S/main/fonts.cpp $S/main/map.cpp $S/main/chasqui.cpp $S/main/tz.cpp"
+[ -f $S/main/prefs.cpp ] && SRCS="$SRCS $S/main/prefs.cpp"   # the Options page's settings (0.5.4-beta on)
 for f in $(ls $S/sim/*.cpp | grep -v sim_main.cpp) $SRCS; do echo "$CXX -c $f -o $O/$(basename $f).o"; done > $B/cxx.jobs
 for f in $S/main/hx_logo.c $S/main/fonts/*.c $S/emoji.c $S/dem.c; do echo "$CC -c $f -o $O/c_$(basename $f).o"; done >> $B/cxx.jobs
 xargs -P"${JOBS:-2}" -I{} sh -c '{}' < $B/cxx.jobs
