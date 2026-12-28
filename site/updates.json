@@ -4,8 +4,12 @@
     {
       "date": "Dec 2026",
       "tag": "released",
-      "title": "Hoptics dashboard 0.6.8 (Beta): a Chasqui command post on the M7",
+      "title": "Hoptics dashboard 0.7.1 (Beta): a Chasqui command post on the M7",
       "text": "The dashboard on the ThinkNode M7, Station G2, RC32 and bare Heltec V4 gets a Team tab that makes the node a Chasqui command post: create or join a team, see the runners on a map, answer a call for help with the nearest teammate and medic, call the roll and ask again, drop markers and set the team's buttons and quick reports. The team code stays in your browser. Try it on the Try page's M7. On the Beta update channel first."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Reach: see where your packets go (Hoptics-MC 0.3.9-beta, dashboards 0.7.0)",
       "text": "Ever wonder where a message ended up? Reach replays its trip on a map, tests how well your radio gets out, shows who hears you and traces a route step by step. It's on the T-Deck Plus, M9 and Heltec kits, the web page of every Hoptics-MC board, and the M7, G2, RC32 and Heltec dashboards. It's fresh, so tell us how it goes on yours."
     },
