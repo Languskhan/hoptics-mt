@@ -484,7 +484,7 @@
 <ul>
 <li><b>T-Deck Plus, ThinkNode M9 and the Heltec V4 and V4-R8 kits:</b> More &gt; <b>Reach</b>. Or open the menu of a message you sent and pick <b>Where it went</b>.</li>
 <li><b>Any Hoptics-MC companion board, from its web page</b> (bare Heltec boards and the Station G2's Lite companion too): the <b>Reach</b> tab.</li>
-<li><b>Dashboards, from 0.7.0 beta</b> (Station G2, RC32, and the ThinkNode M7's Beta build): the <b>Reach</b> tab, signed in as admin. The M7's Stable build (0.6.4) doesn't have it yet.</li>
+<li><b>Dashboards, from 0.7.0</b> (Station G2, RC32 and ThinkNode M7): the <b>Reach</b> tab, signed in as admin.</li>
 <li><b>P4 Console:</b> <a href="#p4-reach">its own Reach page</a> on the screen from 0.5.4-beta, and a Reach card on its web dashboard from 0.5.5-beta (current: 0.5.6-beta).</li>
 <li><b>Cardputer Zero:</b> <b>ctrl + E</b>, <a href="#zero-reach">its own Reach</a>.</li>
 <li><b>Hoptics Scope:</b> coming in the next Scope release (0.8.22, on main, not released yet). The released 0.8.11 doesn't have it.</li>
@@ -652,7 +652,7 @@
 <p>Firmware for the Elecrow ThinkNode M7, a MeshCore observer and repeater that runs on PoE. It has no screen: everything lives on its web page at <code>http://&lt;node's address&gt;/hoptics</code>, open in any browser on your network. It's built on agessaman's MeshCore observer firmware, which brings the MQTT uploads, broker presets and Ethernet.</p>
 <h4>Getting it going</h4>
 <ol>
-<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable tab has 0.6.4; the Beta tab has 0.7.2, which adds <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
+<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable and Beta tabs both have 0.7.2, with <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
 <li>Plug in a PoE network cable. No cable? Hold the button 5 seconds for a setup hotspot (open Wi-Fi that switches off after 10 idle minutes).</li>
 <li>Open the page and sign in with the node's admin password. The page won't sign in while that password is a default or shorter than 6 characters, so change it first.</li>
 </ol>
@@ -672,7 +672,7 @@
 <li><b>Packets</b>: every packet heard or sent; click one to see it decoded byte by byte.</li>
 <li><b>Chat</b>: Public and hashtag channels, read and send as this node, with a reply button on each message.</li>
 <li><b>Insights</b>: packet types, which repeaters hand packets to you, "who carries this node", hops and the busiest hours.</li>
-<li><b>Reach</b> (0.7.0 beta; not in the Stable 0.6.4 build): follow a packet across the mesh, test how well the node gets out, see who hears it, and trace a route step by step. Admin only. It uses the CoreScope server set for the regional map; with none set it shows only what this node heard. <a href="#mc-reach">How Reach works</a>.</li>
+<li><b>Reach</b> (from 0.7.0): follow a packet across the mesh, test how well the node gets out, see who hears it, and trace a route step by step. Admin only. It uses the CoreScope server set for the regional map; with none set it shows only what this node heard. <a href="#mc-reach">How Reach works</a>.</li>
 <li><b>MQTT</b>, <b>Advisor</b>, <b>Console</b> and <b>System</b>: upload servers and the regional feed; after a day of listening, suggested txdelay, rxdelay and other timings with the reasons; the MeshCore command line; and role, updates, backups and security.</li>
 </ul>
 <div class="gal">
