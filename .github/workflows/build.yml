@@ -123,6 +123,8 @@ jobs:
           # build against our patched device-ui instead of the upstream zip
           sed -i -E "s#https://github.com/meshtastic/device-ui/archive/[0-9a-f]+\.zip#symlink://$GITHUB_WORKSPACE/device-ui#" fw/platformio.ini
           grep -n "symlink://" fw/platformio.ini
+          # LovyanGFX 1.2.35 is gone from PlatformIO's registry: the same release from its own repository, at its commit
+          grep -rlF 'lovyan03/LovyanGFX@1.2.35' fw --include=platformio.ini | xargs -r sed -i 's#lovyan03/LovyanGFX@1\.2\.35#https://github.com/lovyan03/LovyanGFX/archive/1b87851ce2890ee36c97a3e79dbfb6e3a3e725df.zip#'
 
       - uses: actions/cache@v4
         with:
