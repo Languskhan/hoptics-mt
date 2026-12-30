@@ -225,6 +225,27 @@ static int panCheck(void)
     return pf ? 1 : 0;
 }
 
+// a theme's name as it goes in a file name: "Field Ops" -> fieldops
+static std::string themeFile(int t)
+{
+    std::string f;
+    for (const char *p = hoptics::THEME_NAMES[t]; *p; p++)
+        if (isalnum((unsigned char)*p))
+            f += (char)tolower((unsigned char)*p);
+    return f;
+}
+// the saved number: 0 to 3 keep what they always meant, every pick comes back, and nothing else is out of range
+static bool themeNumbers(void)
+{
+    using namespace hoptics;
+    bool ok = themeFromSaved(0) == TH_HOPTICS && themeFromSaved(1) == TH_EPAPER && themeFromSaved(2) == TH_NIGHTRED && themeFromSaved(3) == TH_AMBER;
+    for (int t = 0; t < TH_COUNT; t++)
+        ok = ok && themeFromSaved(themeToSaved(t)) == t;
+    for (uint32_t v : {4u, 9u, 10u + TH_COUNT, 255u, 0x7fffffffu, 0xffffffffu})
+        ok = ok && themeFromSaved(v) == TH_HOPTICS;
+    return ok && themeToSaved(-1) == 0 && themeToSaved(TH_COUNT) == 0;
+}
+
 int main(int argc, char **argv)
 {
     if (argc > 1 && sscanf(argv[1], "%dx%d", &WD, &HT) != 2) {
@@ -235,6 +256,7 @@ int main(int argc, char **argv)
         return 2;
     if (argc > 2)
         outDir = argv[2];
+    printf("theme numbers: %d failed checks\n", themeNumbers() ? 0 : 1);
     setenv("TZ", "PST8PDT", 1);
     lv_init();
     lv_tick_set_cb(tick_cb);
@@ -551,27 +573,26 @@ int main(int argc, char **argv)
     fclose(jf);
     printf("snapshot %zu bytes\n", js.size());
 
-    const char *tn[4] = {"midnight", "daylight", "nightred", "amber"};
     // every theme, the same five screens: the website's theme comparison uses these
-    for (int t = 0; t < 4; t++) {
+    for (int t = 0; t < hoptics::TH_COUNT; t++) {
         ui.setTheme(t);
         ui.selectTab(HopticsUI::T_HOME);
         pump(100);
-        shot((std::string("20_home_") + tn[t]).c_str());
+        shot((std::string("20_home_") + themeFile(t)).c_str());
         ui.selectTab(HopticsUI::T_LIVE);
         pump(50);
-        shot((std::string("25_live_") + tn[t]).c_str());
+        shot((std::string("25_live_") + themeFile(t)).c_str());
         ui.selectTab(HopticsUI::T_STATS);
         lv_obj_scroll_to_y(ui.pages[HopticsUI::T_STATS], 0, LV_ANIM_OFF);
         pump(20);
-        shot((std::string("21_stats_") + tn[t]).c_str());
+        shot((std::string("21_stats_") + themeFile(t)).c_str());
         ui.selectTab(HopticsUI::T_MAP);
         pump(50);
-        shot((std::string("22_map_") + tn[t]).c_str());
+        shot((std::string("22_map_") + themeFile(t)).c_str());
         ui.openChat(1);
         lv_textarea_set_text(ui.chatInput, "");
         pump(50);
-        shot((std::string("23_chat_") + tn[t]).c_str());
+        shot((std::string("23_chat_") + themeFile(t)).c_str());
         ui.closeChat();
     }
     ui.setTheme(0);
@@ -607,10 +628,10 @@ int main(int argc, char **argv)
     pump(50);
     shot("34_wizard_theme");
     lv_obj_add_flag(ui.wizOv, LV_OBJ_FLAG_HIDDEN);
-    ui.setTheme(1);
+    ui.setTheme(hoptics::TH_EPAPER);
     ui.openSettings();
     pump(50);
-    shot("24_settings_daylight");
+    shot("24_settings_epaper");
     ui.setTheme(0);
     ui.hasBluetooth = true;
     ui.setBluetoothEnabled(true, 482913);
@@ -1355,18 +1376,17 @@ int main(int argc, char **argv)
         expect(lv_obj_has_flag(ui.chatOv, LV_OBJ_FLAG_HIDDEN), "trackball left: chat closed");
 
         // focus in every theme
-        const char *tn[4] = {"midnight", "daylight", "nightred", "amber"};
-        for (int t = 0; t < 4; t++) {
+        for (int t = 0; t < hoptics::TH_COUNT; t++) {
             ui.setTheme(t);
             key('n');
             lv_group_focus_obj(ui.sortBtns[3]); // the tab remembers its last row: start from the sort buttons
             key(LV_KEY_DOWN, 4);
             expect(focused() == ui.nodeRows[1].row, "theme: second node row");
-            kshot((std::string("70_keys_nodes_") + tn[t]).c_str());
+            kshot((std::string("70_keys_nodes_") + themeFile(t)).c_str());
             ui.openSettings();
             pump(50);
             key(LV_KEY_DOWN, 3);
-            kshot((std::string("70b_keys_settings_") + tn[t]).c_str());
+            kshot((std::string("70b_keys_settings_") + themeFile(t)).c_str());
             key(LV_KEY_ESC);
         }
         ui.setTheme(0);
@@ -1472,11 +1492,11 @@ int main(int argc, char **argv)
             lv_obj_add_flag(ui.toast, LV_OBJ_FLAG_HIDDEN);
             ui.gpsMode = 1;
         }
-        for (int t = 0; t < 4; t++) {
+        for (int t = 0; t < hoptics::TH_COUNT; t++) {
             ui.setTheme(t);
             ui.keyCommand(HopticsUI::KEY_LOCATION);
             key(LV_KEY_DOWN);
-            kshot((std::string("76_keys_location_") + tn[t]).c_str());
+            kshot((std::string("76_keys_location_") + themeFile(t)).c_str());
             key(LV_KEY_ESC);
         }
         ui.setTheme(0);
@@ -1882,7 +1902,7 @@ int main(int argc, char **argv)
         press(ui.sheetOv, "Yes, clear");
         ck(didReset == 'M' && ui.convs.empty(), "all messages gone");
         ui.addMessage(0, 0x11aa2204, now, "back again", 0, 7, true);
-        ui.setTheme((ui.themeIdx + 1) % HopticsUI::TH_COUNT);
+        ui.setTheme((ui.themeIdx + 1) % hoptics::TH_COUNT);
         ui.openChat(0);
         shot("96_chat_other_theme");
         ui.closeChat();

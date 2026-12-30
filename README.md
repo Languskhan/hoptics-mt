@@ -40,7 +40,7 @@ is upstream Meshtastic 2.8.3, unchanged.
 - **Live**: every packet as it's heard, like a DMR hotspot last-heard list: who, packet type, direct
   or how many hops, RSSI/SNR. Filter All / RF only / **MQTT only** (MQTT rows have a violet edge).
 - **Map**: nodes that share GPS are plotted around you on an OpenStreetMap street map (themed to match:
-  dark, daylight, night-red, amber), with range rings. Drag to look around, Fit to come back. Tiles
+  dark, light, red, amber), with range rings. Drag to look around, Fit to come back. Tiles
   download over Wi-Fi only for what you are looking at (OSM's tile policy forbids prefetching), are
   checked against pinned root CAs, and are saved on flash (up to 1.5 MB, always leaving 1 MB free) so
   viewed areas still show without Wi-Fi. Settings > MAP turns it off or clears the saved tiles. Direct
@@ -75,8 +75,9 @@ is upstream Meshtastic 2.8.3, unchanged.
 - **City locator** (offline): a "Now in <town>" pop-up when you arrive somewhere new,
   your town on Home, and "Near: 13 km NE of <town>" for other nodes. Uses GeoNames towns of 5,000+
   people built into the firmware, so it needs no internet. It's also shown on the web page.
-- **Themes**: Midnight (dark), **Daylight** (high-contrast dark-on-white for direct sun), **Night Red**
-  (red-only, keeps night vision) and Amber terminal.
+- **Themes**: the same 15 as every Hoptics screen and web page: Hoptics, Plain (no pictures), 8-Bit, Containment,
+  Terminal, Rainbow, Waifu, Field Ops, Bunker, Bluffman, **Night red** (red only, keeps night vision), Amber CRT,
+  Dracula, Waterfall and **E-paper** (black on white, for direct sun).
 
 **On your network** (when the node is on Wi-Fi): open `https://<node-ip>/hoptics` and sign in with the PIN from
 Settings → Connect → Web page for a live dashboard
@@ -262,7 +263,7 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 
 ## Tested so far
 
-- **Rendering**: every screen in all 4 themes, rendered on a PC with the real UI code (see `harness/`).
+- **Rendering**: every screen, and the main ones in all 15 themes, rendered on a PC with the real UI code (see `harness/`).
 - **Stress simulation** (`harness/stress.cpp`, built with AddressSanitizer + UBSan): an 8-hour session with
   400 nodes against the 300-node cap (eviction tested), hostile/emoji/oversized names, 111k packets
   including a 30-packets-per-second flood every hour, 1,253 messages, constant tab and overlay switching,
@@ -350,7 +351,9 @@ Hoptics MT is free. If it's useful to you, you can
 the radio, and a link at the bottom of the web dashboard). Bug reports and testing on more kits help just
 as much.
 
-License: GPL-3.0 (same as Meshtastic firmware and device-ui). City data © GeoNames (https://www.geonames.org),
+License: GPL-3.0 (same as Meshtastic firmware and device-ui). The Terminal, Bunker and Amber CRT themes' letters are
+JetBrains Mono (SIL OFL 1.1, `assets/fonts`), 8-Bit's are Unscii (public domain), and Dracula uses the
+[Dracula](https://github.com/dracula/dracula-theme) palette (MIT). City data © GeoNames (https://www.geonames.org),
 CC BY 4.0.
 
 ## The website
