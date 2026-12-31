@@ -25,46 +25,63 @@
   fwButtons.forEach(b => b.addEventListener('click', () => setFw(b.dataset.setFw, true)));
   setFw(d.dataset.fw || 'mt', false);
 
-  // ---------- theme: the firmware's four themes, for the whole page ----------
-  const THEMES = {
-    midnight: ['Midnight', 'The default. Dark background with bright accents for indoor and evening use.'],
-    daylight: ['Daylight', 'Light background and strong contrast so the screen stays readable in full sun.'],
-    nightred: ['Night-red', 'Red on black only, to keep your night vision at night.'],
-    amber: ['Amber', 'Warm amber on black. Softer than Midnight for dim rooms and night driving.'],
-  };
-  const themeButtons = $$('[data-set-theme]');
+  // ---------- the page's own look: four of the firmware's themes ----------
+  const LOOKS = ['midnight', 'daylight', 'nightred', 'amber']; // Hoptics, E-paper, Night red, Amber CRT
+  const lookButtons = $$('[data-set-theme]');
   function setTheme(t, keep) {
-    if (!THEMES[t]) return;
+    if (!LOOKS.includes(t)) return;
     (keep ? swap : (f) => f())(() => {
       d.dataset.theme = t;
-      themeButtons.forEach(b => {
-        const on = b.dataset.setTheme === t;
-        b.setAttribute(b.getAttribute('role') === 'tab' ? 'aria-selected' : 'aria-pressed', String(on));
-        if (b.getAttribute('role') === 'tab') b.tabIndex = on ? 0 : -1;
-      });
-      const name = $('#theme-name'), use = $('#theme-use');
-      if (name) name.textContent = THEMES[t][0];
-      if (use) use.textContent = THEMES[t][1];
-      $$('img[data-screen]').forEach(img => {
-        img.src = img.dataset.base + img.dataset.screen + '-' + t + '.png';
-        img.alt = img.dataset.label + ' screen, ' + THEMES[t][0] + ' theme';
-      });
+      lookButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
       const meta = $('meta[name="theme-color"]');
       if (meta) meta.content = getComputedStyle(d).getPropertyValue('--bg').trim();
     });
     if (keep) save('hoptics-theme', t);
     told('theme');
   }
-  themeButtons.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme, true)));
-  const tabs = themeButtons.filter(b => b.getAttribute('role') === 'tab');
-  tabs.forEach((b, i) => b.addEventListener('keydown', e => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const n = tabs[(i + step + tabs.length) % tabs.length];
-    setTheme(n.dataset.setTheme, true); n.focus();
-  }));
+  lookButtons.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme, true)));
   setTheme(d.dataset.theme || 'midnight', false);
+
+  // ---------- the firmware's 15 themes: pick one, see the screens ----------
+  const THEMES = {
+    'hoptics': 'The default. Dark glass with bright accents.',
+    'plain': 'Hoptics with nothing behind it. The least to draw.',
+    '8bit': 'Green handheld-game screen with pixel letters.',
+    'containment': 'Black steel, warning stripes and red light.',
+    'terminal': 'Green text on black, like an old terminal.',
+    'rainbow': 'Bright sky, clouds and a rainbow.',
+    'waifu': 'Soft pinks and cherry blossom.',
+    'fieldops': 'Olive and sand, for the field.',
+    'bunker': 'Phosphor green, down in the bunker.',
+    'bluffman': 'Yellow on night blue, over a radio mast.',
+    'nightred': 'Red only and dim on purpose, to keep your night vision.',
+    'ambercrt': 'Warm amber on black. Easy in a dim room.',
+    'dracula': 'The well-known purple and grey code colours.',
+    'waterfall': 'A spectrum waterfall in blues and yellow.',
+    'epaper': 'Black on white. The one for full sun.',
+  };
+  const tabs = $$('[data-pick]');
+  function pick(b) {
+    const t = b.dataset.pick, title = b.textContent.trim();
+    tabs.forEach(x => { x.setAttribute('aria-selected', String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+    $('#theme-name').textContent = title;
+    $('#theme-use').textContent = THEMES[t];
+    $$('img[data-screen]').forEach(img => {
+      img.src = img.dataset.base + img.dataset.screen + '-' + t + '.webp';
+      img.alt = img.dataset.label + ' screen, ' + title + ' theme';
+    });
+  }
+  tabs.forEach((b, i) => {
+    b.addEventListener('click', () => pick(b));
+    b.addEventListener('keydown', e => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const n = tabs[(i + step + tabs.length) % tabs.length];
+      pick(n); n.focus();
+    });
+  });
+  if (tabs.length) pick(tabs[0]);
 
   // ---------- will this link work? signal, noise and spreading factor ----------
   // LoRa can decode below the noise. How far below depends on the spreading factor
