@@ -143,7 +143,7 @@ int main(int argc, char **argv)
         if (s % 557 == 0)
             ui.removeNode(ids[rnd(ids.size())]);
         if (s % 900 == 0 && s) // theme switch every 15 min
-            ui.setTheme((ui.theme() + 1) % HopticsUI::TH_COUNT);
+            ui.setTheme((ui.theme() + 1) % hoptics::TH_COUNT);
         if (s % 300 == 0) // we move around: city pop-ups
             ui.updatePosition(me, 397950000 + (int32_t)rnd(400000), -896550000 + (int32_t)rnd(400000), 70);
 
