@@ -4,6 +4,30 @@
     {
       "date": "Dec 2026",
       "tag": "released",
+      "title": "The same 15 themes everywhere",
+      "text": "Every Hoptics screen and web page now has the same 15 themes, from plain Hoptics to Night red and E-paper. In Hoptics-MC 0.3.14-beta, Hoptics MT 0.4.1, dashboard 0.7.5 (Beta), P4 Console 0.5.7-beta and Zero 0.16.15-beta."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Favourites and quieter pop-ups",
+      "text": "Hoptics-MC 0.3.12-beta: star a node to keep it at the top, and choose which messages pop up: all, only mentions, or none."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "M7 dashboard",
+      "text": "Tap a chat message to reply, see its path or find out where it went (0.7.4). The M7 also goes back to Ethernet by itself when the cable works (0.7.3). On the Beta channel."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
+      "title": "Cardputer Zero",
+      "text": "The Zero now asks before a new phone can connect (0.16.10-beta), and you can pick its start-up splash or use your own picture (0.16.13-beta)."
+    },
+    {
+      "date": "Dec 2026",
+      "tag": "released",
       "title": "Hoptics-MC 0.3.11-beta and dashboard 0.7.2: steadier all round",
       "text": "Fixes crashes when leaving a Chasqui team and when searching Nodes, and ignores damaged GPS sentences. The web page now tells you when an update is waiting for Install on the radio, and there's a \"No background\" theme. Bare Heltec V4 and V4-R8 owners: please tell us how it runs."
     },

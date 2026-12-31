@@ -301,7 +301,7 @@
 <h3>Nodes</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <h4>What it shows</h4>
-<p>Every radio yours has heard: how long ago, how many hops away and how far. <span data-only="mt">Sort by recent, signal, hops or name. A node's page shows its sensor readings (if it shares them), signal, battery, channel use, position, distance and an SNR history graph, with buttons to message it, trace the route or ask for its position. From v0.4.0 you can also find a node by name or ID, list only some of them (online, heard direct, favourites, on the map and more), and mark a node as a favourite, ignore it, or use the <a href="#mt-finder">signal finder</a>.</span><span data-only="mc">They're sorted into chat radios, repeaters, room servers and sensors, and you can search all your contacts by name or key: just type, or tap Find on a touch board. A repeater or room you run can be <a href="#manage">managed</a> from here.</span></p>
+<p>Every radio yours has heard: how long ago, how many hops away and how far. <span data-only="mt">Sort by recent, signal, hops or name. A node's page shows its sensor readings (if it shares them), signal, battery, channel use, position, distance and an SNR history graph, with buttons to message it, trace the route or ask for its position. From v0.4.0 you can also find a node by name or ID, list only some of them (online, heard direct, favourites, on the map and more), and mark a node as a favourite, ignore it, or use the <a href="#mt-finder">signal finder</a>.</span><span data-only="mc">They're sorted into chat radios, repeaters, room servers and sensors. From 0.3.12-beta, <b>★ Favourite</b> on a node's page keeps it at the top, and the ★ filter lists only those. You can search all your contacts by name or key: just type, or tap Find on a touch board. A repeater or room you run can be <a href="#manage">managed</a> from here.</span></p>
 <h4>What it's for</h4>
 <p>Checking someone is on the air without sending a message: "heard 40 seconds ago, direct" says it all.</p>
 </article>
@@ -320,7 +320,7 @@
 <h3>Settings</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <p data-only="mt">The gear opens a list of categories: <b>Radio, Channels, Connect, MQTT, Display, Sensors, Storage, System</b>, each its own page, plus <b>All Meshtastic settings</b> with every option the firmware has. That covers every Meshtastic 2.8 preset and region, including the ham 70 cm and 1.25 m bands in licensed mode, a country picker for a legal region, and local-mesh presets that set region, preset and slot in one tap. On the Location screen you can type in a fixed position.</p>
-<p data-only="mc">The More tab opens with quick switches for Wi-Fi, Bluetooth, GPS and sound (tap to flip, hold for their page), then six categories that each show what they're set to: <b>Radio</b> (presets or a custom radio, asked before anything changes; path hash size; region), <b>Messages</b> (auto-add rules, telemetry privacy), <b>Connect</b> (Bluetooth PIN, Wi-Fi, web page, live feed), <b>Display</b>, <b>Location</b> and <b>System</b>.</p>
+<p data-only="mc">The More tab opens with quick switches for Wi-Fi, Bluetooth, GPS and sound (tap to flip, hold for their page), then six categories that each show what they're set to: <b>Radio</b> (presets or a custom radio, asked before anything changes; path hash size; region), <b>Messages</b> (auto-add rules, telemetry privacy, and from 0.3.12-beta <b>Notifications</b>: all messages, only mentions of you, or none, for every channel or one at a time), <b>Connect</b> (Bluetooth PIN, Wi-Fi, web page, live feed), <b>Display</b>, <b>Location</b> and <b>System</b>.</p>
 </article>
 
 <article class="entry" id="themes">
@@ -486,7 +486,7 @@
 <li><b>T-Deck Plus, ThinkNode M9 and the Heltec V4 and V4-R8 kits:</b> More &gt; <b>Reach</b>. Or open the menu of a message you sent and pick <b>Where it went</b>.</li>
 <li><b>Any Hoptics-MC companion board, from its web page</b> (bare Heltec boards and the Station G2's Lite companion too): the <b>Reach</b> tab.</li>
 <li><b>Dashboards, from 0.7.0</b> (Station G2, RC32 and ThinkNode M7): the <b>Reach</b> tab, signed in as admin.</li>
-<li><b>P4 Console:</b> <a href="#p4-reach">its own Reach page</a> on the screen from 0.5.4-beta, and a Reach card on its web dashboard from 0.5.5-beta (current: 0.5.6-beta).</li>
+<li><b>P4 Console:</b> <a href="#p4-reach">its own Reach page</a> on the screen from 0.5.4-beta, and a Reach card on its web dashboard from 0.5.5-beta (current: 0.5.7-beta).</li>
 <li><b>Cardputer Zero:</b> <b>ctrl + E</b>, <a href="#zero-reach">its own Reach</a>.</li>
 <li><b>Hoptics Scope:</b> coming in the next Scope release (0.8.22, on main, not released yet). The released 0.8.11 doesn't have it.</li>
 </ul>
@@ -559,7 +559,7 @@
 <p>Turn on "Chat on the web page" on the radio to read and send channel messages, with a Reply button on each one. Direct messages never go to the page. <b>Settings</b> (top right, once signed in) changes the radio from the page: every Meshtastic setting section by section, the same list as All Meshtastic settings on the radio, plus your node's names and the primary channel's MQTT uplink and downlink. Only what you change is sent, the radio checks each value, and passwords never come to the page (leave a password box blank to keep it). Most changes restart the radio: sign in again with the same PIN. Settings also has optional alerts to Discord or ntfy, <a href="#backup">backup and restore</a>, and firmware updates.</p>
 </div>
 <div data-only="mc">
-<p>Turn it on under More → Connect → Web page and sign in with the 6-digit PIN shown on the radio. Live traffic, a street map with live routes, channel messages (you can send from the browser) with the Reach log and its <a href="#reach">✓ Verified</a> mark, <a href="#mc-reach">Reach</a>, the <a href="#chasqui">Chasqui team</a>, charts (traffic, signal, packet types, hops, busiest repeaters, noise, battery, memory), <a href="#los">line of sight</a>, <a href="#manage">repeater management</a>, Site check, the device log, firmware updates, <a href="#backup">backup and restore</a>, offline map tiles, and with a card, Files. The palette button picks from 21 themes, saved in your browser.</p>
+<p>Turn it on under More → Connect → Web page and sign in with the 6-digit PIN shown on the radio. Live traffic, a street map with live routes, channel messages (you can send from the browser) with the Reach log and its <a href="#reach">✓ Verified</a> mark, <a href="#mc-reach">Reach</a>, the <a href="#chasqui">Chasqui team</a>, charts (traffic, signal, packet types, hops, busiest repeaters, noise, battery, memory), <a href="#los">line of sight</a>, <a href="#manage">repeater management</a>, Site check, the device log, firmware updates, <a href="#backup">backup and restore</a>, offline map tiles, and with a card, Files. The palette button picks from the same 15 themes, saved in your browser.</p>
 <p>The page is <b>HTTPS only</b>. The radio makes its own certificate, so the browser warns on the first visit: trust the radio's certificate once to stop the warning. See <a href="#security">security</a>.</p>
 </div>
 </article>
@@ -653,7 +653,7 @@
 <p>Firmware for the Elecrow ThinkNode M7, a MeshCore observer and repeater that runs on PoE. It has no screen: everything lives on its web page at <code>http://&lt;node's address&gt;/hoptics</code>, open in any browser on your network. It's built on agessaman's MeshCore observer firmware, which brings the MQTT uploads, broker presets and Ethernet.</p>
 <h4>Getting it going</h4>
 <ol>
-<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable and Beta tabs both have 0.7.2, with <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
+<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable tab has 0.7.2 and the Beta tab 0.7.5, both with <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
 <li>Plug in a PoE network cable. No cable? Hold the button 5 seconds for a setup hotspot (open Wi-Fi that switches off after 10 idle minutes).</li>
 <li>Open the page and sign in with the node's admin password. The page won't sign in while that password is a default or shorter than 6 characters, so change it first.</li>
 </ol>
@@ -692,6 +692,7 @@
 <ul>
 <li><b>Roles</b>: switch between observer, repeater, room server, companion and KISS. Before a change, it warns what that role would do to the mesh at your spot.</li>
 <li><b>Alerts</b> (optional) to a Discord webhook or an ntfy topic: quiet repeaters, new nodes, a daily summary, the spot changing from one day to the next, and the chip running hot.</li>
+<li><b>Message menu</b> (from 0.7.4): tap a chat message for its details and route, then reply, message the sender privately, show the path on the map, send your own again, see <b>Where it went</b>, block the sender or delete it. Block and Delete only change what your browser shows.</li>
 <li><b>Direct messages</b> (off until you turn them on): a second chat identity people add from its advert, with delivery receipts.</li>
 <li><b>Remote admin</b> on the Neighbours tab: sign in to another repeater or room. Its password is sent once and never stored.</li>
 <li><b>Viewer password</b>: a second, read-only login so others can watch the stats, map, packets and Public chat.</li>
@@ -707,7 +708,7 @@
 <div class="where"><span class="mc">MeshCore</span><span>Station G2</span><span>Heltec RC32</span><span>Wi-Fi</span></div>
 <h4>What it is</h4>
 <p>The same web dashboard as the <a href="#m7">ThinkNode M7</a>, on boards that join your Wi-Fi. On the Download page pick <b>Observer + repeater (Hoptics dashboard)</b> or <b>Observer + room server (Hoptics dashboard)</b>. The B&amp;Q Station G2 and the Heltec RadioCore RC32 are on the Beta tab. The same two roles for a bare Heltec V4 or V4-R8 are on the Testing tab and have not run on a real board yet.</p>
-<p>The G2 and RC32 run dashboard 0.7.2 beta, with the <a href="#mc-reach">Reach</a> tab. It uses the CoreScope server you set for the regional map; with none set it shows only what this node heard.</p>
+<p>The G2 and RC32 run dashboard 0.7.5 beta, with the <a href="#mc-reach">Reach</a> tab. It uses the CoreScope server you set for the regional map; with none set it shows only what this node heard.</p>
 <h4>Getting it going</h4>
 <ol>
 <li>Install it from the <a href="../download/">Download page</a> and leave the radio plugged in.</li>
@@ -738,7 +739,7 @@
 <li>Nothing else. Hoptics brings its own radio program, <b>Hoptics Radio</b>: MeshCore itself, driving the cap's LoRa chip directly from the Zero's Linux (the cap has no firmware of its own). The installer sets everything up, including SPI and I2C if they are off.</li>
 </ul>
 <h4>Install</h4>
-<p>Hoptics Zero is a normal Linux package (a <code>.deb</code>), from 0.15.8-beta. The current build is 0.16.9-beta.</p>
+<p>Hoptics Zero is a normal Linux package (a <code>.deb</code>), from 0.15.8-beta. The current build is 0.16.15-beta.</p>
 <ol>
 <li>On the <a href="../download/?radio=cardputer-zero#beta">Download page</a>, pick the Cardputer Zero and press <b>Copy the command</b>.</li>
 <li>Open the Zero's terminal, or log in from your computer: <code>ssh pi@&lt;the Zero's address&gt;</code>.</li>
@@ -784,8 +785,9 @@
 <h3>Make it yours: themes, wallpaper, favourites and your spot</h3>
 <div class="where"><span class="mc">MeshCore</span><span>Cardputer Zero</span></div>
 <ul>
-<li><b>Themes</b> (from 0.16.5-beta): <b>More &gt; Display &gt; Theme</b>. Eight are the Zero's own: <b>8-Bit</b>, <b>Containment</b>, <b>Terminal</b>, <b>Rainbow</b>, <b>Waifu</b>, <b>Field Ops</b>, <b>Bunker</b> and, from 0.16.7-beta, <b>Bluffman</b>: a comic-book night with the mesh strung over the rooftops. Leave Wallpaper on None to see a theme's own picture. If a TV is plugged in, it changes outfit at the same moment.</li>
+<li><b>Themes</b> (from 0.16.5-beta): <b>More &gt; Display &gt; Theme</b>. From 0.16.15-beta it has <a href="#themes">the same 15</a> as every other Hoptics screen. Leave Wallpaper on None to see a theme's own picture. If a TV is plugged in, it changes outfit at the same moment.</li>
 <li><b>Your own wallpaper</b> (from 0.16.4-beta): name a PNG <code>hoptics-wallpaper.png</code> (up to 2560x1600) and put it on the SD card's boot drive, the one your computer shows when the card is in it. Then pick <b>More &gt; Display &gt; Wallpaper &gt; My picture</b>. To swap it, replace the file, pick None, then My picture again.</li>
+<li><b>Your own start-up splash</b> (from 0.16.13-beta): <b>More &gt; Display &gt; Start-up splash</b>. Pick one of the four animations (Signal, First hop, Waterfall, Ridgeline), any of them at random, or <b>My picture</b>: a PNG named <code>hoptics-splash.png</code> on the SD card's boot drive. 320x170 fits exactly. <code>sudo hoptics-logo stock</code> puts the M5Stack logo back at power-on.</li>
 <li><b>Favourites</b> (from 0.16.4-beta): open a contact and press <b>Favourite</b>. Your favourites sit at the top of Nodes and are never replaced when the radio's list is full.</li>
 <li><b>Choose where you are</b> (from 0.16.6-beta): <b>More &gt; Location &gt; Pick my position on the map</b>. Move the map with F, X, Z, C until the cross is on your spot, then press Enter. Or type it as latitude, longitude. No GPS fix indoors? Now it doesn't matter. Don't want to show your front door? Pick the park down the road. The GPS leaves your choice alone until you press <b>Use the GPS again</b>. Your adverts carry it only while <b>Share my position</b> is on. A Chasqui team still gets your real position.</li>
 </ul>
@@ -832,7 +834,7 @@
 <li><b>New on the TV in 0.16</b>: write and send messages from the couch, see every node on a map (<b>Map</b> on the Nodes page, or <b>See on map</b> on a node's own page), follow your team in <b>Team</b>, and see who hears you in <b>Reach</b>.</li>
 <li><b>TV shows only a zoomed-in corner?</b> Run <code>sudo hoptics-tv-mode 1080p</code> (or <code>720p</code>), then <code>sudo reboot</code>. <code>sudo hoptics-tv-mode auto</code> undoes it.</li>
 <li><b>The TV and the Pi desktop</b> (from 0.12.0-beta): with <code>--hdmi</code>, the TV is Hoptics' from boot and the Pi desktop isn't started, which also leaves Hoptics more memory. Press <b>ctrl + D</b>, then OK, to give the TV to the desktop, along with your USB or Bluetooth keyboard. The Zero's own keys stay with Hoptics, so ctrl + D and OK bring the TV back. Going back closes the desktop and anything open in it. Hoptics restarts by itself each time; the radio keeps running. The desktop keeps the TV until you switch back or reboot. Over SSH: <code>sudo hoptics-tv desktop</code> or <code>sudo hoptics-tv hoptics</code>. To keep the desktop at boot, leave <code>--hdmi</code> out.</li>
-<li><b>The MeshCore phone app</b>: on by default. Connect the app to the Zero's address on port <b>5001</b> (not 5000). The app and the screens share the radio, and each sees every message: the Zero keeps the last 256 for the app until it restarts, so your phone catches up when it connects. A channel you join in the app shows on the Zero at once. One you join on the Zero shows in the app the next time it connects. Answer a chat from the app and its badge clears on the Zero (from 0.16.6-beta). Only devices on your home network can connect, and the radio's private key and factory reset are refused there. To turn it off, remove <code>--app-port 5001 --app-lan</code>.</li>
+<li><b>The MeshCore phone app</b>: on by default. Connect the app to the Zero's address on port <b>5001</b> (not 5000). The app and the screens share the radio, and each sees every message: the Zero keeps the last 256 for the app until it restarts, so your phone catches up when it connects. A channel you join in the app shows on the Zero at once. One you join on the Zero shows in the app the next time it connects. Answer a chat from the app and its badge clears on the Zero (from 0.16.6-beta). From 0.16.10-beta the Zero asks on its screen the first time a phone connects: <b>OK</b> lets it in, <b>ESC</b> refuses, and no answer within a minute is a no. It asks again if the phone's address changes. Only devices on your home network can connect, and the radio's private key and factory reset are refused there. To turn it off, remove <code>--app-port 5001 --app-lan</code>.</li>
 <li><b>Map</b>: on Wi-Fi the street map downloads OpenStreetMap tiles for the areas you look at and keeps them, so they work offline later (up to 500 MB). Tiles you copy to <code>/var/lib/hoptics-zero/tiles/&lt;z&gt;/&lt;x&gt;/&lt;y&gt;.png</code> are used first. <code>--no-map-download</code> keeps the map offline.</li>
 <li><b>GPS</b>: read from the cap's GNSS. Your position shows on the map once it has a fix, or <a href="#zero-yours">pick your spot yourself</a>. <code>--gps off</code> turns it off.</li>
 <li><b>Packet log</b>: every packet heard, one line each, in <code>/var/lib/hoptics-zero/packets/</code> (one file a day, 30 days kept). <code>--no-log</code> turns it off.</li>
@@ -1095,7 +1097,7 @@
 <h3>Battery and power</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <p data-only="mt">A clear warning shows when the battery runs low. On battery, the T-Deck and M9 use Meshtastic's power saving (light sleep while the screen and Wi-Fi are off). On USB or a charger, radios stay awake with the screen off.</p>
-<p data-only="mc">Every board warns when the cell gets low and powers itself down near empty (3.4 V), rather than fading out mid-packet or wearing the cell. Charge it and press reset to bring it back. It only acts on a cell it has seen healthy, so a board on USB with no battery is left alone. The processor eases to 80 MHz while the screen is dark.</p>
+<p data-only="mc">The T-Deck Plus, the RC32 and the Heltec V4 and V4-R8 boards warn when the cell gets low and power themselves down near empty (3.4 V), rather than fading out mid-packet or wearing the cell. The ThinkNode M9 doesn't do this, and the Station G2 can't read a battery. Charge it and press reset to bring it back. It only acts on a cell it has seen healthy, so a board on USB with no battery is left alone. The processor eases to 80 MHz while the screen is dark.</p>
 </article>
 
 <p class="part">Help</p>

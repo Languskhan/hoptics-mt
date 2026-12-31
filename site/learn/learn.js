@@ -40,32 +40,70 @@ const on=(ids,f)=>{ids.forEach(i=>el(i).addEventListener('input',f));f()};
 on(['db-r'],()=>{const d=num('db-r'),p=Math.pow(10,d/10),r=Math.pow(10,d/20);el('db-v').textContent=(d>0?'+':'')+d+' dB';
  el('db-p').textContent=(p>=10?p.toFixed(0):p.toFixed(2))+'×';el('db-d').textContent=r.toFixed(2)+'×';el('db-e').textContent='0.16 W → '+(0.1585*p).toFixed(p<1?3:2)+' W'});
 // ---------- line of sight ----------
-on(['l-d','l-f','l-h1','l-h2','l-o','l-p','l-tx','l-g'],()=>{
- const d=Math.max(.1,num('l-d')),f=num('l-f'),h1=num('l-h1'),h2=num('l-h2'),o=num('l-o'),sens=num('l-p'),tx=num('l-tx'),g=num('l-g');
- const bulge=d*d*1000/(8*8495), fz=17.32*Math.sqrt((d/2)*(d/2)/((f/1000)*d)), mid=(h1+h2)/2, clr=mid-bulge-o;
- const fspl=20*Math.log10(d)+20*Math.log10(f)+32.44, rx=tx+g-fspl, m=rx-sens, hz=4.12*(Math.sqrt(h1)+Math.sqrt(h2));
- el('l-clr').textContent=clr.toFixed(1)+' m';el('l-fz').textContent=fz.toFixed(1)+' m';el('l-m').textContent=(m>0?'+':'')+m.toFixed(1)+' dB';
- const need=0.6*fz; let s;
- if(d>hz) s='Beyond the radio horizon ('+hz.toFixed(0)+' km for these heights): the earth itself is in the way. Go higher.';
- else if(clr<0) s='Blocked: the obstacle and the earth\'s curve rise above the straight line. Raise an antenna or move it.';
- else if(clr<need) s='Partly blocked: the line is clear, but less than 60% of the Fresnel zone ('+need.toFixed(1)+' m) is. Expect several dB of extra loss.';
- else s='Clear: the line and 60% of the Fresnel zone are clear. Free-space received level about '+rx.toFixed(0)+' dBm.';
- if(d<=hz&&m<10) s+=' Margin is thin: rain, leaves and movement will make it come and go.';
- el('l-say').textContent=s;
+// Every box must hold a number inside its own limits; says which one doesn't
+const wrong=ids=>{const e=ids.map(el).find(i=>i.type==='number'&&(i.value===''||i.validity.badInput||i.validity.rangeUnderflow||i.validity.rangeOverflow));
+ return e?e.labels[0].textContent+': enter a number from '+e.min+' to '+e.max+'.':''};
+// Loss over terrain, ITU-R P.526-16 section 4.5 (delta-Bullington). P: [km, m] points from A to B; h1, h2: antenna heights
+// above sea level (m); f: MHz. AE: effective earth radius (km)
+const AE=8500;
+function terrainLoss(P,d,h1,h2,f){
+ const lam=299.792458/f,max=(Q,g)=>Q.reduce((m,q)=>Math.max(m,g(q[0],q[1])),-Infinity),end=P.length-1;
+ const J=v=>v>-.78?6.9+20*Math.log10(Math.sqrt((v-.1)**2+1)+v-.1):0; // (31)
+ const bull=(Q,a,b)=>{ // 4.5.1
+  const up=(x,h)=>h+500*x*(d-x)/AE,nu=(x,h)=>(h-(a*(d-x)+b*x)/d)*Math.sqrt(.002*d/(lam*x*(d-x)));
+  const st=max(Q,(x,h)=>(up(x,h)-a)/x);let v;
+  if(st<(b-a)/d)v=max(Q,(x,h)=>nu(x,up(x,h)));
+  else{const sr=max(Q,(x,h)=>(up(x,h)-b)/(d-x)),x=(b-a+sr*d)/(st+sr);v=nu(x,a+st*x)}
+  const L=J(v);return L+(1-Math.exp(-L/6))*(10+.02*d)};
+ const smooth=(a,b)=>{ // 3.2: the bare round earth
+  const first=ae=>{const X=2.188*Math.cbrt(f)*Math.pow(ae,-2/3)*d,Y=h=>9.575e-3*Math.pow(f,2/3)*Math.pow(ae,-1/3)*h; // 3.1.1.2
+   const G=y=>y>2?17.6*Math.sqrt(y-1.1)-5*Math.log10(y-1.1)-8:20*Math.log10(y+.1*y**3);
+   return -(X>=1.6?11+10*Math.log10(X)-17.6*X:-20*Math.log10(X)-5.6488*Math.pow(X,1.425))-G(Y(a))-G(Y(b))};
+  if(d>=Math.sqrt(.002*AE)*(Math.sqrt(a)+Math.sqrt(b)))return first(AE);
+  const c=(a-b)/(a+b),m=250*d*d/(AE*(a+b)),k=2*Math.sqrt((m+1)/(3*m))*Math.cos(Math.PI/3+Math.acos(1.5*c*Math.sqrt(3*m/(m+1)**3))/3);
+  const d1=d/2*(1+k),d2=d-d1,h=((a-500*d1*d1/AE)*d2+(b-500*d2*d2/AE)*d1)/d,need=.552*Math.sqrt(1000*d1*d2*lam/d);
+  if(h>need)return 0;
+  return Math.max(0,(1-h/need)*first(500*(d/(Math.sqrt(a)+Math.sqrt(b)))**2))};
+ // 4.5.2: antenna heights above a smooth surface fitted to the ground
+ let v1=0,v2=0;for(let i=1;i<=end;i++){const [x,h]=P[i],[w,g]=P[i-1];v1+=(x-w)*(h+g);v2+=(x-w)*(h*(2*x+w)+g*(x+2*w))}
+ const mid=P.slice(1,-1),over=(x,h)=>h-(h1*(d-x)+h2*x)/d,ho=max(mid,over);let s1=(2*v1*d-v2)/d**2,s2=(v2-v1*d)/d**2;
+ if(ho>0){const at=max(mid,(x,h)=>over(x,h)/x),ar=max(mid,(x,h)=>over(x,h)/(d-x));s1-=ho*at/(at+ar);s2-=ho*ar/(at+ar)}
+ const a=h1-Math.min(s1,P[0][1]),b=h2-Math.min(s2,P[end][1]);
+ return bull(mid,h1,h2)+Math.max(0,smooth(a,b)-bull(mid.map(q=>[q[0],0]),a,b))}
+// Level ground with one sharp ridge, o metres high, x km from A
+const ridge=(d,x,o)=>{const P=[];for(let i=0;i<=200;i++)P.push([d*i/200,0]);const i=P.findIndex(q=>q[0]>=x-1e-9);if(Math.abs(P[i][0]-x)<1e-9)P[i][1]=o;else P.splice(i,0,[x,o]);return P};
+// ---------- end of the terrain maths ----------
+const LOS=['l-d','l-f','l-h1','l-h2','l-o','l-x','l-p','l-tx','l-g'];
+on(LOS,()=>{
+ const err=wrong(LOS);
+ if(err){['l-clr','l-dl','l-m'].forEach(i=>el(i).textContent='–');el('l-svg').innerHTML='';el('l-say').textContent=err;return}
+ const d=num('l-d'),f=num('l-f'),h1=num('l-h1'),h2=num('l-h2'),o=num('l-o'),xo=d*num('l-x')/100,sens=num('l-p'),tx=num('l-tx'),g=num('l-g');
+ const P=ridge(d,xo,o),line=x=>h1+(h2-h1)*x/d,curve=x=>500*x*(d-x)/AE,fz=x=>17.32*Math.sqrt(x*(d-x)/(f/1000*d));
+ // the tightest point: where the smallest share of the Fresnel zone is clear
+ let at=null;P.slice(1,-1).forEach(([x,h])=>{const c=line(x)-curve(x)-h,s=c/fz(x);if(!at||s<at.s)at={x,c,s,hill:h>0}});
+ const extra=terrainLoss(P,d,h1,h2,f),rx=tx+g-(20*Math.log10(d)+20*Math.log10(f)+32.44)-extra,m=rx-sens;
+ el('l-clr').textContent=at.c.toFixed(1)+' m';el('l-dl').textContent=extra.toFixed(1)+' dB';el('l-m').textContent=(m>0?'+':'')+m.toFixed(1)+' dB';
+  const path=at.s<0?(at.hill?'The hill':'The curve of the earth')+' blocks the straight line, so the signal has to bend over it.'
+  :at.s<.6?'The straight line is clear, but '+(at.hill?'the hill':'the ground')+' leaves only '+Math.floor(at.s*100)+'% of the Fresnel zone radius clear (aim for 60%).'
+  :'The straight line and at least 60% of the Fresnel zone radius are clear.';
+ const say=m<0?'Won\'t work with these numbers: the signal arrives '+(-m).toFixed(1)+' dB too weak for this preset.'
+  :m<10?'Unreliable: it gets through on paper, but fading, wet or moving leaves and local noise can easily use up '+m.toFixed(1)+' dB.'
+  :'Should work over open ground, with '+Math.floor(m)+' dB to spare for trees, buildings and noise.';
+ const fix=m>=10?'':at.s<.6?' Raise an antenna or move one.':' Use more antenna gain or a slower preset, or shorten the path.';
+ el('l-say').innerHTML='<b>'+say+'</b> '+path+fix+' Received level about '+rx.toFixed(0)+' dBm.';
  // drawing
- const W=600,H=240,base=196,top=Math.max(h1,h2,mid+fz,bulge+o)*1.12+1,Y=v=>base-v/top*176,X=t=>30+t*540;
- let g2='<defs><clipPath id="lclip"><rect x="0" y="0" width="600" height="'+base+'"/></clipPath></defs><g clip-path="url(#lclip)">';
- let fu='',fl='';for(let i=0;i<=40;i++){const t=i/40,lh=h1+(h2-h1)*t,r=17.32*Math.sqrt(d*t*d*(1-t)/((f/1000)*d));fu+=(i?' L':'M')+X(t).toFixed(1)+','+Y(lh+r).toFixed(1);fl=' L'+X(t).toFixed(1)+','+Y(lh-r).toFixed(1)+fl}
- g2+='<path d="'+fu+fl+' Z" fill="color-mix(in srgb,var(--cyan) 14%,transparent)" stroke="var(--cyan)" stroke-dasharray="4 4"/>';
- let p='M'+X(0)+','+base;for(let i=0;i<=40;i++){const t=i/40,b=4*t*(1-t)*bulge;p+=' L'+X(t).toFixed(1)+','+Y(b).toFixed(1)}p+=' L'+X(1)+','+base+' Z';
- g2+='<path d="'+p+'" fill="color-mix(in srgb,var(--mint) 25%,var(--panel))" stroke="var(--mint)"/>';
- const ob=bulge+o;if(o>0)g2+='<path d="M'+(X(.5)-40)+','+Y(bulge)+' Q'+X(.5)+','+(2*Y(ob)-Y(bulge))+' '+(X(.5)+40)+','+Y(bulge)+' Z" fill="color-mix(in srgb,var(--amber) 35%,var(--panel))" stroke="var(--amber)"/>';
- g2+='</g><line x1="0" y1="'+base+'" x2="600" y2="'+base+'" stroke="var(--line2)"/>';
- g2+='<line x1="'+X(0)+'" y1="'+Y(h1)+'" x2="'+X(1)+'" y2="'+Y(h2)+'" stroke="var(--cyan)" stroke-width="2"/>';
- g2+='<line x1="'+X(0)+'" y1="'+base+'" x2="'+X(0)+'" y2="'+Y(h1)+'" stroke="var(--text)" stroke-width="3"/><line x1="'+X(1)+'" y1="'+base+'" x2="'+X(1)+'" y2="'+Y(h2)+'" stroke="var(--text)" stroke-width="3"/>';
- g2+='<text x="'+(X(0)+6)+'" y="'+(Y(h1)-8)+'" fill="var(--soft)" font-size="12">A '+h1+' m</text><text x="'+(X(1)-6)+'" y="'+(Y(h2)-8)+'" text-anchor="end" fill="var(--soft)" font-size="12">B '+h2+' m</text>';
- g2+='<text x="300" y="222" text-anchor="middle" fill="var(--muted)" font-size="12">'+d+' km · earth curve '+bulge.toFixed(1)+' m at the middle · dashed: Fresnel zone</text>';
- el('l-svg').innerHTML=g2;
+ const base=196,X=x=>30+x/d*540,xs=[...Array(41).keys()].map(i=>d*i/40),top=Math.max(o+curve(xo),...xs.map(x=>line(x)+fz(x)))*1.12+1,Y=v=>base-v/top*176,pt=(x,y)=>X(x).toFixed(1)+','+Y(y).toFixed(1);
+ const zone='M'+xs.map(x=>pt(x,line(x)+fz(x))).concat([...xs].reverse().map(x=>pt(x,line(x)-fz(x)))).join(' L')+' Z';
+ let s='<defs><clipPath id="lclip"><rect x="0" y="0" width="600" height="'+base+'"/></clipPath></defs><g clip-path="url(#lclip)">'+
+ '<path d="'+zone+'" fill="color-mix(in srgb,var(--cyan) 14%,transparent)" stroke="var(--cyan)" stroke-dasharray="4 4"/>'+
+ '<path d="M'+X(0)+','+base+' L'+xs.map(x=>pt(x,curve(x))).join(' L')+' L'+X(d)+','+base+' Z" fill="color-mix(in srgb,var(--mint) 25%,var(--panel))" stroke="var(--mint)"/>';
+ if(o>0){const yb=Y(curve(xo)).toFixed(1);s+='<path d="M'+(X(xo)-14).toFixed(1)+','+yb+' L'+pt(xo,curve(xo)+o)+' L'+(X(xo)+14).toFixed(1)+','+yb+' Z" fill="color-mix(in srgb,var(--amber) 35%,var(--panel))" stroke="var(--amber)"/>'}
+ s+='</g><line x1="0" y1="'+base+'" x2="600" y2="'+base+'" stroke="var(--line2)"/>';
+ [[0,h1],[d,h2]].forEach(([x,h])=>s+='<line x1="'+X(x)+'" y1="'+base+'" x2="'+X(x)+'" y2="'+Y(h)+'" stroke="var(--text)" stroke-width="3"/>');
+ s+='<line x1="'+X(0)+'" y1="'+Y(h1)+'" x2="'+X(d)+'" y2="'+Y(h2)+'" stroke="var(--cyan)" stroke-width="2"/>'+
+ '<text x="'+(X(0)+6)+'" y="'+(Y(h1)-8)+'" fill="var(--soft)" font-size="12">A '+h1+' m</text><text x="'+(X(d)-6)+'" y="'+(Y(h2)-8)+'" text-anchor="end" fill="var(--soft)" font-size="12">B '+h2+' m</text>'+
+ '<text x="300" y="222" text-anchor="middle" fill="var(--muted)" font-size="12">'+d+' km · earth curve '+curve(d/2).toFixed(1)+' m, Fresnel zone '+fz(d/2).toFixed(1)+' m at the middle (dashed)</text>';
+ el('l-svg').innerHTML=s;
 });
 // ---------- chirp builder ----------
 function chirp(){const sf=+el('c-sf').value,n=1<<sf,v=Math.min(+el('c-v').value,n-1);el('c-v').max=n-1;el('c-vv').textContent=v;
@@ -146,18 +184,24 @@ on(['d-hex'],()=>{const raw=el('d-hex').value.replace(/[^0-9a-f]/gi,''),b=[];for
  const rows=[];const add=(k,v)=>rows.push([k,v]);
  if(!b.length){add('Error','Enter some hex bytes.')}else{let i=0;const h=b[i++];add('Header byte','0x'+h.toString(16).padStart(2,'0').toUpperCase()+' = '+h.toString(2).padStart(8,'0'));
   add('Route type (bits 0–1)',RT[h&3]);add('Payload type (bits 2–5)',PT[(h>>2)&15]);add('Version (bits 6–7)','v'+((h>>6)+1)+((h>>6)?' (future version)':''));
-  if((h&3)===0||(h&3)===3){if(b.length<i+4){add('Error','Too short for transport codes.')}else{add('Transport codes',b.slice(i,i+4).map(x=>x.toString(16).padStart(2,'0')).join(' '));i+=4}}
+  if((h&3)===0||(h&3)===3){if(b.length<i+4){add('Error','Too short for transport codes.');i=b.length}else{add('Transport codes',b.slice(i,i+4).map(x=>x.toString(16).padStart(2,'0')).join(' '));i+=4}}
   if(i<b.length){const pl=b[i++],hops=pl&63,hs=(pl>>6)+1;add('Path length byte',hops+' hop'+(hops===1?'':'s')+', '+(hs===4?'reserved size':hs+'-byte hashes'));
-   if(hs<4){const n=hops*hs,p=b.slice(i,i+n);if(p.length<n)add('Error','Path is cut short.');else{const g=[];for(let k=0;k<p.length;k+=hs)g.push(p.slice(k,k+hs).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(''));add('Path (repeater hashes)',g.join(' → ')||'(empty: no repeaters yet)');i+=n}}
-   add('Payload',(b.length-i)+' bytes'+((b.length-i)>184?' (over the 184-byte limit)':''))}}
+   if(hs<4){const n=hops*hs,p=b.slice(i,i+n);if(p.length<n){add('Error','Path is cut short.');i=b.length+1}else{const g=[];for(let k=0;k<p.length;k+=hs)g.push(p.slice(k,k+hs).map(x=>x.toString(16).padStart(2,'0').toUpperCase()).join(''));add('Path (repeater hashes)',g.join(' → ')||'(empty: no repeaters yet)');i+=n}}
+   if(i<=b.length)add('Payload',(b.length-i)+' bytes'+((b.length-i)>184?' (over the 184-byte limit)':''))}}
  el('d-out').querySelector('tbody').innerHTML=rows.map(r=>'<tr><th>'+r[0]+'</th><td class="lx-num">'+String(r[1]).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</td></tr>').join('')});
 // ---------- coax ----------
 const CAB=[['LMR-600',450,1.7,900,2.5],['LMR-400',450,2.7,900,3.9],['LMR-240',450,5.3,900,7.6],['LMR-195',450,7.8,900,11.1],['RG-8X (Belden 9258)',400,6.6,900,10.7],['RG-58 (Belden 8240)',400,8.4,900,13.7],['RG-174 (Belden 7805)',450,15.2,900,22.0]];
 CAB.forEach((c,i)=>el('x-cab').add(new Option(c[0],i)));el('x-cab').value=1;
-on(['x-cab','x-len','x-u','x-f','x-tx','x-c','x-cl','x-a','x-g'],()=>{const c=CAB[+el('x-cab').value],f=num('x-f'),k=Math.log(c[4]/c[2])/Math.log(c[3]/c[1]),per100=c[4]*Math.pow(f/c[3],k);
+const COAX=['x-cab','x-len','x-u','x-f','x-tx','x-c','x-cl','x-a','x-g'];
+on(COAX,()=>{const err=wrong(COAX);el('x-fcc').hidden=true;
+ if(err){['x-loss','x-left','x-eirp'].forEach(i=>el(i).textContent='–');el('x-bar').style.width=0;el('x-say').textContent=err;return}
+ const c=CAB[+el('x-cab').value],f=num('x-f'),k=Math.log(c[4]/c[2])/Math.log(c[3]/c[1]),per100=c[4]*Math.pow(f/c[3],k);
  const ft=el('x-u').value==='m'?num('x-len')*3.2808:num('x-len'),cable=per100*ft/100,tot=cable+num('x-c')*num('x-cl')+num('x-a'),left=Math.pow(10,-tot/10),eirp=num('x-tx')-tot+num('x-g');
  el('x-loss').textContent=tot.toFixed(2)+' dB';el('x-left').textContent=Math.round(left*100)+'%';el('x-eirp').textContent=eirp.toFixed(1)+' dBm';el('x-bar').style.width=(left*100)+'%';
- el('x-say').textContent=c[0]+': '+per100.toFixed(1)+' dB per 100 ft at '+f+' MHz, so '+cable.toFixed(2)+' dB for this run. EIRP '+(Math.pow(10,eirp/10)/1000).toFixed(2)+' W. The same '+tot.toFixed(1)+' dB is lost from every signal the repeater hears.'});
+ el('x-say').textContent=c[0]+': '+per100.toFixed(1)+' dB per 100 ft at '+f+' MHz, so '+cable.toFixed(2)+' dB for this run. EIRP '+(Math.pow(10,eirp/10)/1000).toFixed(2)+' W. The same '+tot.toFixed(1)+' dB is lost from every signal the repeater hears.';
+ // 47 CFR 15.247(b)(3) and (4): 1 W, less 1 dB for each dB of antenna gain over 6 dBi. Cable loss gets no credit here
+ const lim=30-Math.max(0,num('x-g')-6);
+ if(f>=902&&f<=928&&num('x-tx')>lim){el('x-fcc').hidden=false;el('x-fcc').textContent='Over the US limit: with '+num('x-g')+' dBi of antenna gain, FCC rule 15.247 allows '+lim.toFixed(1).replace('.0','')+' dBm from the radio at most. This check gives no credit for cable loss.'}});
 // ---------- SWR ----------
 on(['w-s','w-rl'],()=>{const s=Math.max(1,num('w-s')),g=(s-1)/(s+1),rl=g>0?-20*Math.log10(g):Infinity,ml=-10*Math.log10(1-g*g);
  el('w-ret').textContent=isFinite(rl)?rl.toFixed(1)+' dB':'∞';el('w-pct').textContent=(g*g*100).toFixed(1)+'%';el('w-ml').textContent=ml.toFixed(2)+' dB';
