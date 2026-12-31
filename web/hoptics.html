@@ -17,7 +17,9 @@ body{color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro T
 -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;background:var(--bg)}
 #sky{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;display:block;pointer-events:none}
 [hidden]{display:none!important}
-/* themes (body.hxt, set by HxTheme): the theme's page background, type and card shapes; Hoptics and Day keep the styles above */
+/* themes (body.hxt, set by HxTheme): the theme's page background, type and card shapes; Hoptics keeps the styles below */
+body.hxt .tile .v{background:none;color:var(--text)}body.hxt .msg:not(.me){background:var(--card);border-color:var(--line)}body.hxt .msg.me{background:color-mix(in srgb,var(--cyan) 20%,var(--card));border-color:var(--line)}
+body.hxt button.p{background:var(--btn);color:var(--onbtn);box-shadow:none}body.hxt th,body.hxt .exctl button,body.hxt .expop{background:var(--pop)}
 body.hxt{background:var(--wall);font-family:var(--font)}body.hxt #sky{opacity:var(--sky)}
 body.hxt .glass,body.hxt .card{border-radius:var(--radius);-webkit-backdrop-filter:blur(var(--blur)) saturate(185%);backdrop-filter:blur(var(--blur)) saturate(185%)}
 body.hxt .tile,body.hxt nav{border-radius:min(14px,var(--radius))}
@@ -35,7 +37,8 @@ header>*:not(#hart){position:relative;z-index:1}
 -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.5) 35%,#000 65%,rgba(0,0,0,.8));mask-image:linear-gradient(90deg,rgba(0,0,0,.35),rgba(0,0,0,.5) 35%,#000 65%,rgba(0,0,0,.8))}
 .brandcol{min-width:0}.brand{display:flex;align-items:center;gap:8px;margin-bottom:1px}
 .wm{font:800 12px/1 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;letter-spacing:3.2px;background:linear-gradient(90deg,#3fd6e0,#a78bfa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.fw{font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;padding:3px 6px;border-radius:5px;color:#fff;background:linear-gradient(180deg,#b79cff,#7c5ce0);box-shadow:0 0 12px rgba(167,139,250,.45)}
+.fw{font:800 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1px;padding:3px 6px;border-radius:5px;color:#06210f;background:#67ea94;box-shadow:0 0 12px rgba(103,234,148,.35)}
+body.hxl .fw{color:#fff;background:#15803d}
 .devname{font-size:11px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--muted)}
 #name{font-size:22px;font-weight:680;letter-spacing:-.3px;margin:0;background:linear-gradient(100deg,#fff 30%,#c6b6ff 70%,#9eeaf0);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brandcol .brand,.eyebrow{text-shadow:0 1px 8px rgba(5,12,18,.9)}.eyebrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px;font-size:12.5px;color:var(--muted)}
@@ -539,7 +542,7 @@ const HxTheme = (() => {
   // parts the pages colour by hand for Hoptics' own look: in the theme's colours instead
   const OWN = "body.hxt nav .badge{color:var(--onbtn)}body.hxt #name{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:var(--text);filter:none}" +
     "body.hxt .clock{color:var(--cyan);text-shadow:none}body.hxt .rolepill{color:var(--text);background:color-mix(in srgb,var(--cyan) 18%,transparent);box-shadow:none}";
-  const LIGHT = "body.hxt nav button.on{background:color-mix(in srgb,var(--cyan) 15%,transparent);color:var(--text);box-shadow:none}body.hxt .hxart{opacity:.25}" +
+  const LIGHT = "body.hxt .av{color:#fff}body.hxt nav button.on{background:color-mix(in srgb,var(--cyan) 15%,transparent);color:var(--text);box-shadow:none}body.hxt .hxart{opacity:.25}" +
     "body.hxt input,body.hxt select,body.hxt textarea{color:var(--text)}" +
     "body.hxt .brandcol .brand,body.hxt .brandcol .eyebrow{text-shadow:none}" +
     "body.hxt #ctrl .panel{background:color-mix(in srgb,var(--text) 7%,transparent);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}";
@@ -602,7 +605,7 @@ const HxTheme = (() => {
     cur = t.id;
     if (!quiet) try { localStorage.setItem(KEY, cur); } catch (e) { /* storage blocked: still applies for this visit */ }
     styleEl.textContent = cssFor(t);
-    document.body.classList.toggle("hxt", !!t.c);
+    document.body.classList.toggle("hxt", !!t.c); document.body.classList.toggle("hxl", !!t.light);
     document.documentElement.dataset.hxTheme = cur;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", t.c ? t.c.bg : page === "mc" ? "#070a14" : "#071016");
@@ -623,7 +626,7 @@ const HxTheme = (() => {
   }
   // colours for the 3D valley and the header mark: the theme's, or the page's own (fallback) for Hoptics
   const scene = (fallback) => { const t = byId(cur); return t && t.c ? { line: t.c.cyan, acc: t.c.cyan, text: t.c.text, soft: t.c.muted, bg: t.c.bg, glow: t.light ? 0.35 : 0.8 } : fallback(); };
-  return { init, set, button, scene, get light() { const t = byId(cur); return !!(t && t.light); }, list: () => THEMES.map((t) => ({ id: t.id, name: t.name })), get current() { return cur; }, _cssFor: (id) => cssFor(byId(id)) };
+  return { init, set, button, scene, get mono() { return cur === "nightred"; }, get light() { const t = byId(cur); return !!(t && t.light); }, list: () => THEMES.map((t) => ({ id: t.id, name: t.name })), get current() { return cur; }, _cssFor: (id) => cssFor(byId(id)) };
 })();
 </script>
 <script>
