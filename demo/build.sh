@@ -58,6 +58,14 @@ if [ -n "${FW:-}" ] || [ -d $B/fw/src/mesh/generated ]; then
   [ -f $B/allset/graphics/view/TFT/HopticsAllSettings.h ] || python3 "$ROOT/tools/make_all_settings.py" "$FW/src/mesh/generated/meshtastic" $B/allset/graphics/view/TFT/HopticsAllSettings.h
   CXX="$CXX -I$PWD/$B/allset -I$FW/src/mesh/generated -I$B/nanopb"
 fi
+# the themes: pictures, their decoder (PNGdec, Apache-2.0) and the fixed-width letters
+P=$B/PNGdec; mkdir -p $B/theme/graphics/view/TFT
+[ -d "$P/src" ] || git clone -q --depth 1 -b 1.1.7 https://github.com/bitbank2/PNGdec.git "$P"
+python3 "$ROOT/tools/make_theme_c.py" $B/theme/graphics/view/TFT/HopticsThemePng.h
+for f in "$P"/src/*.c; do o=$B/png_$(basename "$f" .c).o; [ -f "$o" ] || $CC -w -I"$P/src" -c "$f" -o "$o"; done
+[ -f $B/png_PNGdec.o ] || $CXX -w -I"$P/src" -c "$P/src/PNGdec.cpp" -o $B/png_PNGdec.o
+$CXX -I$B/theme -I"$P/src" -c $D/source/graphics/TFT/HopticsThemes.cpp -o $B/themes.o
+for f in 12 14 16; do [ -f $B/mono$f.o ] || $CC -w -c "$ROOT/assets/fonts/hx_mono_$f.c" -o $B/mono$f.o; done
 BIG="-DHOPTICS_HISTORY=120 -DHOPTICS_SIGNAL_HISTORY=120 -DHOPTICS_NODE_ROWS=80 -DHOPTICS_MAX_NODES=500" # as build.yml
 mkdir -p out
 build() { # name, panel, board defines
@@ -67,7 +75,7 @@ build() { # name, panel, board defines
   done
   $CXX $F -c tiles_demo.cpp -o $O/tiles.o
   $CXX $F -c demo.cpp -o $O/demo.o
-  $ZIG c++ $T -Os -mexec-model=reactor -Wl,--strip-all $O/*.o $B/font*_$S.o $B/liblvgl.a -o out/hx-mt-$N.wasm
+  $ZIG c++ $T -Os -mexec-model=reactor -Wl,--strip-all $O/*.o $B/themes.o $B/png_*.o $B/mono*.o $B/font*_$S.o $B/liblvgl.a -o out/hx-mt-$N.wasm
 }
 build v4kit 240x320 "-DHELTEC_V4"
 build v4r8kit 240x320 "-DHELTEC_V4 -DHELTEC_V4_R8 $BIG"

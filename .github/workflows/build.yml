@@ -114,6 +114,9 @@ jobs:
           # (landscape 320x240 boards get their own versions: the UI only shows art that matches the panel size)
           ART="${{ matrix.landscape && '_320x240' || '' }}"
           python tools/png_to_lvgl.py device-ui/include/graphics/view/TFT/HopticsBootBg.h assets/boot_bg_ridgelines$ART.png assets/boot_bg_constellation$ART.png assets/boot_bg_aurora$ART.png
+          # the themes: their pictures (assets/themes, the same as Hoptics-MC's) and the fixed-width letters three of them use
+          python tools/make_theme_c.py device-ui/include/graphics/view/TFT/HopticsThemePng.h
+          cp assets/fonts/hx_mono_*.c device-ui/source/graphics/TFT/
           # offline city locator: GeoNames towns >= 5000 people (CC BY 4.0). Build still works without it.
           if curl -fsSL --retry 3 -o cities5000.zip https://download.geonames.org/export/dump/cities5000.zip; then
             python tools/build_cities.py cities5000.zip device-ui/include/graphics/view/TFT/HopticsCities.h

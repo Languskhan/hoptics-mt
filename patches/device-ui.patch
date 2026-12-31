@@ -1024,6 +1024,54 @@ index 0000000..33f32f7
 +static constexpr uint8_t kMaxPerNode = 48; // a node that reports more keeps the first 48 (no real node does)
 +} // namespace sensors
 +} // namespace hoptics
+diff --git a/include/graphics/view/TFT/HopticsThemes.h b/include/graphics/view/TFT/HopticsThemes.h
+new file mode 100644
+index 0000000..5ae925b
+--- /dev/null
++++ b/include/graphics/view/TFT/HopticsThemes.h
+@@ -0,0 +1,42 @@
++// Hoptics: the themes, the same list on every Hoptics device (Hoptics-MC's hx_themes.h). GPL-3.0, see LICENSE.
++#pragma once
++#include <stdint.h>
++
++namespace hoptics
++{
++enum Theme {
++    TH_HOPTICS = 0, // the Hoptics look
++    TH_PLAIN,       // the same colours, no pictures anywhere
++    TH_8BIT,
++    TH_CONTAINMENT,
++    TH_TERMINAL,
++    TH_RAINBOW,
++    TH_WAIFU,
++    TH_FIELDOPS,
++    TH_BUNKER,
++    TH_BLUFFMAN,
++    TH_NIGHTRED,
++    TH_AMBER,
++    TH_DRACULA,
++    TH_WATERFALL,
++    TH_EPAPER,
++    TH_COUNT
++};
++constexpr const char *THEME_NAMES[] = {"Hoptics",   "Plain",    "8-Bit",     "Containment", "Terminal",  "Rainbow",   "Waifu",  "Field Ops",
++                                       "Bunker",    "Bluffman", "Night red", "Amber CRT",   "Dracula",   "Waterfall", "E-paper"};
++static_assert(sizeof(THEME_NAMES) / sizeof(THEME_NAMES[0]) == TH_COUNT, "a name for every theme");
++
++// The pick is kept in Meshtastic's own screen settings, where 0 is dark, 1 light and 2 red for every app, and 3 was
++// Hoptics' amber. Those keep their numbers (E-paper is the light one); the others are 10 and up.
++inline int themeFromSaved(uint32_t v)
++{
++    return v == 1 ? TH_EPAPER : v == 2 ? TH_NIGHTRED : v == 3 ? TH_AMBER : v >= 10 && v < 10u + TH_COUNT ? (int)(v - 10) : TH_HOPTICS;
++}
++inline uint32_t themeToSaved(int t)
++{
++    return t == TH_EPAPER ? 1 : t == TH_NIGHTRED ? 2 : t == TH_AMBER ? 3 : t > TH_HOPTICS && t < TH_COUNT ? 10u + (uint32_t)t : 0;
++}
++
++// a theme's own picture, RGB565, from malloc: free() it. Null: it has none, or there's no memory
++uint16_t *themeArt(int theme, int32_t &w, int32_t &h);
++} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsTiles.h b/include/graphics/view/TFT/HopticsTiles.h
 new file mode 100644
 index 0000000..cb877f2
@@ -1255,10 +1303,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..7fa655c
+index 0000000..b257d50
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,929 @@
+@@ -0,0 +1,932 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1274,6 +1322,7 @@ index 0000000..7fa655c
 + * GPL-3.0, same as device-ui.
 + */
 +
++#include "graphics/view/TFT/HopticsThemes.h"
 +#include "graphics/view/TFT/HopticsTiles.h"
 +#include "lvgl.h"
 +#include <cmath>
@@ -1316,7 +1365,7 @@ index 0000000..7fa655c
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.4.0"
++#define HOPTICS_VERSION "0.4.1"
 +#endif
 +
 +class HopticsUI
@@ -1532,8 +1581,6 @@ index 0000000..7fa655c
 +            setMqtt; // flags: MQTT_ENC | MQTT_TLS | MQTT_JSON | MQTT_MAP | MQTT_PROXY
 +    };
 +
-+    enum Theme { TH_MIDNIGHT = 0, TH_DAYLIGHT, TH_NIGHT_RED, TH_AMBER, TH_COUNT };
-+
 +    HopticsUI(void);
 +    void setCallbacks(const Callbacks &cb) { cbs = cb; }
 +
@@ -1701,6 +1748,10 @@ index 0000000..7fa655c
 +    void mapUpdateTiles(void);
 +    void refreshMapNote(void);
 +    hoptics::MapStyle mapStyle(void) const;
++    const lv_image_dsc_t *wallpaper(void); // the theme's picture behind the pages; null: none
++    uint16_t *wpBuf = nullptr;
++    lv_image_dsc_t wpDsc = {};
++    int wpTheme = -1;
 +    void replayCharts(void);
 +    void buildChatOverlay(void);
 +    void buildNodeOverlay(void);
@@ -2344,7 +2395,7 @@ index 0000000..2f98ae7
 +    static std::atomic<uint32_t> snapBuiltMs;  // when the snapshot above was built
 +};
 diff --git a/include/lv_conf.h b/include/lv_conf.h
-index 71cbee1..0df91fc 100644
+index 71cbee1..360de27 100644
 --- a/include/lv_conf.h
 +++ b/include/lv_conf.h
 @@ -176,7 +176,7 @@
@@ -2397,6 +2448,19 @@ index 71cbee1..0df91fc 100644
  
  /** Montserrat 30 */
  #define LV_FONT_MONTSERRAT_30 0
+@@ -1112,10 +1113,10 @@
+ #define LV_FONT_SOURCE_HAN_SANS_SC_16_CJK 0
+ 
+ /** Pixel perfect monospaced fonts */
+-#define LV_FONT_UNSCII_8 0
++#define LV_FONT_UNSCII_8 1
+ 
+ /** UNSCII 16 */
+-#define LV_FONT_UNSCII_16 0
++#define LV_FONT_UNSCII_16 1
+ 
+ /** Include the header given by LV_FONT_CUSTOM_INCLUDE to declare custom
+  *  fonts (LV_FONT_CUSTOM_DECLARE) or override font-related macros.
 @@ -1373,7 +1374,7 @@
  #define LV_USE_CANVAS 1
  
@@ -2608,10 +2672,10 @@ index 0000000..719d1c6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsMore.inc b/source/graphics/TFT/HopticsMore.inc
 new file mode 100644
-index 0000000..8b2f779
+index 0000000..8464aff
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsMore.inc
-@@ -0,0 +1,1258 @@
+@@ -0,0 +1,1260 @@
 +// Hoptics MT: what the stock Meshtastic screen offers beyond the basics - message actions, quick messages, channel
 +// editing and QR sharing, the signal finder and the screen lock. Included at the end of HopticsUI.cpp (it uses that
 +// file's palette and widget helpers). Everything here is built when it is opened and deleted when it closes, so it
@@ -2837,7 +2901,7 @@ index 0000000..8b2f779
 +    lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);
 +    lv_obj_set_style_border_color(c, C_ACCENT, 0);
 +    lv_obj_set_style_border_width(c, 1, 0);
-+    lv_obj_set_style_radius(c, 12, 0);
++    lv_obj_set_style_radius(c, corner(12), 0);
 +    lv_obj_set_style_pad_all(c, 8, 0);
 +    lv_obj_add_flag(c, LV_OBJ_FLAG_SCROLLABLE);
 +    lv_obj_add_flag(c, LV_OBJ_FLAG_CLICKABLE); // a tap on the card itself isn't one beside it
@@ -2852,7 +2916,7 @@ index 0000000..8b2f779
 +        lv_obj_set_size(box, side + 12, side + 12); // white round it: phones need the quiet edge
 +        lv_obj_set_style_bg_color(box, lv_color_white(), 0);
 +        lv_obj_set_style_bg_opa(box, LV_OPA_COVER, 0);
-+        lv_obj_set_style_radius(box, 6, 0);
++        lv_obj_set_style_radius(box, corner(6), 0);
 +        lv_obj_set_style_margin_left(box, (LV_MIN(W() - 16, 300) - 18 - side - 12) / 2, 0);
 +        lv_obj_t *qr = lv_qrcode_create(box);
 +        lv_qrcode_set_size(qr, side);
@@ -3289,7 +3353,7 @@ index 0000000..8b2f779
 +        lv_obj_set_size(b, LV_PCT(100), 40);
 +        lv_obj_set_style_bg_color(b, C_CARD2, 0);
 +        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-+        lv_obj_set_style_radius(b, 8, 0);
++        lv_obj_set_style_radius(b, corner(8), 0);
 +        lv_obj_set_style_pad_hor(b, 8, 0);
 +        lv_obj_t *t = label(b, &F14, C_TEXT, convTitle(i, nm, sizeof(nm)));
 +        oneLine(t);
@@ -3633,6 +3697,7 @@ index 0000000..8b2f779
 +    lv_obj_set_size(lockOv, LV_PCT(100), LV_PCT(100));
 +    lv_obj_set_style_bg_color(lockOv, C_BG, 0);
 +    lv_obj_set_style_bg_opa(lockOv, LV_OPA_COVER, 0);
++    lv_obj_set_style_bg_image_src(lockOv, wallpaper(), 0);
 +    lv_obj_add_flag(lockOv, LV_OBJ_FLAG_CLICKABLE);
 +    lv_obj_set_style_pad_all(lockOv, 6, 0);
 +    lv_obj_set_flex_flow(lockOv, LAND ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
@@ -3659,8 +3724,9 @@ index 0000000..8b2f779
 +    lv_obj_set_style_text_color(lockPad, C_TEXT, LV_PART_ITEMS);
 +    lv_obj_set_style_bg_color(lockPad, C_CARD2, LV_PART_ITEMS);
 +    lv_obj_set_style_bg_opa(lockPad, LV_OPA_COVER, LV_PART_ITEMS);
-+    lv_obj_set_style_radius(lockPad, 10, LV_PART_ITEMS);
++    lv_obj_set_style_radius(lockPad, corner(10), LV_PART_ITEMS);
 +    lv_obj_set_style_bg_color(lockPad, C_ME, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
++    lv_obj_set_style_text_color(lockPad, C_ON_ME, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
 +    lv_obj_set_style_outline_color(lockPad, C_CYAN, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_FOCUS_KEY);
 +    lv_obj_set_style_outline_width(lockPad, 2, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_FOCUS_KEY);
 +    lv_obj_add_event_cb(
@@ -4601,6 +4667,77 @@ index 0000000..d8bfe7e
 +}
 +
 +} // namespace hoptics
+diff --git a/source/graphics/TFT/HopticsThemes.cpp b/source/graphics/TFT/HopticsThemes.cpp
+new file mode 100644
+index 0000000..578a598
+--- /dev/null
++++ b/source/graphics/TFT/HopticsThemes.cpp
+@@ -0,0 +1,65 @@
++// Hoptics: the themes' own pictures, 320 x 170. They are kept as PNGs (assets/themes, packed by tools/make_theme_c.py),
++// a fifth of the flash the plain pixels would take, and decoded when a theme is picked. GPL-3.0, see LICENSE.
++#if defined(HOPTICS_UI) || !defined(ARDUINO_ARCH_ESP32)
++#include "graphics/view/TFT/HopticsThemes.h"
++#if !defined(HOPTICS_HEADLESS) && __has_include("graphics/view/TFT/HopticsThemePng.h")
++#include "graphics/view/TFT/HopticsThemePng.h" // generated at build time from assets/themes by tools/make_theme_c.py
++#define HX_THEME_ART
++#endif
++#include <cstdlib>
++#include <new>
++#ifdef HX_THEME_ART
++#include <PNGdec.h>
++#endif
++
++namespace hoptics
++{
++#ifdef HX_THEME_ART
++namespace
++{
++struct Out {
++    PNG *png;
++    uint16_t *px;
++    int w, h, rows;
++};
++int row(PNGDRAW *d)
++{
++    Out *o = (Out *)d->pUser;
++    if (d->y < 0 || d->y >= o->h || d->iWidth != o->w)
++        return 0;
++    o->png->getLineAsRGB565(d, o->px + (size_t)d->y * (size_t)o->w, PNG_RGB565_LITTLE_ENDIAN, 0xffffffff);
++    o->rows++;
++    return 1;
++}
++} // namespace
++
++uint16_t *themeArt(int theme, int32_t &w, int32_t &h)
++{
++    if (theme < 0 || theme >= TH_COUNT || !kThemePng[theme].data)
++        return nullptr;
++    void *mem = malloc(sizeof(PNG)); // about 48 KB, only while it decodes
++    if (!mem)
++        return nullptr;
++    PNG *png = new (mem) PNG();
++    Out o{png, nullptr, 0, 0, 0};
++    bool ok = png->openRAM((uint8_t *)kThemePng[theme].data, (int)kThemePng[theme].len, row) == PNG_SUCCESS;
++    if (ok) {
++        o.w = png->getWidth(), o.h = png->getHeight();
++        ok = o.w > 0 && o.h > 0 && o.w <= 1024 && o.h <= 600 && (o.px = (uint16_t *)malloc((size_t)o.w * (size_t)o.h * 2));
++        ok = ok && png->decode(&o, 0) == PNG_SUCCESS && o.rows == o.h;
++        png->close();
++    }
++    png->~PNG();
++    free(mem);
++    if (!ok) {
++        free(o.px);
++        return nullptr;
++    }
++    w = o.w, h = o.h;
++    return o.px;
++}
++#else
++uint16_t *themeArt(int, int32_t &, int32_t &) { return nullptr; }
++#endif
++} // namespace hoptics
++#endif
 diff --git a/source/graphics/TFT/HopticsTiles.cpp b/source/graphics/TFT/HopticsTiles.cpp
 new file mode 100644
 index 0000000..b6b282f
@@ -5998,10 +6135,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..c1dfeaf
+index 0000000..c20a7c4
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9561 @@
+@@ -0,0 +1,9727 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -6107,6 +6244,12 @@ index 0000000..c1dfeaf
 +        lv_obj_align(o, a, x, y);
 +}
 +
++#ifndef HOPTICS_HEADLESS
++LV_FONT_DECLARE(hx_mono_12)
++LV_FONT_DECLARE(hx_mono_14)
++LV_FONT_DECLARE(hx_mono_16)
++#endif
++
 +// ------------------------------------------------------------------ palette
 +namespace
 +{
@@ -6115,60 +6258,125 @@ index 0000000..c1dfeaf
 +    C_BLUE, C_ME, C_ON_ME, C_ME_META, C_ON_ACCENT;
 +// Hoptics MT's own accent (Hoptics-MC uses cyan there): the selected tab and the MT mark, so you can tell them apart
 +lv_color_t C_ACCENT;
-+bool T_BORDERS = false; // light theme: outline cards so they separate from the background
++lv_color_t C_MT; // the MT mark: Meshtastic green in every theme
++bool T_BORDERS = false; // outlined cards
++bool T_GLASS = false;   // cards with a coloured edge
++bool T_LIGHT = false;   // dark words on a light ground
++bool T_MONO = false;    // one colour in shades: the badges too
++bool T_PIXEL = false;   // 8-Bit's font: every letter 8 pixels wide
++int32_t T_RADIUS = 10;  // cards' corners
 +int T_IDX = 0;
++lv_color_t C_EDGE;      // the coloured edge
++const uint32_t *T_EDGES = nullptr; // seven colours the edges go round, in place of C_EDGE
++int edgeAt = 0;
++using namespace hoptics;
++lv_color_t edgeColor(int at = -1)
++{
++    return !T_GLASS ? C_LINE : T_EDGES ? lv_color_hex(T_EDGES[(at >= 0 ? at : edgeAt++) % 7]) : C_EDGE;
++}
++// a corner of n pixels in the usual look, squarer or rounder with the theme
++int32_t corner(int32_t n)
++{
++    return T_RADIUS < 10 ? LV_MIN(n, T_RADIUS) : T_RADIUS > 10 && n >= 10 ? T_RADIUS : n;
++}
 +
++// the same colours as Hoptics-MC's
 +void applyPalette(int t)
 +{
 +    T_IDX = t;
-+    T_BORDERS = false;
++    T_BORDERS = T_GLASS = T_MONO = false;
++    T_EDGES = nullptr;
++    T_RADIUS = 10;
++    edgeAt = 0;
 +    auto set = [](uint32_t bg, uint32_t bar, uint32_t card, uint32_t card2, uint32_t line, uint32_t text, uint32_t muted,
 +                  uint32_t dim, uint32_t cyan, uint32_t green, uint32_t amber, uint32_t red, uint32_t violet, uint32_t pink,
 +                  uint32_t blue, uint32_t me, uint32_t onMe, uint32_t meMeta, uint32_t onAccent) {
-+        C_BG = lv_color_hex(bg);
-+        C_BAR = lv_color_hex(bar);
-+        C_CARD = lv_color_hex(card);
-+        C_CARD2 = lv_color_hex(card2);
-+        C_LINE = lv_color_hex(line);
-+        C_TEXT = lv_color_hex(text);
-+        C_MUTED = lv_color_hex(muted);
-+        C_DIM = lv_color_hex(dim);
-+        C_CYAN = lv_color_hex(cyan);
-+        C_GREEN = lv_color_hex(green);
-+        C_AMBER = lv_color_hex(amber);
-+        C_RED = lv_color_hex(red);
-+        C_VIOLET = lv_color_hex(violet);
-+        C_PINK = lv_color_hex(pink);
-+        C_BLUE = lv_color_hex(blue);
-+        C_ME = lv_color_hex(me);
-+        C_ON_ME = lv_color_hex(onMe);
-+        C_ME_META = lv_color_hex(meMeta);
-+        C_ON_ACCENT = lv_color_hex(onAccent);
++        C_BG = lv_color_hex(bg), C_BAR = lv_color_hex(bar), C_CARD = lv_color_hex(card), C_CARD2 = lv_color_hex(card2);
++        C_LINE = lv_color_hex(line), C_TEXT = lv_color_hex(text), C_MUTED = lv_color_hex(muted), C_DIM = lv_color_hex(dim);
++        C_CYAN = lv_color_hex(cyan), C_GREEN = lv_color_hex(green), C_AMBER = lv_color_hex(amber), C_RED = lv_color_hex(red);
++        C_VIOLET = lv_color_hex(violet), C_PINK = lv_color_hex(pink), C_BLUE = lv_color_hex(blue), C_ME = lv_color_hex(me);
++        C_ON_ME = lv_color_hex(onMe), C_ME_META = lv_color_hex(meMeta), C_ON_ACCENT = lv_color_hex(onAccent);
 +    };
 +    switch (t) {
-+    case 1: // Daylight - high contrast for direct sun: dark text on white, saturated dark accents
-+        set(0xF2F4F7, 0xFFFFFF, 0xFFFFFF, 0xE3E8EE, 0xB8C2CE, 0x05090F, 0x2E3A48, 0x5A6675, 0x0369A1, 0x047857, 0xB45309,
-+            0xB91C1C, 0x6D28D9, 0xBE185D, 0x1D4ED8, 0x0369A1, 0xFFFFFF, 0xD6EBFA, 0xFFFFFF);
-+        T_BORDERS = true;
-+        C_ACCENT = lv_color_hex(0x15803D);
++    case TH_8BIT: // 8-Bit: four shades of pea green, square, a pixel font
++        set(0xAEBE62, 0x9DAE54, 0xBCCB74, 0xA3B45A, 0x4E6632, 0x1B2D16, 0x284020, 0x2C4422, 0x223A1B, 0x2A4420, 0x36502A,
++            0x14240F, 0x2F4A25, 0x36502A, 0x2A4420, 0x36502A, 0xC6D480, 0xB4C46C, 0xC6D480);
++        T_BORDERS = true, T_MONO = true, T_RADIUS = 0;
 +        break;
-+    case 2: // Night Red - red on black only, keeps night vision
-+        set(0x000000, 0x070000, 0x110202, 0x1C0303, 0x380808, 0xE23B3B, 0xA82A2A, 0x6E1B1B, 0xFF3B30, 0xD93025, 0xFF6A3D,
-+            0xFF2020, 0xB8322A, 0xFF5A4A, 0xC8322A, 0x450909, 0xFF5050, 0xB03030, 0x000000);
-+        C_ACCENT = C_CYAN; // red only
++    case TH_CONTAINMENT: // Containment: a sealed lab, white on black with one red
++        set(0x0B0C0E, 0x111215, 0x17191D, 0x23262C, 0x4A1218, 0xF2F3F5, 0xA9ADB5, 0x858A93, 0xFF3A47, 0xE6E8EB, 0xFFB3B8,
++            0xFF2433, 0xC9CDD4, 0xFF7A83, 0xDADDE2, 0x9E1420, 0xFFFFFF, 0xFFC2C6, 0x0B0C0E);
++        T_BORDERS = true, T_RADIUS = 3;
 +        break;
-+    case 3: // Amber - phosphor terminal
-+        set(0x050400, 0x0A0800, 0x120E02, 0x1C1604, 0x3A2C08, 0xFFC24A, 0xC08A20, 0x7A5A14, 0xFFB000, 0xE8DC6A, 0xFFD166,
-+            0xFF6B35, 0xE0A030, 0xFF8C42, 0xFFC857, 0x5A3E00, 0xFFE0A0, 0xD0A040, 0x000000);
-+        C_ACCENT = C_CYAN; // amber only
++    case TH_TERMINAL: // Terminal: a console at night
++        set(0x010503, 0x020A05, 0x04110A, 0x0A2013, 0x0E5A2C, 0x7DFFA8, 0x3FC873, 0x2F9A58, 0x00FF66, 0x9CFF57, 0xE8FF5A,
++            0xFF4D6A, 0xFF5CF0, 0xFF5CF0, 0x36E6FF, 0x0B4A25, 0xC8FFDB, 0x6FE79A, 0x010503);
++        T_BORDERS = true, T_RADIUS = 0;
 +        break;
-+    default: // Midnight
-+        T_IDX = 0;
-+        set(0x0A0F14, 0x0E151C, 0x131B24, 0x1B2531, 0x243141, 0xE6EDF3, 0x8695A5, 0x55636F, 0x22D3EE, 0x34D399, 0xFBBF24,
-+            0xF87171, 0xA78BFA, 0xF472B6, 0x60A5FA, 0x0E7490, 0xE6EDF3, 0xA5E9F5, 0x0A0F14);
-+        C_ACCENT = lv_color_hex(0x67EA94); // Meshtastic green
++    case TH_RAINBOW: {
++        static const uint32_t B[7] = {0xF0384C, 0xF58220, 0xE0B400, 0x22B455, 0x1296E8, 0x5562F0, 0xB044E8};
++        set(0xEAF7FF, 0xFFFFFF, 0xFFFFFF, 0xF1ECFF, 0xE3D3FF, 0x2B1B4D, 0x5A4A80, 0x74669A, 0xC2188F, 0x0B8A3E, 0xB85A00,
++            0xD81E3A, 0x6D3BE0, 0xE0257F, 0x0B6FD0, 0x6D3BE0, 0xFFFFFF, 0xE6DBFF, 0xFFFFFF);
++        T_BORDERS = T_GLASS = true, T_EDGES = B, T_RADIUS = 16;
 +        break;
 +    }
++    case TH_WAIFU: // Waifu: pastel, with the night-shift radio operator
++        set(0xF7E3F4, 0xFFF2FA, 0xFFF8FD, 0xF6E3F5, 0xE9A9D2, 0x47295A, 0x6E4A84, 0x755089, 0xD03C8C, 0x2C8A74, 0xB0621A,
++            0xD12B52, 0x7A4FD6, 0xE0559E, 0x3B78C9, 0xD6549B, 0xFFFFFF, 0xFFF4FA, 0xFFFFFF);
++        C_EDGE = lv_color_hex(0xF09CCB);
++        T_BORDERS = T_GLASS = true, T_RADIUS = 16;
++        break;
++    case TH_FIELDOPS: // Field Ops: olive, sand and orange
++        set(0x1A1E13, 0x14180E, 0x272D1C, 0x363E27, 0x59603C, 0xE9E3C6, 0xB3AE8A, 0x939070, 0xE3C75A, 0x9CC46A, 0xF0A03C,
++            0xF26A3D, 0xC2B07A, 0xD99A6C, 0x8FB3A0, 0x56602F, 0xFFF8DC, 0xD6D0A0, 0x1A1E13);
++        T_BORDERS = true, T_RADIUS = 4;
++        break;
++    case TH_BUNKER: // Bunker: one green tube
++        set(0x04170A, 0x031107, 0x06210F, 0x0B3319, 0x1C7A3E, 0x52F58C, 0x38C06A, 0x2C9A54, 0x6BFFA0, 0x52F58C, 0x9CFFC0,
++            0xC6FFD9, 0x44D97A, 0x7DFFAE, 0x44D97A, 0x14582D, 0xB4FFCF, 0x5CE090, 0x04170A);
++        T_BORDERS = true, T_MONO = true, T_RADIUS = 2;
++        break;
++    case TH_BLUFFMAN: // Bluffman: a comic-book night, navy with yellow edges, my messages in red
++        set(0x050A1C, 0x081028, 0x0D1736, 0x16244D, 0x24386E, 0xF2F4FF, 0xA3B1D6, 0x7F8FBA, 0xFFD21F, 0x3DDC84, 0xFF9F2E,
++            0xFF5A5A, 0xA78BFA, 0xFF7AA8, 0x4DA3FF, 0xC4202A, 0xFFFFFF, 0xFFD9D6, 0x0A0F14);
++        C_EDGE = lv_color_hex(0x9E8728); // the yellow 60% over the card colour
++        T_BORDERS = T_GLASS = true, T_RADIUS = 10;
++        break;
++    case TH_NIGHTRED: // red on black, to keep your eyes used to the dark
++        set(0x000000, 0x070000, 0x110202, 0x1C0303, 0x380808, 0xE23B3B, 0xCC3838, 0xB42E2E, 0xFF3B30, 0xD93025, 0xFF6A3D,
++            0xFF2020, 0xB8322A, 0xFF5A4A, 0xC8322A, 0x450909, 0xFF5050, 0xB03030, 0x000000);
++        T_MONO = true;
++        break;
++    case TH_AMBER: // an amber tube
++        set(0x050400, 0x0A0800, 0x120E02, 0x1C1604, 0x5A4410, 0xFFC24A, 0xC99428, 0xA67E24, 0xFFB000, 0xE8DC6A, 0xFFD166,
++            0xFF7A48, 0xE0A030, 0xFF8C42, 0xFFC857, 0x5A3E00, 0xFFE0A0, 0xD9A945, 0x000000);
++        T_BORDERS = true, T_MONO = true, T_RADIUS = 2;
++        break;
++    case TH_DRACULA: // draculatheme.com's colours (MIT), the greys and red lightened to read on the cards
++        set(0x282A36, 0x21222C, 0x343746, 0x44475A, 0x565A75, 0xF8F8F2, 0xBEC4E2, 0xA3ABD0, 0xBD93F9, 0x50FA7B, 0xFFB86C,
++            0xFF8080, 0xBD93F9, 0xFF79C6, 0x8BE9FD, 0x6A45B0, 0xFFFFFF, 0xE4D8FF, 0x21222C);
++        T_BORDERS = true;
++        break;
++    case TH_WATERFALL: { // a receiver's waterfall: blue for quiet, through yellow, to red for strong
++        static const uint32_t HEAT[7] = {0x2A55E0, 0x1E8CF0, 0x18C8D8, 0x38D890, 0xF5E03C, 0xFF9A2E, 0xFF5A40};
++        set(0x02030F, 0x050820, 0x0A1036, 0x141C52, 0x2A3A8C, 0xEAF2FF, 0xA9B8E6, 0x8A9AD0, 0xFFD23F, 0x2EE6A8, 0xFFA62B,
++            0xFF6A5C, 0x9A7BFF, 0xFF7AB0, 0x3FB4FF, 0x1D4FBF, 0xFFFFFF, 0xCFE0FF, 0x02030F);
++        T_BORDERS = T_GLASS = true, T_EDGES = HEAT, T_RADIUS = 6;
++        break;
++    }
++    case TH_EPAPER: // ink on paper, for bright sun
++        set(0xF4F4EF, 0xFFFFFF, 0xFFFFFF, 0xE4E4DE, 0x1A1A1A, 0x000000, 0x2B2B2B, 0x474747, 0x000000, 0x14532D, 0x6B3F00,
++            0x9B1C1C, 0x3B2A78, 0x7A1F4F, 0x123F7A, 0x1A1A1A, 0xFFFFFF, 0xD6D6D6, 0xFFFFFF);
++        T_BORDERS = true, T_MONO = true, T_RADIUS = 2;
++        break;
++    default: // Hoptics, and Plain (the same with no picture)
++        set(0x0A0F14, 0x0E151C, 0x131B24, 0x1B2531, 0x243141, 0xE6EDF3, 0x94A3B3, 0x768595, 0x22D3EE, 0x34D399, 0xFBBF24,
++            0xF87171, 0xA78BFA, 0xF472B6, 0x60A5FA, 0x0E7490, 0xE6EDF3, 0xA5E9F5, 0x0A0F14);
++        break;
++    }
++    T_LIGHT = lv_color_luminance(C_BG) > 140;
++    C_MT = lv_color_hex(T_LIGHT ? 0x15803D : 0x67EA94);
++    C_ACCENT = T_MONO ? C_CYAN : C_MT; // one-colour themes keep to it
 +}
 +
 +// Keyboard focus ring (see KEYS), in LV_STATE_FOCUS_KEY only: the theme's text colour, so it never reads as
@@ -6188,7 +6396,7 @@ index 0000000..c1dfeaf
 +    for (lv_style_t *st : all) {
 +        lv_style_set_outline_width(st, 2);
 +        lv_style_set_outline_opa(st, LV_OPA_COVER);
-+        lv_style_set_outline_color(st, (st == &ST_EDIT || st == &ST_EDIT_OUT) ? (T_IDX == 3 ? C_GREEN : C_AMBER) : C_TEXT);
++        lv_style_set_outline_color(st, (st == &ST_EDIT || st == &ST_EDIT_OUT) ? (T_MONO ? C_GREEN : C_AMBER) : C_TEXT);
 +        lv_style_set_outline_pad(st, (st == &ST_FOCUS_OUT || st == &ST_EDIT_OUT) ? 0 : -3);
 +        lv_obj_report_style_change(st);
 +    }
@@ -6206,21 +6414,41 @@ index 0000000..c1dfeaf
 +// LVGL's built-in ones carry the LV_SYMBOL icons. Chain them so one font does both.
 +lv_font_t F12, F14, F16, F20;
 +bool fontsReady = false;
-+void initFonts(void)
-+{
-+    if (fontsReady)
-+        return;
-+    F12 = ui_font_montserrat_12;
-+    F12.fallback = &lv_font_montserrat_12;
-+    F14 = ui_font_montserrat_14;
-+    F14.fallback = &lv_font_montserrat_14;
-+    F16 = ui_font_montserrat_16;
-+    F16.fallback = &lv_font_montserrat_16;
-+    F20 = ui_font_montserrat_20;
-+    F20.fallback = &lv_font_montserrat_20;
-+    fontsReady = true;
-+}
 +const lv_font_t *FSMALL = &lv_font_montserrat_10;
++void initFonts(int theme)
++{
++    // the usual fonts, and the ones a theme's own letters fall back to for everything they haven't got
++    static lv_font_t u12, u14, u16, small;
++    if (!fontsReady) {
++        u12 = ui_font_montserrat_12;
++        u12.fallback = &lv_font_montserrat_12;
++        u14 = ui_font_montserrat_14;
++        u14.fallback = &lv_font_montserrat_14;
++        u16 = ui_font_montserrat_16;
++        u16.fallback = &lv_font_montserrat_16;
++        F20 = ui_font_montserrat_20;
++        F20.fallback = &lv_font_montserrat_20;
++        fontsReady = true;
++    }
++    F12 = u12, F14 = u14, F16 = u16, FSMALL = &lv_font_montserrat_10;
++    T_PIXEL = false;
++#ifndef HOPTICS_HEADLESS
++    const bool px = T_PIXEL = theme == TH_8BIT;
++    if (px || theme == TH_TERMINAL || theme == TH_BUNKER || theme == TH_AMBER) {
++        small = lv_font_unscii_8;
++        F12 = px ? lv_font_unscii_8 : hx_mono_12;
++        F14 = px ? lv_font_unscii_8 : hx_mono_14;
++        F16 = px ? lv_font_unscii_16 : hx_mono_16;
++        small.fallback = &lv_font_montserrat_10, F12.fallback = &u12, F14.fallback = &u14, F16.fallback = &u16;
++        if (px) { // the small pixels stand on the usual lines, so icons beside them stay level
++            small.line_height = 12, small.base_line = 2, F12.line_height = 14, F12.base_line = 3, F14.line_height = 16, F14.base_line = 4;
++            FSMALL = &small; // (the others keep the usual small letters: the room for them was measured with those)
++        }
++    }
++#else
++    (void)theme;
++#endif
++}
 +const lv_font_t *FBIG = &lv_font_montserrat_28;
 +
 +int32_t W(void)
@@ -6337,6 +6565,23 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_pad_column(o, gap, 0);
 +}
 +
++// 8-Bit's wide letters a pixel closer, where the room was measured for the usual font
++lv_obj_t *tight(lv_obj_t *l)
++{
++    if (T_PIXEL)
++        lv_obj_set_style_text_letter_space(l, -1, 0);
++    return l;
++}
++
++// words straight on the page: on a quiet ground where the theme has a picture behind them
++lv_obj_t *onPicture(lv_obj_t *l)
++{
++    lv_obj_set_style_bg_color(l, C_BG, 0);
++    lv_obj_set_style_bg_opa(l, LV_OPA_80, 0);
++    lv_obj_set_style_radius(l, corner(4), 0);
++    return l;
++}
++
 +lv_obj_t *pill(lv_obj_t *parent, const char *text, lv_color_t color)
 +{
 +    lv_obj_t *l = lv_label_create(parent);
@@ -6345,7 +6590,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_text_color(l, color, 0);
 +    lv_obj_set_style_bg_color(l, color, 0);
 +    lv_obj_set_style_bg_opa(l, LV_OPA_20, 0);
-+    lv_obj_set_style_radius(l, 4, 0);
++    lv_obj_set_style_radius(l, corner(4), 0);
 +    lv_obj_set_style_pad_hor(l, 4, 0);
 +    lv_obj_set_style_pad_ver(l, 1, 0);
 +    return l;
@@ -6362,7 +6607,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_border_color(b, color, 0);
 +    lv_obj_set_style_border_width(b, 1, 0);
 +    lv_obj_set_style_border_opa(b, LV_OPA_60, 0);
-+    lv_obj_set_style_radius(b, 8, 0);
++    lv_obj_set_style_radius(b, corner(8), 0);
 +    lv_obj_t *l = lv_label_create(b);
 +    hxSetText(l, text);
 +    lv_obj_set_style_text_color(l, color, 0);
@@ -6385,7 +6630,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_border_width(dd, 1, 0);
 +    lv_obj_set_style_text_color(dd, C_TEXT, 0);
 +    lv_obj_set_style_text_font(dd, &F14, 0);
-+    lv_obj_set_style_radius(dd, 8, 0);
++    lv_obj_set_style_radius(dd, corner(8), 0);
 +    lv_obj_set_style_pad_ver(dd, 6, 0);
 +    if (LAND)
 +        lv_obj_set_style_pad_hor(dd, 8, 0); // beside its label: room for the longer option names
@@ -6395,6 +6640,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_text_font(list, &F14, 0);
 +    lv_obj_set_style_border_color(list, C_CYAN, 0);
 +    lv_obj_set_style_bg_color(list, C_ME, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_CHECKED);
++    lv_obj_set_style_text_color(list, C_ON_ME, (lv_style_selector_t)LV_PART_SELECTED | LV_STATE_CHECKED);
 +    lv_obj_set_style_max_height(list, LAND ? 150 : 180, 0);
 +}
 +
@@ -6406,7 +6652,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_border_width(ta, 1, 0);
 +    lv_obj_set_style_text_color(ta, C_TEXT, 0);
 +    lv_obj_set_style_text_font(ta, &F14, 0);
-+    lv_obj_set_style_radius(ta, 8, 0);
++    lv_obj_set_style_radius(ta, corner(8), 0);
 +    lv_obj_set_style_pad_all(ta, 6, 0);
 +    lv_obj_set_style_text_color(ta, C_DIM, LV_PART_TEXTAREA_PLACEHOLDER);
 +    lv_obj_set_style_bg_color(ta, C_CYAN, LV_PART_CURSOR);
@@ -6924,15 +7170,19 @@ index 0000000..c1dfeaf
 +    lv_obj_set_height(c, LV_SIZE_CONTENT);
 +    lv_obj_set_style_bg_color(c, C_CARD, 0);
 +    lv_obj_set_style_bg_opa(c, LV_OPA_COVER, 0);
-+    lv_obj_set_style_radius(c, 10, 0);
++    lv_obj_set_style_radius(c, corner(10), 0);
 +    lv_obj_set_style_pad_all(c, 8, 0);
 +    if (T_BORDERS) {
 +        lv_obj_set_style_border_width(c, 1, 0);
-+        lv_obj_set_style_border_color(c, C_LINE, 0);
++        lv_obj_set_style_border_color(c, edgeColor(), 0);
 +    }
 +    column(c, 4);
 +    if (title) {
 +        lv_obj_t *t = label(c, FSMALL, C_MUTED, title);
++        if (T_PIXEL) { // wide letters: a long title ends in dots
++            lv_obj_set_width(t, LV_PCT(100));
++            oneLine(t);
++        }
 +        if (titleLabel)
 +            *titleLabel = t;
 +    }
@@ -6948,31 +7198,31 @@ index 0000000..c1dfeaf
 +        lv_obj_set_size(t, (PW() - 2 * PAD - 3 * PAD) / 4, 56);
 +        lv_obj_set_style_bg_color(t, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
-+        lv_obj_set_style_radius(t, 10, 0);
++        lv_obj_set_style_radius(t, corner(10), 0);
 +        lv_obj_set_style_border_side(t, T_BORDERS ? LV_BORDER_SIDE_FULL : LV_BORDER_SIDE_LEFT, 0);
-+        lv_obj_set_style_border_width(t, T_BORDERS ? 2 : 3, 0);
-+        lv_obj_set_style_border_color(t, accent, 0);
-+        lv_obj_t *c = label(t, FSMALL, C_MUTED, shortCaption ? shortCaption : caption);
++        lv_obj_set_style_border_width(t, T_GLASS ? 1 : T_BORDERS ? 2 : 3, 0);
++        lv_obj_set_style_border_color(t, T_GLASS ? edgeColor() : accent, 0);
++        lv_obj_t *c = label(t, &lv_font_montserrat_10, C_MUTED, shortCaption ? shortCaption : caption);
 +        lv_obj_set_pos(c, 8, 4);
 +        *value = label(t, &F20, accent, "--");
 +        lv_obj_set_pos(*value, 8, 16);
-+        *sub = label(t, FSMALL, C_MUTED, "");
++        *sub = label(t, &lv_font_montserrat_10, C_MUTED, "");
 +        lv_obj_set_pos(*sub, 8, 39);
 +        return t;
 +    }
 +    lv_obj_set_size(t, (W() - 2 * PAD - PAD) / 2, 58);
 +    lv_obj_set_style_bg_color(t, C_CARD, 0);
 +    lv_obj_set_style_bg_opa(t, LV_OPA_COVER, 0);
-+    lv_obj_set_style_radius(t, 10, 0);
++    lv_obj_set_style_radius(t, corner(10), 0);
 +    lv_obj_set_style_border_side(t, T_BORDERS ? LV_BORDER_SIDE_FULL : LV_BORDER_SIDE_LEFT, 0);
-+    lv_obj_set_style_border_width(t, T_BORDERS ? 2 : 3, 0);
-+    lv_obj_set_style_border_color(t, accent, 0);
++    lv_obj_set_style_border_width(t, T_GLASS ? 1 : T_BORDERS ? 2 : 3, 0);
++    lv_obj_set_style_border_color(t, T_GLASS ? edgeColor() : accent, 0);
 +
-+    lv_obj_t *c = label(t, FSMALL, C_MUTED, caption);
++    lv_obj_t *c = tight(label(t, FSMALL, C_MUTED, caption));
 +    lv_obj_set_pos(c, 9, 5);
 +    *value = label(t, FBIG, accent, "--");
 +    lv_obj_set_pos(*value, 9, 18);
-+    *sub = label(t, FSMALL, C_MUTED, "");
++    *sub = label(t, &lv_font_montserrat_10, C_MUTED, "");
 +    lv_obj_align(*sub, LV_ALIGN_BOTTOM_RIGHT, -7, -6);
 +    return t;
 +}
@@ -7008,6 +7258,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_size(ov, W(), H());
 +    lv_obj_set_style_bg_color(ov, C_BG, 0);
 +    lv_obj_set_style_bg_opa(ov, LV_OPA_COVER, 0);
++    lv_obj_set_style_bg_image_src(ov, wallpaper(), 0);
 +    column(ov, 0);
 +    lv_obj_add_flag(ov, LV_OBJ_FLAG_HIDDEN);
 +
@@ -7026,7 +7277,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_size(back, 40, HDR_H - 2);
 +    lv_obj_set_style_bg_color(back, C_CYAN, LV_STATE_PRESSED);
 +    lv_obj_set_style_bg_opa(back, LV_OPA_20, LV_STATE_PRESSED);
-+    lv_obj_set_style_radius(back, 8, 0);
++    lv_obj_set_style_radius(back, corner(8), 0);
 +    lv_obj_t *bl = label(back, &F16, C_CYAN, LV_SYMBOL_LEFT);
 +    lv_obj_center(bl);
 +    lv_obj_add_event_cb(back, backCb, LV_EVENT_CLICKED, this);
@@ -7071,16 +7322,11 @@ index 0000000..c1dfeaf
 +lv_color_t HopticsUI::nodeColor(uint32_t num)
 +{
 +    uint32_t h = num * 2654435761u;
-+    switch (T_IDX) {
-+    case 1:
-+        return lv_color_hsv_to_rgb((h >> 8) % 360, 75, 62); // darker for white background
-+    case 2:
++    if (T_IDX == TH_NIGHTRED)
 +        return lv_color_hsv_to_rgb((h >> 8) % 16, 85, 45 + (h >> 20) % 40); // reds only
-+    case 3:
-+        return lv_color_hsv_to_rgb(28 + (h >> 8) % 20, 90, 50 + (h >> 20) % 45); // ambers only
-+    default:
-+        return lv_color_hsv_to_rgb((h >> 8) % 360, 55, 85);
-+    }
++    if (T_MONO) // the theme has one colour: a shade of it, still each node's own
++        return lv_color_mix(C_CYAN, C_CARD2, (uint8_t)(150 + (h >> 20) % 4 * 35));
++    return T_LIGHT ? lv_color_hsv_to_rgb((h >> 8) % 360, 75, 62) : lv_color_hsv_to_rgb((h >> 8) % 360, 55, 85);
 +}
 +
 +lv_color_t HopticsUI::snrColor(float snr)
@@ -7494,7 +7740,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_text_font(b, font, 0);
 +    lv_obj_set_style_text_align(b, LV_TEXT_ALIGN_CENTER, 0);
 +    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-+    lv_obj_set_style_radius(b, 6, 0);
++    lv_obj_set_style_radius(b, corner(6), 0);
 +    lv_obj_set_style_pad_top(b, (h - lv_font_get_line_height(font)) / 2, 0);
 +    lv_label_set_long_mode(b, LV_LABEL_LONG_MODE_CLIP);
 +    return b;
@@ -7561,7 +7807,7 @@ index 0000000..c1dfeaf
 +
 +void HopticsUI::createBootScreen(const char *firmwareVersion)
 +{
-+    initFonts();
++    initFonts(themeIdx);
 +    applyPalette(themeIdx);
 +    applyLayout();
 +    keysInit();
@@ -7666,7 +7912,7 @@ index 0000000..c1dfeaf
 +void HopticsUI::showPhoneMode(uint32_t pin, bool restarting)
 +{
 +    if (!phoneScreen) {
-+        initFonts();
++        initFonts(themeIdx);
 +        applyLayout();
 +        keysInit();
 +        NoAutoGroup noAuto(keysOn);
@@ -7746,7 +7992,7 @@ index 0000000..c1dfeaf
 +{
 +    if (mainScreen)
 +        return;
-+    initFonts();
++    initFonts(themeIdx);
 +    applyPalette(themeIdx);
 +    applyLayout();
 +    keysInit();
@@ -7762,6 +8008,7 @@ index 0000000..c1dfeaf
 +    lv_obj_remove_flag(mainScreen, LV_OBJ_FLAG_SCROLLABLE);
 +    lv_obj_set_style_bg_color(mainScreen, C_BG, 0);
 +    lv_obj_set_style_bg_opa(mainScreen, LV_OPA_COVER, 0);
++    lv_obj_set_style_bg_image_src(mainScreen, wallpaper(), 0); // none: the plain background
 +    lv_obj_set_style_text_color(mainScreen, C_TEXT, 0);
 +    lv_obj_set_style_text_font(mainScreen, &F14, 0);
 +
@@ -7811,7 +8058,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_bg_opa(toast, LV_OPA_COVER, 0);
 +    lv_obj_set_style_border_color(toast, C_CYAN, 0);
 +    lv_obj_set_style_border_width(toast, 1, 0);
-+    lv_obj_set_style_radius(toast, 10, 0);
++    lv_obj_set_style_radius(toast, corner(10), 0);
 +    lv_obj_set_style_pad_all(toast, 8, 0);
 +    lv_obj_set_style_shadow_width(toast, 16, 0);
 +    lv_obj_set_style_shadow_opa(toast, LV_OPA_50, 0);
@@ -7853,6 +8100,72 @@ index 0000000..c1dfeaf
 +    }
 +    dirtyHome = dirtyLive = dirtyChats = dirtyNodes = dirtyStats = dirtyMap = true;
 +    envDirty = 0xff;
++}
++
++// src (sw x sh, RGB565) made to fill dst (w x h): the larger of the two scales, the overflow cut off. across: where the cut
++// falls sideways, 0 keeps the left and 100 the right. strength: how much of the picture shows over the background, percent
++static void coverPicture(const uint8_t *src, int32_t sw, int32_t sh, uint16_t *dst, int32_t w, int32_t h, int across, int strength)
++{
++    // source pixels per screen pixel in 16.16 (the smaller ratio)
++    const int64_t kx = ((int64_t)sw << 16) / w, ky = ((int64_t)sh << 16) / h, k = kx < ky ? kx : ky;
++    const int64_t ox = (((int64_t)sw << 16) - k * w) * across / 100, oy = (((int64_t)sh << 16) - k * h) / 2;
++    const uint16_t bg = lv_color_to_u16(C_BG);
++    const int rest = 100 - strength, bR = (bg >> 11) * rest, bG = ((bg >> 5) & 63) * rest, bB = (bg & 31) * rest;
++    for (int32_t y = 0; y < h; y++) {
++        const int64_t syy = (oy + k * y + k / 2) >> 16;
++        const int32_t sy = (int32_t)(syy < 0 ? 0 : syy >= sh ? sh - 1 : syy);
++        for (int32_t x = 0; x < w; x++) {
++            const int64_t sxx = (ox + k * x + k / 2) >> 16;
++            const size_t si = (size_t)sy * (size_t)sw + (size_t)(sxx < 0 ? 0 : sxx >= sw ? sw - 1 : sxx);
++            const uint16_t c = (uint16_t)(src[2 * si] | src[2 * si + 1] << 8); // LVGL's RGB565, byte by byte (flash may be unaligned)
++            const int r = ((c >> 11) * strength + bR) / 100, g = (((c >> 5) & 63) * strength + bG) / 100, b = ((c & 31) * strength + bB) / 100;
++            dst[(size_t)y * (size_t)w + (size_t)x] = (uint16_t)(r << 11 | g << 5 | b);
++        }
++    }
++}
++static void imageOf(lv_image_dsc_t &d, const uint16_t *px, int32_t w, int32_t h)
++{
++    lv_image_cache_drop(&d); // same address, new pixels
++    d = {};
++    d.header.magic = LV_IMAGE_HEADER_MAGIC;
++    d.header.cf = LV_COLOR_FORMAT_RGB565;
++    d.header.w = (uint32_t)w;
++    d.header.h = (uint32_t)h;
++    d.header.stride = (uint32_t)w * 2;
++    d.data_size = (uint32_t)(w * h * 2);
++    d.data = (const uint8_t *)px;
++}
++// where a theme's picture is cut: Waifu's operator is on the right, 8-Bit's mast and Bluffman's lettering on the left
++static int artAcross(int theme) { return theme == TH_WAIFU ? 85 : theme == TH_8BIT ? 15 : theme == TH_BLUFFMAN ? 0 : theme >= TH_NIGHTRED ? 75 : 50; }
++
++// the theme's picture behind the pages, dimmed toward its background so everything over it reads. Null: none
++const lv_image_dsc_t *HopticsUI::wallpaper(void)
++{
++    const int32_t w = W(), h = H();
++    if (wpBuf && wpTheme == themeIdx)
++        return &wpDsc;
++    if (wpBuf) {
++        lv_image_cache_drop(&wpDsc);
++        free(wpBuf);
++        wpBuf = nullptr;
++    }
++    if (w <= 0 || h <= 0 || w > 4096 || h > 4096)
++        return nullptr;
++    const size_t need = (size_t)w * (size_t)h * 2;
++#if defined(ARDUINO_ARCH_ESP32)
++    // the picture is only for looks: a radio short of memory keeps it for messages and Wi-Fi
++    if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < need + 512 * 1024)
++        return nullptr;
++#endif
++    int32_t sw = 0, sh = 0;
++    uint16_t *art = themeArt(themeIdx, sw, sh);
++    if (art && (wpBuf = (uint16_t *)malloc(need))) {
++        coverPicture((const uint8_t *)art, sw, sh, wpBuf, w, h, artAcross(themeIdx), 75);
++        imageOf(wpDsc, wpBuf, w, h);
++        wpTheme = themeIdx;
++    }
++    free(art);
++    return wpBuf ? &wpDsc : nullptr;
 +}
 +
 +void HopticsUI::setTheme(int t)
@@ -7935,9 +8248,9 @@ index 0000000..c1dfeaf
 +    lv_obj_t *logo = plain(bar);
 +    lv_obj_set_size(logo, 8, 8);
 +    lv_obj_set_style_radius(logo, LV_RADIUS_CIRCLE, 0);
-+    lv_obj_set_style_bg_color(logo, C_ACCENT, 0);
++    lv_obj_set_style_bg_color(logo, C_MT, 0);
 +    lv_obj_set_style_bg_opa(logo, LV_OPA_COVER, 0);
-+    label(bar, &F12, C_ACCENT, "MT"); // Hoptics MT (Hoptics-MC says MC here)
++    label(bar, &F12, C_MT, "MT"); // Hoptics MT (Hoptics-MC says MC here)
 +
 +    statusName = label(bar, &F12, C_TEXT, "----");
 +    lv_obj_set_flex_grow(statusName, 1);
@@ -8073,7 +8386,7 @@ index 0000000..c1dfeaf
 +        lv_obj_t *ic = label(b, &F16, C_DIM, icons[i]);
 +        lv_obj_align(ic, LV_ALIGN_TOP_MID, 0, LAND ? 4 : 6);
 +        lv_obj_set_style_text_color(ic, C_ACCENT, LV_STATE_CHECKED);
-+        lv_obj_t *nm = label(b, FSMALL, C_DIM, names[i]);
++        lv_obj_t *nm = tight(label(b, FSMALL, C_DIM, names[i]));
 +        lv_obj_align(nm, LV_ALIGN_BOTTOM_MID, 0, LAND ? -3 : -4);
 +        lv_obj_set_style_text_color(nm, C_TEXT, LV_STATE_CHECKED);
 +        lv_obj_add_flag(ic, LV_OBJ_FLAG_EVENT_BUBBLE);
@@ -8089,12 +8402,12 @@ index 0000000..c1dfeaf
 +        navBtns[i] = b;
 +        stop(b);
 +        if (i == T_CHAT) {
-+            navBadge = label(b, FSMALL, lv_color_white(), "");
++            navBadge = label(b, FSMALL, C_CARD, "");
 +            lv_obj_set_style_bg_color(navBadge, C_RED, 0);
 +            lv_obj_set_style_bg_opa(navBadge, LV_OPA_COVER, 0);
-+            lv_obj_set_style_radius(navBadge, 7, 0);
++            lv_obj_set_style_radius(navBadge, corner(7), 0);
 +            lv_obj_set_style_pad_hor(navBadge, 4, 0);
-+            lv_obj_set_style_text_color(navBadge, lv_color_white(), 0);
++            lv_obj_set_style_text_color(navBadge, C_CARD, 0);
 +            lv_obj_align(navBadge, LV_ALIGN_TOP_MID, 10, LAND ? 1 : 2);
 +            lv_obj_add_flag(navBadge, LV_OBJ_FLAG_HIDDEN);
 +        }
@@ -8347,12 +8660,12 @@ index 0000000..c1dfeaf
 +        lv_obj_remove_style_all(b);
 +        lv_obj_set_height(b, 24);
 +        lv_obj_set_flex_grow(b, 1);
-+        lv_obj_set_style_radius(b, 12, 0);
++        lv_obj_set_style_radius(b, corner(12), 0);
 +        lv_obj_set_style_bg_color(b, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
 +        lv_obj_set_style_bg_color(b, i == 2 ? C_VIOLET : C_ME, LV_STATE_CHECKED);
-+        lv_obj_t *l = label(b, &F12, C_MUTED, chips[i]);
-+        lv_obj_set_style_text_color(l, C_ON_ME, LV_STATE_CHECKED);
++        lv_obj_t *l = label(b, &F12, C_MUTED, T_PIXEL && i == 0 ? "All" : chips[i]); // (wide letters)
++        lv_obj_set_style_text_color(l, i == 2 ? C_ON_ACCENT : C_ON_ME, LV_STATE_CHECKED);
 +        lv_obj_add_flag(l, LV_OBJ_FLAG_EVENT_BUBBLE);
 +        lv_obj_center(l);
 +        lv_obj_set_user_data(b, (void *)(intptr_t)i);
@@ -8367,7 +8680,7 @@ index 0000000..c1dfeaf
 +        liveChips[i] = b;
 +        stop(b);
 +    }
-+    liveEmpty = label(p, &F14, C_MUTED, "Listening...\nPackets will appear here as they arrive.");
++    liveEmpty = onPicture(label(p, &F14, C_MUTED, "Listening...\nPackets will appear here as they arrive."));
 +    lv_obj_set_width(liveEmpty, LV_PCT(100));
 +    lv_obj_set_style_text_align(liveEmpty, LV_TEXT_ALIGN_CENTER, 0);
 +    lv_obj_set_style_pad_top(liveEmpty, 60, 0);
@@ -8379,7 +8692,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_size(r.row, LV_PCT(100), 40);
 +        lv_obj_set_style_bg_color(r.row, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(r.row, LV_OPA_COVER, 0);
-+        lv_obj_set_style_radius(r.row, 8, 0);
++        lv_obj_set_style_radius(r.row, corner(8), 0);
 +        lv_obj_add_flag(r.row, LV_OBJ_FLAG_CLICKABLE);
 +        lv_obj_set_style_bg_color(r.row, C_CARD2, LV_STATE_PRESSED);
 +        r.badge = makeBadge(r.row, 42, 24, &F12);
@@ -8570,7 +8883,7 @@ index 0000000..c1dfeaf
 +        hxBgColor(r, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(r, LV_OPA_COVER, 0);
 +        hxBgColor(r, C_CARD2, LV_STATE_PRESSED);
-+        lv_obj_set_style_radius(r, 8, 0);
++        lv_obj_set_style_radius(r, corner(8), 0);
 +        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
 +        lv_obj_set_user_data(r, (void *)(uintptr_t)key);
 +        lv_obj_add_event_cb(
@@ -8626,12 +8939,12 @@ index 0000000..c1dfeaf
 +            hxAlign(a, LV_ALIGN_TOP_RIGHT, -6, 6);
 +        }
 +        if (c && c->unread) {
-+            lv_obj_t *u = label(r, FSMALL, lv_color_white(), "");
++            lv_obj_t *u = label(r, FSMALL, C_CARD, "");
 +            hxSetTextFmt(u, "%u", (unsigned)c->unread);
 +            hxBgColor(u, C_CYAN, 0);
 +            hxTextColor(u, C_ON_ACCENT, 0);
 +            lv_obj_set_style_bg_opa(u, LV_OPA_COVER, 0);
-+            lv_obj_set_style_radius(u, 8, 0);
++            lv_obj_set_style_radius(u, corner(8), 0);
 +            lv_obj_set_style_pad_hor(u, 5, 0);
 +            lv_obj_set_style_pad_ver(u, 1, 0);
 +            hxAlign(u, LV_ALIGN_BOTTOM_RIGHT, -6, -6);
@@ -8660,7 +8973,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
 +        lv_obj_set_style_bg_color(b, C_ME, LV_STATE_CHECKED);
 +        lv_obj_t *l = label(b, &F12, C_MUTED, sorts[i]);
-+        lv_obj_set_style_text_color(l, C_TEXT, LV_STATE_CHECKED);
++        lv_obj_set_style_text_color(l, C_ON_ME, LV_STATE_CHECKED);
 +        lv_obj_add_flag(l, LV_OBJ_FLAG_EVENT_BUBBLE);
 +        lv_obj_center(l);
 +        lv_obj_set_user_data(b, (void *)(intptr_t)i);
@@ -8718,7 +9031,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_style_bg_color(r.row, C_CARD, 0);
 +        lv_obj_set_style_bg_opa(r.row, LV_OPA_COVER, 0);
 +        lv_obj_set_style_bg_color(r.row, C_CARD2, LV_STATE_PRESSED);
-+        lv_obj_set_style_radius(r.row, 8, 0);
++        lv_obj_set_style_radius(r.row, corner(8), 0);
 +        lv_obj_add_flag(r.row, LV_OBJ_FLAG_CLICKABLE);
 +        r.badge = makeBadge(r.row, 42, 26, &F12);
 +        lv_obj_align(r.badge, LV_ALIGN_LEFT_MID, 5, 0);
@@ -8746,7 +9059,7 @@ index 0000000..c1dfeaf
 +        stop(r.row);
 +        lv_obj_add_flag(r.row, LV_OBJ_FLAG_HIDDEN);
 +    }
-+    nodesMore = label(p, &F12, C_DIM, "");
++    nodesMore = onPicture(label(p, &F12, C_DIM, ""));
 +    lv_obj_set_width(nodesMore, LV_PCT(100));
 +    lv_obj_set_style_text_align(nodesMore, LV_TEXT_ALIGN_CENTER, 0);
 +}
@@ -8988,8 +9301,8 @@ index 0000000..c1dfeaf
 +        lv_bar_set_range(b, 0, 100);
 +        lv_obj_set_style_bg_color(b, C_CARD2, LV_PART_MAIN);
 +        lv_obj_set_style_bg_color(b, portColor(ports[i]), LV_PART_INDICATOR);
-+        lv_obj_set_style_radius(b, 4, LV_PART_MAIN);
-+        lv_obj_set_style_radius(b, 4, LV_PART_INDICATOR);
++        lv_obj_set_style_radius(b, corner(4), LV_PART_MAIN);
++        lv_obj_set_style_radius(b, corner(4), LV_PART_INDICATOR);
 +        portBars[i] = b;
 +        portVals[i] = label(r, FSMALL, C_TEXT, "0");
 +        lv_obj_set_width(portVals[i], 34);
@@ -9234,7 +9547,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_style_border_color(b, C_LINE, 0);
 +    }
 +    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
-+    lv_obj_set_style_radius(b, 12, 0);
++    lv_obj_set_style_radius(b, corner(12), 0);
 +    lv_obj_set_style_pad_hor(b, 9, 0);
 +    lv_obj_set_style_pad_ver(b, 6, 0);
 +    column(b, 2);
@@ -9463,7 +9776,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_width(reachGw, LV_PCT(100));
 +    lv_label_set_long_mode(reachGw, LV_LABEL_LONG_MODE_WRAP);
 +#endif
-+    reachHelp = label(body, FSMALL, C_DIM, "");
++    reachHelp = onPicture(label(body, FSMALL, C_DIM, ""));
 +    stop(reachHelp);
 +    lv_obj_set_width(reachHelp, LV_PCT(100));
 +    lv_label_set_long_mode(reachHelp, LV_LABEL_LONG_MODE_WRAP);
@@ -9612,7 +9925,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_flex_align(hero, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 +    lv_obj_set_style_pad_column(hero, 10, 0);
 +    nodeOvBadge = makeBadge(hero, 56, 40, &F16);
-+    lv_obj_set_style_radius(nodeOvBadge, 10, 0);
++    lv_obj_set_style_radius(nodeOvBadge, corner(10), 0);
 +    lv_obj_t *col = plain(hero);
 +    lv_obj_set_size(col, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
 +    lv_obj_set_flex_grow(col, 1);
@@ -10277,9 +10590,9 @@ index 0000000..c1dfeaf
 +    lv_obj_set_size(envOvNearby, LV_PCT(100), LV_SIZE_CONTENT);
 +    column(envOvNearby, 2);
 +
-+    lv_obj_t *hint = label(body, FSMALL, C_DIM,
-+                           "Graphs are 5-minute averages since the radio started (up to 24 h). Units and sharing: "
-+                           "Settings > SENSORS.");
++    lv_obj_t *hint = onPicture(label(body, FSMALL, C_DIM,
++                                     "Graphs are 5-minute averages since the radio started (up to 24 h). Units and sharing: "
++                                     "Settings > SENSORS."));
 +    lv_obj_set_width(hint, LV_PCT(100));
 +    lv_label_set_long_mode(hint, LV_LABEL_LONG_MODE_WRAP);
 +}
@@ -10390,7 +10703,7 @@ index 0000000..c1dfeaf
 +        lv_obj_add_flag(r, LV_OBJ_FLAG_CLICKABLE);
 +        hxBgColor(r, C_CARD2, LV_STATE_PRESSED);
 +        lv_obj_set_style_bg_opa(r, LV_OPA_COVER, LV_STATE_PRESSED);
-+        lv_obj_set_style_radius(r, 6, 0);
++        lv_obj_set_style_radius(r, corner(6), 0);
 +        lv_obj_t *bd = makeBadge(r, 40, 20, &F12);
 +        setBadge(bd, n->num);
 +        char nm[48];
@@ -10439,7 +10752,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_bg_color(b, C_CARD, 0);
 +    lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
 +    lv_obj_set_style_bg_color(b, C_CARD2, LV_STATE_PRESSED);
-+    lv_obj_set_style_radius(b, 10, 0);
++    lv_obj_set_style_radius(b, corner(10), 0);
 +    lv_obj_set_style_pad_hor(b, 8, 0);
 +    lv_obj_set_style_pad_ver(b, 6, 0);
 +    if (T_BORDERS) {
@@ -10502,9 +10815,10 @@ index 0000000..c1dfeaf
 +    lv_obj_t *r = settingsRow(cd, "Color theme");
 +    setThemeDd = lv_dropdown_create(r);
 +    ctlWidth(setThemeDd);
-+    // landscape: the dropdown sits beside its label, so the long names lose their explanation
-+    lv_dropdown_set_options(setThemeDd, LAND ? "Midnight (dark)\nDaylight (sunlight)\nNight Red\nAmber terminal"
-+                                             : "Midnight (dark)\nDaylight (sunlight)\nNight Red (night vision)\nAmber terminal");
++    std::string names;
++    for (int i = 0; i < TH_COUNT; i++)
++        names += (i ? "\n" : "") + std::string(THEME_NAMES[i]);
++    lv_dropdown_set_options(setThemeDd, names.c_str());
 +    styleDropdown(setThemeDd);
 +    stop(setThemeDd);
 +    lv_obj_add_event_cb(
@@ -11533,7 +11847,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_size(qb, 96, 96);
 +        lv_obj_set_style_bg_color(qb, lv_color_white(), 0);
 +        lv_obj_set_style_bg_opa(qb, LV_OPA_COVER, 0);
-+        lv_obj_set_style_radius(qb, 6, 0);
++        lv_obj_set_style_radius(qb, corner(6), 0);
 +        lv_obj_t *qr = lv_qrcode_create(qb);
 +        lv_qrcode_set_size(qr, 84);
 +        lv_qrcode_set_dark_color(qr, lv_color_black());
@@ -11822,7 +12136,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_text_color(keyboard, C_TEXT, LV_PART_ITEMS);
 +    lv_obj_set_style_text_font(keyboard, &F14, LV_PART_ITEMS);
 +    lv_obj_set_style_border_width(keyboard, 0, LV_PART_ITEMS);
-+    lv_obj_set_style_radius(keyboard, 6, LV_PART_ITEMS);
++    lv_obj_set_style_radius(keyboard, corner(6), LV_PART_ITEMS);
 +    lv_obj_set_style_bg_color(keyboard, C_ME, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED);
 +    lv_obj_set_style_text_color(keyboard, C_ON_ME, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_CHECKED);
 +    lv_obj_set_style_bg_color(keyboard, C_CYAN, (lv_style_selector_t)LV_PART_ITEMS | LV_STATE_PRESSED);
@@ -11940,7 +12254,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
 +    lv_obj_set_style_border_color(card, C_CYAN, 0);
 +    lv_obj_set_style_border_width(card, 1, 0);
-+    lv_obj_set_style_radius(card, 12, 0);
++    lv_obj_set_style_radius(card, corner(12), 0);
 +    lv_obj_set_style_pad_all(card, 12, 0);
 +    lv_obj_set_style_shadow_width(card, 24, 0);
 +    lv_obj_set_style_shadow_opa(card, LV_OPA_50, 0);
@@ -12919,16 +13233,10 @@ index 0000000..c1dfeaf
 +
 +hoptics::MapStyle HopticsUI::mapStyle(void) const
 +{
-+    switch (themeIdx) {
-+    case TH_DAYLIGHT:
-+        return hoptics::MapStyle::Light;
-+    case TH_NIGHT_RED:
-+        return hoptics::MapStyle::Red;
-+    case TH_AMBER:
-+        return hoptics::MapStyle::Amber;
-+    default:
-+        return hoptics::MapStyle::Dark;
-+    }
++    return themeIdx == TH_NIGHTRED ? hoptics::MapStyle::Red
++           : themeIdx == TH_AMBER  ? hoptics::MapStyle::Amber
++           : T_LIGHT               ? hoptics::MapStyle::Light
++                                   : hoptics::MapStyle::Dark;
 +}
 +
 +void HopticsUI::buildMap(lv_obj_t *p)
@@ -12963,7 +13271,7 @@ index 0000000..c1dfeaf
 +            },
 +            LV_EVENT_CLICKED, this);
 +    }
-+    mapRange = label(bar, FSMALL, C_MUTED, "");
++    mapRange = onPicture(label(bar, FSMALL, C_MUTED, ""));
 +    lv_obj_set_flex_grow(mapRange, 1);
 +    lv_obj_set_style_text_align(mapRange, LV_TEXT_ALIGN_RIGHT, 0);
 +    oneLine(mapRange);
@@ -12973,7 +13281,7 @@ index 0000000..c1dfeaf
 +    lv_obj_set_flex_grow(mapArea, 1);
 +    lv_obj_set_style_bg_color(mapArea, C_CARD, 0);
 +    lv_obj_set_style_bg_opa(mapArea, LV_OPA_COVER, 0);
-+    lv_obj_set_style_radius(mapArea, 10, 0);
++    lv_obj_set_style_radius(mapArea, corner(10), 0);
 +    lv_obj_set_style_clip_corner(mapArea, true, 0);
 +    if (T_BORDERS) {
 +        lv_obj_set_style_border_width(mapArea, 1, 0);
@@ -13080,7 +13388,7 @@ index 0000000..c1dfeaf
 +        lv_obj_set_style_bg_opa(l, LV_OPA_70, 0);
 +        lv_obj_set_style_pad_hor(l, 4, 0);
 +        lv_obj_set_style_pad_ver(l, 1, 0);
-+        lv_obj_set_style_radius(l, 4, 0);
++        lv_obj_set_style_radius(l, corner(4), 0);
 +        lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
 +    };
 +    mapAttr = label(mapArea, &F12, C_MUTED, "\xC2\xA9 OpenStreetMap");
@@ -14078,26 +14386,21 @@ index 0000000..c1dfeaf
 +    wizPages[2] = plain(wizOv);
 +    lv_obj_set_width(wizPages[2], LV_PCT(100));
 +    lv_obj_set_flex_grow(wizPages[2], 1);
-+    if (LAND)
-+        lv_obj_add_flag(wizPages[2], LV_OBJ_FLAG_SCROLLABLE);
++    lv_obj_add_flag(wizPages[2], LV_OBJ_FLAG_SCROLLABLE);
 +    lv_obj_set_flex_flow(wizPages[2], LV_FLEX_FLOW_ROW_WRAP);
 +    lv_obj_set_style_pad_row(wizPages[2], 8, 0);
 +    lv_obj_set_style_pad_column(wizPages[2], 8, 0);
 +    lv_obj_t *tl = label(wizPages[2], &F20, C_TEXT, "Pick a look");
 +    lv_obj_set_width(tl, LV_PCT(100));
-+    static const struct {
-+        const char *name;
-+        uint32_t bg, fg, accent;
-+    } sw[4] = {{"Midnight", 0x0A0F14, 0xE6EDF3, 0x22D3EE},
-+               {"Daylight", 0xF2F4F7, 0x05090F, 0x0369A1},
-+               {"Night Red", 0x000000, 0xE23B3B, 0xFF3B30},
-+               {"Amber", 0x050400, 0xFFC24A, 0xFFB000}};
-+    for (int i = 0; i < 4; i++) {
++    for (int i = 0; i < TH_COUNT; i++) {
++        applyPalette(i); // each swatch in its own theme's colours
++        const lv_color_t bg = C_BG, fg = C_TEXT, accent = C_CYAN;
++        applyPalette(themeIdx);
 +        lv_obj_t *b = lv_button_create(wizPages[2]);
 +        lv_obj_remove_style_all(b);
 +        lv_obj_set_size(b, (W() - (LAND ? 20 : 24) - 8) / 2, LAND ? 50 : 62);
-+        lv_obj_set_style_radius(b, 10, 0);
-+        lv_obj_set_style_bg_color(b, lv_color_hex(sw[i].bg), 0);
++        lv_obj_set_style_radius(b, corner(10), 0);
++        lv_obj_set_style_bg_color(b, bg, 0);
 +        lv_obj_set_style_bg_opa(b, LV_OPA_COVER, 0);
 +        lv_obj_set_style_border_width(b, 1, 0);
 +        lv_obj_set_style_border_color(b, C_LINE, 0);
@@ -14106,14 +14409,14 @@ index 0000000..c1dfeaf
 +        lv_obj_t *bar = plain(b);
 +        lv_obj_set_size(bar, 26, 6);
 +        lv_obj_set_style_radius(bar, 3, 0);
-+        lv_obj_set_style_bg_color(bar, lv_color_hex(sw[i].accent), 0);
++        lv_obj_set_style_bg_color(bar, accent, 0);
 +        lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
 +        lv_obj_set_pos(bar, 10, LAND ? 10 : 12);
-+        lv_obj_t *nl = label(b, &F14, lv_color_hex(sw[i].fg), sw[i].name);
++        lv_obj_t *nl = label(b, &F12, fg, THEME_NAMES[i]);
 +        lv_obj_set_pos(nl, 10, LAND ? 24 : 30);
 +        lv_obj_set_user_data(b, (void *)(intptr_t)i);
 +        stop(b);
-+        lv_obj_set_style_outline_color(b, lv_color_hex(sw[i].fg), LV_STATE_FOCUS_KEY); // the swatch's own text colour
++        lv_obj_set_style_outline_color(b, fg, LV_STATE_FOCUS_KEY); // the swatch's own text colour
 +        if (i == themeIdx)
 +            lv_obj_add_state(b, LV_STATE_CHECKED);
 +        lv_obj_add_event_cb(
@@ -15565,7 +15868,7 @@ index 0000000..c1dfeaf
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..beaeb7f
+index 0000000..c97a2ec
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
 @@ -0,0 +1,2246 @@
@@ -16309,7 +16612,7 @@ index 0000000..beaeb7f
 +#if !defined(HOPTICS_HEADLESS)
 +    ui.setLock(uiCfg.screen_lock, uiCfg.pin_code);
 +#endif
-+    ui.setTheme((int)uiCfg.theme < HopticsUI::TH_COUNT ? (int)uiCfg.theme : 0);
++    ui.setTheme(hoptics::themeFromSaved((uint32_t)uiCfg.theme));
 +    ui.setBootStatus("Loading node database...");
 +    state = eSetupUIConfig;
 +    return true;
@@ -16884,7 +17187,7 @@ index 0000000..beaeb7f
 +        storeUI();
 +    };
 +    cb.setTheme = [this](int t) {
-+        uiCfg.theme = (meshtastic_Theme)t;
++        uiCfg.theme = (meshtastic_Theme)hoptics::themeToSaved(t);
 +        storeUI();
 +    };
 +    cb.setTapWake = [this](bool on) {
