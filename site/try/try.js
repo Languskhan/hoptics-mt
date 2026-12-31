@@ -9,7 +9,8 @@
   const $ = (id) => document.getElementById(id);
   const devices = window.HX_TRY_DEVICES || [];
   const stage = $("stage"), art = $("art"), screen = $("screen"), picker = $("picker"), hint = $("hint"), status = $("status"), webBtn = $("webBtn"), signin = $("signin");
-  const finger = $("finger"), tourBox = $("tour"), tourSay = $("tourSay"), tourBtn = $("tourBtn"), fullBtn = $("fullBtn"), stageWrap = $("stageWrap");
+  const finger = $("finger"), tourBox = $("tour"), tourSay = $("tourSay"), tourBtn = $("tourBtn"), fullBtn = $("fullBtn"), fullOut = $("fullOut"), stageWrap = $("stageWrap");
+  const themeRow = $("themeRow"), themePick = $("themePick");
   const ctx = screen.getContext("2d", { alpha: false });
   const modules = new Map(); // wasm file -> compiled module (fetched once)
   let run = null; // the running device: { dev, ex, mem, img, rgba }
@@ -94,6 +95,8 @@
     tourStop(false);
     tourBox.hidden = !dev.tour;
     fullBtn.hidden = !dev.wide;
+    if (!dev.wide) fillPage(false);
+    themeRow.hidden = true;
     stage.classList.toggle("ty-wide", !!dev.wide);
     screen.style.filter = "";
     // the part of the drawing shown fills the stage; the drawing and the screen are placed as fractions of that part
@@ -142,6 +145,8 @@
       run = { dev, ex, mem, t0: performance.now(), img: ctx.createImageData(dev.w, dev.h), bl: -1 };
       run.rgba = new Uint32Array(run.img.data.buffer);
       status.textContent = "";
+      themeRow.hidden = !(ex.hx_theme || dev.fw === "p4");
+      themePick.value = String(dev.fw === "p4" ? theme : 0);
       if (dev.tour && tourToo) tourStart(dev);
     } catch (e) {
       if (my === gen) status.textContent = "This browser couldn't start the demo. A recent Chrome, Edge, Firefox or Safari runs it.";
@@ -183,6 +188,8 @@
   // ---- touch / mouse on the screen
   function at(e) {
     const r = screen.getBoundingClientRect();
+    if (run.dev.w > run.dev.h && r.height > r.width) // turned on its side (try.css: full page on an upright phone)
+      return [Math.floor(((e.clientY - r.top) / r.height) * run.dev.w), Math.floor(((r.right - e.clientX) / r.width) * run.dev.h)];
     return [Math.floor(((e.clientX - r.left) / r.width) * run.dev.w), Math.floor(((e.clientY - r.top) / r.height) * run.dev.h)];
   }
   screen.addEventListener("pointerdown", (e) => {
@@ -292,11 +299,33 @@
   document.addEventListener("visibilitychange", () => { if (document.hidden) tourStop(false); });
 
   // ---- full screen, for the big console (the wrapper goes full screen; the radio keeps its shape inside it)
+  // An iPhone has full screen for videos only: there the radio's screen fills the page instead.
+  function fillPage(on) {
+    if (on === stageWrap.classList.contains("ty-fill")) return;
+    stageWrap.classList.toggle("ty-fill", on);
+    document.documentElement.classList.toggle("ty-filled", on);
+    fullOut.hidden = !on;
+    (on ? fullOut : fullBtn).focus({ preventScroll: true });
+  }
   fullBtn.addEventListener("click", () => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else if (stageWrap.requestFullscreen) stageWrap.requestFullscreen().catch(() => {});
+    else if (stageWrap.requestFullscreen) stageWrap.requestFullscreen().catch(() => fillPage(true));
+    else fillPage(true);
   });
+  fullOut.addEventListener("click", () => fillPage(false));
   document.addEventListener("fullscreenchange", () => { fullBtn.textContent = document.fullscreenElement ? "Leave full screen" : "Full screen"; });
+
+  // ---- the theme: the same 15 on every radio, in the firmware's order (hoptics-mc hoptics/ui/hx_themes.h). The console
+  // restarts to change it, as the real one does; a radio changes at once
+  for (const [i, n] of ["Hoptics", "Plain", "8-Bit", "Containment", "Terminal", "Rainbow", "Waifu", "Field Ops", "Bunker", "Bluffman",
+    "Night red", "Amber CRT", "Dracula", "Waterfall", "E-paper"].entries()) themePick.append(new Option(n, String(i)));
+  themePick.addEventListener("change", () => {
+    if (!run) return;
+    tourStop(false);
+    if (run.ex.hx_theme) run.ex.hx_theme(+themePick.value);
+    else start(run.dev, false, +themePick.value);
+  });
+  themePick.addEventListener("pointerdown", () => { if (run && run.ex.hx_theme) themePick.value = String(run.ex.hx_theme(-1)); }); // picked on the radio itself
 
   // ---- the device picker: a heading for each firmware, then its radios
   const groups = { p4: "Hoptics P4 Console · MeshCore", mc: "Hoptics-MC · MeshCore", mt: "Hoptics MT · Meshtastic" };

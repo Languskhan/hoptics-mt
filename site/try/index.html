@@ -84,12 +84,14 @@
 <canvas id="screen" tabindex="-1" aria-label="The radio's screen"></canvas>
 <div id="finger" class="ty-finger" aria-hidden="true" hidden></div>
 </div>
+<button type="button" id="fullOut" class="ty-out" aria-label="Leave full screen" hidden>✕</button>
 </div>
 <div id="tour" class="ty-tour" hidden>
 <span class="ty-live mono" aria-hidden="true">TOUR</span>
 <p id="tourSay" aria-live="polite"></p>
 <div class="ty-tour-btns"><button type="button" id="tourBtn" class="btn ghost">Stop the tour</button><button type="button" id="fullBtn" class="btn ghost" hidden>Full screen</button></div>
 </div>
+<label id="themeRow" class="ty-theme" hidden>Theme <select id="themePick"></select></label>
 <p id="status" class="ty-status" role="status" aria-live="polite"></p>
 <div class="ty-keys" role="group" aria-label="Radio buttons">
 <button type="button" data-key="tab:home">Home</button>
