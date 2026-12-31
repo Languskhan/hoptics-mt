@@ -7,7 +7,7 @@
 # OUT=<dir> copies the module there (site/try/wasm). Rebuild after the console's screens change (bump P4_REF).
 set -euo pipefail
 cd "$(dirname "$0")"
-P4_REF=${P4_REF:-b4daa1dff26aba35dc210d326909c2b4aa26cb36}   # 0.5.6-beta, the newest release
+P4_REF=${P4_REF:-692e6378859ee33bc063483409062947949e758e}   # 0.5.7-beta, the newest release
 ZIG=${ZIG:-python3 -m ziglang}
 B=build; mkdir -p $B out
 if [ -z "${P4:-}" ]; then
@@ -70,6 +70,16 @@ for i in range(0, len(a), 3):
         f.write(','.join(str(b) for b in data))
         f.write('};\nconst unsigned %s_len = %d;\n' % (a[i + 1], len(data)))
 EOF
+  # the themes' pictures (0.5.7-beta on), under the names the firmware's linker gives them
+  python3 - $B/src/themes.s "$FW"/main/themes/*.jpg <<'EOF'
+import os, sys
+with open(sys.argv[1], 'w', newline='\n') as f:
+    for p in sys.argv[2:]:
+        n = '_binary_' + os.path.basename(p).replace('.', '_')
+        f.write('.section .rodata.%s,"",@\n' % n)
+        for e, body in (('_start', ['.byte ' + ','.join(map(str, open(p, 'rb').read()))]), ('_end', ['.byte 0'])):
+            f.write('\n'.join(['.globl ' + n + e, '.type %s,@object' % (n + e), n + e + ':'] + body + ['.size %s, .-%s' % (n + e, n + e)]) + '\n')
+EOF
 fi
 S=$B/src
 T="-target wasm32-wasi"
@@ -90,7 +100,7 @@ O=$B/obj; rm -rf $O; mkdir -p $O
 SRCS="$(ls $S/main/ui*.cpp) $S/main/tones.cpp $S/main/theme.cpp $S/main/fonts.cpp $S/main/map.cpp $S/main/chasqui.cpp $S/main/tz.cpp"
 [ -f $S/main/prefs.cpp ] && SRCS="$SRCS $S/main/prefs.cpp"   # the Options page's settings (0.5.4-beta on)
 for f in $(ls $S/sim/*.cpp | grep -v sim_main.cpp) $SRCS; do echo "$CXX -c $f -o $O/$(basename $f).o"; done > $B/cxx.jobs
-for f in $S/main/hx_logo.c $S/main/fonts/*.c $S/emoji.c $S/dem.c; do echo "$CC -c $f -o $O/c_$(basename $f).o"; done >> $B/cxx.jobs
+for f in $S/main/hx_logo.c $S/main/fonts/*.c $S/emoji.c $S/dem.c $S/themes.s; do echo "$CC -c $f -o $O/c_$(basename $f).o"; done >> $B/cxx.jobs
 xargs -P"${JOBS:-2}" -I{} sh -c '{}' < $B/cxx.jobs
 $CXX -c p4demo.cpp -o $O/p4demo.o
 $ZIG c++ $T -Os -mexec-model=reactor -Wl,--strip-all -Wl,--initial-memory=33554432 -Wl,--max-memory=134217728 \

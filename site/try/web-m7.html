@@ -77,7 +77,7 @@ code,.mono{overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,
 details{margin-top:6px}summary{cursor:pointer;color:var(--cyan);font-size:13px}
 .heat{display:grid;grid-template-columns:repeat(24,1fr);gap:3px}.heat i{height:22px;border-radius:4px;display:block}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--dim);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-.leaflet-container{background:#0a1118}.leaflet-tooltip{background:var(--pop);color:var(--text);border:1px solid var(--edge);border-radius:8px}
+.leaflet-container{background:#0a1118}.leaflet-tooltip{background:var(--pop);color:var(--text);border:1px solid var(--edge);border-radius:8px}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--pop);color:var(--text)}
 /* ---- glass, refined: layered sheen, hairline edges, deeper soft shadows */
 .glass{background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025) 38%,rgba(255,255,255,.012)),var(--glass);
 -webkit-backdrop-filter:blur(var(--blur)) saturate(185%);backdrop-filter:blur(var(--blur)) saturate(185%);border:1px solid var(--edge);border-radius:var(--radius);
@@ -188,6 +188,8 @@ background:rgba(30,42,54,.85);color:var(--text);cursor:pointer;opacity:0;transit
 .quote b{color:#7ee8f0;font-weight:600}
 .mention{color:#8ff0f6;background:rgba(63,214,224,.16);border-radius:6px;padding:0 4px;font-weight:600}
 .flash{animation:flash 1.4s ease}@keyframes flash{0%,40%{box-shadow:0 0 0 2px var(--cyan),0 0 24px rgba(63,214,224,.5)}}
+.mbtn{border:0;background:none;color:inherit;cursor:pointer;font-size:16px;line-height:1;padding:2px 8px;margin-left:4px;border-radius:8px}.mbtn:hover,.mbtn:focus-visible{background:rgba(63,214,224,.25);color:var(--text)}
+.msgacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.msgtxt{white-space:pre-wrap;word-break:break-word;margin:10px 0 14px;padding:10px 12px;border-radius:12px;background:var(--hi)}
 .replybar{display:flex;align-items:center;gap:10px;margin-top:10px;padding:7px 8px 7px 12px;border-radius:12px;border-left:3px solid var(--cyan);background:rgba(63,214,224,.09)}
 .replybar .q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:13px}
 #chatlog{padding:4px 44px!important}
@@ -493,7 +495,7 @@ background:rgba(30,42,54,.85);color:var(--text);cursor:pointer;opacity:0;transit
     <p class="dim" style="font-size:12px;margin:6px 0 0">From the last packets this page has seen (up to 3,000), heard and sent. Tick the kinds to compare.</p></div>
 </section>
 <section id="t-map">
-  <div class="row glass" style="padding:10px 14px;border-radius:14px"><select id="mapsel" title="Map style"></select><label><input type="checkbox" id="showreg" checked> Region nodes</label><span id="areas" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></span><span class="dim" id="mapnote"></span><button class="b admin-only" id="locset" style="margin-left:auto">Set this node's location</button></div>
+  <div class="row glass" style="padding:10px 14px;border-radius:14px"><select id="mapsel" title="Map style"></select><label><input type="checkbox" id="showreg" checked> Region nodes</label><label id="showteaml" hidden><input type="checkbox" id="showteam" checked> Team</label><span id="areas" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"></span><span class="dim" id="mapnote"></span><button class="b admin-only" id="locset" style="margin-left:auto">Set this node's location</button></div>
   <div class="row glass admin-only" id="locbox" hidden style="padding:10px 14px;border-radius:14px;margin-top:8px"><span>Click the map where this node is.</span><b id="locval" class="mono"></b>
     <button class="b p" id="locsave" disabled>Save</button><button class="b" id="loccancel">Cancel</button><span class="dim" id="locmsg"></span>
     <span class="dim" style="flex-basis:100%;font-size:12px">This node's adverts share this spot with everyone on the mesh, so you can pick a point near it instead of its exact place.</span></div>
@@ -535,7 +537,8 @@ background:rgba(30,42,54,.85);color:var(--text);cursor:pointer;opacity:0;transit
     <div id="chatat" class="glass" hidden style="margin-top:8px;padding:6px;border-radius:12px;display:flex;flex-wrap:wrap;gap:6px"></div>
     <div class="replybar admin-only" id="chatreply" hidden><span>↩ Replying to <b id="rpname"></b></span><span class="q" id="rpq"></span><button class="b" id="rpx" title="Cancel reply" style="padding:4px 10px">✕</button></div>
     <div class="row admin-only" style="margin-top:10px"><input id="chatin" maxlength="140" placeholder="Message as this node. Type @ to mention someone" style="flex:1"><span class="dim mono" id="chatleft" style="min-width:34px;text-align:right" title="Bytes left">140</span><button class="b p" id="chatsend">Send</button></div>
-    <p class="dim admin-only" style="font-size:12px" id="chatnote">Messages go out under this node's name. Each one is a flood that every repeater resends, so keep it to what's needed.</p></div>
+    <p class="dim admin-only" style="font-size:12px" id="chatnote">Messages go out under this node's name. Each one is a flood that every repeater resends, so keep it to what's needed.</p>
+    <div class="row" id="chblk" hidden style="margin:8px 0 0;font-size:12.5px"></div></div>
   <div class="card glass admin-only"><h3>Direct messages</h3>
     <div id="dmoff"><p class="dim" style="margin-top:0">Gives this node a second identity, a chat contact like a phone running MeshCore. People add it from its advert and message it; you read and reply here. The repeater keeps working exactly as before. Off by default.</p>
       <div class="row"><input id="dmnm" maxlength="31" placeholder="Chat name, e.g. Bluffs M7 chat" style="flex:1"><button class="b p" id="dmon1">Turn on</button></div></div>
@@ -1314,6 +1317,21 @@ const HxReach = (() => {
     return (Math.atan2(y, Math.cos(a.lat * RAD) * Math.sin(b.lat * RAD) - Math.sin(a.lat * RAD) * Math.cos(b.lat * RAD) * Math.cos((b.lon - a.lon) * RAD)) / RAD + 360) % 360;
   }
 
+  // Web Mercator, in degrees of longitude at the equator: what the street map's tiles are drawn in.
+  const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (Math.max(-85, Math.min(85, lat)) * RAD) / 2)) / RAD;
+  // The tiles that cover a W x H box centred on cx, cy (degrees, mercY) at z pixels a degree: [{ k, src, x, y, w, h }].
+  // The addresses are made of whole numbers only, on one fixed host.
+  function tilesFor(W, H, cx, cy, z) {
+    if (![W, H, cx, cy, z].every(isFinite) || W < 1 || H < 1 || z <= 0) return [];
+    const lv = Math.max(0, Math.min(17, Math.round(Math.log2((360 * z) / 256)))), n = 2 ** lv, S = (360 * z) / n;
+    const ox = (cx + 180) * z - W / 2, oy = (180 - cy) * z - H / 2, out = [];
+    for (let ty = Math.max(0, Math.floor(oy / S)); ty <= Math.min(n - 1, Math.floor((oy + H) / S)); ty++) for (let tx = Math.floor(ox / S); tx <= Math.floor((ox + W) / S) && out.length < 200; tx++) {
+      const x = Math.round(tx * S - ox), y = Math.round(ty * S - oy);
+      out.push({ k: `${lv}/${tx}/${ty}`, src: `https://tile.openstreetmap.org/${lv}/${((tx % n) + n) % n}/${ty}.png`, x, y, w: Math.round((tx + 1) * S - ox) - x, h: Math.round((ty + 1) * S - oy) - y });
+    }
+    return out;
+  }
+
   // Which repeater a path code means. `list` is [{name, lat, lon}] of the ones it could be; with more than one, the
   // nearest to where the packet just was is taken and marked as a guess.
   function choose(list, sure, near) {
@@ -1451,6 +1469,11 @@ const HxReach = (() => {
   }
   const parseObservers = (j) => { const m = new Map(); for (const o of rows(isObj(j) ? j.observers : j, 5000)) { const k = obsKey(o.id); if (k) m.set(k, { ...spot(o), region: typeof o.iata === 'string' && /^[A-Z0-9]{2,4}$/i.test(o.iata) ? o.iata.toUpperCase() : '' }); } return m; };
 
+  // the observers with a place or a region, as short rows for the browser to keep, and back through the same checks
+  const OBS = 'hx.reach.observers';
+  const packObservers = (m) => [...m].filter(([, o]) => placed(o) || o.region).map(([k, o]) => [k, o.lat, o.lon, o.region]);
+  const unpackObservers = (l) => parseObservers((Array.isArray(l) ? l : []).filter(Array.isArray).map(([id, lat, lon, iata]) => ({ id, lat, lon, iata })));
+
   // ---------------------------------------------------------------- a packet's own bytes
   const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
   // MeshCore's wire format: header, transport codes (routes 0 and 3), path length (count in the low 6 bits, code size in
@@ -1480,7 +1503,10 @@ const HxReach = (() => {
 .hxr select option{color:var(--ink,#0b1420);background:var(--opb,#fff)}.hxr button.go{background:var(--btn,var(--c1));color:var(--onbtn,#02161a);border-color:transparent;font-weight:650}.hxr button[aria-selected=true],.hxr button[aria-pressed=true]{border-color:var(--c1);color:var(--c1);font-weight:650}
 .hxr .rw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hxr .top{margin-bottom:12px;justify-content:space-between}.hxr .g{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px}.hxr .h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .hxr .st{position:relative;height:440px;border-radius:14px;overflow:hidden;border:1px solid var(--ln);background:var(--st,rgba(4,14,20,.55));margin:10px 0}.hxr .st canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
-.hxr .nm{position:absolute;left:14px;top:10px;pointer-events:none;display:grid;gap:4px;font-variant-numeric:tabular-nums}.hxr .nm b{display:block;font-size:26px;line-height:1}.hxr .nm span{font-size:12.5px;color:var(--mu)}.hxr .zm{position:absolute;right:10px;top:10px;display:grid;gap:6px}.hxr .zm button{width:42px;padding:0;background:var(--st,rgba(10,24,32,.8));color:var(--ink,#e8eef5)}
+.hxr .tl{position:absolute;inset:0;filter:invert(1) hue-rotate(180deg) brightness(.8) contrast(.92) saturate(.55)}.hxr .tl img{position:absolute;left:0;top:0;max-width:none;opacity:0;transition:opacity .25s}.hxr .tl img.ok{opacity:1}
+.hxr .at{position:absolute;left:8px;bottom:8px;padding:2px 7px;border-radius:7px;font-size:11.5px;background:var(--st,rgba(10,24,32,.8));color:var(--ink,#e8eef5)}.hxr .at a{color:inherit}html:not([data-hx-theme=nightred]) .hxr .st.mp{--st:rgba(10,24,32,.8);--ink:#e8eef5;--mu:#b9c6d2;--c1:#22d3ee}.hxr .st.mp{background:#0a1820}html[data-hx-theme=nightred] .hxr .st.mp{background:#000}html[data-hx-theme=nightred] .hxr .tl{filter:invert(1) grayscale(1) brightness(.45) sepia(1) hue-rotate(-50deg) saturate(6)}.hxr .st.mp .nm{padding:8px 10px;margin:-6px 0 0 -8px;border-radius:10px;background:var(--st,rgba(10,24,32,.72));color:var(--ink,#e8eef5)}
+.hxr .fl:fullscreen{display:flex;flex-direction:column;padding:10px;background:var(--bg,#08131a);overflow:auto}.hxr .fl:fullscreen .st{flex:1 1 auto;height:auto;min-height:240px;margin:0 0 8px}.hxr .fl:fullscreen canvas{touch-action:none}
+.hxr .nm{position:absolute;left:14px;top:10px;pointer-events:none;display:grid;gap:4px;font-variant-numeric:tabular-nums}.hxr .nm b{display:block;font-size:26px;line-height:1}.hxr .nm span{font-size:12.5px;color:var(--mu)}.hxr .zm{position:absolute;right:10px;top:10px;display:grid;gap:6px}.hxr .zm button{width:42px;padding:0;background:var(--st,rgba(10,24,32,.8));color:var(--ink,#e8eef5)}.hxr .zm button[aria-pressed=true]{color:var(--c1)}
 .hxr input[type=range]{flex:1;accent-color:var(--c1);height:38px;padding:0;margin:0}.hxr ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:8px 0 0;padding:0}.hxr ol li{background:var(--in);border:1px solid var(--ln);border-radius:9px;padding:4px 9px;font-size:13px}.hxr ol li.me{border-color:var(--c1)}.hxr ol li.q{border-style:dashed}.hxr ol li.end{border-color:var(--ht)}.hxr ol small{display:block;color:var(--mu)}
 .hxr .ls{display:grid;gap:6px;margin-top:8px;max-height:470px;overflow:auto}.hxr .ls button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;padding:8px 11px}.hxr .ls b,.hxr .ls span{white-space:nowrap}.hxr .ls small{grid-column:1/-1;color:var(--mu)}
 .hxr .ok{color:var(--ob)}.hxr .wn{color:var(--ht)}.hxr .no{color:var(--bd)}.hxr .vd{font-size:26px;line-height:1.15;font-weight:700;margin:4px 0 8px}.hxr .cm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.hxr .cm div{background:var(--in);border-radius:11px;padding:9px}.hxr .cm b{display:block;font-size:21px;line-height:1.1}.hxr .cm span{display:block;font-size:12.5px;color:var(--mu)}
@@ -1565,8 +1591,10 @@ const HxReach = (() => {
     }
     const knowObservers = () => observers && observersFor === A.server();
     async function learnObservers(ok) {   // without it the observers only lack a place: the next packet tries again
-      const s = A.server();
-      try { observers = parseObservers(await askIf(ok, 'observers', '')); observersFor = s; } catch (e) { if (!ok()) throw e; }
+      const s = A.server(), kept = store.get(OBS, null);
+      // the list is long and the radio slow to fetch it: this browser keeps the places for a day, checked again on the way in
+      if (isObj(kept) && kept.s === s && Date.now() - kept.t >= 0 && Date.now() - kept.t < 864e5) { const m = unpackObservers(kept.l); if (m.size) { observers = m; observersFor = s; return; } }
+      try { observers = parseObservers(await askIf(ok, 'observers', '')); observersFor = s; if (observers.size) store.set(OBS, { s, t: Date.now(), l: packObservers(observers) }); } catch (e) { if (!ok()) throw e; }
     }
     // everything the server knows about one packet; null when it hasn't seen it. ok: still wanted; early(pk): it can be
     // drawn, though its observers have no place yet
@@ -1596,30 +1624,88 @@ const HxReach = (() => {
       return f;
     }
 
+    // -------------------------------------------- a map to draw on
+    // Moved and zoomed by hand, with streets under it when the owner turns them on (off at first: OpenStreetMap's server
+    // then sees which area is looked at) and a full-screen button where the browser has one.
+    //   o  { label, points() to fit, paint(F) draws on F.g, tap(x, y), nums: element at the top left, streets: 'pick' or 'on' }
+    function field(o) {
+      const cv = el('canvas', { role: 'img', 'aria-label': o.label }), g = cv.getContext('2d'), tl = el('div', { class: 'tl' }), imgs = new Map(), wide = () => innerWidth > 620; // as the style sheet places the buttons and numbers
+      const at = el('div', { class: 'at' }, '© ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener noreferrer', text: 'OpenStreetMap' }), ' contributors');
+      let cx = 0, cy = 0, dead = false, drag = null, used = [];
+      const F = { W: 0, H: 0, z: 1, g, on: o.streets === 'on' || store.get('hx.reach.streets', false) === true,
+        P: (n) => [(n.lon - cx) * F.z + F.W / 2, (cy - mercY(n.lat)) * F.z + F.H / 2],
+        keep: (x, y, w, h) => used.push([x, y, w, h]),
+        // a name beside a point, where it covers no other name, number or button
+        name(t, p, c) {
+          const { W, H } = F, w = g.measureText(t).width;
+          for (const [a, b] of [[9, 4], [-w - 9, 4], [-w / 2, -11], [-w / 2, 20]]) {
+            const r = [p[0] + a, p[1] + b - 11, w, 14];
+            if (r[0] < 3 || r[0] + w > W - 3 || r[1] < 2 || r[1] > H - 14 || (wide() ? (o.nums && r[0] < 130 && r[1] < 190) || (r[0] + w > W - 58 && r[1] < 233) : (o.nums && r[1] < 58) || (r[0] + w > W - 58 && r[1] > H - 238)) || (F.on && r[0] < 215 && r[1] > H - 44) || used.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + w && r[1] < q[1] + 14 && q[1] < r[1] + 14)) continue;
+            used.push(r); F.text(t, p[0] + a, p[1] + b, c); return;
+          }
+        },
+        text(t, x, y, c) { if (F.on) { g.strokeStyle = 'rgba(4,14,20,.85)'; g.lineWidth = 3.5; g.lineJoin = 'round'; g.strokeText(t, x, y); } g.fillStyle = c; g.fillText(t, x, y); },
+        draw() { if (!F.W || dead) return; used = []; g.clearRect(0, 0, F.W, F.H); g.font = '13px system-ui,sans-serif'; o.paint(F); },
+        stop() { dead = true; ro.disconnect(); if (document.fullscreenElement === F.box) document.exitFullscreen().catch(() => {}); tl.replaceChildren(); imgs.clear(); },
+      };
+      function streets() {
+        const want = F.on && F.W ? tilesFor(F.W, F.H, cx, cy, F.z) : [], keys = new Set(want.map((t) => t.k));
+        for (const t of want) {
+          let im = imgs.get(t.k);
+          if (!im) { im = el('img', { alt: '', decoding: 'async', draggable: false, referrerPolicy: 'strict-origin-when-cross-origin' }); im.onload = () => im.classList.add('ok'); im.src = t.src; imgs.set(t.k, im); tl.append(im); }
+          im.style.width = `${t.w}px`; im.style.height = `${t.h}px`; im.style.transform = `translate(${t.x}px,${t.y}px)`;
+        }
+        for (const [k, im] of imgs) if (!keys.has(k)) { im.remove(); imgs.delete(k); }
+      }
+      const view = () => { streets(); F.draw(); };
+      function fit() {
+        const s = o.points().filter(placed); if (!s.length) return;
+        const { W, H } = F, a = s.map((n) => n.lon), b = s.map((n) => mercY(n.lat)), big = wide(), l = big && o.nums ? 120 : 0, tp = big || !o.nums ? 0 : 66;
+        F.z = Math.min(9e4, (W - l - (big ? 150 : 90)) / Math.max(0.03, Math.max(...a) - Math.min(...a)), (H - 100 - tp) / Math.max(0.03, Math.max(...b) - Math.min(...b)));
+        F.z = Math.max(0.5, F.z);
+        cx = (Math.max(...a) + Math.min(...a)) / 2 - l / 2 / F.z; cy = (Math.max(...b) + Math.min(...b)) / 2 + tp / 2 / F.z;
+      }
+      // k times closer, keeping the point at x, y (from the middle) where it is
+      const zoom = (k, x = 0, y = 0) => { const was = F.z; F.z = Math.max(0.5, Math.min(9e4, was * k)); const d = 1 / was - 1 / F.z; cx += x * d; cy -= y * d; view(); };
+      const btn = (text, label, onclick, more) => el('button', { type: 'button', text, 'aria-label': label, title: label, onclick, ...more });
+      const mapBtn = btn('Map', 'Street map (from OpenStreetMap, which then sees the area you look at)', () => { F.on = !F.on; store.set('hx.reach.streets', F.on); show(); view(); });
+      const show = () => { mapBtn.setAttribute('aria-pressed', F.on); at.hidden = !F.on; F.st.classList.toggle('mp', F.on); };
+      const full = document.fullscreenEnabled ? btn('⛶', 'Full screen', () => { (document.fullscreenElement === F.box ? document.exitFullscreen() : F.box.requestFullscreen()).catch(() => {}); }) : null;
+      F.st = el('div', { class: 'st' }, tl, cv, o.nums, el('div', { class: 'zm' }, btn('+', 'Zoom in', () => zoom(1.4)), btn('−', 'Zoom out', () => zoom(1 / 1.4)), btn('Fit', 'Fit everything', () => { fit(); view(); }), o.streets === 'pick' ? mapBtn : null, full), at);
+      F.box = el('div', { class: 'fl' }, F.st);
+      cv.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, 0]; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', (e) => { if (!drag) return; const a = e.clientX - drag[0], b = e.clientY - drag[1]; drag = [e.clientX, e.clientY, drag[2] + Math.abs(a) + Math.abs(b)]; cx -= a / F.z; cy += b / F.z; view(); });
+      cv.addEventListener('pointercancel', () => { drag = null; });
+      cv.addEventListener('pointerup', (e) => { if (drag && drag[2] < 6) { const r = cv.getBoundingClientRect(); o.tap?.(e.clientX - r.left, e.clientY - r.top); } drag = null; });
+      // the wheel scrolls the page, except with Ctrl held or on the full screen
+      cv.addEventListener('wheel', (e) => { if (!e.ctrlKey && document.fullscreenElement !== F.box) return; e.preventDefault(); const r = cv.getBoundingClientRect(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left - F.W / 2, e.clientY - r.top - F.H / 2); }, { passive: false });
+      const ro = new ResizeObserver(() => { const d = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || dead) return; F.W = W; F.H = H; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); fit(); view(); });
+      ro.observe(F.st); show();
+      return F;
+    }
+
+    // what is drawn on a map: the theme's colours, or on the street map, which is dark in every theme, light ones (Night red stays red)
+    const inks = (map) => {
+      const cs = getComputedStyle(box), own = !map || document.documentElement.dataset.hxTheme === 'nightred', col = (v, d) => (own && cs.getPropertyValue(v).trim()) || d;
+      return { c1: col('--cyan', '#22d3ee'), ob: col('--green', '#34d399'), ht: col('--amber', '#fbbf24'), ink: col('--ink', '#e8eef5'), mu: col('--stmu', '#9fb0bf'), ring: col('--ring', map ? 'rgba(150,210,235,.34)' : 'rgba(120,190,215,.17)') };
+    };
+
     // -------------------------------------------- the replay map
     function stage(f, ref) {
       map?.stop();
-      const cv = el('canvas', { role: 'img', 'aria-label': `Map of the packet: ${f.hops.length} repeaters, ${f.observers.length} observers` }), nums = el('div', { class: 'nm' }), g = cv.getContext('2d');
+      const nums = el('div', { class: 'nm' });
       const play = el('button', { class: 'go', type: 'button', text: 'Replay', onclick: () => (on ? ((on = false), draw()) : start()) }), range = el('input', { type: 'range', min: 0, max: 1000, value: 1000, 'aria-label': 'Replay position', oninput: () => { on = false; const v = range.value; time = (v / 1000) * last; draw(); range.value = v; } });
       const last = Math.max(1, f.depth, ...f.observers.map((o) => (o.via || o.path).length + 1)), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
-      let W = 0, H = 0, z = 1, cx = 0, cy = 0, time = last, on = false, prev = 0, sel = null, dead = false;
-      const cs = getComputedStyle(box), col = (v, d) => cs.getPropertyValue(v).trim() || d, C = { c1: col('--cyan', '#22d3ee'), ob: col('--green', '#34d399'), ht: col('--amber', '#fbbf24'), ink: col('--ink', '#e8eef5'), mu: col('--stmu', '#9fb0bf'), ring: col('--ring', 'rgba(120,190,215,.17)') };
-      const k0 = Math.cos((ref.lat || 0) * RAD) || 1, X = (l) => l * k0, P = (n) => [(X(n.lon) - cx) * z + W / 2, (cy - n.lat) * z + H / 2];
+      let time = last, on = false, prev = 0, sel = null, dead = false;
+      let C = inks(false);
       const start0 = placed(f.origin) ? f.origin : null, upOf = (n) => { for (let x = n, i = 0; x && i < 64; x = x.up, i++) if (placed(x)) return x; return start0; };
-      function fit() {
-        const s = [ref, f.origin, ...f.hops, ...f.observers].filter(placed); if (!s.length) return;
-        const a = s.map((n) => X(n.lon)), b = s.map((n) => n.lat), wide = W > 620, l = wide ? 120 : 0, tp = wide ? 0 : 66;
-        z = Math.min((W - l - (wide ? 150 : 90)) / Math.max(0.03, Math.max(...a) - Math.min(...a)), (H - 100 - tp) / Math.max(0.03, Math.max(...b) - Math.min(...b)));
-        cx = (Math.max(...a) + Math.min(...a)) / 2 - l / 2 / z; cy = (Math.max(...b) + Math.min(...b)) / 2 + tp / 2 / z;
-      }
-      function draw() {
-        if (!W || dead) return;
-        const used = [], line2 = (A1, B1, c, w, al, dash) => { g.beginPath(); g.moveTo(...A1); g.lineTo(...B1); g.setLineDash(dash || []); g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = al; g.stroke(); g.globalAlpha = 1; g.setLineDash([]); };
-        g.clearRect(0, 0, W, H); g.font = '13px system-ui,sans-serif';
-        const lab = (t, p, c) => { const w = g.measureText(t).width; for (const [a, b] of [[9, 4], [-w - 9, 4], [-w / 2, -11], [-w / 2, 20]]) { const r = [p[0] + a, p[1] + b - 11, w, 14]; if (r[0] < 3 || r[0] + w > W - 3 || r[1] < 2 || r[1] > H - 14 || (W > 620 ? (r[0] < 130 && r[1] < 190) || (r[0] + w > W - 58 && r[1] < 145) : r[1] < 58 || (r[0] + w > W - 58 && r[1] > H - 150)) || used.some((q) => r[0] < q[0] + q[2] && q[0] < r[0] + w && r[1] < q[1] + 14 && q[1] < r[1] + 14)) continue; used.push(r); g.fillStyle = c; g.fillText(t, p[0] + a, p[1] + b); return; } };
+      const F = field({ label: `Map of the packet: ${f.hops.length} repeaters, ${f.observers.length} observers`, nums, streets: 'pick', points: () => [ref, f.origin, ...f.hops, ...f.observers], paint, tap: (x, y) => { const q = f.observers.filter(placed).map((o) => { const p = F.P(o); return [Math.hypot(p[0] - x, p[1] - y), o]; }).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < 24) pick(q[1]); } }), { g, P, name: lab } = F, draw = () => F.draw();
+      function paint() {
+        C = inks(F.on);
+        const { W, H, z } = F, line2 = (A1, B1, c, w, al, dash) => { g.beginPath(); g.moveTo(...A1); g.lineTo(...B1); g.setLineDash(dash || []); g.strokeStyle = c; g.lineWidth = w; g.globalAlpha = al; g.stroke(); g.globalAlpha = 1; g.setLineDash([]); };
         if (placed(ref)) {
-          const m = P(ref), u = mi ? 1.609344 : 1, kpx = z / 111.2, st = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => s * u * kpx > 62) || 1000;
-          for (let i = 1; i < 7; i++) { const r = i * st * u * kpx; if (r > W + H) break; used.push([m[0] + 5, m[1] + r - 16, 46, 14]); g.beginPath(); g.arc(m[0], m[1], r, 0, 7); g.strokeStyle = C.ring; g.lineWidth = 1; g.stroke(); g.fillStyle = C.mu; g.fillText(`${i * st} ${mi ? 'mi' : 'km'}`, m[0] + 5, m[1] + r - 5); }
+          const m = P(ref), u = mi ? 1.609344 : 1, kpx = z / (111.2 * Math.cos(ref.lat * RAD)), st = [1, 2, 5, 10, 20, 50, 100, 200, 500].find((s) => s * u * kpx > 62) || 1000;
+          for (let i = 1; i < 7; i++) { const r = i * st * u * kpx; if (r > W + H) break; F.keep(m[0] + 5, m[1] + r - 16, 46, 14); g.beginPath(); g.arc(m[0], m[1], r, 0, 7); g.strokeStyle = C.ring; g.lineWidth = 1; g.stroke(); F.text(`${i * st} ${mi ? 'mi' : 'km'}`, m[0] + 5, m[1] + r - 5, C.mu); }
         }
         const hot = sel ? sel.via || sel.path : null;
         for (const n of f.hops) {
@@ -1641,14 +1727,6 @@ const HxReach = (() => {
       }
       const tick = (t) => { if (!on || dead) return; time = Math.min(last, time + Math.min(0.05, (t - prev) / 1000) * Math.max(1.15, last / 14)); prev = t; if (time >= last) on = false; draw(); if (on) requestAnimationFrame(tick); };
       const start = () => { if (time >= last) time = 0; if (still) { time = last; draw(); return; } on = true; prev = performance.now(); requestAnimationFrame(tick); };
-      const zoom = (k) => { z *= k; draw(); };
-      const wrap = el('div', { class: 'st' }, cv, nums, el('div', { class: 'zm' }, el('button', { type: 'button', text: '+', 'aria-label': 'Zoom in', onclick: () => zoom(1.4) }), el('button', { type: 'button', text: '−', 'aria-label': 'Zoom out', onclick: () => zoom(1 / 1.4) }), el('button', { type: 'button', text: 'Fit', 'aria-label': 'Fit the whole trip', onclick: () => { fit(); draw(); } })));
-      let drag = null;
-      cv.addEventListener('pointerdown', (e) => { drag = [e.clientX, e.clientY, 0]; cv.setPointerCapture(e.pointerId); });
-      cv.addEventListener('pointermove', (e) => { if (!drag) return; const a = e.clientX - drag[0], b = e.clientY - drag[1]; drag = [e.clientX, e.clientY, drag[2] + Math.abs(a) + Math.abs(b)]; cx -= a / z; cy += b / z; draw(); });
-      cv.addEventListener('pointercancel', () => { drag = null; });
-      cv.addEventListener('pointerup', (e) => { if (drag && drag[2] < 6) { const r = cv.getBoundingClientRect(), q = f.observers.filter(placed).map((o) => { const p = P(o); return [Math.hypot(p[0] - e.clientX + r.left, p[1] - e.clientY + r.top), o]; }).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < 24) pick(q[1]); } drag = null; });
-      cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
       const sorted = [...f.observers].sort((a, b) => (b.km ?? -1) - (a.km ?? -1)), said = el('p'), chain = el('ol'), who = el('select', { 'aria-label': 'Route to', onchange: () => pick(sorted[who.selectedIndex]) }, sorted.map((o) => el('option', { text: `${o.name}, ${dist(o.km)}` })));
       function pick(o) {
         sel = o; who.selectedIndex = sorted.indexOf(o);
@@ -1658,12 +1736,11 @@ const HxReach = (() => {
         chain.replaceChildren(...p.map((c) => { const n = f.by.get(c) || { name: c, guess: true }, d = kmBetween(was, n); was = placed(n) ? n : null; return el('li', { class: `${n.me ? 'me' : ''} ${n.guess ? 'q' : ''}` }, (n.me ? ME().name : n.name || c) + (n.guess ? ' ?' : ''), el('small', { text: d == null ? c : `${c}, ${dist(d)}` })); }), el('li', { class: 'end' }, o.name, el('small', { text: 'observer' })));
         draw();
       }
-      const ro = new ResizeObserver(() => { const r = wrap.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); if (!r.width) return; W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); fit(); draw(); });
-      ro.observe(wrap);
-      map = { stop() { dead = true; on = false; ro.disconnect(); } };
+      map = { stop() { dead = true; on = false; F.stop(); } };
       if (sorted.length) pick(sorted.find((o) => o.via) || sorted[0]);
       const any = [ref, f.origin, ...f.hops, ...f.observers].some(placed);
-      return el('div', null, any ? wrap : el('p', { class: 'mu', text: 'Nobody on this route has shared a location, so there is no map to draw.' }), any && f.hops.length + f.observers.length ? el('div', { class: 'rw' }, play, range) : null, sorted.length ? el('div', null, el('label', { class: 'rw mu' }, 'Route to', who), said, chain) : null);
+      if (any && f.hops.length + f.observers.length) F.box.append(el('div', { class: 'rw' }, play, range));
+      return el('div', null, any ? F.box : el('p', { class: 'mu', text: 'Nobody on this route has shared a location, so there is no map to draw.' }), sorted.length ? el('div', null, el('label', { class: 'rw mu' }, 'Route to', who), said, chain) : null);
     }
 
     // -------------------------------------------- follow a packet
@@ -1722,6 +1799,7 @@ const HxReach = (() => {
       body.append(el('div', { class: 'g' }, view, el('div', { class: card + ' hxc' }, el('h3', { text: 'Packets' }), el('div', { class: 'rw', style: 'margin:8px 0' }, segs, el('button', { type: 'button', text: 'Refresh', onclick: fill })), el('div', { class: 'rw' }, q, el('button', { type: 'button', text: 'Follow', onclick: goHash })), rowsBox)));
       // nothing sent since the radio started: open on what it heard
       if (list === 'sent' && !A.packets().some((p) => p.tx && p.flood)) segs[1].click(); else fill();
+      if (picked) show(picked); // the packet asked for (follow), or the one open before leaving the tab
     }
 
     // -------------------------------------------- test a node
@@ -1802,9 +1880,25 @@ const HxReach = (() => {
         } catch (e) { if (ok()) msg.textContent = `That didn't work: ${e.message}`; }
       };
       function paint(L, t, days) {
+        map?.stop(); map = null;
         const mx = Math.max(1, ...L.links.map((l) => Math.max(l.we, l.they))), tb = el('tbody'), said = el('p', { class: 'mu' }), NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'cp'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Links by direction and distance');
         const near = L.links.filter((l) => placed(l) && placed(t)), far = Math.max(1, ...near.map((l) => kmBetween(t, l))); let sel = 0;
         const S = (n, a, tx) => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (tx != null) e.textContent = tx; svg.append(e); return e; };
+        // the same links on the ground: solid when it hears this node, dashed when it doesn't, as on the compass
+        let F = null;
+        const ground = () => field({ label: 'Links on a street map', streets: 'on', points: () => [t, ...near],
+          tap: (x, y) => { const q = near.map((l) => { const p = F.P(l); return [Math.hypot(p[0] - x, p[1] - y), l]; }).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < 24) { sel = L.links.indexOf(q[1]); mark2(); } },
+          paint({ g, P, name }) {
+            const { c1, ht, ink } = inks(true), me = P(t), top = [...near].sort((a) => (a === L.links[sel] ? 1 : -1));
+            for (const l of top) { const on = l === L.links[sel]; g.beginPath(); g.moveTo(...me); g.lineTo(...P(l)); g.setLineDash(l.they ? [] : [4, 5]); g.strokeStyle = on ? ht : c1; g.lineWidth = on ? 4 : 1.5 + (2.5 * l.they) / mx; g.stroke(); }
+            g.setLineDash([]);
+            for (const l of top) { g.beginPath(); g.arc(...P(l), l === L.links[sel] ? 8 : 6, 0, 7); g.fillStyle = l === L.links[sel] ? ht : c1; g.fill(); }
+            g.beginPath(); g.arc(...me, 6, 0, 7); g.fillStyle = ink; g.fill(); g.beginPath(); g.arc(...me, 12, 0, 7); g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
+            for (const l of top.reverse()) name(l.name || l.key, P(l), l === L.links[sel] ? ht : ink);
+            name(t.name, [me[0] + 5, me[1]], ink);
+          } });
+        const seen = el('div'), kinds = ['Compass', 'Map'].map((k, i) => el('button', { type: 'button', text: k, title: i ? 'Street map (from OpenStreetMap, which then sees the area you look at)' : '', onclick: () => { store.set('hx.reach.streets', !!i); draw(); } }));
+        const draw = () => { const on = store.get('hx.reach.streets', false) === true; map?.stop(); map = F = on ? ground() : null; kinds.forEach((b, i) => b.setAttribute('aria-pressed', !!i === on)); seen.replaceChildren(on ? F.box : svg); if (!on) compass(); };
         const compass = () => {
           svg.replaceChildren(); const w = svg.clientWidth, h = svg.clientHeight, R = Math.min(w, h) / 2 - 24; if (R < 20) return;
           const at = (b, k) => [w / 2 + Math.sin(b * RAD) * k, h / 2 - Math.cos(b * RAD) * k]; svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -1812,10 +1906,10 @@ const HxReach = (() => {
           ['N', 'E', 'S', 'W'].forEach((c, i) => { const p = at(i * 90, R + 14); S('text', { x: p[0], y: p[1] + 5, 'text-anchor': 'middle', 'font-size': 13, fill: 'currentColor' }, c); });
           for (const l of [...near].sort((a) => (a === L.links[sel] ? 1 : -1))) { const on = l === L.links[sel], p = at(bearing(t, l), (kmBetween(t, l) / far) * R), c = on ? 'var(--ht)' : 'var(--c1)'; const ln = S('line', { x1: w / 2, y1: h / 2, x2: p[0], y2: p[1], 'stroke-width': on ? 4 : 1.5 + (2.5 * l.they) / mx, ...(l.they ? {} : { 'stroke-dasharray': '4 5' }) }); ln.style.stroke = c; const d = S('circle', { cx: p[0], cy: p[1], r: on ? 8 : 6 }); d.style.fill = c; d.style.cursor = 'pointer'; d.addEventListener('click', () => { sel = L.links.indexOf(l); mark2(); }); if (on) S('text', { x: Math.max(50, Math.min(w - 50, p[0])), y: Math.max(14, p[1] - 13), 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 650, fill: 'currentColor' }, l.name); }
         };
-        const mark2 = () => { [...tb.children].forEach((r, i) => r.classList.toggle('on', i === sel)); const l = L.links[sel], n = l.name || l.key; said.textContent = `${n}: heard ${t.name} ${l.they} times, and was heard ${l.we} times.${!l.they ? ' It hears nothing back, so this link is one-way.' : !l.we ? ' It isn\'t heard here. It may only listen.' : ''}`; compass(); };
+        const mark2 = () => { [...tb.children].forEach((r, i) => r.classList.toggle('on', i === sel)); const l = L.links[sel], n = l.name || l.key; said.textContent = `${n}: heard ${t.name} ${l.they} times, and was heard ${l.we} times.${!l.they ? ' It hears nothing back, so this link is one-way.' : !l.we ? ' It isn\'t heard here. It may only listen.' : ''}`; if (F) F.draw(); else compass(); };
         tb.append(...L.links.map((l, i) => el('tr', { onclick: () => { sel = i; mark2(); } }, el('td', { text: l.name || l.key }), el('td', null, el('span', { class: 'pr' }, el('i', { style: `width:${(l.they / mx) * 100}%` }), el('i', { style: `width:${(l.we / mx) * 100}%` }))), el('td', { class: 'n', text: String(l.they) }), el('td', { class: 'n', text: String(l.we) }), el('td', { class: 'n', text: dist(kmBetween(t, l)) }))));
-        out.replaceChildren(el('div', { class: card + ' hxc' }, el('h3', { text: `Who hears ${t.name}` }), el('p', { class: 'mu', text: `Last ${days === 1 ? 'day' : `${days} days`}, as this server's observers saw it.${L.more ? ` ${L.more} weaker links not shown.` : ''}${L.partial ? ' The server cut its answer short.' : ''}` }), el('table', { class: 'lk' }, el('thead', null, el('tr', null, ['Node', 'Both ways', 'Heard it', 'Was heard', 'Distance'].map((x, i) => el('th', { class: i > 1 ? 'n' : '', text: x })))), tb)), el('div', { class: card + ' hxc' }, el('h3', { text: 'How far it gets, each way' }), said, near.length ? svg : el('p', { class: 'mu', text: 'Set this node\'s location to see the compass.' })));
-        mark2(); new ResizeObserver(compass).observe(svg);
+        out.replaceChildren(el('div', { class: card + ' hxc' }, el('h3', { text: `Who hears ${t.name}` }), el('p', { class: 'mu', text: `Last ${days === 1 ? 'day' : `${days} days`}, as this server's observers saw it.${L.more ? ` ${L.more} weaker links not shown.` : ''}${L.partial ? ' The server cut its answer short.' : ''}` }), el('table', { class: 'lk' }, el('thead', null, el('tr', null, ['Node', 'Both ways', 'Heard it', 'Was heard', 'Distance'].map((x, i) => el('th', { class: i > 1 ? 'n' : '', text: x })))), tb)), el('div', { class: card + ' hxc' }, el('h3', { text: 'How far it gets, each way' }), near.length ? el('div', { class: 'rw', style: 'margin:8px 0' }, kinds) : null, said, near.length ? seen : el('p', { class: 'mu', text: 'Set this node\'s location to see the compass.' })));
+        if (near.length) draw(); mark2(); new ResizeObserver(compass).observe(svg);
       }
       const go = () => load(q.value.trim().length >= 2 ? q.value.trim() : '');
       q.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
@@ -1872,7 +1966,7 @@ const HxReach = (() => {
     }
     return { show() { if (open) return; open = true; paint(); }, hide() { open = false; token++; map?.stop(); }, follow(hash) { if (HASH.test(hash)) { picked = hash; tab = 'follow'; if (open) paint(); } } };
   }
-  return { mount, follow, lastHops, testVerdict, testLine, kmBetween, bearing, choose, SNR_LIMIT, SERVERS, readPacket, parsePath, parseReports, parsePlaces, parsePacket, parseAdverts, parseLinks, parseObservers, parseNode };
+  return { mount, follow, lastHops, mercY, tilesFor, testVerdict, testLine, kmBetween, bearing, choose, SNR_LIMIT, SERVERS, readPacket, parsePath, parseReports, parsePlaces, parsePacket, parseAdverts, parseLinks, parseObservers, packObservers, unpackObservers, parseNode };
 })();
 if (typeof module !== 'undefined') module.exports = HxReach;
 
@@ -2614,7 +2708,6 @@ function renderLinks(){const el=$("nlinks"),id=S.self&&S.self.id,src=regSrc();if
 function renderOverview(){safe(renderLinks);
   const st=S.stats,sf=S.self;if(!st)return;
   $("name").textContent=sf&&sf.name?sf.name:BRD().brand;
-  if(window.HxTheme&&HxTheme.feed)safe(()=>HxTheme.feed({name:sf&&sf.name,snr:st.snr}));
   $("hsub").textContent=(sf?"v"+sf.version+" · ":"")+"up "+dur(st.uptime_s);
   const fresh=Date.now()-(S.okAt||0)<12000;$("live").classList.toggle("on",fresh);$("onair").classList.toggle("off",!fresh);$("onair").textContent=fresh?"MESH LIVE":"OFFLINE";document.querySelector(".m7wrap").classList.toggle("off",!fresh);
   const rn=roleNow();$("hlive").textContent=(fresh?"Live":"Offline")+(S.viewer?" · view only":"");
@@ -3022,11 +3115,35 @@ function tmInitMap(){if(tmMap||!window.L)return;tmMap=L.map("tmmap",{zoomControl
   tmMap.on("dragstart",()=>{tmMoved=true});tmMap.getContainer().addEventListener("wheel",()=>{tmMoved=true},{passive:true});
   tmMap.on("click",e=>{const p=e.latlng.wrap();$("tmmlat").value=p.lat.toFixed(5);$("tmmlon").value=p.lng.toFixed(5)})}
 const tmTip=t=>{const d=document.createElement("div");d.textContent=t;return d};
+// ---- team pins begin (m7/harness/team_map_test.js)
+// the team's markers and runners that have a real position, for both maps; who needs help comes last, so on top. The
+// team is read back from the browser's storage, so every number is checked again here
+function tmPins(T,now){if(!T)return[];const out=[],run=[],ok=o=>o&&Number.isFinite(o.lat)&&Number.isFinite(o.lon)&&Math.abs(o.lat)<=90&&Math.abs(o.lon)<=180&&!!(o.lat||o.lon);
+  const since=t=>!(Number.isFinite(t)&&t>0)?"-":now-t<60?"under a minute ago":ago(now-t)+" ago";   // (no seconds: the map is drawn again when this text changes)
+  for(const m of T.marks){if(!ok(m))continue;const k=CHQ.MK[Number.isInteger(m.kind)?m.kind:5]||"NOTE",l=chqClean(m.label,25),by=chqClean(m.owner,32);
+    out.push({key:"m|"+by+"|"+m.id,mark:true,lat:m.lat,lon:m.lon,tip:k+(l?": "+l:"")+" · "+by,rows:[l?k+": "+l:k,"Placed by "+(m.mine===true?"this page":by||"?"),"Age: "+since(m.t)]})}
+  for(const[n0,r]of Object.entries(T.run)){if(!ok(r))continue;const n=chqClean(n0,32)||"?",st=Number.isInteger(r.st)&&r.st>=0&&r.st<8?r.st:-1,help=r.help===true,w=help?"NEEDS HELP":st<0?"?":chqStName(T.lbl,st),note=chqClean(r.note,48);
+    run.push({key:"r|"+n0,lat:r.lat,lon:r.lon,help,col:TM_STC[st]||"#9aa7b4",old:!(now-r.tpos<=900),tip:n+" · "+w+" · "+since(r.tpos),
+      rows:[n,"Status: "+w,"Heard: "+since(r.seen),"Position: "+since(r.tpos),"Hops: "+(r.hops===0?"direct":Number.isInteger(r.hops)&&r.hops>0?r.hops:"-"),...(note?["Note: "+note]:[])]})}
+  return out.concat(run.sort((a,b)=>a.help-b.help))}
+// ---- team pins end
+// a pin's popup: one line of text each, never HTML
+function tmCard(p){const d=document.createElement("div");p.rows.forEach((t,i)=>{const e=document.createElement(i?"div":"b");e.textContent=t;d.append(e)});return d}
+function tmPut(p,layer){const at=[p.lat,p.lon];
+  if(p.help)L.circleMarker(at,{radius:14,color:"#ff5b5b",weight:3,fill:false,interactive:false}).addTo(layer);
+  const c=p.mark?{radius:5,color:"#f4b740",weight:2,fillColor:"#1b2430",fillOpacity:1}:{radius:8,color:"#0b1016",weight:2,fillColor:p.col,fillOpacity:p.old&&!p.help?.45:1};
+  return L.circleMarker(at,c).bindTooltip(tmTip(p.tip),{permanent:!!p.help}).addTo(layer)}
+// the team on the Live map: nothing off a team, for a viewer or with the box unticked. Drawn again only when it changed
+let teamLayer=null,teamSig="";
+function drawTeamLayer(){const on=!!TM&&!S.viewer;$("showteaml").hidden=!on;if(!mapReady)return;
+  if(!teamLayer)teamLayer=L.layerGroup().addTo(map);
+  const pins=on&&$("showteam").checked?tmPins(TM,tmNow()):[],sig=JSON.stringify(pins);if(sig===teamSig)return;teamSig=sig;
+  let open="";teamLayer.eachLayer(l=>{if(l.hxKey&&l.isPopupOpen())open=l.hxKey});teamLayer.clearLayers();
+  for(const p of pins){const k=tmPut(p,teamLayer).bindPopup(tmCard(p));k.hxKey=p.key;if(open===p.key){k.getPopup().options.autoPan=false;k.openPopup()}}}
+$("showteam").onchange=()=>drawTeamLayer();
 function tmDrawMap(){if(!tmMap)return;tmLayer.clearLayers();const pts=[];
   if(S.self&&(S.self.lat||S.self.lon)){L.circleMarker([S.self.lat,S.self.lon],{radius:7,color:"#eef3f8",weight:2,fillColor:"#25b6c4",fillOpacity:1}).bindTooltip(tmTip("This node (command post)")).addTo(tmLayer);pts.push([S.self.lat,S.self.lon])}
-  for(const m of TM.marks){L.circleMarker([m.lat,m.lon],{radius:5,color:"#f4b740",weight:2,fillColor:"#1b2430",fillOpacity:1}).bindTooltip(tmTip(CHQ.MK[m.kind]+(m.label?": "+m.label:"")+" · "+m.owner)).addTo(tmLayer);pts.push([m.lat,m.lon])}
-  for(const[n,r]of Object.entries(TM.run)){if(r.lat==null)continue;const c=r.help?"#ff5b5b":TM_STC[r.st]||"#9aa7b4",old=tmNow()-r.tpos>900;
-    L.circleMarker([r.lat,r.lon],{radius:r.help?10:8,color:r.help?"#ffd0d0":"#0b1016",weight:2,fillColor:c,fillOpacity:old?.45:1}).bindTooltip(tmTip(n+" · "+chqStName(TM.lbl,r.st)+" · "+ago(tmNow()-r.tpos)+" ago")).addTo(tmLayer);pts.push([r.lat,r.lon])}
+  for(const p of tmPins(TM,tmNow())){tmPut(p,tmLayer);pts.push([p.lat,p.lon])}
   if(!tmMoved&&pts.length&&pts.length!==tmFit){tmFit=pts.length;if(pts.length===1)tmMap.setView(pts[0],14);else tmMap.fitBounds(pts,{padding:[30,30],maxZoom:15})}}
 function renderTeam(){
   $("tmnone").hidden=!!TM;$("tmon").hidden=!TM;if(!TM)return;
@@ -3118,17 +3235,17 @@ async function pollChat(){try{for(let n=0;n<6;n++){const j=await api("/api/hx?k=
     const up=Date.now()/1000-j.now;
     for(const g of j.g){const d=decode(unhex(g[5]));if(!d.msg)continue;const key=d.msg.ch+"|"+d.msg.t+"|"+d.msg.from+"|"+d.msg.text;
       const m=S.chat.get(key);if(m){if(!g[2]){m.copies++;m.snr=m.snr==null?g[3]/4:Math.max(m.snr,g[3]/4);m.far=Math.max(m.far||0,g[4])}}
-      else{if(S.gseq&&!g[2])safe(()=>chatEvent(d.msg,g[4]));safe(()=>tmFeed(d.msg,g,!!S.gseq&&j.now-g[1]<180));S.chat.set(key,{ch:d.msg.ch,t:d.msg.t||Math.floor(up+g[1]),from:d.msg.from,text:d.msg.text,tx:!!g[2],snr:g[2]?null:g[3]/4,hops:g[4],far:g[2]?0:g[4],copies:g[2]?0:1})}}
+      else{if(S.gseq&&!g[2]&&!isBlocked(CHB,d.msg.from))safe(()=>chatEvent(d.msg,g[4]));safe(()=>tmFeed(d.msg,g,!!S.gseq&&j.now-g[1]<180));S.chat.set(key,{ch:d.msg.ch,t:d.msg.t||Math.floor(up+g[1]),from:d.msg.from,text:d.msg.text,tx:!!g[2],snr:g[2]?null:g[3]/4,hops:g[4],far:g[2]?0:g[4],copies:g[2]?0:1,raw:g[5],id:msgId(key)})}}
     S.gseq=j.next;if(j.next>=j.seq)break}
   if(S.chat.size>800){const k=[...S.chat.keys()].slice(0,S.chat.size-800);k.forEach(x=>S.chat.delete(x))}}catch(e){}}
 function renderChat(){const sel=$("chsel"),names=chanKeys().map(c=>c.name);
   if(sel.options.length!==names.length){const cur=sel.value;sel.innerHTML=names.map(n=>`<option>${esc(n)}</option>`).join("");if(names.includes(cur))sel.value=cur}
-  const ch=sel.value,me=S.self?S.self.name:"",msgs=[...S.chat.values()].filter(m=>m.ch===ch).sort((a,b)=>a.t-b.t).slice(-300);
+  const ch=sel.value,me=S.self?S.self.name:"",msgs=[...S.chat.values()].filter(m=>m.ch===ch&&!CHD.has(m.id)&&(m.tx||!isBlocked(CHB,m.from))).sort((a,b)=>a.t-b.t).slice(-300);
   const log=$("chatlog"),atEnd=log.scrollTop+log.clientHeight>=log.scrollHeight-20,sig=ch+"|"+me+"|"+JSON.stringify(msgs);
   if(sig===log.dataset.sig)return;log.dataset.sig=sig;S.chatShown=msgs;
   log.innerHTML=msgs.map((m,i)=>{const mine=m.tx||m.from===me,ping=!mine&&me&&m.text.includes("@["+me+"]");return`<div class="bub ${mine?"me":"them"}${ping?" ping":""}" data-i="${i}">
     ${m.from?`<button class="rbtn admin-only" data-r="${i}" title="Reply to ${esc(m.from)}" aria-label="Reply to ${esc(m.from)}">↩</button>`:""}
-    <div class="meta"><b data-at="${esc(m.from||"")}" title="Mention ${esc(m.from||"")}">${esc(m.from||"?")}</b> · ${new Date(m.t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}${m.tx?(m.copies?` · sent · heard ${m.copies} repeat${m.copies===1?"":"s"}, as far as ${m.far} hop${m.far===1?"":"s"}${m.snr!=null?", best "+m.snr.toFixed(1)+" dB":""}`:" · sent · no repeats heard yet"):` · ${hopChain(m.hops)}${m.hops?m.hops+" hop"+(m.hops===1?"":"s"):"direct"}${m.snr!=null?(m.hops?", last hop ":", ")+m.snr.toFixed(1)+" dB":""}${m.copies>1?`, heard ${m.copies}×`:""}`}</div>
+    <div class="meta"><b data-at="${esc(m.from||"")}" title="Mention ${esc(m.from||"")}">${esc(m.from||"?")}</b> · ${new Date(m.t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}${m.tx?(m.copies?` · sent · heard ${m.copies} repeat${m.copies===1?"":"s"}, as far as ${m.far} hop${m.far===1?"":"s"}${m.snr!=null?", best "+m.snr.toFixed(1)+" dB":""}`:" · sent · no repeats heard yet"):` · ${hopChain(m.hops)}${m.hops?m.hops+" hop"+(m.hops===1?"":"s"):"direct"}${m.snr!=null?(m.hops?", last hop ":", ")+m.snr.toFixed(1)+" dB":""}${m.copies>1?`, heard ${m.copies}×`:""}`}<button class="mbtn" data-m="${i}" title="Message details and options" aria-label="Message details and options">⋯</button></div>
     ${msgHtml(m.text)}</div>`}).join("")||'<p class="dim">No messages heard on this channel yet.</p>';
   fillRich(log,msgs);if(atEnd)log.scrollTop=1e9}
 // the route a message took, drawn as sender ● repeaters ● this node (up to 8 repeaters shown)
@@ -3161,7 +3278,7 @@ async function sendChat(){const typed=$("chatin").value.replace(/[\r\n]+/g," ").
 $("chatsend").onclick=sendChat;$("chatin").onkeydown=e=>{if(e.key==="Enter"){$("chatat").hidden=true;sendChat()}else if(e.key==="Escape"){if($("chatat").hidden)setReply(null);$("chatat").hidden=true}};
 // @mentions, written the way the MeshCore apps do: @[Name]
 function chatPeople(){const ch=$("chsel").value,me=S.self?S.self.name:"",cut=Date.now()/1000-86400,seen=new Map();
-  for(const m of S.chat.values())if(m.ch===ch&&m.from&&m.from!==me&&!m.tx&&m.t>cut)seen.set(m.from,Math.max(seen.get(m.from)||0,m.t));
+  for(const m of S.chat.values())if(m.ch===ch&&m.from&&m.from!==me&&!m.tx&&m.t>cut&&!isBlocked(CHB,m.from))seen.set(m.from,Math.max(seen.get(m.from)||0,m.t));
   return[...seen.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
 function insertAt(name,replaceTail){const i=$("chatin");let v=i.value;if(replaceTail)v=v.replace(/@[^\s@\[]*$/,"");
   i.value=(v&&!/\s$/.test(v)?v+" ":v)+"@["+name+"] ";$("chatat").hidden=true;chatLeft();i.focus()}
@@ -3171,23 +3288,99 @@ $("chatin").oninput=()=>{chatLeft();const m=$("chatin").value.match(/@([^\s@\[]*
 $("chatat").onclick=e=>{const b=e.target.closest("[data-at]");if(b)insertAt(b.dataset.at,true)};
 $("chatlog").onclick=e=>{const r=e.target.closest("[data-r]");if(r){const m=(S.chatShown||[])[+r.dataset.r];if(m&&!S.viewer)setReply(m);return}
   const q=e.target.closest("[data-q]");if(q){jumpTo(q.dataset.q,q.dataset.qt);return}
-  const b=e.target.closest("[data-at]");if(b&&b.dataset.at)insertAt(b.dataset.at,false)};
+  const b=e.target.closest("[data-at]");if(b&&b.dataset.at){insertAt(b.dataset.at,false);return}
+  const i=msgHit(e);if(i>=0&&S.chatShown&&S.chatShown[i])openMsg(S.chatShown[i])};
 $("rpx").onclick=()=>setReply(null);
+// ---- msg pure begin: the message menu's sums (m7/harness/msg_page_test.js runs them). Names, texts and what the browser
+// saved are all outside input: they come out as plain strings, and are only ever shown with textContent
+const cutText=(v,n)=>[...(typeof v==="string"?v:"")].slice(0,n).join("");
+// blocked senders: [{n: name, k: public key or ""}]. A channel message only carries a name, a direct one a key
+function blockedParse(t){let a;try{a=JSON.parse(t||"[]")}catch(e){return[]}if(!Array.isArray(a))return[];const out=[];
+  for(const x of a){if(!x||typeof x!=="object")continue;const n=cutText(x.n,40),k=typeof x.k==="string"&&/^[0-9a-f]{64}$/.test(x.k)?x.k:"";
+    if((n||k)&&!out.some(y=>y.n===n&&y.k===k))out.push({n,k});if(out.length>=64)break}return out}
+const isBlocked=(list,name,key)=>list.some(x=>(!!name&&x.n===name)||(!!key&&x.k===key));
+function deletedParse(t){let a;try{a=JSON.parse(t||"[]")}catch(e){return[]}return Array.isArray(a)?a.filter(x=>typeof x==="string"&&/^[0-9a-f]{16}$/.test(x)).slice(-300):[]}
+// the one contact with this name, or null: names aren't checked by the mesh, so with two of them it could be the wrong person
+function onlyOne(list,name){if(!name)return null;const a=list.filter(x=>x.name===name);return a.length===1?a[0]:null}
+const plural=(n,w)=>n+" "+w+(n===1?"":"s");
+// the details of a message, as [label, text]
+function msgFacts(m,dm){const o=[],db=m.snr!=null&&isFinite(m.snr)?(m.snr>=0?"+":"")+m.snr.toFixed(1)+" dB SNR":"";
+  if(dm){o.push(["Kind","Direct message"]);
+    if(m.out)o.push(["Delivery",["Sent","Waiting for their radio to confirm it","Delivered: their radio confirmed it","Not confirmed (it may still have arrived)"][m.st]||"Sent"]);
+    else o.push(["Route",m.hops===255?"Sent along a known route":m.hops===0?"Heard directly, no repeaters":"Came through "+plural(m.hops,"repeater")])}
+  else{o.push(["Channel",m.ch]);
+    if(m.tx){o.push(["Delivery","Sent to the channel (channels don't confirm delivery)"]);
+      o.push(["Repeats",m.copies?"Heard "+plural(m.copies,"repeat")+", the farthest "+plural(m.far,"hop")+" out"+(db?", best "+db:""):"None heard yet"])}
+    else{o.push(["Route",m.hops?"Came through "+plural(m.hops,"repeater"):"Heard directly, no repeaters"]);if(db)o.push(["Signal",db+(m.hops?" (the last hop to this node)":"")]);
+      if(m.copies>1)o.push(["Copies","Heard "+m.copies+" times"])}}
+  o.push(["Length",plural([...m.text].length,"character")]);return o}
+// ---- msg pure end
+const msgId=k=>hex(SHA.sha256(new TextEncoder().encode(k)).subarray(0,8)),dmId=m=>m.id||(m.id=msgId("dm|"+m.pub+"|"+m.t+"|"+m.out+"|"+m.seq+"|"+m.text));
+// blocked and deleted: kept in this browser only, like the hashtag channels. The node, the Chasqui team and other people's pages don't change
+let CHB=[],CHD=new Set();try{CHB=blockedParse(localStorage.getItem("hx.chat.block"));CHD=new Set(deletedParse(localStorage.getItem("hx.chat.del")))}catch(e){}
+function chatKeep(){try{localStorage.setItem("hx.chat.block",JSON.stringify(CHB));localStorage.setItem("hx.chat.del",JSON.stringify([...CHD].slice(-300)))}catch(e){}renderBlocked();renderChat();safe(renderDm)}
+function renderBlocked(){const el=$("chblk");el.hidden=!CHB.length;el.replaceChildren();if(!CHB.length)return;const s=document.createElement("span");s.className="dim";s.textContent="Blocked in this browser:";el.append(s);
+  CHB.forEach(x=>{const b=document.createElement("button"),nm=x.n||x.k.slice(0,8);b.className="b";b.style.padding="3px 10px";b.textContent=nm+" ✕";b.title="Unblock "+nm;b.onclick=()=>{CHB=CHB.filter(y=>y!==x);chatKeep()};el.append(b)})}
+// a click on a message: its "⋯", or anywhere on it that isn't a link, picture or button, unless text is being selected
+function msgHit(e){const b=e.target.closest("[data-m]");if(b)return +b.dataset.m;
+  if(e.target.closest("a,button,img,b[data-at],[data-q]")||String(getSelection()))return -1;const r=e.target.closest("[data-i]");return r?+r.dataset.i:-1}
+async function chatPost(c,t){const r=await fetch("/api/hx/chat",{method:"POST",body:new URLSearchParams({key:hex(c.key),text:t})});if(r.status===401){showLogin();return"sign in again"}
+  const j=await r.json().catch(()=>({}));if(!r.ok)return j.error||String(r.status);CHATSKY.tx();setTimeout(async()=>{await pollChat();renderChat()},1500);return null}
+const mkEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function msgBox(title){modal("");const box=$("mbody2"),h=mkEl("h2","",title);h.style.cssText="margin:0 60px 6px 0;word-break:break-word";box.append(h);return box}
+function factList(rows){const g=mkEl("div","kv");rows.forEach(([k,v])=>g.append(mkEl("div","k",k),mkEl("div","",v)));return g}
+const closeBox=()=>$("modal").classList.remove("on");
+// the message menu, as on the Hoptics-MC screens: what's known about a message and what can be done with it
+function openMsg(m,dm){const mine=dm?m.out:m.tx||!!(S.self&&m.from===S.self.name),name=dm?dmName(m.pub):m.from,adm=!S.viewer,box=msgBox(mine?"Your message":"From "+(name||"?"));
+  const chats=S.dm.contacts.filter(c=>!c[5]||c[5]===1).map(c=>({name:c[1],pub:c[0]})),to=dm||mine?null:onlyOne(chats,name);
+  const pub=dm?m.pub:to?to.pub:"",byKey=S.nodes.filter(n=>pub&&n.id&&pub.startsWith(n.id)),node=mine?null:byKey.length===1?byKey[0]:dm||pub?null:onlyOne(S.nodes.filter(n=>n.type===1),name);
+  box.append(mkEl("div","msgtxt",dm?m.text:splitReply(m.text).body));
+  let d=null;if(m.raw)try{d=decode(unhex(m.raw))}catch(e){}
+  const t=m.t?new Date(m.t*1000):null,old=t?Date.now()/1000-m.t:0;
+  box.append(factList([...(t?[[mine?"Sent":"Received",t.toLocaleString()+(old>=60?" ("+ago(old)+" ago)":"")]]:[]),...msgFacts(dm?m:{...m,tx:mine},dm)]));
+  const path=!mine&&d?d.path:[];
+  if(path.length){box.append(mkEl("h3","","Route, as this node heard it"));box.lastChild.style.margin="16px 0 6px";
+    box.append(mkEl("div","",[name||"?",...path.map((h,i)=>{const n=nodeByPrefix(h,i===path.length-1?"relay":"");return n&&n.name?n.name:h.toUpperCase()+" (unknown repeater)"}),"this node"].join(" → ")));box.lastChild.style.wordBreak="break-word"}
+  const acts=mkEl("div","msgacts"),note=mkEl("p","dim");note.setAttribute("aria-live","polite");
+  const act=(x,fn,c)=>{const b=mkEl("button","b"+(c?" "+c:""),x);b.onclick=()=>fn(b);acts.append(b)};
+  if(adm&&!mine&&!dm&&name)act("Reply",()=>{closeBox();setReply(m)},"p");
+  if(adm&&S.dm.on&&to&&!isBlocked(CHB,"",to.pub))act("Private",()=>{closeBox();S.dm.sel=to.pub;renderDm();$("dmlog").scrollTop=1e9;$("dmin").scrollIntoView({block:"center"});$("dmin").focus()});
+  if(node)act("Node info",()=>openNodeInfo(node,pub));
+  if(path.length&&hasLoc())act("Show path on map",()=>{closeBox();setTab("map");setTimeout(()=>drawPath(path),300)});
+  if(adm&&mine)act("Send again",async b=>{
+    if(!dm&&chqParse(m.text)){note.textContent="That's a team line: send it again from the Chasqui tab.";return}
+    const c=dm?null:chanKeys().find(x=>x.name===m.ch);if(!dm&&!c){note.textContent="This page no longer has that channel.";return}
+    b.disabled=true;let e;try{e=dm?await dmPost({op:"send",to:m.pub,text:m.text}):await chatPost(c,m.text)}catch(x){e="no answer from the node"}
+    note.textContent=e?"Not sent: "+e:"Sent again.";if(dm&&!e)setTimeout(async()=>{await pollDm();renderDm()},1500);setTimeout(()=>{b.disabled=false},5000)},"p");
+  if(adm&&!dm&&m.raw)act("Where it went",()=>{const p=HxReach.readPacket(unhex(m.raw),b=>SHA.sha256(b));if(!p){note.textContent="Its bytes can't be read.";return}closeBox();reachPage().follow(p.hash);setTab("reach")});
+  if(!mine&&(name||dm))act("Block sender",()=>{if(CHB.length>=64){note.textContent="64 senders are blocked already: unblock one first.";return}
+    CHB.push({n:cutText(name,40),k:dm?m.pub:to?to.pub:""});if(dm)S.dm.sel=null;if(S.reply&&S.reply.from===name)setReply(null);closeBox();chatKeep()});
+  act("Delete",()=>{CHD.add(dm?dmId(m):m.id);closeBox();chatKeep()});
+  box.append(acts,note);
+  note.textContent=(adm&&!mine&&!dm&&!S.dm.on?"To write to people privately, turn on Direct messages below the channel. ":"")+"Block and Delete only change what this browser shows.";(mine?$("mclose"):acts.querySelector("button")).focus()}
+// the node list has only the first bytes of each key; a chat contact's is whole
+function openNodeInfo(n,pub){const box=msgBox(n.name||n.id.slice(0,8)),far=distTo(n);
+  box.append(factList([["Kind",ADV[n.type]||"Node"],["Last heard",ago(nowEpoch()-n.seen)+" ago"],["Distance in repeaters",n.hops?plural(n.hops,"hop"):"Heard directly"],["Signal",(+n.snr).toFixed(1)+" dB SNR"],
+    ...(n.lat!=null?[["Location",n.lat.toFixed(4)+", "+n.lon.toFixed(4)+(far!=null?" ("+fmtKm(far)+" away)":"")]]:[]),[pub?"Public key":"Key starts with",pub||n.id.toUpperCase()]]));box.querySelector(".kv").lastChild.style.wordBreak="break-all";
+  const acts=mkEl("div","msgacts");if(pub){const c=mkEl("button","b","Copy key");c.onclick=async()=>{try{await navigator.clipboard.writeText(pub);c.textContent="Copied"}catch(e){c.textContent="Select it above to copy"}};acts.append(c)}
+  if(n.lat!=null){const b=mkEl("button","b","Show on map");b.onclick=()=>{closeBox();setTab("map");setTimeout(()=>{if(mapReady)map.setView([n.lat,n.lon],13)},300)};acts.append(b)}
+  box.append(acts);$("mclose").focus()}
+renderBlocked();
 // ================================================================ direct messages (the chat identity on this node)
-S.dm={on:false,contacts:[],msgs:new Map(),seq:0,sel:null,read:{}};
+S.dm={on:false,contacts:[],msgs:new Map(),seq:0,sel:null,read:{}};$("dmlog").onclick=e=>{const i=msgHit(e),m=i>=0&&(S.dm.shown||[])[i];if(m)openMsg(m,true)};
 async function pollDm(){try{const j=await api("/api/hx?k=dm&since="+Math.max(0,S.dm.seq-24)+"&h="+(S.dm.h||0));
   if(j.same)return;   // nothing changed on the node since the last reply
   if(j.seq<S.dm.seq)S.dm.msgs.clear();
   Object.assign(S.dm,{on:j.on,name:j.name,pub:j.pub,busy:j.busy,contacts:j.contacts,seq:j.seq});
-  for(const m of j.msgs){if(!m[3]&&S.dm.inSeq!=null&&m[0]>S.dm.inSeq){flash("dm");if(tab!=="chat")latch("dm");tick("DM","Direct message from "+dmName(m[2]),"#f778ba")}}
+  for(const m of j.msgs){if(!m[3]&&S.dm.inSeq!=null&&m[0]>S.dm.inSeq&&!isBlocked(CHB,"",m[2])){flash("dm");if(tab!=="chat")latch("dm");tick("DM","Direct message from "+dmName(m[2]),"#f778ba")}}
   S.dm.inSeq=Math.max(S.dm.inSeq||0,...j.msgs.filter(m=>!m[3]).map(m=>m[0]));
   for(const m of j.msgs)S.dm.msgs.set(m[0],{seq:m[0],t:m[1],pub:m[2],out:!!m[3],st:m[4],hops:m[5],text:m[6]});S.dm.h=j.h||0}catch(e){}}
 function dmName(pub){const c=S.dm.contacts.find(x=>x[0]===pub);return c&&c[1]?c[1]:pub.slice(0,8)}
 function renderDm(){const D=S.dm;$("dmoff").hidden=D.on;$("dmon").hidden=!D.on;if(!D.on)return;
   $("dmname").textContent=D.name;$("dmpub").textContent=D.pub.slice(0,16)+"…";
   const last={};for(const m of D.msgs.values())last[m.pub]=Math.max(last[m.pub]||0,m.seq);
-  const now=Date.now()/1000,list=D.contacts.filter(c=>!c[5]||c[5]===1).sort((a,b)=>(last[b[0]]||0)-(last[a[0]]||0)||b[4]-a[4]||b[2]-a[2]);
-  for(const p in last)if(!list.find(c=>c[0]===p))list.push([p,"",0,-1,0]);
+  const now=Date.now()/1000,list=D.contacts.filter(c=>(!c[5]||c[5]===1)&&!isBlocked(CHB,"",c[0])).sort((a,b)=>(last[b[0]]||0)-(last[a[0]]||0)||b[4]-a[4]||b[2]-a[2]);
+  for(const p in last)if(!list.find(c=>c[0]===p)&&!isBlocked(CHB,"",p))list.push([p,"",0,-1,0]);
   $("dmlist").innerHTML=list.map(c=>{const unread=(last[c[0]]||0)>(D.read[c[0]]||0)&&[...D.msgs.values()].some(m=>m.pub===c[0]&&!m.out&&m.seq>(D.read[c[0]]||0));
     return`<div data-k="${esc(c[0])}" style="cursor:pointer;padding:7px 10px;border-radius:10px;border:1px solid ${c[0]===D.sel?"var(--accent,#3fd6e0)":"var(--faint)"};background:${c[0]===D.sel?"rgba(63,214,224,.12)":"rgba(255,255,255,.04)"}">
       <div><b>${esc(c[1]||c[0].slice(0,8))}</b>${c[4]?" ★":""}${unread?' <span style="color:#46e08a">●</span>':""}</div>
@@ -3195,10 +3388,10 @@ function renderDm(){const D=S.dm;$("dmoff").hidden=D.on;$("dmon").hidden=!D.on;i
   const sel=D.sel,c=list.find(x=>x[0]===sel);$("dmin").disabled=$("dmsend").disabled=!c;$("dmin").placeholder=c?"Message "+(c[1]||sel.slice(0,8)):"Pick a contact";
   $("dmhead").innerHTML=c?`<b>${esc(c[1]||sel.slice(0,8))}</b><code class="dim" style="font-size:12px">${esc(sel.slice(0,16))}…</code><span class="sp"></span><button class="b" id="dmstar">${c[4]?"Forget":"Save contact"}</button>`:"";
   const log=$("dmlog"),atEnd=log.scrollTop+log.clientHeight>=log.scrollHeight-20;
-  const msgs=sel?[...D.msgs.values()].filter(m=>m.pub===sel).sort((a,b)=>a.seq-b.seq):[];
+  const msgs=c?[...D.msgs.values()].filter(m=>m.pub===sel&&!CHD.has(dmId(m))).sort((a,b)=>a.seq-b.seq):[];D.shown=msgs;
   const ST=["","sending…","✓ delivered","not confirmed"],sig=(sel||"")+"|"+JSON.stringify(msgs);
   if(sig!==log.dataset.sig){log.dataset.sig=sig;log.innerHTML=msgs.map((m,i)=>`<div data-i="${i}" style="align-self:${m.out?"flex-end":"flex-start"};max-width:75%;padding:8px 12px;border-radius:14px;background:${m.out?"rgba(63,214,224,.18)":"rgba(255,255,255,.07)"};border:1px solid var(--faint)">
-    <div style="font-size:12px;color:var(--dim)">${m.t?new Date(m.t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""}${m.out?" · "+ST[m.st]:m.hops===255?" · direct":` · ${m.hops} hop${m.hops===1?"":"s"}`}</div>
+    <div style="font-size:12px;color:var(--dim)">${m.t?new Date(m.t*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):""}${m.out?" · "+ST[m.st]:m.hops===255?" · direct":` · ${m.hops} hop${m.hops===1?"":"s"}`}<button class="mbtn" data-m="${i}" title="Message details and options" aria-label="Message details and options">⋯</button></div>
     <div class="mtx" style="white-space:pre-wrap;word-break:break-word"></div></div>`).join("")||(sel?'<p class="dim">No messages yet.</p>':"");fillRich(log,msgs)}
   if(sel&&msgs.length)D.read[sel]=msgs[msgs.length-1].seq;
   if(atEnd)log.scrollTop=1e9;
@@ -3639,7 +3832,7 @@ function drawPt(){const bin=+$("ptbin").value||300,cnt=new Map();let lo=Infinity
   chart($("g-pt"),series,{min:0,dp:0})}
 // ================================================================ loop
 function safe(f){try{f()}catch(e){console.error("Hoptics:",e)}}
-function render(){safe(renderOverview);if(tab==="system"){safe(renderRegSrc);readPhm();readSched();renderHa()}if(tab==="graphs")safe(drawGraphs);if(tab==="nbrs"){safe(renderNbrs);safe(renderAdm)}if(tab==="packets")safe(renderPk);if(tab==="chat"){safe(renderChat);safe(renderDm);safe(renderRoom)}if(tab==="team")safe(renderTeam);if(tab==="insights")safe(renderInsights);if(tab==="mqtt"){safe(renderMqtt);safe(renderFeed)};if(tab==="system"){safe(renderSystem);if(!S.roleDrawn){safe(renderRole);renderAlerts();renderStats();rgRead();readFwd();readHl();readTls();S.roleDrawn=1}}
+function render(){safe(renderOverview);if(tab==="system"){safe(renderRegSrc);readPhm();readSched();renderHa()}if(tab==="graphs")safe(drawGraphs);if(tab==="nbrs"){safe(renderNbrs);safe(renderAdm)}if(tab==="packets")safe(renderPk);if(tab==="chat"){safe(renderChat);safe(renderDm);safe(renderRoom)}if(tab==="team")safe(renderTeam);if(tab==="map")safe(drawTeamLayer);if(tab==="insights")safe(renderInsights);if(tab==="mqtt"){safe(renderMqtt);safe(renderFeed)};if(tab==="system"){safe(renderSystem);if(!S.roleDrawn){safe(renderRole);renderAlerts();renderStats();rgRead();readFwd();readHl();readTls();S.roleDrawn=1}}
   if(tab==="mqtt"&&!S.viewer){safe(mqFill);if(!S.lkRead){S.lkRead=1;readLink()}}if(tab==="graphs")safe(drawPt)}
 // true when a poll should run: never during a firmware upload (the node has 3 HTTPS connections); always while the page is on screen; in a background tab, once every `ms`
 const lastPoll={};function due(k,ms){if(S.upl)return false;if(!document.hidden)return true;const n=Date.now();if(n-(lastPoll[k]||0)<ms)return false;lastPoll[k]=n;return true}

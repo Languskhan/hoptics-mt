@@ -58,7 +58,7 @@ EXPORT("hx_init") int hx_init(int theme, int w, int h, uint32_t seed, int tzHour
     // the console starts 5 h after "boot" plus a minute of warm-up; make that land on the visitor's real time now
     time_t now = time(NULL);
     if (now > 1700000000) hx_demo_boot_unix = (uint32_t)now - (uint32_t)(SIM_BOOT_MS / 1000) - 70;
-    sim_nvs_set_u8("hxui", "theme", (uint8_t)(theme >= 0 && theme < 5 ? theme : 0));
+    sim_nvs_set_u8("hxui", "theme2", (uint8_t)(theme >= 0 && theme < hx_theme_count() ? theme : 0));
     tz_boot();
     sim_data_init();
     lv_init();

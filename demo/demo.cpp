@@ -2,6 +2,7 @@
 // made-up data, for the website's Try page. No radio, no network: this file stands in for Meshtastic the way the PC
 // harness (harness/harness.cpp) does, with a live clock and a trickle of made-up traffic. The page (site/try/try.js)
 // draws the frame buffer and passes in touches and keys. Every node, name and message is invented. MIT licence.
+#include "graphics/view/TFT/HopticsThemes.h"
 #include "graphics/view/TFT/HopticsReach.h"
 #define private public // like the harness: the demo sets a few counters the firmware fills in over time
 #include "graphics/view/TFT/HopticsUI.h"
@@ -574,4 +575,15 @@ EXPORT("hx_web") int hx_web(int what)
         webOut = "{\"error\":\"not in the demo\"}";
         return 404;
     }
+}
+
+// a theme by its number (HopticsThemes.h), as if picked in Settings, shown on Home; any other number changes nothing.
+// Returns the theme in use.
+EXPORT("hx_theme") int hx_theme(int t)
+{
+    if (phase == P_RUN && t >= 0 && t < hoptics::TH_COUNT) {
+        ui->setTheme(t);
+        hx_key(0x110100);
+    }
+    return ui ? ui->themeIdx : 0;
 }
