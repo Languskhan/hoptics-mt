@@ -807,6 +807,32 @@ int main(int argc, char **argv)
                 rexpect(used == "!a1b2c3d4.yml", "key restore: the file picked");
                 ui.cbs.keyBackup = nullptr, ui.cbs.keyFiles = nullptr, ui.cbs.keyRestore = nullptr;
             }
+            { // the battery's calibration: a full cell reads full, pressing again changes nothing, a cell that isn't full is refused
+                using hoptics::batteryMultiplier;
+                const float m = batteryMultiplier(2, 2, 3.85f);
+                rexpect(fabsf(3.85f * m / 2 - hoptics::kFullVolts) < .001f && fabsf(batteryMultiplier(2, m, hoptics::kFullVolts) - m) < .001f, "battery: reads full");
+                rexpect(!batteryMultiplier(2, 2, 3.5f) && !batteryMultiplier(2, 2, 5) && !batteryMultiplier(2, 2, 0) && !batteryMultiplier(0, 0, 4), "battery: refused");
+                const float was = ui.myVoltage;
+                float used = 2;
+                ui.cbs.batteryCalibrated = [&]() { return (int)lroundf((used / 2 - 1) * 1000); };
+                ui.cbs.calibrateBattery = [&](float v) { const float n = v > 0 ? batteryMultiplier(2, used, v) : 2; if (n) used = n; return n != 0; };
+                ui.openSettings();
+                pump(20);
+                rexpect(!lv_obj_has_flag(ui.battCal, LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: offered, nothing to undo");
+                ui.myVoltage = 3.85f;
+                lv_obj_t *full = lv_obj_get_child(ui.battCal, 1);
+                lv_obj_send_event(full, LV_EVENT_CLICKED, nullptr);
+                const float once = used;
+                lv_obj_send_event(full, LV_EVENT_CLICKED, nullptr);
+                rexpect(once > 2.1f && fabsf(used - once) < .001f && !lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: calibrated once");
+                setView(ui, ui.battCal, LV_ANIM_OFF);
+                pump(50);
+                shot("09m_settings_battery");
+                lv_obj_send_event(ui.battUndo, LV_EVENT_CLICKED, nullptr);
+                rexpect(used == 2 && fabsf(ui.myVoltage - 3.85f) < .01f && lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: undone");
+                ui.cbs.batteryCalibrated = nullptr, ui.cbs.calibrateBattery = nullptr;
+                ui.myVoltage = was;
+            }
             { // direct messages: our own switch, and a node that takes none
                 int takes = -1;
                 ui.cbs.setTakesDm = [&](bool on) { takes = on; };

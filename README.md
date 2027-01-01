@@ -285,7 +285,8 @@ The latest release is always on the [releases page](https://github.com/Languskha
 listed under What's new on the [website](https://languskhan.github.io/hoptics-mt/).
 
 v0.4.2: the stock options that were missing: **save and restore the radio's key** on the SD card, **remote admin keys**, and a
-**Direct messages** switch. Settings for modules that aren't in the firmware are gone from the list. The town list takes a third
+**Direct messages** switch. Battery stuck below 100%? **The battery is full now** (Settings > System) corrects the reading.
+Settings for modules that aren't in the firmware are gone from the list. The town list takes a third
 less space, pictures are smoother, and there is a **Launcher** file for the Heltec V4-R8 kit V2.
 
 v0.4.0: catches up with the stock screen: **replies and reactions**, **quick messages**, **channels and QR codes**, node search and

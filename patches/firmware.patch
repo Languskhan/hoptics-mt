@@ -57,7 +57,7 @@ index de43225..92e96d0 100644
  #define FILE_O_READ "r"
  #endif
 diff --git a/src/Power.cpp b/src/Power.cpp
-index b71e579..fcda477 100644
+index b71e579..e77a2fd 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
 @@ -375,6 +375,78 @@ static void battery_adcDisable()
@@ -139,27 +139,40 @@ index b71e579..fcda477 100644
  class AnalogBatteryLevel : public HasBatteryLevel
  {
    public:
-@@ -616,6 +688,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
+@@ -616,6 +688,15 @@ class AnalogBatteryLevel : public HasBatteryLevel
          // sends no SOF and reads as unplugged. Boards that must spot dumb chargers need a real
          // EXT_PWR_DETECT pin.
          return HWCDC::isPlugged();
 +#endif
 +#ifdef HOPTICS_SMART_VBUS
-+        return hopticsExternalPower(getBattVoltage(), chargingVolt);
++        // in the board's own volts: a calibration (adc_multiplier_override) must not look like a charger plugged in
++        float mv = getBattVoltage();
++#ifdef BATTERY_PIN
++        if (last_adc_multiplier > 0)
++            mv = mv * ADC_MULTIPLIER / last_adc_multiplier;
++#endif
++        return hopticsExternalPower(mv, chargingVolt);
  #endif
          return getBattVoltage() > chargingVolt;
      }
-@@ -1173,6 +1248,9 @@ bool updateLowVoltageCounter(uint8_t &counter, bool hasBattery, bool hasUsb, uin
+@@ -1173,6 +1254,16 @@ bool updateLowVoltageCounter(uint8_t &counter, bool hasBattery, bool hasUsb, uin
  /// Reads power status to powerStatus singleton.
  //
  // TODO(girts): move this and other axp stuff to power.h/power.cpp.
 +#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
 +extern "C" void hoptics_trail_battery(uint16_t mv); // device-ui HopticsReport.cpp
++#ifdef BATTERY_PIN
++// Hoptics MT: what this board's battery reading is multiplied by, for the calibration on the screen (device-ui)
++extern "C" float hoptics_battery_multiplier(void)
++{
++    return ADC_MULTIPLIER;
++}
++#endif
 +#endif
  void Power::readPowerStatus()
  {
      int32_t batteryVoltageMv = -1; // Assume unknown
-@@ -1190,6 +1268,9 @@ void Power::readPowerStatus()
+@@ -1190,6 +1281,9 @@ void Power::readPowerStatus()
  #endif
          if (hasBattery) {
              batteryVoltageMv = batteryLevel->getBattVoltage();
@@ -169,7 +182,7 @@ index b71e579..fcda477 100644
              // If the AXP192 returns a valid battery percentage, use it
              if (batteryLevel->getBatteryPercent() >= 0) {
                  batteryChargePercent = batteryLevel->getBatteryPercent();
-@@ -1304,11 +1385,41 @@ void Power::readPowerStatus()
+@@ -1304,11 +1398,41 @@ void Power::readPowerStatus()
  
      if (batteryLevel) {
          // getBattVoltage() reports pack voltage; the OCV table is per cell.

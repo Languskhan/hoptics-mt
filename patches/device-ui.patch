@@ -353,10 +353,10 @@ index 98d4bc7..8680dc5 100644
  #else
 diff --git a/include/graphics/view/TFT/HopticsBoard.h b/include/graphics/view/TFT/HopticsBoard.h
 new file mode 100644
-index 0000000..8192d93
+index 0000000..1013381
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsBoard.h
-@@ -0,0 +1,67 @@
+@@ -0,0 +1,86 @@
 +#pragma once
 +/**
 + * Hoptics MT - board facts the UI cannot find out at run time. GPL-3.0, same as device-ui.
@@ -423,6 +423,25 @@ index 0000000..8192d93
 +#endif
 +
 +} // namespace board
++} // namespace hoptics
++
++namespace hoptics
++{
++// The battery is full and the board reads this many volts with the multiplier used: the one that makes it read full
++// (Meshtastic's 100 %, the board's OCV_ARRAY). 0: further from the board's own (normal) than its measuring can be off, so that
++// cell isn't full, or isn't there.
++#if defined(ELECROW_ThinkNode_M9)
++constexpr float kFullVolts = 4.2f;
++#else
++constexpr float kFullVolts = 4.19f;
++#endif
++inline float batteryMultiplier(float normal, float used, float volts)
++{
++    if (!(normal > 0) || !(used > 0) || !(volts > 2.6f))
++        return 0;
++    const float m = used * kFullVolts / volts, k = m / normal;
++    return k >= .88f && k <= 1.12f ? m : 0;
++}
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsInput.h b/include/graphics/view/TFT/HopticsInput.h
 new file mode 100644
@@ -1303,10 +1322,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..4f30aa7
+index 0000000..dccf5cf
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,941 @@
+@@ -0,0 +1,946 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1542,6 +1561,9 @@ index 0000000..4f30aa7
 +        std::function<void(int region, int preset, uint32_t slot)> setRegion; // a preset the region allows; slot 0 = default
 +        std::function<void(bool on)> setLicensed;               // User.is_licensed (ham operator mode)
 +        std::function<void(bool on)> setTakesDm;                // User.is_unmessagable, the other way round
++        // the battery is full now and reads this many volts (0: undo). False: too far from full to believe
++        std::function<bool(float volts)> calibrateBattery;
++        std::function<int()> batteryCalibrated; // by how much, in 0.1 %; INT_MIN: this board can't be calibrated
 +        std::function<void(bool on)> setTransmit;               // LoRaConfig.tx_enabled (off: receive only)
 +        std::function<void(int policy)> setSigPolicy;           // SecurityConfig.packet_signature_policy 0..2
 +        std::function<void(int preset)> setPreset;
@@ -1666,6 +1688,7 @@ index 0000000..4f30aa7
 +    void setTransmit(bool on); // LoRaConfig.tx_enabled
 +    void setSigPolicy(int p);  // SecurityConfig.packet_signature_policy
 +    bool applyRegion(int region, int wantPreset, uint32_t slot); // false: refused (no callback, ham band unlicensed)
++    void refreshBattCal(void);
 +    void refreshRadioSettings(void); // region / preset dropdowns from region, preset // PositionConfig.GpsMode: 0 disabled, 1 enabled, 2 not present
 +    // message sounds offered in Settings (picked from device-ui's Meshtastic tone library)
 +    static constexpr int kToneCount = 8;
@@ -2090,6 +2113,7 @@ index 0000000..4f30aa7
 +    bool lowBattSaid = false; // the low-battery toast was shown since the cell was last healthy
 +    int lnaMode = 2; // not present until the radio says otherwise
 +    lv_obj_t *setGpsRow = nullptr, *setGpsSw = nullptr;
++    lv_obj_t *battCal = nullptr, *battCalText = nullptr, *battUndo = nullptr; // Settings > System > the battery's calibration
 +    lv_obj_t *setDmSw = nullptr, *setHamSw = nullptr, *setTxSw = nullptr, *setSigDd = nullptr, *setSigRow = nullptr;
 +    bool txEnabled = true; // LoRaConfig.tx_enabled
 +    int sigPolicy = -1;     // SecurityConfig.packet_signature_policy; -1: not reported (no row)
@@ -6175,10 +6199,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..8cbc6c8
+index 0000000..fa8fdb2
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9793 @@
+@@ -0,0 +1,9843 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -6188,6 +6212,7 @@ index 0000000..8cbc6c8
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsReach.h"
++#include <climits>
 +#include <algorithm>
 +#include <cmath>
 +#include <cstdio>
@@ -11873,6 +11898,39 @@ index 0000000..8cbc6c8
 +    lv_obj_t *cdv = card(body, "DEVICE");
 +    setInfo = label(cdv, &F12, C_TEXT, "");
 +    lv_obj_set_width(setInfo, LV_PCT(100));
++    battCal = plain(cdv);
++    lv_obj_set_size(battCal, LV_PCT(100), LV_SIZE_CONTENT);
++    column(battCal, 4);
++    battCalText = label(battCal, &F12, C_DIM, "");
++    lv_obj_set_width(battCalText, LV_PCT(100));
++    lv_obj_t *bf = flatButton(battCal, LV_SYMBOL_BATTERY_FULL " The battery is full now", C_CYAN, LV_PCT(100), 36);
++    battUndo = flatButton(battCal, LV_SYMBOL_REFRESH " Undo the calibration", C_AMBER, LV_PCT(100), 36);
++    stop(bf);
++    stop(battUndo);
++    lv_obj_add_event_cb(
++        bf,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            const bool ok = ui->cbs.calibrateBattery && ui->cbs.calibrateBattery(ui->myVoltage);
++            if (ok)
++                ui->myVoltage = hoptics::kFullVolts; // what it reads from now on, so a second press changes nothing
++            ui->showToast(ok ? LV_SYMBOL_OK " Battery reading set to full"
++                             : LV_SYMBOL_WARNING " That reading is too far from full. Charge it all the way first", 4000);
++            ui->refreshBattCal();
++        },
++        LV_EVENT_CLICKED, this);
++    lv_obj_add_event_cb(
++        battUndo,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            const int off = ui->cbs.batteryCalibrated ? ui->cbs.batteryCalibrated() : 0;
++            if (off != INT_MIN && ui->cbs.calibrateBattery && ui->cbs.calibrateBattery(0)) {
++                ui->myVoltage /= 1 + off / 1000.f;
++                ui->showToast(LV_SYMBOL_OK " Back to the board's own reading");
++            }
++            ui->refreshBattCal();
++        },
++        LV_EVENT_CLICKED, this);
 +    lv_obj_t *acts = plain(cdv);
 +    lv_obj_set_size(acts, LV_PCT(100), LV_SIZE_CONTENT);
 +    row(acts, PAD);
@@ -12135,6 +12193,7 @@ index 0000000..8cbc6c8
 +    lv_textarea_set_text(setShort, me ? me->shortName : "");
 +    lv_textarea_set_text(setLong, me ? me->longName : "");
 +    lv_obj_set_state(setDmSw, LV_STATE_CHECKED, !(me && me->noDm));
++    refreshBattCal();
 +    if (!canShutdown)
 +        lv_obj_add_flag(setShutdownBtn, LV_OBJ_FLAG_HIDDEN);
 +    else
@@ -12968,6 +13027,21 @@ index 0000000..8cbc6c8
 +        p = 9; // US picked for the first time: Long Turbo, the 2.8 default on the device screen
 +    cbs.setRegion(v, p, slot);
 +    return true;
++}
++
++void HopticsUI::refreshBattCal(void)
++{
++    const int off = cbs.batteryCalibrated ? cbs.batteryCalibrated() : INT_MIN;
++    lv_obj_set_flag(battCal, LV_OBJ_FLAG_HIDDEN, off == INT_MIN); // this board can't be calibrated, or its settings aren't here yet
++    if (off == INT_MIN)
++        return;
++    char b[180];
++    int n = snprintf(b, sizeof(b), "Stuck below 100%% on a full battery? Charge until the charge light says it is done, then %s this.",
++                     touchInput ? "tap" : "press");
++    if (off)
++        snprintf(b + n, sizeof(b) - n, " Calibrated by %+.1f%%.", off / 10.0);
++    lv_label_set_text(battCalText, b);
++    lv_obj_set_flag(battUndo, LV_OBJ_FLAG_HIDDEN, off == 0);
 +}
 +
 +void HopticsUI::refreshRadioSettings(void)
@@ -15974,16 +16048,18 @@ index 0000000..8cbc6c8
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..473f5ef
+index 0000000..1bf070e
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2357 @@
+@@ -0,0 +1,2387 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
 +#include "graphics/view/TFT/HopticsView.h"
 +#include <chrono>
++#include <climits>
 +#include <cmath>
++#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsInput.h"
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsSensors.h"
@@ -16021,6 +16097,12 @@ index 0000000..473f5ef
 +#define HX_SD 1
 +#endif
 +#endif
++
++// the board's own battery multiplier (firmware Power.cpp); 0 where the battery isn't measured with one
++extern "C" __attribute__((weak)) float hoptics_battery_multiplier(void)
++{
++    return 0;
++}
 +
 +// Files over Wi-Fi (the web server's /hoptics/fs/*, firmware side): on only while turned on here, with a code
 +// shown on the screen; off by itself after 15 minutes without a request. Read from the web server's task.
@@ -17509,6 +17591,28 @@ index 0000000..473f5ef
 +        u.is_licensed = on;
 +        myUser = u;
 +        controller->sendConfig(u, ownNode);
++    };
++    // PowerConfig.adc_multiplier_override: the one power setting the firmware takes without a restart
++    cb.batteryCalibrated = [this]() {
++        bool loaded = haveCfg & (1u << meshtastic_Config_power_tag);
++        const float normal = hoptics_battery_multiplier(), now = allCfg[meshtastic_Config_power_tag].payload_variant.power.adc_multiplier_override;
++        return !loaded || !(normal > 0) ? INT_MIN : now > 0 ? (int)lroundf((now / normal - 1) * 1000) : 0;
++    };
++    cb.calibrateBattery = [this](float volts) {
++        const float normal = hoptics_battery_multiplier();
++        if (!(haveCfg & (1u << meshtastic_Config_power_tag)) || !(normal > 0))
++            return false;
++        meshtastic_Config &c = allCfg[meshtastic_Config_power_tag];
++        float &used = c.payload_variant.power.adc_multiplier_override;
++        const float next = hoptics::batteryMultiplier(normal, used > 0 ? used : normal, volts);
++        if (volts > 0 && next == 0)
++            return false;
++        used = next; // 0: the board's own
++        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
++        a.which_payload_variant = meshtastic_AdminMessage_set_config_tag;
++        a.set_config = c;
++        controller->sendAdminMessage(a, ownNode);
++        return true;
 +    };
 +    cb.setTakesDm = [this](bool on) {
 +        myUser.has_is_unmessagable = true;
