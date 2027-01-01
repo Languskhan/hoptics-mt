@@ -45,6 +45,9 @@
 .ty-web{margin-top:16px}
 .ty-web[hidden]{display:none}
 .ty-stage.ty-noscreen{cursor:default}
+.ty-stage.ty-oled canvas{cursor:default;touch-action:auto;background:#05080b}
+.ty-oled .ty-hot{touch-action:none;-webkit-touch-callout:none;user-select:none}
+.ty-hot:focus-visible{outline:2px solid var(--cyan)}
 .ty-hot{position:absolute;padding:0;border:0;border-radius:6px;background:transparent;cursor:pointer;touch-action:manipulation}
 .ty-hot:hover{background:rgba(255,255,255,.07)}
 .ty-hot.down{background:rgba(34,211,238,.28);box-shadow:0 0 12px rgba(34,211,238,.5)}

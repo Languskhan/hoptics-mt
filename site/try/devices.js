@@ -1,6 +1,6 @@
 // The Try page's devices: its web page demo (web), which drawing, where its screen sits in the drawing (viewBox units), the part of the drawing
 // shown (crop: leaves most of a long antenna out), which demo module runs
-// it and which board it is inside that module. Only firmware that really runs in the demo is listed. MIT licence.
+// it and which board it is inside that module, or (oled) which of g2-oled.js's small screens it has. Only firmware that really runs in the demo is listed. MIT licence.
 "use strict";
 window.HX_TRY_DEVICES = [
   { id: "mc-tdeck", fw: "mc", name: "LilyGO T-Deck Plus", signin: "The web page asks for a 6-digit PIN. A real radio shows it on its screen: open More, then Connect, and scroll to the bottom, where it says PIN to sign in. Try finding it on this demo radio first: it shows 123456 there. In the demo, any six digits sign you in.", web: "../mc-test/web-demo.html", art: "../img/radios/tdeck.svg", vb: [-8, -290, 304, 760], scr: [29, 62, 230, 172.5], crop: [-8, -40, 304, 510],
@@ -32,14 +32,16 @@ window.HX_TRY_DEVICES = [
     hint: "A PoE gateway with no screen: its Hoptics dashboard is the whole show, with the Reach tab from 0.7.0 (beta). Open the web page demo: its Chasqui tab runs the Ridge-7 Chasqui team as a command post (Tomas calls for help after about 25 s)." },
   { id: "mc-rc32", fw: "mc", name: "Heltec RadioCore RC32", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=rc32", art: "../img/radios/rc32.svg", vb: [-14, -500, 228, 876], crop: [-14, -160, 228, 536],
     hint: "A small core with no screen: set it up and watch it from its Hoptics dashboard, Reach tab included. Open the web page demo." },
-  { id: "mc-g2", fw: "mc", name: "B&Q Station G2", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=stationg2", art: "../img/radios/g2-mc.svg", vb: [-2, -112, 268, 600],
-    hint: "A high-power repeater: its Hoptics dashboard shows what it hears and how it is doing, and its Reach tab where packets go. Open the web page demo." },
+  { id: "mc-g2", fw: "mc", name: "B&Q Station G2", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=stationg2", art: "../img/radios/g2-mc.svg", vb: [-2, -112, 268, 600], scr: [70, 327, 130, 61], crop: [-2, -20, 268, 508],
+    oled: "mc", hot: "g2",
+    hint: "A high-power repeater. Its buttons work: the round icon is the Program button, which wakes the small screen (it goes dark after a minute); held for a second it turns the G2 off. The round arrow restarts it. Enter and Space press the Program button too. The rest is on its Hoptics dashboard, Reach tab included: open the web page demo." },
   { id: "mc-v4bare", fw: "mc", name: "Heltec V4 (no kit)", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=v4bare", art: "../img/radios/board.svg", vb: [-8, -6, 118, 227],
     hint: "The bare board: its small screen shows the basics. This web page demo is its Hoptics dashboard, which is still in testing on the bare board (the beta is the Hoptics-MC Lite companion). Open the web page demo." },
   { id: "mc-v4r8bare", fw: "mc", name: "Heltec V4-R8 (no kit)", signin: "On a real node you sign in with the admin password you set when you set it up (on the Download page right after installing, or on its setup Wi-Fi). The demo signs you in for you.", web: "web-m7.html?board=v4r8bare", art: "../img/radios/board.svg", vb: [-8, -6, 118, 227],
     hint: "The bare board: its small screen shows the basics. This web page demo is its Hoptics dashboard, which is still in testing on the bare board (the beta is the Hoptics-MC Lite companion). Open the web page demo." },
-  { id: "mt-g2", fw: "mt", name: "B&Q Station G2 (MT Lite)", signin: "The web page asks for a 6-digit PIN: the G2 shows it on its small screen, with the page's address. In the demo, any six digits sign you in.", web: "web-mt.html?board=g2", art: "../img/radios/g2.svg", vb: [-2, -112, 268, 600],
-    hint: "Hoptics MT Lite: the full Hoptics web page, with Hoptics info on the G2's small screen. Open the web page demo." },
+  { id: "mt-g2", fw: "mt", name: "B&Q Station G2 (MT Lite)", signin: "The web page asks for a 6-digit PIN: the G2 shows it on its small screen, with the page's address. In the demo, any six digits sign you in.", web: "web-mt.html?board=g2", art: "../img/radios/g2.svg", vb: [-2, -112, 268, 600], scr: [70, 327, 130, 61], crop: [-2, -20, 268, 508],
+    oled: "mt", hot: "g2",
+    hint: "Hoptics MT Lite: Hoptics pages on the small screen, and the full Hoptics web page. The buttons work: the round icon is the Program button. Press it for the next page, hold it for the page's menu; in a menu, press to move and hold to choose. The round arrow restarts it. Enter and Space press the Program button too." },
   // the P4 Console: its real 1024x600 screens, with a guided tour (p4-tour.js) of someone using it
   { id: "p4-crowpanel", fw: "p4", name: 'CrowPanel Advanced 10.1"', art: "../img/radios/crowpanel.svg", vb: [-10, -70, 494, 378],
     scr: [12.5, 14.5, 445, 260.7], crop: [-10, -14, 494, 322], wide: true, keys: false, tour: "p4",

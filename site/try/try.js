@@ -14,6 +14,7 @@
   const ctx = screen.getContext("2d", { alpha: false });
   const modules = new Map(); // wasm file -> compiled module (fetched once)
   let run = null; // the running device: { dev, ex, mem, img, rgba }
+  let oled = null; // the Station G2: no demo module, its small screen is drawn by g2-oled.js
   let gen = 0;
 
   // ---- the module's few needs from its "operating system": a clock, and somewhere for printf to go (nowhere).
@@ -48,7 +49,7 @@
   }
 
   // ---- the drawing's own buttons (tools/make_m9_art.py writes where they are): pressing one presses the radio's key
-  const HOT = { m9: () => window.HX_M9_KEYS };
+  const HOT = { m9: () => window.HX_M9_KEYS, g2: () => window.HX_G2_KEYS };
   const NAMED = { up: K.UP, down: K.DOWN, left: K.LEFT, right: K.RIGHT, enter: K.ENTER, back: K.BACK, home: K.HOME, bksp: K.BKSP,
     quick: K.QUICK, advert: K.ADVERT, chats: K.GOTO + TAB.chats, map: K.GOTO + TAB.map };
   let shift = false, alt = false; // aA and alt / Sym: for the next key only, as on the radio
@@ -63,6 +64,16 @@
       b.setAttribute("aria-label", label === " " ? "space" : String(label));
       b.tabIndex = -1; // the keyboard already reaches every key; these are for pointers
       Object.assign(b.style, place(x, y, w, h));
+      if (dev.oled) { // pressed and let go, like the button itself: how long it was held counts
+        b.dataset.hold = key;
+        b.tabIndex = 0;
+        b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); stage.focus({ preventScroll: true }); g2Press(key); });
+        b.addEventListener("pointerup", () => g2Release(key));
+        b.addEventListener("pointercancel", () => g2Release(key, true));
+        b.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press on a phone
+        stage.append(b);
+        continue;
+      }
       let held = 0;
       b.addEventListener("pointerdown", (e) => { e.preventDefault(); b.classList.add("down"); held = performance.now(); });
       const release = (fire) => {
@@ -89,9 +100,19 @@
     }
   }
 
+  // the G2's buttons, by pointer or keyboard (Enter and Space press the Program button, or the button the keyboard is on)
+  const g2Light = (key, lit) => stage.querySelectorAll(".ty-hot").forEach((b) => { if (b.dataset.hold === key) b.classList.toggle("down", lit); });
+  function g2Press(key) { if (oled) { g2Light(key, true); oled.press(key); } }
+  function g2Release(key, lost) { if (oled) { g2Light(key, false); oled.release(key, lost); } } // lost: not a press after all
+  const g2Key = (e) => (oled && (e.key === "Enter" || e.key === " ") && !e.ctrlKey && !e.metaKey && !e.altKey ? (e.target.dataset.hold || "prog") : "");
+  stage.addEventListener("keydown", (e) => { const k = g2Key(e); if (k) { e.preventDefault(); if (!e.repeat) g2Press(k); } });
+  stage.addEventListener("keyup", (e) => { const k = g2Key(e); if (k) { e.preventDefault(); g2Release(k); } });
+  stage.addEventListener("focusout", () => { g2Release("prog", true); g2Release("restart", true); });
+
   async function start(dev, tourToo = true, theme = dev.board) {
     const my = ++gen;
     run = null;
+    if (oled) { oled.stop(); oled = null; }
     tourStop(false);
     tourBox.hidden = !dev.tour;
     fullBtn.hidden = !dev.wide;
@@ -115,11 +136,14 @@
     webBtn.hidden = !dev.web;
     signin.textContent = dev.signin || "";
     signin.hidden = !dev.signin;
-    stage.classList.toggle("ty-noscreen", !dev.wasm);
+    stage.classList.toggle("ty-noscreen", !dev.wasm && !dev.oled);
+    stage.classList.toggle("ty-oled", !!dev.oled);
     document.querySelectorAll(".ty-keys").forEach((k) => { if (!dev.wasm) k.hidden = true; });
     for (const b of picker.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.id === dev.id ? "true" : "false");
     try { history.replaceState(null, "", `#${dev.id}`); } catch (e) { /* file:// */ }
-    if (!dev.wasm) { screen.hidden = true; status.textContent = ""; return; }
+    status.textContent = "";
+    if (dev.oled) { screen.hidden = false; oled = window.HX_G2_OLED(dev.oled, screen, (t) => { status.textContent = t; }); return; }
+    if (!dev.wasm) { screen.hidden = true; return; }
     screen.hidden = false;
     screen.width = dev.w; screen.height = dev.h;
     ctx.fillStyle = "#05080c"; ctx.fillRect(0, 0, dev.w, dev.h);
