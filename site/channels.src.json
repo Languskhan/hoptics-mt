@@ -317,7 +317,7 @@
      "project": "Hoptics G2",
      "platform": "meshcore",
      "name": "B&Q Station G2",
-     "img": "../img/radios/g2.svg",
+     "img": "../img/radios/g2-mc.svg",
      "note": "The high-power base station. Pick a role: the observer roles have the Hoptics web dashboard (as on the M7) with a transmit power guide from B&Q's measurements, the Bluetooth companion has the Hoptics-MC page and screens, and the dashboard can switch the G2 to another role over Wi-Fi. Every G2 build caps the radio at the setting its amplifier can take (19). The amplifier needs a 15 V USB-C PD charger (20 W or more) or 9-19 V DC; plain 5 V USB is fine for installing.",
      "source": {
       "branch": "g2-builds",
