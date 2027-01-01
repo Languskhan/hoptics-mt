@@ -780,6 +780,53 @@ int main(int argc, char **argv)
             pump(20);
             rexpect(!lv_obj_has_state(ui.setFilesSw, LV_STATE_CHECKED) && strstr(lv_label_get_text(ui.setFilesInfo), "Off"),
                     "files over Wi-Fi: off again");
+            { // the radio's key on the card: saving, and a restore that asks first
+                std::string used;
+                ui.cbs.keyBackup = []() { return std::string("!a1b2c3d4.yml"); };
+                ui.cbs.keyFiles = []() { return std::vector<std::string>{"!a1b2c3d4.yml"}; };
+                ui.cbs.keyRestore = [&](const std::string &f) { used = f; return true; };
+                auto pick = [&](const char *what) {
+                    for (size_t i = 0; i < ui.sheetItems.size(); i++)
+                        if (ui.sheetItems[i].text.find(what) != std::string::npos) {
+                            auto fn = ui.sheetItems[i].fn;
+                            ui.closeSheet();
+                            if (fn)
+                                fn();
+                            pump(50);
+                            return;
+                        }
+                };
+                ui.openKeys();
+                pump(50);
+                shot("09k_settings_key");
+                pick("Save my key");
+                ui.openKeys();
+                pick("Use ");
+                rexpect(used.empty() && ui.sheetOv, "key restore: asks first");
+                pick("Use it");
+                rexpect(used == "!a1b2c3d4.yml", "key restore: the file picked");
+                ui.cbs.keyBackup = nullptr, ui.cbs.keyFiles = nullptr, ui.cbs.keyRestore = nullptr;
+            }
+            { // direct messages: our own switch, and a node that takes none
+                int takes = -1;
+                ui.cbs.setTakesDm = [&](bool on) { takes = on; };
+                ui.openSettings();
+                pump(20);
+                rexpect(lv_obj_has_state(ui.setDmSw, LV_STATE_CHECKED), "direct messages: on by default");
+                lv_obj_remove_state(ui.setDmSw, LV_STATE_CHECKED);
+                lv_obj_send_event(ui.setDmSw, LV_EVENT_VALUE_CHANGED, nullptr);
+                ui.openSettings();
+                pump(20);
+                rexpect(takes == 0 && !lv_obj_has_state(ui.setDmSw, LV_STATE_CHECKED), "direct messages: off is sent and stays off");
+                setView(ui, ui.setDmSw, LV_ANIM_OFF);
+                pump(50);
+                shot("09l_settings_direct_messages");
+                ui.setNodeNoDm(me, false);
+                ui.cbs.setTakesDm = nullptr;
+                ui.setNodeNoDm(0x11aa2204, true);
+                rexpect(!ui.dmNode(0x11aa2204) && ui.chatKey == UINT32_MAX, "a node that takes no messages: no chat opens");
+                ui.setNodeNoDm(0x11aa2204, false);
+            }
             ui.cbs.sdInfo = nullptr;
             ui.openSettings();
             pump(20);

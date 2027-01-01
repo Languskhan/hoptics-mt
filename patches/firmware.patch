@@ -344,7 +344,7 @@ index da03cb0..a5683e9 100644
  
 diff --git a/src/graphics/draw/HopticsOled.cpp b/src/graphics/draw/HopticsOled.cpp
 new file mode 100644
-index 0000000..33ca7f8
+index 0000000..67384b8
 --- /dev/null
 +++ b/src/graphics/draw/HopticsOled.cpp
 @@ -0,0 +1,315 @@
@@ -381,7 +381,7 @@ index 0000000..33ca7f8
 +{
 +namespace
 +{
-+const char *kVersion = "0.4.1"; // Hoptics MT: must equal HOPTICS_VERSION in device-ui.patch (build.yml checks it)
++const char *kVersion = "0.4.2"; // Hoptics MT: must equal HOPTICS_VERSION in device-ui.patch (build.yml checks it)
 +
 +// The Station G2's amplifier: what each SX1262 setting (6..19) puts out at the antenna socket, in tenths of a dBm,
 +// from B&Q's conduction test (wiki.bqvoy.com/en/meshtastic/station-g2). US915 and EU868.
@@ -1305,7 +1305,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..676b58e 100644
+index 7f9fbc4..90a839c 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,26 @@
@@ -1447,7 +1447,7 @@ index 7f9fbc4..676b58e 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +956,1136 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +956,1143 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2137,7 +2137,14 @@ index 7f9fbc4..676b58e 100644
 +        return false;
 +    if (p.size() > 1 && p.back() == '/')
 +        p.pop_back();
-+    return true;
++    // /keys holds the radio's private key (Settings > Storage): never through the browser. FAT ignores case, and dots
++    // and spaces at the end of a name
++    std::string top = p.substr(1, p.find('/', 1) == std::string::npos ? std::string::npos : p.find('/', 1) - 1);
++    while (!top.empty() && (top.back() == '.' || top.back() == ' '))
++        top.pop_back();
++    while (!top.empty() && top[0] == ' ')
++        top.erase(0, 1);
++    return strcasecmp(top.c_str(), "keys") != 0;
 +}
 +
 +static void jsonStr(std::string &out, const char *s)

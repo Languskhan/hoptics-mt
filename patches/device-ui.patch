@@ -1303,10 +1303,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..b257d50
+index 0000000..4f30aa7
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,932 @@
+@@ -0,0 +1,941 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1365,7 +1365,7 @@ index 0000000..b257d50
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.4.1"
++#define HOPTICS_VERSION "0.4.2"
 +#endif
 +
 +class HopticsUI
@@ -1447,6 +1447,7 @@ index 0000000..b257d50
 +        int16_t envIaq = -1;
 +        uint32_t envTime = 0;
 +        uint32_t uptime = 0; // seconds, from its device metrics (0 = not reported)
++        bool noDm = false;                      // User.is_unmessagable: nobody reads messages there
 +        bool favorite = false, ignored = false; // as this radio's node list has them
 +        uint8_t alertState = 0;                 // alerts already raised: 1 low battery, 2 quiet, 4 temperature
 +    };
@@ -1499,13 +1500,13 @@ index 0000000..b257d50
 +
 +    // Settings > All Meshtastic settings: one entry per Config / ModuleConfig field (tools/make_all_settings.py)
 +    enum { MQTT_ENC = 1, MQTT_TLS = 2, MQTT_JSON = 4, MQTT_MAP = 8, MQTT_PROXY = 16 }; // setMqtt flags
-+    enum AllKind : uint8_t { AK_BOOL, AK_NUM, AK_FLOAT, AK_STR, AK_SECRET, AK_ENUM, AK_IP };
++    enum AllKind : uint8_t { AK_BOOL, AK_NUM, AK_FLOAT, AK_STR, AK_SECRET, AK_ENUM, AK_IP, AK_KEY };
 +    struct AllSetting {
 +        uint8_t section;
 +        std::string label;
 +        uint8_t kind;     // AllKind
 +        std::string opts; // AK_ENUM: the choices, one per line
-+        uint8_t maxLen;   // AK_STR / AK_SECRET
++        uint8_t maxLen;   // AK_STR / AK_SECRET / AK_KEY
 +    };
 +
 +    struct Callbacks {
@@ -1540,6 +1541,7 @@ index 0000000..b257d50
 +        std::function<void(int role)> setRole;
 +        std::function<void(int region, int preset, uint32_t slot)> setRegion; // a preset the region allows; slot 0 = default
 +        std::function<void(bool on)> setLicensed;               // User.is_licensed (ham operator mode)
++        std::function<void(bool on)> setTakesDm;                // User.is_unmessagable, the other way round
 +        std::function<void(bool on)> setTransmit;               // LoRaConfig.tx_enabled (off: receive only)
 +        std::function<void(int policy)> setSigPolicy;           // SecurityConfig.packet_signature_policy 0..2
 +        std::function<void(int preset)> setPreset;
@@ -1562,6 +1564,10 @@ index 0000000..b257d50
 +        // Settings > Storage: the SD card's size (false: no card), and Files over Wi-Fi on / off
 +        std::function<bool(uint64_t &totalBytes, uint64_t &usedBytes)> sdInfo;
 +        std::function<void(bool on)> setFiles;
++        // this radio's private key on the SD card, as the stock screen keeps it (/keys/<name>.yml)
++        std::function<std::string(void)> keyBackup;              // the file's name; empty: not written
++        std::function<std::vector<std::string>(void)> keyFiles;  // the key files on the card
++        std::function<bool(const std::string &file)> keyRestore; // the radio restarts with that key
 +        // environment sensors: share = send readings to the mesh every intervalSecs (the radio restarts)
 +        std::function<void(bool share, uint32_t intervalSecs)> setEnvSharing;
 +        // GPS receiver on / off (Config.PositionConfig.gps_mode; the radio restarts)
@@ -1602,6 +1608,8 @@ index 0000000..b257d50
 +    void touchNode(uint32_t num, uint32_t lastHeard); // create placeholder if unknown
 +    void removeNode(uint32_t num);
 +    void setNodeFlags(uint32_t num, bool favorite, bool ignored);
++    void setNodeNoDm(uint32_t num, bool noDm);
++    bool dmNode(uint32_t num); // open its direct messages, unless it takes none (false, and says so)
 +    // the newest traceroute answer, for the web page: hops out and back (node numbers) and the SNR at each, in
 +    // quarter dB (INT8_MIN: not known)
 +    struct WebTrace {
@@ -1811,6 +1819,7 @@ index 0000000..b257d50
 +    };
 +    void openSheet(const char *title, std::vector<SheetItem> items, const char *note = nullptr, const char *qrText = nullptr);
 +    void closeSheet(void);
++    void openKeys(void);                      // Settings > Storage: back up or restore this radio's key
 +    void dropOverlay(lv_obj_t *&ov);
 +    void openMsgSheet(size_t idx);
 +    void startReply(const Msg &m);
@@ -2081,7 +2090,7 @@ index 0000000..b257d50
 +    bool lowBattSaid = false; // the low-battery toast was shown since the cell was last healthy
 +    int lnaMode = 2; // not present until the radio says otherwise
 +    lv_obj_t *setGpsRow = nullptr, *setGpsSw = nullptr;
-+    lv_obj_t *setHamSw = nullptr, *setTxSw = nullptr, *setSigDd = nullptr, *setSigRow = nullptr;
++    lv_obj_t *setDmSw = nullptr, *setHamSw = nullptr, *setTxSw = nullptr, *setSigDd = nullptr, *setSigRow = nullptr;
 +    bool txEnabled = true; // LoRaConfig.tx_enabled
 +    int sigPolicy = -1;     // SecurityConfig.packet_signature_policy; -1: not reported (no row)
 +    bool licensed = false;     // our User.is_licensed
@@ -2672,10 +2681,10 @@ index 0000000..719d1c6
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsMore.inc b/source/graphics/TFT/HopticsMore.inc
 new file mode 100644
-index 0000000..8464aff
+index 0000000..8020848
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsMore.inc
-@@ -0,0 +1,1260 @@
+@@ -0,0 +1,1291 @@
 +// Hoptics MT: what the stock Meshtastic screen offers beyond the basics - message actions, quick messages, channel
 +// editing and QR sharing, the signal finder and the screen lock. Included at the end of HopticsUI.cpp (it uses that
 +// file's palette and widget helpers). Everything here is built when it is opened and deleted when it closes, so it
@@ -3028,8 +3037,7 @@ index 0000000..8464aff
 +        v.push_back({LV_SYMBOL_LEFT " Reply", C_CYAN, [this, m]() { startReply(m); }});
 +    if (!mine && key < kMaxChannels)
 +        v.push_back({LV_SYMBOL_ENVELOPE " Message privately", C_CYAN, [this, m]() {
-+                         closeChat();
-+                         openChat(m.from);
++                         dmNode(m.from);
 +                     }});
 +    if (!mine && findNode(m.from))
 +        v.push_back({LV_SYMBOL_EYE_OPEN " Node info", C_CYAN, [this, m]() { openNode(m.from); }});
@@ -3911,6 +3919,38 @@ index 0000000..8464aff
 +        snprintf(buf, len, "%d:%02d%s", tmv.tm_hour % 12 ? tmv.tm_hour % 12 : 12, tmv.tm_min, tmv.tm_hour < 12 ? "am" : "pm");
 +    else
 +        snprintf(buf, len, "%02d:%02d", tmv.tm_hour, tmv.tm_min);
++}
++
++// The key is who this radio is on the mesh: Meshtastic 2.8 makes the node number from it. After an erase or on a
++// replacement radio, putting it back makes the same node again.
++void HopticsUI::openKeys(void)
++{
++    if (!cbs.keyBackup || !cbs.keyFiles || !cbs.keyRestore)
++        return;
++    std::vector<SheetItem> v;
++    v.push_back({LV_SYMBOL_SAVE " Save my key", C_CYAN, [this]() {
++                     const std::string f = cbs.keyBackup();
++                     showToast(f.empty() ? LV_SYMBOL_WARNING " Not saved: is there a card in the radio?"
++                                         : (std::string(LV_SYMBOL_OK " Saved: keys/") + f).c_str(),
++                               5000);
++                 }});
++    for (const std::string &f : cbs.keyFiles())
++        v.push_back({LV_SYMBOL_UPLOAD " Use " + snippet(f, 28), C_AMBER, [this, f]() {
++                         openSheet("Become the node in this file?",
++                                   {{LV_SYMBOL_CLOSE " Keep the key I have", C_CYAN, nullptr},
++                                    {LV_SYMBOL_WARNING " Use it and restart", C_RED,
++                                     [this, f]() {
++                                         showToast(cbs.keyRestore(f) ? LV_SYMBOL_OK " Key restored - restarting"
++                                                                     : LV_SYMBOL_WARNING " No usable key in that file",
++                                                   6000);
++                                     }}},
++                                   "This radio's own key is replaced: save it first if you may want it back. Never run two "
++                                   "radios on the same key.");
++                     }});
++    v.push_back({LV_SYMBOL_CLOSE " Close", C_CYAN, nullptr});
++    openSheet("My key", std::move(v),
++              "The key makes this radio the same node again after an erase. Anyone with the file can pose as you and read "
++              "your direct messages: keep the card safe.");
 +}
 +
 +void HopticsUI::openReset(char what)
@@ -6135,10 +6175,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..c20a7c4
+index 0000000..8cbc6c8
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9727 @@
+@@ -0,0 +1,9793 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -6871,6 +6911,16 @@ index 0000000..c20a7c4
 +// ================================================================= city locator
 +namespace
 +{
++#if HOPTICS_HAVE_CITIES
++inline int32_t city24(int32_t i, int at)
++{
++    const uint8_t *p = HOPTICS_CITY_POS + i * 6 + at;
++    return p[0] | (p[1] << 8) | (p[2] << 16);
++}
++inline int32_t cityLat(int32_t i) { return city24(i, 0) - 900000; } // 1e-4 degrees
++inline int32_t cityLon(int32_t i) { return city24(i, 3) - 1800000; }
++#endif
++
 +// nearest city to a position. Table is sorted by latitude, so binary-search a latitude band and only scan
 +// that (a few hundred entries) instead of all ~50k.
 +int32_t nearestCity(int32_t lat7, int32_t lon7, float &km, uint16_t &bearing)
@@ -6884,18 +6934,18 @@ index 0000000..c20a7c4
 +        int32_t lo = 0, hi = HOPTICS_CITY_COUNT;
 +        while (lo < hi) {
 +            int32_t mid = (lo + hi) / 2;
-+            if (HOPTICS_CITIES[mid].lat < lat - win)
++            if (cityLat(mid) < lat - win)
 +                lo = mid + 1;
 +            else
 +                hi = mid;
 +        }
-+        for (int32_t i = lo; i < HOPTICS_CITY_COUNT && HOPTICS_CITIES[i].lat <= lat + win; i++) {
-+            int32_t dlon = HOPTICS_CITIES[i].lon - lon;
++        for (int32_t i = lo; i < HOPTICS_CITY_COUNT && cityLat(i) <= lat + win; i++) {
++            int32_t dlon = cityLon(i) - lon;
 +            if (dlon > 1800000)
 +                dlon -= 3600000;
 +            else if (dlon < -1800000)
 +                dlon += 3600000;
-+            double dx = dlon / 1e4 * 111.32 * coslat, dy = (HOPTICS_CITIES[i].lat - lat) / 1e4 * 110.574;
++            double dx = dlon / 1e4 * 111.32 * coslat, dy = (cityLat(i) - lat) / 1e4 * 110.574;
 +            double d = dx * dx + dy * dy;
 +            if (d < bestD) {
 +                bestD = d;
@@ -6928,10 +6978,18 @@ index 0000000..c20a7c4
 +#endif
 +}
 +
++// "Sacramento, CA"; valid until the next call (screen task only)
 +const char *cityName(int32_t idx)
 +{
 +#if HOPTICS_HAVE_CITIES
-+    return idx >= 0 ? HOPTICS_CITY_NAMES + HOPTICS_CITIES[idx].name : "";
++    static char out[136];
++    if (idx < 0)
++        return "";
++    const uint8_t *p = HOPTICS_CITY_NAMES + HOPTICS_CITY_AT[idx / HOPTICS_CITY_STEP];
++    for (int n = idx % HOPTICS_CITY_STEP; n > 0; n--)
++        p += 2 + (p[0] & 127);
++    snprintf(out, sizeof(out), "%.*s, %s", p[0] & 127, (const char *)p + 2, HOPTICS_CITY_ENDS[(p[0] >> 7) * 256 + p[1]]);
++    return out;
 +#else
 +    (void)idx;
 +    return "";
@@ -7585,6 +7643,29 @@ index 0000000..c20a7c4
 +            dirtyNodes = dirtyNodeOv = true;
 +            return;
 +        }
++}
++
++void HopticsUI::setNodeNoDm(uint32_t num, bool noDm)
++{
++    for (auto &n : nodes)
++        if (n.num == num) {
++            n.noDm = noDm;
++            return;
++        }
++}
++
++bool HopticsUI::dmNode(uint32_t num)
++{
++    const Node *n = findNode(num);
++    if (n && n->noDm) {
++        showToast(LV_SYMBOL_WARNING " This node doesn't take messages: nobody reads them there", 4000);
++        return false;
++    }
++    closeNode();
++    if (chatKey != UINT32_MAX)
++        closeChat();
++    openChat(num);
++    return true;
 +}
 +
 +const HopticsUI::Node *HopticsUI::findNode(uint32_t num) const
@@ -9968,9 +10049,7 @@ index 0000000..c20a7c4
 +        bm,
 +        [](lv_event_t *e) {
 +            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
-+            uint32_t n = ui->nodeOvNum;
-+            ui->closeNode();
-+            ui->openChat(n);
++            ui->dmNode(ui->nodeOvNum);
 +        },
 +        LV_EVENT_CLICKED, this);
 +    lv_obj_add_event_cb(
@@ -11113,6 +11192,28 @@ index 0000000..c20a7c4
 +            ui->showToast(LV_SYMBOL_OK " Names saved");
 +        },
 +        LV_EVENT_CLICKED, this);
++    lv_obj_t *dr = plain(ci);
++    lv_obj_set_size(dr, LV_PCT(100), 30);
++    row(dr, 6);
++    lv_obj_t *dl = label(dr, &F14, C_TEXT, "Direct messages");
++    lv_obj_set_flex_grow(dl, 1);
++    oneLine(dl);
++    setDmSw = lv_switch_create(dr);
++    stop(setDmSw);
++    lv_obj_set_style_bg_color(setDmSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setDmSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (ui->settingsLoading)
++                return;
++            const bool on = lv_obj_has_state(ui->setDmSw, LV_STATE_CHECKED);
++            if (ui->cbs.setTakesDm)
++                ui->cbs.setTakesDm(on);
++            ui->setNodeNoDm(ui->myNode, !on);
++            ui->showToast(on ? LV_SYMBOL_OK " Others can message this radio" : LV_SYMBOL_OK " Apps now show: can't be messaged", 4000);
++        },
++        LV_EVENT_VALUE_CHANGED, this);
 +
 +    // radio
 +    lv_obj_t *cr = card(body, "RADIO");
@@ -11682,6 +11783,10 @@ index 0000000..c20a7c4
 +    lv_obj_set_width(setFilesInfo, LV_PCT(100));
 +    lv_label_set_long_mode(setFilesInfo, LV_LABEL_LONG_MODE_WRAP);
 +
++    lv_obj_t *kb = flatButton(setSdCard, LV_SYMBOL_SAVE "  Keep or restore my key", C_CYAN, LV_PCT(100), 34);
++    stop(kb);
++    lv_obj_add_event_cb(kb, [](lv_event_t *e) { ((HopticsUI *)lv_event_get_user_data(e))->openKeys(); }, LV_EVENT_CLICKED, this);
++
 +    // phone app
 +    lv_obj_t *cp = card(body, "PHONE APP");
 +    lv_obj_t *btr = plain(cp);
@@ -12029,6 +12134,7 @@ index 0000000..c20a7c4
 +    const Node *me = findNode(myNode);
 +    lv_textarea_set_text(setShort, me ? me->shortName : "");
 +    lv_textarea_set_text(setLong, me ? me->longName : "");
++    lv_obj_set_state(setDmSw, LV_STATE_CHECKED, !(me && me->noDm));
 +    if (!canShutdown)
 +        lv_obj_add_flag(setShutdownBtn, LV_OBJ_FLAG_HIDDEN);
 +    else
@@ -14767,7 +14873,7 @@ index 0000000..c20a7c4
 +            } else {
 +                w = lv_textarea_create(r);
 +                lv_textarea_set_one_line(w, true);
-+                if (f.kind == AK_STR || f.kind == AK_SECRET)
++                if (f.kind == AK_STR || f.kind == AK_SECRET || f.kind == AK_KEY)
 +                    lv_textarea_set_max_length(w, f.maxLen);
 +                else if (f.kind == AK_IP)
 +                    lv_textarea_set_accepted_chars(w, "0123456789.");
@@ -15868,10 +15974,10 @@ index 0000000..c20a7c4
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..c97a2ec
+index 0000000..473f5ef
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2246 @@
+@@ -0,0 +1,2357 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -16107,6 +16213,7 @@ index 0000000..c97a2ec
 +            for (; i < lines.size() && lines[i][0] >= '0' && lines[i][0] <= '9'; i++) {
 +                std::vector<std::string> f = split(lines[i]);
 +                if (f.size() != 2 || !num(f[0], 0, hxall::NUM_FIELDS - 1, v) || hxall::FIELDS[v].section != w.section ||
++                    hxall::FIELDS[v].kind == hxall::KEY || // who may run this radio from afar: only on its own screen
 +                    w.changes.size() >= 80)
 +                    return 0;
 +                w.changes.push_back({(int)v, f[1]});
@@ -16524,7 +16631,7 @@ index 0000000..c97a2ec
 +        for (int i = 0; i < hxall::NUM_FIELDS; i++) {
 +            if (i)
 +                o += ',';
-+            jsonStr(o, webCb.allGet ? webCb.allGet(i).c_str() : "");
++            jsonStr(o, webCb.allGet && hxall::FIELDS[i].kind != hxall::KEY ? webCb.allGet(i).c_str() : "");
 +        }
 +        o += "],\"user\":{\"long\":";
 +        jsonStr(o, myUser.long_name);
@@ -16725,6 +16832,10 @@ index 0000000..c97a2ec
 +    return (uint8_t *)&allCfg[sec.tag].payload_variant;
 +}
 +
++// base64 (HopticsMore.inc)
++std::string b64Encode(const uint8_t *d, size_t n, bool url);
++int b64Decode(const char *s, uint8_t *out, size_t max);
++
 +static int64_t readNum(const uint8_t *p, uint8_t size, bool isSigned)
 +{
 +    switch (size) {
@@ -16808,10 +16919,10 @@ index 0000000..c97a2ec
 +        names.push_back(hxall::SECTIONS[s].name);
 +    for (int i = 0; i < hxall::NUM_FIELDS; i++) {
 +        const hxall::Field &f = hxall::FIELDS[i];
-+        fields.push_back({f.section, f.label, f.kind, f.opts ? f.opts : "", f.kind == hxall::STR || f.kind == hxall::SECRET ? (uint8_t)(f.size - 1) : (uint8_t)0});
++        fields.push_back({f.section, f.label, f.kind, f.opts ? f.opts : "", f.kind == hxall::STR || f.kind == hxall::SECRET ? (uint8_t)(f.size - 1) : f.kind == hxall::KEY ? (uint8_t)44 : (uint8_t)0});
 +    }
 +    { // the same table for the web page: sections, then fields as [section, label, kind, choices, max length]
-+        std::string o = "{\"kinds\":[\"bool\",\"num\",\"float\",\"str\",\"secret\",\"enum\",\"ip\"],\"sections\":[";
++        std::string o = "{\"kinds\":[\"bool\",\"num\",\"float\",\"str\",\"secret\",\"enum\",\"ip\",\"key\"],\"sections\":[";
 +        for (size_t i = 0; i < names.size(); i++) {
 +            if (i)
 +                o += ',';
@@ -16877,6 +16988,10 @@ index 0000000..c97a2ec
 +            return std::string((const char *)p, strnlen((const char *)p, f.size));
 +        case hxall::SECRET:
 +            return ""; // never shown; blank keeps it
++        case hxall::KEY: {
++            const auto *k = (const meshtastic_Config_SecurityConfig_admin_key_t *)p;
++            return b64Encode(k->bytes, std::min<size_t>(k->size, sizeof(k->bytes)), false);
++        }
 +        case hxall::IP: {
 +            const uint32_t v = *(const uint32_t *)p; // first octet in the low byte, as IPAddress(uint32_t) reads it
 +            snprintf(b, sizeof(b), "%u.%u.%u.%u", (unsigned)(v & 0xff), (unsigned)((v >> 8) & 0xff), (unsigned)((v >> 16) & 0xff),
@@ -16931,6 +17046,17 @@ index 0000000..c97a2ec
 +                    memcpy(p, t, ch.second.size());
 +                }
 +                break;
++            case hxall::KEY: { // blank takes it away
++                auto *k = (meshtastic_Config_SecurityConfig_admin_key_t *)p;
++                uint8_t raw[32];
++                const int n = b64Decode(t, raw, sizeof(raw));
++                ok = n == 0 || n == 32;
++                if (ok) {
++                    memcpy(k->bytes, raw, n);
++                    k->size = (pb_size_t)n;
++                }
++                break;
++            }
 +            case hxall::IP: {
 +                unsigned a, b2, c2, d;
 +                char x;
@@ -16955,6 +17081,16 @@ index 0000000..c97a2ec
 +            }
 +            if (!ok)
 +                return ch.first + 1; // which one is wrong (1-based)
++        }
++        if (!sec.module && sec.tag == meshtastic_Config_security_tag) { // the admin keys in use, without gaps
++            auto &sc = c.payload_variant.security;
++            sc.admin_key_count = 0;
++            for (auto &k : sc.admin_key) {
++                const auto one = k;
++                k.size = 0;
++                if (one.size == 32)
++                    sc.admin_key[sc.admin_key_count++] = one;
++            }
 +        }
 +        meshtastic_AdminMessage a = meshtastic_AdminMessage_init_zero;
 +        if (sec.module) {
@@ -17211,6 +17347,80 @@ index 0000000..c97a2ec
 +        ILOG_INFO("Hoptics: files over Wi-Fi %s", on ? "on" : "off");
 +        ui.setFilesCode(filesCode);
 +    };
++    // the private key on the card, in the stock screen's file and format (TFTView_320x240::backup / restore)
++    cb.keyBackup = [this]() -> std::string {
++        if (!haveSecurity || security.private_key.size != 32)
++            return "";
++        char name[24];
++        snprintf(name, sizeof(name), "!%08x.yml", (unsigned)ownNode);
++        std::string t = "config:\n  security:\n      privateKey: base64:" + b64Encode(security.private_key.bytes, 32, false) +
++                        "\n      publicKey: base64:" + b64Encode(security.public_key.bytes, security.public_key.size, false) + "\n";
++        bool ok = false;
++        {
++            ISpiLock::Guard bus;
++            if (SD.cardType() != CARD_NONE) {
++                SD.mkdir("/keys");
++                File f = SD.open((std::string("/keys/") + name).c_str(), "w");
++                ok = f && f.write((const uint8_t *)t.data(), t.size()) == t.size();
++                if (f)
++                    f.close();
++            }
++        }
++        memset(&t[0], 0, t.size());
++        ILOG_INFO("Hoptics: key backup to the SD card %s", ok ? "saved" : "failed");
++        return ok ? name : "";
++    };
++    cb.keyFiles = []() {
++        std::vector<std::string> v;
++        ISpiLock::Guard bus;
++        if (SD.cardType() == CARD_NONE || !SD.exists("/keys"))
++            return v;
++        File d = SD.open("/keys");
++        for (int i = 0; d && i < 40 && v.size() < 4; i++) {
++            File f = d.openNextFile();
++            if (!f)
++                break;
++            const char *slash = strrchr(f.name(), '/');
++            const std::string n = slash ? slash + 1 : f.name();
++            if (!f.isDirectory() && n.size() > 4 && n.size() < 48 && n[0] != '.' && n.compare(n.size() - 4, 4, ".yml") == 0)
++                v.push_back(n);
++        }
++        return v;
++    };
++    cb.keyRestore = [this](const std::string &file) {
++        if (!haveSecurity)
++            return false;
++        char buf[512] = "";
++        {
++            ISpiLock::Guard bus;
++            File f = SD.open(("/keys/" + file).c_str(), "r");
++            if (!f)
++                return false;
++            const int n = f.read((uint8_t *)buf, sizeof(buf) - 1);
++            buf[n > 0 ? n : 0] = 0;
++            f.close();
++        }
++        uint8_t key[32];
++        int n = 0;
++        if (char *p = strstr(buf, "privateKey:")) {
++            p[strcspn(p, "\r\n")] = 0;
++            n = b64Decode(strrchr(p, ':') + 1, key, sizeof(key));
++        }
++        memset(buf, 0, sizeof(buf));
++        bool ok = false;
++        if (n == 32) {
++            meshtastic_Config_SecurityConfig sc = security;
++            sc.private_key.size = 32;
++            memcpy(sc.private_key.bytes, key, 32);
++            sc.public_key.size = 0; // the radio works it out from the private key, so the two always match
++            ok = controller->sendConfig(std::move(sc), ownNode); // the radio saves and restarts
++        }
++        memset(key, 0, sizeof(key));
++        if (ok)
++            armRebootFallback();
++        ILOG_INFO("Hoptics: key restore from the SD card %s", ok ? "sent to the radio" : "failed");
++        return ok;
++    };
 +#endif
 +    // the web PIN stays the same across restarts (kept in flash) until New PIN is pressed
 +    webPin = loadWebPin();
@@ -17240,6 +17450,7 @@ index 0000000..c97a2ec
 +                n--;
 +        memcpy(u.long_name, l, n);
 +        u.long_name[n] = 0;
++        myUser = u; // the next change here (ham mode, direct messages) starts from these names, not the ones before
 +        controller->sendConfig(u, ownNode);
 +    };
 +    cb.setRole = [this](int r) {
@@ -17298,6 +17509,11 @@ index 0000000..c97a2ec
 +        u.is_licensed = on;
 +        myUser = u;
 +        controller->sendConfig(u, ownNode);
++    };
++    cb.setTakesDm = [this](bool on) {
++        myUser.has_is_unmessagable = true;
++        myUser.is_unmessagable = !on;
++        controller->sendConfig(myUser, ownNode);
 +    };
 +    cb.setBluetooth = [this](bool on) {
 +        if (on && haveNetwork && network.wifi_enabled) {
@@ -17575,6 +17791,7 @@ index 0000000..c97a2ec
 +    }
 +    ui.upsertNode(nodeNum, channel, lastHeard, cfg.short_name, cfg.long_name, (uint8_t)cfg.role, cfg.public_key.size == 32,
 +                  false, (uint16_t)cfg.hw_model);
++    ui.setNodeNoDm(nodeNum, cfg.has_is_unmessagable && cfg.is_unmessagable);
 +    nodeCount = nodes.size();
 +    nodeCountSeen = nodeCount;
 +}
