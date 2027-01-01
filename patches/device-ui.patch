@@ -353,7 +353,7 @@ index 98d4bc7..8680dc5 100644
  #else
 diff --git a/include/graphics/view/TFT/HopticsBoard.h b/include/graphics/view/TFT/HopticsBoard.h
 new file mode 100644
-index 0000000..1013381
+index 0000000..1957df8
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsBoard.h
 @@ -0,0 +1,86 @@
@@ -440,7 +440,7 @@ index 0000000..1013381
 +    if (!(normal > 0) || !(used > 0) || !(volts > 2.6f))
 +        return 0;
 +    const float m = used * kFullVolts / volts, k = m / normal;
-+    return k >= .88f && k <= 1.12f ? m : 0;
++    return k >= .92f && k <= 1.12f ? m : 0; // the T-Deck's pin reads 4.7 V of USB supply, not the cell, while plugged in
 +}
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsInput.h b/include/graphics/view/TFT/HopticsInput.h
@@ -823,10 +823,10 @@ index 0000000..cb7ed49
 +void hoptics_rf_echo(uint32_t packetId, uint8_t hopStart, uint8_t hopLimit);
 diff --git a/include/graphics/view/TFT/HopticsReport.h b/include/graphics/view/TFT/HopticsReport.h
 new file mode 100644
-index 0000000..1fab592
+index 0000000..fa751a8
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsReport.h
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,113 @@
 +#pragma once
 +/**
 + * Hoptics MT - problem reports.
@@ -889,6 +889,9 @@ index 0000000..1fab592
 +    uint32_t flashAddr = 0;         // flash erase/write in progress: its address
 +};
 +enum CrashFlags : uint8_t { CF_FLASH_ERASE = 1, CF_FLASH_WRITE = 2, CF_LORA_TX = 4, CF_TRAIL = 0x80 };
++
++// the firmware's last look at the battery: mV, percent << 16, on USB << 24, 1 << 25 (0: not looked yet)
++uint32_t batteryNow(void);
 +
 +class Report
 +{
@@ -1322,10 +1325,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..dccf5cf
+index 0000000..83e5845
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,946 @@
+@@ -0,0 +1,948 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1645,6 +1648,7 @@ index 0000000..dccf5cf
 +    // battery); every alert goes on the web page, and to Discord / ntfy when the owner set a link (firmware)
 +    void alertTick(void);
 +    void updatePosition(uint32_t num, int32_t lat, int32_t lon, int32_t alt, uint32_t sats = 0); // sats: in view, 0 = unknown
++    void setBattery(uint16_t mv, uint8_t pct, bool usb); // this radio's own, as it is measured
 +    void updateMetrics(uint32_t num, uint8_t battery, float voltage, float chUtil, float airUtil);
 +    void updateSignal(uint32_t num, int16_t rssi, float snr);
 +    void updateHops(uint32_t num, int8_t hops);
@@ -2009,6 +2013,7 @@ index 0000000..dccf5cf
 +    uint32_t portCounts[8] = {0}; // TEXT POS NODE TELEM ROUTE TRACE OTHER MQTT
 +    float lastChUtil = -1, lastAirUtil = -1;
 +    uint8_t myBattery = 255;
++    uint8_t myCharge = 255; // the cell's percent, also on USB; 255 = can't be read
 +    int themeIdx = 0;
 +    bool webChat = false;
 +    uint32_t webPin = 0;
@@ -4162,10 +4167,10 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..d8bfe7e
+index 0000000..1444715
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
-@@ -0,0 +1,565 @@
+@@ -0,0 +1,572 @@
 +#include "graphics/view/TFT/HopticsReport.h"
 +#include "graphics/view/TFT/HopticsBoard.h"
 +#include "graphics/view/TFT/HopticsUI.h" // HOPTICS_VERSION
@@ -4194,6 +4199,7 @@ index 0000000..d8bfe7e
 +#include "nvs.h"
 +#include "util/ILog.h"
 +#else
++#include <atomic>
 +#include <chrono>
 +#endif
 +
@@ -4349,8 +4355,14 @@ index 0000000..d8bfe7e
 +{
 +    trail.loraTx = on ? 1 : 0;
 +}
-+extern "C" void hoptics_trail_battery(uint16_t mv)
++static std::atomic<uint32_t> battNow{0};
++uint32_t hoptics::batteryNow(void)
 +{
++    return battNow;
++}
++extern "C" void hoptics_battery(uint16_t mv, uint8_t pct, bool usb)
++{
++    battNow = mv | (uint32_t)pct << 16 | (uint32_t)usb << 24 | 1u << 25;
 +    if (mv < 2000 || mv > 6000) // no battery, or a reading that can't be one
 +        return;
 +    trail.battMv = mv;
@@ -6199,10 +6211,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..fa8fdb2
+index 0000000..fd58b97
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9843 @@
+@@ -0,0 +1,9858 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -8407,7 +8419,10 @@ index 0000000..fa8fdb2
 +    if (myBattery == 101) {
 +        sym = LV_SYMBOL_CHARGE;
 +        col = C_GREEN;
-+        snprintf(buf, sizeof(buf), PW() < 300 ? "%s" : "%s USB", sym);
++        if (myCharge <= 100)
++            snprintf(buf, sizeof(buf), "%s %u%%", sym, myCharge);
++        else
++            snprintf(buf, sizeof(buf), PW() < 300 ? "%s" : "%s USB", sym);
 +    } else if (myBattery <= 100) {
 +        sym = myBattery > 80 ? LV_SYMBOL_BATTERY_FULL
 +                             : myBattery > 55 ? LV_SYMBOL_BATTERY_3
@@ -8416,7 +8431,7 @@ index 0000000..fa8fdb2
 +        col = myBattery > 30 ? C_GREEN : myBattery > 10 ? C_AMBER : C_RED;
 +        snprintf(buf, sizeof(buf), "%s %u%%", sym, myBattery);
 +    } else
-+        snprintf(buf, sizeof(buf), "%s", sym);
++        buf[0] = 0; // not measured yet: an empty battery would be a false alarm
 +    hxSetText(statusBatt, buf);
 +    hxTextColor(statusBatt, col, 0);
 +
@@ -12208,8 +12223,12 @@ index 0000000..fa8fdb2
 +    snprintf(buf, sizeof(buf),
 +             "Node: !%08x\nFirmware: Meshtastic %s\nUI: " HOPTICS_NAME " v" HOPTICS_VERSION "\nIP: %s%s\nBattery: %s",
 +             (unsigned)myNode, fwVersion[0] ? fwVersion : "?", ipbuf, mqttUp ? "  (MQTT up)" : "",
-+             myBattery <= 100 ? (std::to_string(myBattery) + "%  (" + std::to_string(myVoltage).substr(0, 4) + " V)").c_str()
-+                              : (myBattery == 101 ? "external power" : "unknown"));
++             myBattery == 255 ? "unknown"
++             : myBattery == 101 && myCharge > 100
++                 ? "on USB power"
++                 : (std::to_string(myBattery == 101 ? myCharge : myBattery) + "%  (" + std::to_string(myVoltage).substr(0, 4) +
++                    " V)" + (myBattery == 101 ? ", on USB power" : ""))
++                       .c_str());
 +    {
 +        hoptics::Report &rp = hoptics::Report::get();
 +        size_t n = strlen(buf);
@@ -12636,6 +12655,14 @@ index 0000000..fa8fdb2
 +{
 +    localStats = s;
 +    localStatsTime = nowTs;
++}
++
++void HopticsUI::setBattery(uint16_t mv, uint8_t pct, bool usb)
++{
++    myCharge = mv > 4500 ? 255 : pct; // more than a cell can read: that is the USB supply
++    myBattery = usb ? 101 : pct;
++    if (mv)
++        myVoltage = mv / 1000.f;
 +}
 +
 +void HopticsUI::updateMetrics(uint32_t num, uint8_t battery, float voltage, float chUtil, float airUtil)
@@ -16048,10 +16075,10 @@ index 0000000..fa8fdb2
 +#include "HopticsMore.inc"
 diff --git a/source/graphics/TFT/HopticsView.cpp b/source/graphics/TFT/HopticsView.cpp
 new file mode 100644
-index 0000000..1bf070e
+index 0000000..d82b66f
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsView.cpp
-@@ -0,0 +1,2387 @@
+@@ -0,0 +1,2391 @@
 +/**
 + * HopticsView - see HopticsView.h. GPL-3.0.
 + */
@@ -16535,6 +16562,10 @@ index 0000000..1bf070e
 +            filesCode = 0;
 +            ui.setFilesCode(0);
 +        }
++        static uint32_t battSeen = 0;
++        // only when it changed: a calibration just made on the screen stands until the next reading
++        if (const uint32_t b = hoptics::batteryNow(); b != battSeen && (battSeen = b))
++            ui.setBattery(b & 0xffff, b >> 16 & 0xff, b >> 24 & 1);
 +        ui.tick((uint32_t)now);
 +        hoptics::Report::get().tick();
 +    }

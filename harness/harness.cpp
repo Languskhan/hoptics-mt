@@ -812,6 +812,20 @@ int main(int argc, char **argv)
                 const float m = batteryMultiplier(2, 2, 3.85f);
                 rexpect(fabsf(3.85f * m / 2 - hoptics::kFullVolts) < .001f && fabsf(batteryMultiplier(2, m, hoptics::kFullVolts) - m) < .001f, "battery: reads full");
                 rexpect(!batteryMultiplier(2, 2, 3.5f) && !batteryMultiplier(2, 2, 5) && !batteryMultiplier(2, 2, 0) && !batteryMultiplier(0, 0, 4), "battery: refused");
+                rexpect(!batteryMultiplier(2.11f, 2.11f, 4.7f), "battery: the T-Deck's USB supply isn't a full cell");
+                {
+                    const uint8_t b = ui.myBattery, c = ui.myCharge;
+                    const float v = ui.myVoltage;
+                    auto bar = [&](uint16_t mv, uint8_t pct, bool usb) { ui.setBattery(mv, pct, usb); ui.refreshStatusBar(); return std::string(lv_label_get_text(ui.statusBatt)); };
+                    rexpect(bar(4180, 99, true) == LV_SYMBOL_CHARGE " 99%", "battery: the level shows while charging");
+                    rexpect(bar(4150, 97, false) == LV_SYMBOL_BATTERY_FULL " 97%", "battery: and once unplugged");
+                    rexpect(bar(4780, 100, true).find('%') == std::string::npos, "battery: no level from a USB supply");
+                    ui.myBattery = 255;
+                    ui.refreshStatusBar();
+                    rexpect(!*lv_label_get_text(ui.statusBatt), "battery: not measured yet, nothing shown");
+                    ui.myBattery = b, ui.myCharge = c, ui.myVoltage = v;
+                    ui.refreshStatusBar();
+                }
                 const float was = ui.myVoltage;
                 float used = 2;
                 ui.cbs.batteryCalibrated = [&]() { return (int)lroundf((used / 2 - 1) * 1000); };
