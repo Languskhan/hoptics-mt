@@ -1,0 +1,4 @@
+f5d7f8df19e9412e378cbeb2be43052fb2021692a0a7dcdc0825a0146b4824dd  hoptics-mt-elecrow-thinknode-m9-mt-mt2.8.3.factory.bin
+bd200dbb5e87e5476443c1f28c3e0c9a43806b006f3957f48a3faada93419f51  hoptics-mt-elecrow-thinknode-m9-mt-mt2.8.3.launcher.bin
+83a449386e0dc847e2cd2bb84a0e28382ff4cbdf4ddb70772fc56a8545a2beb3  hoptics-mt-elecrow-thinknode-m9-mt-mt2.8.3.update.bin
+a114977871d84e01f1d18b3981c1fae366241c4b73c8acfb7faf662e4788282c  mt-esp32s3-ota.bin

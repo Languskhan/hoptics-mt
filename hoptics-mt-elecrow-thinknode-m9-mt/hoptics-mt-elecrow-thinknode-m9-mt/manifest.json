@@ -1,0 +1,21 @@
+{
+  "name": "Hoptics MT (elecrow-thinknode-m9-mt)",
+  "version": "Meshtastic 2.8.3",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "hoptics-mt-elecrow-thinknode-m9-mt-mt2.8.3.factory.bin",
+          "offset": 0
+        },
+        {
+          "path": "mt-esp32s3-ota.bin",
+          "offset": 6619136
+        }
+      ]
+    }
+  ]
+}

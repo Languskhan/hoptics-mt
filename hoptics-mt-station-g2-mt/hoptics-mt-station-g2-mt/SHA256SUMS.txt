@@ -1,0 +1,3 @@
+4a1da4f93c9fe218c9dfa1ad2d1b531236211ea17b15c773c12eabed34888681  hoptics-mt-station-g2-mt-mt2.8.3.factory.bin
+90c715dc622e9f0de4349d9c97d2daacbc55f1815ae2c07d90d41b1fd7d5c9e3  hoptics-mt-station-g2-mt-mt2.8.3.update.bin
+a114977871d84e01f1d18b3981c1fae366241c4b73c8acfb7faf662e4788282c  mt-esp32s3-ota.bin
