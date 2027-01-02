@@ -57,10 +57,10 @@ index de43225..92e96d0 100644
  #define FILE_O_READ "r"
  #endif
 diff --git a/src/Power.cpp b/src/Power.cpp
-index b71e579..fcda477 100644
+index b71e579..f0e93bb 100644
 --- a/src/Power.cpp
 +++ b/src/Power.cpp
-@@ -375,6 +375,78 @@ static void battery_adcDisable()
+@@ -375,6 +375,84 @@ static void battery_adcDisable()
   * A simple battery level sensor that assumes the battery voltage is attached
   * via a voltage-divider to an analog input
   */
@@ -74,13 +74,13 @@ index b71e579..fcda477 100644
 +// doing long after the cable is pulled. Instead: a computer on the USB port is seen directly (start-of-frame
 +// packets), and its cable being pulled ends "external power" at once. Without a computer only a clear,
 +// lasting voltage change counts. Transmitting (LoRa, Wi-Fi) only ever pulls single readings *down*, so the
-+// level used is the second-highest of the last 7 readings (one per >= 4 s): it must rise 120 mV above its
-+// lowest point for three readings in a row to call it a charger, and fall 60 mV below its highest point to
-+// call the charger gone.
++// level used is the second-highest of the last 7 readings (one per >= 4 s): it must stay 120 mV above its
++// lowest point for a minute to call it a charger, and fall 40 mV below its highest point to call the charger gone.
++// The T-Deck's pin reads the USB supply (4.7 V and up) instead of the cell while it is plugged in: that is seen at once.
 +// A wall charger on an already-full battery may therefore show as battery 100% - the safe way round.
-+static bool hopticsExternalPower(float mv, float fullMv)
++constexpr float kFedMv = 4500; // no cell reads this much, on any board's own multiplier
++static bool hopticsExternalPower(float mv)
 +{
-+    (void)fullMv;
 +    static bool ext = false, host = false;
 +    static float ring[7];
 +    static uint8_t count = 0, head = 0, rises = 0;
@@ -94,13 +94,19 @@ index b71e579..fcda477 100644
 +        count = 0;
 +        return true;
 +    }
-+    if (host) { // the computer went away: on battery from here
++    if (mv > kFedMv) {
++        host = true; // gone again as clearly as a computer is
++        return ext = true;
++    }
++    if (host) { // the computer or the supply went away: on battery from here
 +        host = false;
 +        ext = false;
 +        count = head = rises = 0;
 +        lowBase = highBase = 0;
 +    }
 +    const uint32_t now = millis();
++    if (now < 60000) // starting up pulls the cell down: no level to compare with yet
++        return ext;
 +    if (count == 0 || now - lastPush >= 4000) {
 +        lastPush = now;
 +        ring[head] = mv;
@@ -117,7 +123,7 @@ index b71e579..fcda477 100644
 +                if (lowBase == 0 || base < lowBase)
 +                    lowBase = base;
 +                rises = (base >= lowBase + 120) ? (uint8_t)(rises + 1) : 0;
-+                if (rises >= 3) { // held well above where it was: a charger is filling it
++                if (rises >= 12) { // held well above where it was: a charger is filling it
 +                    ext = true;
 +                    highBase = base;
 +                    rises = 0;
@@ -125,7 +131,7 @@ index b71e579..fcda477 100644
 +            } else {
 +                if (base > highBase)
 +                    highBase = base;
-+                if (base < highBase - 60) { // sagging from where the charger held it: unplugged
++                if (base < highBase - 40) { // sagging from where the charger held it: unplugged
 +                    ext = false;
 +                    lowBase = base;
 +                }
@@ -139,37 +145,66 @@ index b71e579..fcda477 100644
  class AnalogBatteryLevel : public HasBatteryLevel
  {
    public:
-@@ -616,6 +688,9 @@ class AnalogBatteryLevel : public HasBatteryLevel
+@@ -517,6 +595,11 @@ class AnalogBatteryLevel : public HasBatteryLevel
+                 initial_read_done = true;
+             } else {
+                 // Already initialized - filter this reading
++#ifdef HOPTICS_SMART_VBUS
++                if ((scaled > kFedMv) != (last_read_value > kFedMv)) // the USB supply came or went: nothing to smooth
++                    last_read_value = scaled;
++                else
++#endif
+                 last_read_value += (scaled - last_read_value) * 0.5; // Virtual LPF
+             }
+ 
+@@ -616,6 +699,15 @@ class AnalogBatteryLevel : public HasBatteryLevel
          // sends no SOF and reads as unplugged. Boards that must spot dumb chargers need a real
          // EXT_PWR_DETECT pin.
          return HWCDC::isPlugged();
 +#endif
 +#ifdef HOPTICS_SMART_VBUS
-+        return hopticsExternalPower(getBattVoltage(), chargingVolt);
++        // in the board's own volts: a calibration (adc_multiplier_override) must not look like a charger plugged in
++        float mv = getBattVoltage();
++#ifdef BATTERY_PIN
++        if (last_adc_multiplier > 0)
++            mv = mv * ADC_MULTIPLIER / last_adc_multiplier;
++#endif
++        return hopticsExternalPower(mv);
  #endif
          return getBattVoltage() > chargingVolt;
      }
-@@ -1173,6 +1248,9 @@ bool updateLowVoltageCounter(uint8_t &counter, bool hasBattery, bool hasUsb, uin
+@@ -1173,6 +1265,16 @@ bool updateLowVoltageCounter(uint8_t &counter, bool hasBattery, bool hasUsb, uin
  /// Reads power status to powerStatus singleton.
  //
  // TODO(girts): move this and other axp stuff to power.h/power.cpp.
 +#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
-+extern "C" void hoptics_trail_battery(uint16_t mv); // device-ui HopticsReport.cpp
++extern "C" void hoptics_battery(uint16_t mv, uint8_t pct, bool usb); // device-ui HopticsReport.cpp
++#ifdef BATTERY_PIN
++// Hoptics MT: what this board's battery reading is multiplied by, for the calibration on the screen (device-ui)
++extern "C" float hoptics_battery_multiplier(void)
++{
++    return ADC_MULTIPLIER;
++}
++#endif
 +#endif
  void Power::readPowerStatus()
  {
      int32_t batteryVoltageMv = -1; // Assume unknown
-@@ -1190,6 +1268,9 @@ void Power::readPowerStatus()
+@@ -1224,6 +1326,13 @@ void Power::readPowerStatus()
+ 
  #endif
-         if (hasBattery) {
-             batteryVoltageMv = batteryLevel->getBattVoltage();
+ 
 +#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
-+            hoptics_trail_battery((uint16_t)batteryVoltageMv); // kept in RTC memory for the next problem report
++    // straight to the screen: telemetry only brings it once a minute
++    if (hasBattery != OptUnknown)
++        hoptics_battery(hasBattery ? (uint16_t)batteryVoltageMv : 0, hasBattery ? (uint8_t)batteryChargePercent : 255,
++                        !hasBattery || isChargingNow);
 +#endif
-             // If the AXP192 returns a valid battery percentage, use it
-             if (batteryLevel->getBatteryPercent() >= 0) {
-                 batteryChargePercent = batteryLevel->getBatteryPercent();
-@@ -1304,11 +1385,41 @@ void Power::readPowerStatus()
++
+     // Notify any status instances that are observing us
+     const PowerStatus powerStatus2 = PowerStatus(hasBattery, usbPowered, isChargingNow, batteryVoltageMv, batteryChargePercent);
+ 
+@@ -1304,11 +1413,41 @@ void Power::readPowerStatus()
  
      if (batteryLevel) {
          // getBattVoltage() reports pack voltage; the OCV table is per cell.
@@ -211,6 +246,37 @@ index b71e579..fcda477 100644
          if (shutdownNow) {
              LOG_INFO("Low voltage detected, trigger deep sleep");
              powerFSM.trigger(EVENT_LOW_BATTERY);
+@@ -1363,6 +1502,18 @@ void Power::logHeapUsage()
+ 
+ int32_t Power::runOnce()
+ {
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
++    // the cable is looked at every 2 s, so the screen changes as it goes in or out; everything else keeps its 20 s
++    if (batteryLevel && statusHandler && statusHandler->isInitialized()) {
++        static bool was = false;
++        static uint32_t last = 0;
++        const bool usb = batteryLevel->isVbusIn();
++        if (usb == was && last && millis() - last < 20 * 1000)
++            return 2000;
++        was = usb;
++        last = millis();
++    }
++#endif
+     readPowerStatus();
+     logHeapUsage();
+     lipoChargerRetry();
+@@ -1416,7 +1567,11 @@ int32_t Power::runOnce()
+ #endif
+     // Only read once every 20 seconds once the power status for the app has been
+     // initialized
++#if defined(HOPTICS_UI) && defined(ARDUINO_ARCH_ESP32)
++    return (statusHandler && statusHandler->isInitialized()) ? 2000 : RUN_SAME;
++#else
+     return (statusHandler && statusHandler->isInitialized()) ? (1000 * 20) : RUN_SAME;
++#endif
+ }
+ 
+ #ifdef ARCH_ESP32
 diff --git a/src/PowerFSM.cpp b/src/PowerFSM.cpp
 index 3ba24b2..99b8171 100644
 --- a/src/PowerFSM.cpp
@@ -344,7 +410,7 @@ index da03cb0..a5683e9 100644
  
 diff --git a/src/graphics/draw/HopticsOled.cpp b/src/graphics/draw/HopticsOled.cpp
 new file mode 100644
-index 0000000..33ca7f8
+index 0000000..67384b8
 --- /dev/null
 +++ b/src/graphics/draw/HopticsOled.cpp
 @@ -0,0 +1,315 @@
@@ -381,7 +447,7 @@ index 0000000..33ca7f8
 +{
 +namespace
 +{
-+const char *kVersion = "0.4.1"; // Hoptics MT: must equal HOPTICS_VERSION in device-ui.patch (build.yml checks it)
++const char *kVersion = "0.4.2"; // Hoptics MT: must equal HOPTICS_VERSION in device-ui.patch (build.yml checks it)
 +
 +// The Station G2's amplifier: what each SX1262 setting (6..19) puts out at the antenna socket, in tenths of a dBm,
 +// from B&Q's conduction test (wiki.bqvoy.com/en/meshtastic/station-g2). US915 and EU868.
@@ -1305,7 +1371,7 @@ index 3590cfd..319d1e6 100644
                  LOG_DEBUG("Got client heartbeat");
              }
 diff --git a/src/mesh/http/ContentHandler.cpp b/src/mesh/http/ContentHandler.cpp
-index 7f9fbc4..676b58e 100644
+index 7f9fbc4..90a839c 100644
 --- a/src/mesh/http/ContentHandler.cpp
 +++ b/src/mesh/http/ContentHandler.cpp
 @@ -38,6 +38,26 @@
@@ -1447,7 +1513,7 @@ index 7f9fbc4..676b58e 100644
      res->setHeader("Access-Control-Allow-Methods", "GET");
      // res->setHeader("Content-Type", "text/html");
  
-@@ -924,3 +956,1136 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
+@@ -924,3 +956,1143 @@ void handleScanNetworks(HTTPRequest *req, HTTPResponse *res)
      writeAll(res, out);
  }
  #endif
@@ -2137,7 +2203,14 @@ index 7f9fbc4..676b58e 100644
 +        return false;
 +    if (p.size() > 1 && p.back() == '/')
 +        p.pop_back();
-+    return true;
++    // /keys holds the radio's private key (Settings > Storage): never through the browser. FAT ignores case, and dots
++    // and spaces at the end of a name
++    std::string top = p.substr(1, p.find('/', 1) == std::string::npos ? std::string::npos : p.find('/', 1) - 1);
++    while (!top.empty() && (top.back() == '.' || top.back() == ' '))
++        top.pop_back();
++    while (!top.empty() && top[0] == ' ')
++        top.erase(0, 1);
++    return strcasecmp(top.c_str(), "keys") != 0;
 +}
 +
 +static void jsonStr(std::string &out, const char *s)

@@ -780,6 +780,93 @@ int main(int argc, char **argv)
             pump(20);
             rexpect(!lv_obj_has_state(ui.setFilesSw, LV_STATE_CHECKED) && strstr(lv_label_get_text(ui.setFilesInfo), "Off"),
                     "files over Wi-Fi: off again");
+            { // the radio's key on the card: saving, and a restore that asks first
+                std::string used;
+                ui.cbs.keyBackup = []() { return std::string("!a1b2c3d4.yml"); };
+                ui.cbs.keyFiles = []() { return std::vector<std::string>{"!a1b2c3d4.yml"}; };
+                ui.cbs.keyRestore = [&](const std::string &f) { used = f; return true; };
+                auto pick = [&](const char *what) {
+                    for (size_t i = 0; i < ui.sheetItems.size(); i++)
+                        if (ui.sheetItems[i].text.find(what) != std::string::npos) {
+                            auto fn = ui.sheetItems[i].fn;
+                            ui.closeSheet();
+                            if (fn)
+                                fn();
+                            pump(50);
+                            return;
+                        }
+                };
+                ui.openKeys();
+                pump(50);
+                shot("09k_settings_key");
+                pick("Save my key");
+                ui.openKeys();
+                pick("Use ");
+                rexpect(used.empty() && ui.sheetOv, "key restore: asks first");
+                pick("Use it");
+                rexpect(used == "!a1b2c3d4.yml", "key restore: the file picked");
+                ui.cbs.keyBackup = nullptr, ui.cbs.keyFiles = nullptr, ui.cbs.keyRestore = nullptr;
+            }
+            { // the battery's calibration: a full cell reads full, pressing again changes nothing, a cell that isn't full is refused
+                using hoptics::batteryMultiplier;
+                const float m = batteryMultiplier(2, 2, 3.85f);
+                rexpect(fabsf(3.85f * m / 2 - hoptics::kFullVolts) < .001f && fabsf(batteryMultiplier(2, m, hoptics::kFullVolts) - m) < .001f, "battery: reads full");
+                rexpect(!batteryMultiplier(2, 2, 3.5f) && !batteryMultiplier(2, 2, 5) && !batteryMultiplier(2, 2, 0) && !batteryMultiplier(0, 0, 4), "battery: refused");
+                rexpect(!batteryMultiplier(2.11f, 2.11f, 4.7f), "battery: the T-Deck's USB supply isn't a full cell");
+                {
+                    const uint8_t b = ui.myBattery, c = ui.myCharge;
+                    const float v = ui.myVoltage;
+                    auto bar = [&](uint16_t mv, uint8_t pct, bool usb) { ui.setBattery(mv, pct, usb); ui.refreshStatusBar(); return std::string(lv_label_get_text(ui.statusBatt)); };
+                    rexpect(bar(4180, 99, true) == LV_SYMBOL_CHARGE " 99%", "battery: the level shows while charging");
+                    rexpect(bar(4150, 97, false) == LV_SYMBOL_BATTERY_FULL " 97%", "battery: and once unplugged");
+                    rexpect(bar(4780, 100, true).find('%') == std::string::npos, "battery: no level from a USB supply");
+                    ui.myBattery = 255;
+                    ui.refreshStatusBar();
+                    rexpect(!*lv_label_get_text(ui.statusBatt), "battery: not measured yet, nothing shown");
+                    ui.myBattery = b, ui.myCharge = c, ui.myVoltage = v;
+                    ui.refreshStatusBar();
+                }
+                const float was = ui.myVoltage;
+                float used = 2;
+                ui.cbs.batteryCalibrated = [&]() { return (int)lroundf((used / 2 - 1) * 1000); };
+                ui.cbs.calibrateBattery = [&](float v) { const float n = v > 0 ? batteryMultiplier(2, used, v) : 2; if (n) used = n; return n != 0; };
+                ui.openSettings();
+                pump(20);
+                rexpect(!lv_obj_has_flag(ui.battCal, LV_OBJ_FLAG_HIDDEN) && lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: offered, nothing to undo");
+                ui.myVoltage = 3.85f;
+                lv_obj_t *full = lv_obj_get_child(ui.battCal, 1);
+                lv_obj_send_event(full, LV_EVENT_CLICKED, nullptr);
+                const float once = used;
+                lv_obj_send_event(full, LV_EVENT_CLICKED, nullptr);
+                rexpect(once > 2.1f && fabsf(used - once) < .001f && !lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: calibrated once");
+                setView(ui, ui.battCal, LV_ANIM_OFF);
+                pump(50);
+                shot("09m_settings_battery");
+                lv_obj_send_event(ui.battUndo, LV_EVENT_CLICKED, nullptr);
+                rexpect(used == 2 && fabsf(ui.myVoltage - 3.85f) < .01f && lv_obj_has_flag(ui.battUndo, LV_OBJ_FLAG_HIDDEN), "battery: undone");
+                ui.cbs.batteryCalibrated = nullptr, ui.cbs.calibrateBattery = nullptr;
+                ui.myVoltage = was;
+            }
+            { // direct messages: our own switch, and a node that takes none
+                int takes = -1;
+                ui.cbs.setTakesDm = [&](bool on) { takes = on; };
+                ui.openSettings();
+                pump(20);
+                rexpect(lv_obj_has_state(ui.setDmSw, LV_STATE_CHECKED), "direct messages: on by default");
+                lv_obj_remove_state(ui.setDmSw, LV_STATE_CHECKED);
+                lv_obj_send_event(ui.setDmSw, LV_EVENT_VALUE_CHANGED, nullptr);
+                ui.openSettings();
+                pump(20);
+                rexpect(takes == 0 && !lv_obj_has_state(ui.setDmSw, LV_STATE_CHECKED), "direct messages: off is sent and stays off");
+                setView(ui, ui.setDmSw, LV_ANIM_OFF);
+                pump(50);
+                shot("09l_settings_direct_messages");
+                ui.setNodeNoDm(me, false);
+                ui.cbs.setTakesDm = nullptr;
+                ui.setNodeNoDm(0x11aa2204, true);
+                rexpect(!ui.dmNode(0x11aa2204) && ui.chatKey == UINT32_MAX, "a node that takes no messages: no chat opens");
+                ui.setNodeNoDm(0x11aa2204, false);
+            }
             ui.cbs.sdInfo = nullptr;
             ui.openSettings();
             pump(20);
