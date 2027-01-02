@@ -18,6 +18,7 @@
 #include <functional>
 #include <string>
 #include <unistd.h>
+#include <sys/stat.h>
 
 // HopticsMore.inc (its own helpers, checked at the end of main)
 std::string b64Encode(const uint8_t *d, size_t n, bool url);
@@ -492,6 +493,33 @@ int main(int argc, char **argv)
     shot("12_map_street");
     ui.mapCommitPan(-70, 45);
     shot("13_map_dragged");
+    { // Settings > Map > Map type: Topo shows its own tiles, keeps them apart from the street map's, and Street comes back
+        auto &tm = hoptics::TileMap::get();
+        const std::string dir = std::string(getenv("HARNESS_TMP") ? getenv("HARNESS_TMP") : "/tmp") + "/hm-harness/hmap/" + std::to_string(ui.mapZ + 32);
+        auto kept = [&] { struct stat st; return stat(dir.c_str(), &st) == 0; };
+        auto pic = [&] { return std::vector<uint16_t>(fb, fb + WD * HT); };
+        auto differ = [](const std::vector<uint16_t> &a, const std::vector<uint16_t> &b) {
+            int n = 0;
+            for (size_t i = 0; i < a.size(); i++)
+                n += a[i] != b[i];
+            return n;
+        };
+        shot("13_map_dragged");
+        const auto street = pic();
+        const bool early = kept(); // nothing may be asked of the topo server before it is picked
+        ui.setMapTopo(true);
+        shot("13b_map_topo");
+        const auto topo = pic();
+        const hoptics::MapStatus ts = tm.status();
+        const bool own = kept();
+        ui.setMapTopo(false);
+        shot("13_map_dragged");
+        const int back = differ(street, pic());
+        const bool ok = !early && own && ts.need > 0 && ts.shown == ts.need && differ(street, topo) > WD * HT / 8 && back < 500;
+        printf("%s topo map: %u of %u tiles, %d pixels from the street map, %d once back\n", ok ? "ok  " : "FAIL", ts.shown, ts.need, differ(street, topo), back);
+        if (!ok)
+            return 1;
+    }
     // a zoom level with nothing saved while Wi-Fi is off
     hoptics::TileMap::hostSetOnline(false);
     ui.mapZ++;
