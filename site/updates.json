@@ -2,6 +2,24 @@
   "_help": "Newest first. Keep them short and vague. tag: released | progress | coming.",
   "updates": [
     {
+      "date": "Jan 2027",
+      "tag": "released",
+      "title": "Battery stuck below 100%? Correct it",
+      "text": "When the battery is full, tell the radio it's full and it corrects the reading. Also in Hoptics MT 0.4.2: keep your radio's key on the SD card, and set remote admin keys on the screen. In Hoptics-MC 0.3.21-beta too: the battery fits the web page's top bar on a phone."
+    },
+    {
+      "date": "Jan 2027",
+      "tag": "released",
+      "title": "Chasqui: calls for help keep trying",
+      "text": "A call for help is tried until it goes out, carries on after a restart, and sounds the alarm whichever message arrives first. Drop markers at the cross on the map or from the web page. In Hoptics-MC 0.3.18-beta, dashboard 0.7.7 and Zero 0.16.16-beta."
+    },
+    {
+      "date": "Jan 2027",
+      "tag": "released",
+      "title": "GPS and start-up fixes",
+      "text": "Hoptics-MC no longer gets stuck looking for satellites after misreading the GPS's speed (0.3.19-beta), and the start-up pictures are smoother (0.3.20-beta). On a bare Heltec V4 or V4-R8, you can switch an attached GPS module on from the web page (0.3.17-beta)."
+    },
+    {
       "date": "Dec 2026",
       "tag": "released",
       "title": "The same 15 themes everywhere",
