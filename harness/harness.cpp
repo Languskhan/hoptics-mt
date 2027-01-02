@@ -462,6 +462,25 @@ int main(int argc, char **argv)
     pump(350);
     shot("11b_map_pings");
     pump(2000);
+    { // Settings > Map > Distance rings: off hides all of them, on shows them again
+        auto seen = [&] {
+            int n = 0;
+            for (auto *r : ui.mapRings)
+                n += !lv_obj_has_flag(r, LV_OBJ_FLAG_HIDDEN);
+            for (auto *r : ui.mapRingLbl)
+                n += !lv_obj_has_flag(r, LV_OBJ_FLAG_HIDDEN);
+            return n;
+        };
+        const int on = seen();
+        ui.setMapRings(false);
+        shot("11c_map_no_rings");
+        const int off = seen();
+        ui.setMapRings(true);
+        const bool ok = on > 0 && off == 0 && seen() == on;
+        printf("%s distance rings: %d shown, %d when off, %d back on\n", ok ? "ok  " : "FAIL", on, off, seen());
+        if (!ok)
+            return 1;
+    }
     // street level, then drag
     for (int i = 0; i < 4; i++) {
         ui.mapZ++;

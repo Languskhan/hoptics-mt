@@ -1325,10 +1325,10 @@ index 0000000..cb877f2
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..83e5845
+index 0000000..f55705e
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,948 @@
+@@ -0,0 +1,949 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1387,7 +1387,7 @@ index 0000000..83e5845
 +#define HOPTICS_NAME "HOPTICS MT"
 +#endif
 +#ifndef HOPTICS_VERSION
-+#define HOPTICS_VERSION "0.4.2"
++#define HOPTICS_VERSION "0.4.3"
 +#endif
 +
 +class HopticsUI
@@ -1737,6 +1737,7 @@ index 0000000..83e5845
 +    // street map under the map tab (OpenStreetMap tiles over Wi-Fi, kept on flash); saved in NVS
 +    void setMapTiles(bool on);
 +    bool mapTilesOn(void) const { return mapTiles; }
++    void setMapRings(bool on); // the distance rings; saved in NVS
 +
 +    // problem reports: a QR code that opens a pre-filled GitHub bug report (see HopticsReport.h)
 +    void setAllSchema(std::vector<std::string> sections, std::vector<AllSetting> fields);
@@ -2197,7 +2198,7 @@ index 0000000..83e5845
 +    double mapCX = 0, mapCY = 0; // middle of the view in world pixels at mapZ
 +    int32_t mapOx = 0, mapOy = 0, mapW = 0, mapH = 0; // view window (top-left world pixel, size)
 +    bool mapHaveCenter = false, mapUserZoom = false, mapUserPan = false, dirtyMap = true;
-+    bool mapTiles = true, mapDragging = false, mapJustDragged = false;
++    bool mapTiles = true, ringsOn = true, mapDragging = false, mapJustDragged = false;
 +    lv_point_t mapPressAt{};
 +    int32_t mapDragDx = 0, mapDragDy = 0;
 +    uint32_t mapNoteTick = 0;
@@ -2223,7 +2224,7 @@ index 0000000..83e5845
 +    lv_obj_t *setOv = nullptr, *setBright = nullptr, *setTimeout = nullptr, *setBanner = nullptr, *setShort = nullptr,
 +             *setLong = nullptr, *setRoleDd = nullptr, *setRegionDd = nullptr, *setPresetDd = nullptr, *setBt = nullptr,
 +             *setInfo = nullptr, *setShutdownBtn = nullptr, *setThemeDd = nullptr, *setBtPin = nullptr, *setWebChatSw = nullptr, *setWebPinLbl = nullptr,
-+             *setMapSw = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
++             *setMapSw = nullptr, *setRingsSw = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
 +             *setFilesSw = nullptr, *setFilesInfo = nullptr;
 +    uint32_t filesCode = 0;
 +    bool tapWake = true, tapWakeAvail = false; // tap-to-wake: on, and the board has a touch screen
@@ -4167,7 +4168,7 @@ index 0000000..f4aed8f
 +}
 diff --git a/source/graphics/TFT/HopticsReport.cpp b/source/graphics/TFT/HopticsReport.cpp
 new file mode 100644
-index 0000000..1444715
+index 0000000..163ea99
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsReport.cpp
 @@ -0,0 +1,572 @@
@@ -6211,10 +6212,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..fd58b97
+index 0000000..2366819
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9858 @@
+@@ -0,0 +1,9890 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -11756,6 +11757,23 @@ index 0000000..fd58b97
 +            ui->showToast(on ? LV_SYMBOL_GPS " Street map on" : LV_SYMBOL_GPS " Street map off - plain map");
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
++    lv_obj_t *rr = plain(cm);
++    lv_obj_set_size(rr, LV_PCT(100), 30);
++    row(rr, 6);
++    lv_obj_t *rl = label(rr, &F14, C_TEXT, LV_SYMBOL_GPS " Distance rings");
++    lv_obj_set_flex_grow(rl, 1);
++    oneLine(rl);
++    setRingsSw = lv_switch_create(rr);
++    stop(setRingsSw);
++    lv_obj_set_style_bg_color(setRingsSw, C_CYAN, (lv_style_selector_t)LV_PART_INDICATOR | LV_STATE_CHECKED);
++    lv_obj_add_event_cb(
++        setRingsSw,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (!ui->settingsLoading)
++                ui->setMapRings(lv_obj_has_state(ui->setRingsSw, LV_STATE_CHECKED));
++        },
++        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_t *mr2 = plain(cm);
 +    lv_obj_set_size(mr2, LV_PCT(100), 32);
 +    row(mr2, 6);
@@ -12125,6 +12143,7 @@ index 0000000..fd58b97
 +        lv_obj_add_state(setMapSw, LV_STATE_CHECKED);
 +    else
 +        lv_obj_remove_state(setMapSw, LV_STATE_CHECKED);
++    lv_obj_set_state(setRingsSw, LV_STATE_CHECKED, ringsOn);
 +    lv_dropdown_set_selected(setEnvTempDd, tempF() ? 0 : 1);
 +    refreshEnvCorr();
 +    lv_dropdown_set_selected(setEnvPressDd, pressInHg() ? 0 : 1);
@@ -13407,32 +13426,34 @@ index 0000000..fd58b97
 +    return kEarthKm * cos(lat * M_PI / 180.0) / (256.0 * (double)(1u << z));
 +}
 +
-+// street map on/off survives reboots (NVS, next to the boot-art counter)
-+bool loadMapPref(void)
++// the map's switches survive reboots (NVS, next to the boot-art counter); on until turned off
++bool loadMapPref(const char *key)
 +{
 +#if defined(ARDUINO_ARCH_ESP32)
 +    uint8_t v = 1;
 +    nvs_handle_t h;
 +    if (nvs_open("hoptics", NVS_READONLY, &h) == ESP_OK) {
-+        nvs_get_u8(h, "maptiles", &v);
++        nvs_get_u8(h, key, &v);
 +        nvs_close(h);
 +    }
 +    return v != 0;
 +#else
++    (void)key;
 +    return true;
 +#endif
 +}
 +
-+void saveMapPref(bool on)
++void saveMapPref(const char *key, bool on)
 +{
 +#if defined(ARDUINO_ARCH_ESP32)
 +    nvs_handle_t h;
 +    if (nvs_open("hoptics", NVS_READWRITE, &h) == ESP_OK) {
-+        nvs_set_u8(h, "maptiles", on ? 1 : 0);
++        nvs_set_u8(h, key, on ? 1 : 0);
 +        nvs_commit(h);
 +        nvs_close(h);
 +    }
 +#else
++    (void)key;
 +    (void)on;
 +#endif
 +}
@@ -13451,7 +13472,8 @@ index 0000000..fd58b97
 +    static bool prefLoaded = false;
 +    if (!prefLoaded) {
 +        prefLoaded = true;
-+        mapTiles = loadMapPref();
++        mapTiles = loadMapPref("maptiles");
++        ringsOn = loadMapPref("maprings");
 +        hoptics::TileMap::get().setAllocator(lv_malloc, lv_free); // view buffer + decoder live in the LVGL pool
 +        hoptics::TileMap::get().setEnabled(mapTiles);
 +    }
@@ -13823,8 +13845,19 @@ index 0000000..fd58b97
 +    if (on == mapTiles)
 +        return;
 +    mapTiles = on;
-+    saveMapPref(on);
++    saveMapPref("maptiles", on);
 +    hoptics::TileMap::get().setEnabled(on);
++    dirtyMap = true;
++    if (activeTab == T_MAP)
++        refreshMap();
++}
++
++void HopticsUI::setMapRings(bool on)
++{
++    if (on == ringsOn)
++        return;
++    ringsOn = on;
++    saveMapPref("maprings", on);
 +    dirtyMap = true;
 +    if (activeTab == T_MAP)
 +        refreshMap();
@@ -13903,7 +13936,7 @@ index 0000000..fd58b97
 +    mapUpdateTiles();
 +    const bool tilesOn = mapTiles && mapHaveCenter && mapDsc.data && !lv_obj_has_flag(mapImg, LV_OBJ_FLAG_HIDDEN);
 +
-+    // range rings around the middle of the view
++    // range rings around the middle of the view, unless they are off (Settings > Map)
 +    const float kpp = (float)kmPerPx(worldLat(mapCY, mapZ), mapZ);
 +    float viewKm = kpp * std::min(w, h) / 2;
 +    float step = niceStep(viewKm / 3);
@@ -13922,7 +13955,7 @@ index 0000000..fd58b97
 +        hxSetText(mapRingLbl[i], b);
 +        hxTextColor(mapRingLbl[i], tilesOn ? C_MUTED : C_DIM, 0);
 +        lv_obj_set_pos(mapRingLbl[i], w / 2 + 3, h / 2 - r + 1);
-+        bool vis = r > 8 && r < std::max(w, h);
++        bool vis = ringsOn && r > 8 && r < std::max(w, h);
 +        if (vis) {
 +            lv_obj_remove_flag(mapRings[i], LV_OBJ_FLAG_HIDDEN);
 +            lv_obj_remove_flag(mapRingLbl[i], LV_OBJ_FLAG_HIDDEN);
