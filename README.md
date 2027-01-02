@@ -72,7 +72,7 @@ is upstream Meshtastic 2.8.3, unchanged.
   nodes by hop count, traffic mix, and **top talkers** (who is using the airtime).
 - **Settings** (gear icon): theme, brightness, screen timeout, message pop-ups and **message sound**
   (each plays a sample), sensor units and sharing, names, region, preset, role, Wi-Fi, Bluetooth (with a fresh random PIN shown
-  on screen), street map, web chat sharing, reboot and power off (two-tap confirm), and
+  on screen), street map, web chat sharing, whether the radio takes direct messages, saving the radio's key to an SD card, reboot and power off (two-tap confirm), and
   **Report a problem** (see below).
 - **City locator** (offline): a "Now in <town>" pop-up when you arrive somewhere new,
   your town on Home, and "Near: 13 km NE of <town>" for other nodes. Uses GeoNames towns of 5,000+
@@ -87,7 +87,7 @@ in the same style: tiles, **environment readings and 24-hour sensor graphs** (wi
 sensors shared by other nodes, live map with pings, traffic feed with the MQTT filter, charts, sortable
 node table, and day/night toggle (`/hoptics?day` to bookmark day mode). With "Chat on the web page" on, you can
 read and send channel messages there too. **Settings** on the page changes the radio: every Meshtastic setting
-(the same list as All Meshtastic settings on the radio), the names, and the primary channel's MQTT uplink/downlink.
+(the same list as All Meshtastic settings on the radio, except the remote admin keys: those are on the radio's screen only), the names, and the primary channel's MQTT uplink/downlink.
 The **Reach logger** card lists your messages with their gateway count, a hops histogram and how far out
 they got; click one for the breakdown and (V4-R8) the gateways by hops. It keeps a longer history in your
 browser than the radio does (up to 300 messages per radio) and exports it as CSV.
@@ -227,6 +227,8 @@ Short version (details and sources in [docs/SECURITY.md](docs/SECURITY.md)):
   read the dashboard from your browser. The Files code must be exactly the six digits on the screen.
 - The dashboard runs on **HTTPS** with the radio's own certificate (made once, kept in flash); plain HTTP then only
   redirects. Until the certificate is ready, or without the memory for TLS, it stays on HTTP behind the PIN.
+- **The radio's private key** goes on the SD card only when you press Save my key (Settings → Storage), in the same
+  file the stock screen uses (`/keys/`). Files over Wi-Fi never opens that folder. Anyone holding the card can read it.
 - **Direct messages are never exported** to the web page or bridge. Channel chat is only shared if you
   switch on Settings → Connect → Web page → "Chat on the web page".
 - Bluetooth pairing uses a **new random 6-digit PIN** each time you enable it, shown in Settings.
@@ -271,6 +273,8 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
   including a 30-packets-per-second flood every hour, 1,253 messages, constant tab and overlay switching,
   the keyboard, node removals, and a theme switch every 15 minutes. **No crashes, no sanitizer errors,
   and LVGL memory flat at about 466 KB** after fixing an unbounded DM-conversation list the simulation found.
+- **Memory leaks** (`harness/leak.cpp`): every screen opened and closed over and over, and all 15 themes switched, with
+  the memory in use the same afterwards.
 - **City lookup**: 20,000 random positions checked against brute force on a 50,000-town table, all matched.
 - **Web page**: rendered in headless Chrome under the same security headers the node sends, with an
   injection test (hostile names and messages stay plain text).
@@ -281,6 +285,11 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 
 The latest release is always on the [releases page](https://github.com/Languskhan/hoptics-mt/releases/latest), and every change is
 listed under What's new on the [website](https://languskhan.github.io/hoptics-mt/).
+
+v0.4.2: the stock options that were missing: **save and restore the radio's key** on the SD card, **remote admin keys**, and a
+**Direct messages** switch. Battery stuck below 100%? **The battery is full now** (Settings > System) corrects the reading.
+Settings for modules that aren't in the firmware are gone from the list. The town list takes a third
+less space, pictures are smoother, and there is a **Launcher** file for the Heltec V4-R8 kit V2.
 
 v0.4.0: catches up with the stock screen: **replies and reactions**, **quick messages**, **channels and QR codes**, node search and
 filters, **signal finder**, **screen lock**, 12-hour clock and resets.

@@ -1168,7 +1168,7 @@ $("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") s
 // settings: the same table as the radio's Settings > All Meshtastic settings. Values come and go as text; the
 // radio checks every one before applying it. Passwords are never sent here: a blank password box keeps the saved one.
 let schema=null, sv=null;
-const KIND=["bool","num","float","str","secret","enum","ip"];
+const KIND=["bool","num","float","str","secret","enum","ip","key"]; // "key": remote admin keys, on the radio's screen only
 async function getJSON(u){ for(let i=0;i<8;i++){ const r=await fetch(u,{cache:"no-store"}); if(r.status===401){ showLogin(); throw new Error("signed out"); }
   if(r.status===503){ await new Promise(x=>setTimeout(x,1000)); continue; } if(!r.ok) throw new Error(r.status); return r.json(); } throw new Error("the radio is busy"); }
 async function loadVals(){ sv=await getJSON("/hoptics/settings?part=values"); }
@@ -1184,7 +1184,7 @@ async function openSettings(){
 function renderSection(){
   const sec=+$("sSec").value, box=$("sFields"); box.replaceChildren();
   if(!sv.loaded[sec]){ box.append(el("div","This section hasn't come from the radio yet. Press Reload.","sub")); return; }
-  schema.fields.forEach((f,i)=>{ if(f[0]!==sec) return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
+  schema.fields.forEach((f,i)=>{ if(f[0]!==sec||KIND[f[2]]==="key") return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
     if(kind==="bool"){ inp=el("input"); inp.type="checkbox"; inp.checked=v==="1"; lab.append(inp, el("span",f[1])); }
     else{ lab.append(el("span",f[1]));
       if(kind==="enum"){ inp=el("select"); f[3].split("\n").forEach((o,k)=>{ const op=el("option",o); op.value=String(k); inp.append(op); }); inp.value=v; }
@@ -1253,7 +1253,7 @@ $("bkMake").onclick=async()=>{
   const m=$("bkMsg"); m.textContent="Reading the settings...";
   try{ await bkLoad(); }catch(e){ m.textContent="Couldn't read the settings: "+e.message; return; }
   const cfg={}, miss=schema.sections.filter((n,i)=>!sv.loaded[i]); let n=0;
-  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret"||BK_SECRET.test(schema.sections[f[0]]+"\t"+f[1])) return; const v=sv.v[i]; let out;
+  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret"||kind==="key"||BK_SECRET.test(schema.sections[f[0]]+"\t"+f[1])) return; const v=sv.v[i]; let out;
     if(kind==="bool") out=v==="1"; else if(kind==="enum"){ out=f[3].split("\n")[+v]; if(out===undefined) return; } else out=v;
     const sec=schema.sections[f[0]]; (cfg[sec]=cfg[sec]||{})[f[1]]=out; n++; });
   const p=sv.pos, b={hoptics_backup:1, fw:(data&&data.ui)||"Hoptics MT", made:Math.floor(Date.now()/1000), board:(data&&data.board)||"",
@@ -1267,7 +1267,7 @@ $("bkMake").onclick=async()=>{
 function bkPlan(b){
   const cfg=b.mt.config, same=!!b.board&&!!data&&b.board===data.board, lines=[], risk=[], skip={kept:0,board:0,unknown:0,loading:[]}; let n=0;
   schema.sections.forEach((sec,si)=>{ if(!own(cfg,sec)||typeof cfg[sec]!=="object") return; const ch=[];
-    schema.fields.forEach((f,i)=>{ if(f[0]!==si||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
+    schema.fields.forEach((f,i)=>{ if(f[0]!==si||KIND[f[2]]==="key"||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
       if(kind==="secret"||BK_SECRET.test(sec+"\t"+f[1])) return;
       if(BK_KEEP.test(sec+"\t"+f[1])){ skip.kept++; return; }
       if(!same&&BK_HW.test(f[1])){ skip.board++; return; }

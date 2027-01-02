@@ -402,7 +402,7 @@
 <article class="entry" id="mt-reset" data-only="mt">
 <h3>Resets</h3>
 <div class="where"><span class="mt">Hoptics MT</span><span>from v0.4.0</span></div>
-<p>Settings → System → <b>Reset</b> can delete all messages, clear the node list, or go back to factory settings. Each one asks first. Factory settings clears your channels and their keys, so share those by QR code before you use it.</p>
+<p>Settings → System → <b>Reset</b> can delete all messages, clear the node list, or go back to factory settings. Each one asks first. Factory settings clears your channels and their keys, so share those by QR code before you use it. With an SD card in, <a href="#files">save your radio's key</a> first too, to stay the same node.</p>
 </article>
 
 <article class="entry" id="mqtt" data-only="mt">
@@ -587,6 +587,7 @@
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span><span>V4-R8, T-Deck Plus, M9</span></div>
 <p>Radios with a card slot keep map tiles on a FAT32 microSD card (up to 1 GB on Hoptics-MC) and show ready-made map packs: Meshtastic's <code>maps/&lt;style&gt;/z/x/y.png</code> or MeshCore's <code>tiles/</code>. Put the card in or out with the radio off. The Heltec V4 Expansion Kit has no slot.</p>
 <p data-only="mt"><b>Files over Wi-Fi</b> (Settings → Storage): browse, upload, download and delete on the card from a browser, with a code shown on the radio. It turns itself off after 15 minutes unused, or a restart.</p>
+<p data-only="mt"><b>Keep or restore my key</b> (Settings → Storage, from v0.4.2) saves this radio's private key to the card. Put it back after an erase, or on a replacement radio, and it's the same node again. Anyone with that file can pose as you and read your direct messages, so keep the card safe, and never run two radios on one key. Files over Wi-Fi can't open the key folder.</p>
 <p data-only="mc">The web page gets a <b>Files</b> tab, and a <a href="#backup">backup</a> can be kept on the card. The device log is kept there too.</p>
 </article>
 

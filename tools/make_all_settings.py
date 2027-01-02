@@ -6,7 +6,8 @@ firmware: a field Meshtastic adds shows up on the next build with no screen code
 
     python tools/make_all_settings.py fw/src/mesh/generated/meshtastic device-ui/include/graphics/view/TFT/HopticsAllSettings.h
 
-Left out: keys (bytes), lists, and fields the protobuf comments mark deprecated.
+Left out: this radio's own keys, lists (but the remote admin keys are in, on the radio's screen only), fields the
+protobuf comments mark deprecated, and modules that are in none of the builds (see MODULES).
 """
 import re
 import sys
@@ -21,18 +22,17 @@ CONFIGS = [  # (section name, struct, Config / ModuleConfig union member)
     ("Bluetooth", "meshtastic_Config_BluetoothConfig", "bluetooth"),
     ("Security", "meshtastic_Config_SecurityConfig", "security"),
 ]
+# Not listed, because their code is in none of our builds, so the settings would do nothing: Range test (out of every
+# Meshtastic 2.8 build), Remote hardware (Meshtastic's platformio.ini), Audio (needs an SX1280 radio) and Ambient
+# lighting (needs an RGB LED). main.cpp's excluded_modules tells the phone apps the same.
 MODULES = [
     ("MQTT", "meshtastic_ModuleConfig_MQTTConfig", "mqtt"),
     ("Serial", "meshtastic_ModuleConfig_SerialConfig", "serial"),
     ("External notification", "meshtastic_ModuleConfig_ExternalNotificationConfig", "external_notification"),
     ("Store & forward", "meshtastic_ModuleConfig_StoreForwardConfig", "store_forward"),
-    ("Range test", "meshtastic_ModuleConfig_RangeTestConfig", "range_test"),
     ("Telemetry", "meshtastic_ModuleConfig_TelemetryConfig", "telemetry"),
     ("Canned messages", "meshtastic_ModuleConfig_CannedMessageConfig", "canned_message"),
-    ("Audio", "meshtastic_ModuleConfig_AudioConfig", "audio"),
-    ("Remote hardware", "meshtastic_ModuleConfig_RemoteHardwareConfig", "remote_hardware"),
     ("Neighbor info", "meshtastic_ModuleConfig_NeighborInfoConfig", "neighbor_info"),
-    ("Ambient lighting", "meshtastic_ModuleConfig_AmbientLightingConfig", "ambient_lighting"),
     ("Detection sensor", "meshtastic_ModuleConfig_DetectionSensorConfig", "detection_sensor"),
     ("Paxcounter", "meshtastic_ModuleConfig_PaxcounterConfig", "paxcounter"),
     ("Status message", "meshtastic_ModuleConfig_StatusMessageConfig", "statusmessage"),
@@ -115,6 +115,9 @@ def fields_of(struct, structs, enums, prefix="", cexpr=""):
             continue
         if dep or name.startswith("has_") or name.endswith("_count") or name == "which_payload_variant":
             continue
+        if name == "admin_key":  # the public keys of the radios or apps that may set this one up from afar
+            out += [(f"Admin key {k + 1}", f"{name}[{k}]", "KEY", None) for k in range(int(arr))]
+            continue
         if (name + "_count") in names:
             continue  # a list
         label = (prefix + " " + human(name)).strip()
@@ -150,7 +153,7 @@ def main(gen_dir, out_path):
         "",
         "namespace hxall",
         "{",
-        "enum Kind : uint8_t { BOOL, NUM, FLOAT, STR, SECRET, ENUM, IP };",
+        "enum Kind : uint8_t { BOOL, NUM, FLOAT, STR, SECRET, ENUM, IP, KEY };",
         "struct Section {",
         "    const char *name;",
         "    bool module;  // ModuleConfig (else Config)",
