@@ -1096,10 +1096,10 @@ index 0000000..5ae925b
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsTiles.h b/include/graphics/view/TFT/HopticsTiles.h
 new file mode 100644
-index 0000000..cb877f2
+index 0000000..c1eac25
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsTiles.h
-@@ -0,0 +1,223 @@
+@@ -0,0 +1,237 @@
 +#pragma once
 +/**
 + * Hoptics MT street map - OpenStreetMap raster tiles drawn into one RGB565 view buffer.
@@ -1127,6 +1127,12 @@ index 0000000..cb877f2
 +#ifndef HOPTICS_MAP_URL
 +#define HOPTICS_MAP_URL "https://tile.openstreetmap.org/%u/%u/%u.png" // z, x, y
 +#endif
++// the topographic map (contours, hill shading, trails), only while the user has picked it. OpenTopoMap asks for the same
++// care with its server as above, and for its own credit on the map. https://opentopomap.org/about
++#ifndef HOPTICS_TOPO_URL
++#define HOPTICS_TOPO_URL "https://tile.opentopomap.org/%u/%u/%u.png" // z, x, y
++#endif
++#define HOPTICS_TOPO_MAX_ZOOM 17 // it has nothing closer
 +#ifndef HOPTICS_MAP_CACHE_KB
 +#define HOPTICS_MAP_CACHE_KB 1536 // flash used for saved tiles at most
 +#endif
@@ -1158,9 +1164,12 @@ index 0000000..cb877f2
 +    int16_t w = 0, h = 0;
 +    MapStyle style = MapStyle::Dark;
 +    uint16_t bg = 0; // RGB565 colour where there is no tile
++    bool topo = false; // OpenTopoMap instead of OpenStreetMap
++    // the zoom as tiles are kept and fetched by: topo ones are 32 up, a set of their own next to the street map's
++    uint8_t set() const { return (uint8_t)(z | (topo ? 32 : 0)); }
 +    bool same(const MapView &o) const
 +    {
-+        return z == o.z && ox == o.ox && oy == o.oy && w == o.w && h == o.h && style == o.style && bg == o.bg;
++        return z == o.z && ox == o.ox && oy == o.oy && w == o.w && h == o.h && style == o.style && bg == o.bg && topo == o.topo;
 +    }
 +};
 +
@@ -1236,7 +1245,7 @@ index 0000000..cb877f2
 +        char etag[48];
 +    };
 +    struct Saved {
-+        uint8_t z;
++        uint8_t z; // MapView::set()
 +        uint32_t x, y;
 +        uint32_t bytes; // space on flash, rounded up to whole blocks
 +    };
@@ -1317,18 +1326,23 @@ index 0000000..cb877f2
 +    std::vector<Saved> saved;
 +    bool indexLoaded = false;
 +    uint32_t savedBytes = 0;
-+    uint32_t dirMade = 0; // bit per zoom level whose directory exists
-+    uint32_t backoffUntil = 0, backoffMs = 0;
++    uint64_t dirMade = 0; // bit per MapView::set() whose directory exists
++    struct Backoff {
++        uint32_t until = 0, ms = 0;
++        MapStatus::Problem why = MapStatus::NONE;
++        void wait(bool answered);
++        bool waiting(void) const;
++    } backoff[2]; // the street map's server, and the topo map's
 +    std::vector<uint64_t> notFound; // z/x/y the server answered 404 for (not asked again this boot)
 +};
 +
 +} // namespace hoptics
 diff --git a/include/graphics/view/TFT/HopticsUI.h b/include/graphics/view/TFT/HopticsUI.h
 new file mode 100644
-index 0000000..f55705e
+index 0000000..a4c38fc
 --- /dev/null
 +++ b/include/graphics/view/TFT/HopticsUI.h
-@@ -0,0 +1,949 @@
+@@ -0,0 +1,950 @@
 +#pragma once
 +/**
 + * Hoptics MT - a from-scratch UI for Meshtastic on small TFT boards: 240x320 portrait touch kits
@@ -1738,6 +1752,7 @@ index 0000000..f55705e
 +    void setMapTiles(bool on);
 +    bool mapTilesOn(void) const { return mapTiles; }
 +    void setMapRings(bool on); // the distance rings; saved in NVS
++    void setMapTopo(bool on);  // OpenTopoMap instead of OpenStreetMap; saved in NVS
 +
 +    // problem reports: a QR code that opens a pre-filled GitHub bug report (see HopticsReport.h)
 +    void setAllSchema(std::vector<std::string> sections, std::vector<AllSetting> fields);
@@ -2198,7 +2213,7 @@ index 0000000..f55705e
 +    double mapCX = 0, mapCY = 0; // middle of the view in world pixels at mapZ
 +    int32_t mapOx = 0, mapOy = 0, mapW = 0, mapH = 0; // view window (top-left world pixel, size)
 +    bool mapHaveCenter = false, mapUserZoom = false, mapUserPan = false, dirtyMap = true;
-+    bool mapTiles = true, ringsOn = true, mapDragging = false, mapJustDragged = false;
++    bool mapTiles = true, ringsOn = true, mapTopo = false, mapDragging = false, mapJustDragged = false;
 +    lv_point_t mapPressAt{};
 +    int32_t mapDragDx = 0, mapDragDy = 0;
 +    uint32_t mapNoteTick = 0;
@@ -2224,7 +2239,7 @@ index 0000000..f55705e
 +    lv_obj_t *setOv = nullptr, *setBright = nullptr, *setTimeout = nullptr, *setBanner = nullptr, *setShort = nullptr,
 +             *setLong = nullptr, *setRoleDd = nullptr, *setRegionDd = nullptr, *setPresetDd = nullptr, *setBt = nullptr,
 +             *setInfo = nullptr, *setShutdownBtn = nullptr, *setThemeDd = nullptr, *setBtPin = nullptr, *setWebChatSw = nullptr, *setWebPinLbl = nullptr,
-+             *setMapSw = nullptr, *setRingsSw = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
++             *setMapSw = nullptr, *setRingsSw = nullptr, *setMapDd = nullptr, *setMapInfo = nullptr, *setCountryDd = nullptr, *setMeshDd = nullptr, *setTapWakeRow = nullptr, *setTapWakeSw = nullptr, *setSdCard = nullptr, *setSdInfo = nullptr,
 +             *setFilesSw = nullptr, *setFilesInfo = nullptr;
 +    uint32_t filesCode = 0;
 +    bool tapWake = true, tapWakeAvail = false; // tap-to-wake: on, and the board has a touch screen
@@ -4817,10 +4832,10 @@ index 0000000..578a598
 +#endif
 diff --git a/source/graphics/TFT/HopticsTiles.cpp b/source/graphics/TFT/HopticsTiles.cpp
 new file mode 100644
-index 0000000..b6b282f
+index 0000000..0da85cc
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsTiles.cpp
-@@ -0,0 +1,1389 @@
+@@ -0,0 +1,1425 @@
 +/**
 + * Hoptics MT street map engine - see HopticsTiles.h. GPL-3.0.
 + */
@@ -4985,6 +5000,15 @@ index 0000000..b6b282f
 +#endif
 +}
 +
++// a tile's address, from MapView::set()
++void tileUrl(char *out, size_t n, uint8_t z, uint32_t x, uint32_t y)
++{
++    if (z & 32)
++        snprintf(out, n, HOPTICS_TOPO_URL, (unsigned)(z & 31), (unsigned)x, (unsigned)y);
++    else
++        snprintf(out, n, HOPTICS_MAP_URL, (unsigned)z, (unsigned)x, (unsigned)y);
++}
++
 +// ------------------------------------------------------------------ colours
 +// The tiles are made for a white page. Dark themes flip lightness but keep hue, so land goes dark,
 +// roads and labels go light, water stays blue and parks green; the night themes go monochrome.
@@ -5000,10 +5024,24 @@ index 0000000..b6b282f
 +    return y >= 239 ? 22 + (y - 239) * 52 / 16 : 22 + (239 - y) * 190 / 239;
 +}
 +
-+void recolor(uint16_t *px, int n, MapStyle st)
++// OpenTopoMap's page is white with grey hill shading. From zoom 11 it is turned over like the street map, but the lightest
++// fifth keeps its order, so slopes still read as slopes, and contours, trails and labels come up light. Further out the
++// land is tinted by height (high ground dark brown), which would glow turned over: that is only dimmed
++constexpr int kTopoTinted = 10; // the closest zoom with height tints
++inline int topoLum(int y, int z)
 +{
++    if (z <= kTopoTinted)
++        return y * 38 / 100;
++    const int d = 200 - y;
++    return d <= 0 ? 20 - d * 18 / 55 : 20 + d * (130 + d * 72 / 200) / 200;
++}
++
++void recolor(uint16_t *px, int n, const MapView &v)
++{
++    const MapStyle st = v.style;
 +    if (st == MapStyle::Light)
 +        return;
++    const int keep = !v.topo ? 7 : v.z <= kTopoTinted ? 4 : 6; // tenths of the colour kept in the dark style
 +    for (int i = 0; i < n; i++) {
 +        uint16_t c = px[i];
 +        int r = (c >> 8) & 0xF8, g = (c >> 3) & 0xFC, b = (c << 3) & 0xF8;
@@ -5011,13 +5049,13 @@ index 0000000..b6b282f
 +        g |= g >> 6;
 +        b |= b >> 5;
 +        int y = (77 * r + 150 * g + 29 * b) >> 8;
-+        int l = darkLum(y);
++        int l = v.topo ? topoLum(y, v.z) : darkLum(y);
 +        int R, G, B;
 +        switch (st) {
-+        case MapStyle::Dark: // keep 70% of the colour around the new lightness, slight blue cast like the theme
-+            R = clamp255(l + (r - y) * 7 / 10 - 2);
-+            G = clamp255(l + (g - y) * 7 / 10 + 1);
-+            B = clamp255(l + (b - y) * 7 / 10 + 7);
++        case MapStyle::Dark: // keep some of the colour around the new lightness, slight blue cast like the theme
++            R = clamp255(l + (r - y) * keep / 10 - 2);
++            G = clamp255(l + (g - y) * keep / 10 + 1);
++            B = clamp255(l + (b - y) * keep / 10 + 7);
 +            break;
 +        case MapStyle::Red: // red on black only
 +            R = clamp255(l * 21 / 20);
@@ -5209,6 +5247,19 @@ index 0000000..b6b282f
 +    startWorker();
 +}
 +
++// 403/429/5xx: the server wants us to slow down; no answer at all: try again sooner
++void TileMap::Backoff::wait(bool answered)
++{
++    ms = ms ? std::min<uint32_t>(ms * 2, 30 * 60 * 1000) : (answered ? 60000 : 20000);
++    until = nowMs() + ms;
++    why = answered ? MapStatus::BUSY : MapStatus::NO_LINK;
++}
++
++bool TileMap::Backoff::waiting(void) const
++{
++    return ms && (int32_t)(nowMs() - until) < 0;
++}
++
 +// ------------------------------------------------------------------ worker
 +void TileMap::startWorker(void)
 +{
@@ -5268,7 +5319,7 @@ index 0000000..b6b282f
 +        // same view: fetch what is still missing once Wi-Fi is back or a back-off has expired
 +        bool missing = std::any_of(tiles.begin(), tiles.end(), [](const Tile &t) { return t.inWorld && !t.shown && !t.gone; });
 +        bool stale = std::any_of(tiles.begin(), tiles.end(), [](const Tile &t) { return t.stale; });
-+        if ((missing || stale) && online() && (int32_t)(nowMs() - backoffUntil) >= 0 && nowMs() - lastTry >= 2000) {
++        if ((missing || stale) && online() && !backoff[cur.topo].waiting() && nowMs() - lastTry >= 2000) {
 +            working = true;
 +            lastTry = nowMs();
 +            downloadMissing(g);
@@ -5319,7 +5370,7 @@ index 0000000..b6b282f
 +        if (gen.load() != g)
 +            return;
 +        if (t.inWorld) {
-+            if (Decoded *d = findDecoded(decodedKey(cur.z, t.x, t.y, cur.style))) { // drawn before: just copy it
++            if (Decoded *d = findDecoded(decodedKey(cur.set(), t.x, t.y, cur.style))) { // drawn before: just copy it
 +                if (blitDecoded(*d, t, cur, g)) {
 +                    t.shown = true;
 +                    dirty = true;
@@ -5329,7 +5380,7 @@ index 0000000..b6b282f
 +            }
 +            uint32_t fetched = 0, maxAge = 0;
 +            png.reset();
-+            if (readPack(cur.z, t.x, t.y, png)) { // a map pack on the card: never stale, never downloaded
++            if (!cur.topo && readPack(cur.z, t.x, t.y, png)) { // a map pack on the card: never stale, never downloaded
 +                if (drawPng(png.data, png.len, t, cur, g)) {
 +                    t.shown = true;
 +                    dirty = true;
@@ -5339,7 +5390,7 @@ index 0000000..b6b282f
 +                    return;
 +                png.reset(); // not a 256 px PNG (some packs hold JPEGs): saved copy or download instead
 +            }
-+            if (readSaved(cur.z, t.x, t.y, png, fetched, maxAge, t.etag)) {
++            if (readSaved(cur.set(), t.x, t.y, png, fetched, maxAge, t.etag)) {
 +                if (drawPng(png.data, png.len, t, cur, g)) {
 +                    t.shown = true;
 +                    dirty = true;
@@ -5350,9 +5401,10 @@ index 0000000..b6b282f
 +                if (gen.load() != g)
 +                    return;
 +                ILOG_WARN("Hoptics map: saved tile %u/%u/%u unreadable, dropped", cur.z, t.x, t.y);
-+                forget(cur.z, t.x, t.y);
++                forget(cur.set(), t.x, t.y);
 +            }
-+            t.gone = std::find(notFound.begin(), notFound.end(), tileKey(cur.z, t.x, t.y)) != notFound.end();
++            t.gone = (cur.topo && cur.z > HOPTICS_TOPO_MAX_ZOOM) ||
++                     std::find(notFound.begin(), notFound.end(), tileKey(cur.set(), t.x, t.y)) != notFound.end();
 +        }
 +        fillTile(t, cur, g);
 +        dirty = true;
@@ -5372,21 +5424,23 @@ index 0000000..b6b282f
 +            setProblem(MapStatus::OFFLINE);
 +            return;
 +        }
-+        if ((int32_t)(nowMs() - backoffUntil) < 0)
++        if (backoff[cur.topo].waiting()) {
++            setProblem(backoff[cur.topo].why); // the other map may have cleared it meanwhile
 +            return;
++        }
 +        char etag[48];
 +        uint32_t maxAge = 0;
 +        png.reset();
 +        uint32_t t0 = nowMs();
-+        int code = fetch(cur.z, t.x, t.y, nullptr, png, etag, maxAge);
++        int code = fetch(cur.set(), t.x, t.y, nullptr, png, etag, maxAge);
 +        if (code == 200) {
 +            ILOG_INFO("Hoptics map: tile %u/%u/%u downloaded (%u B, %u ms)", cur.z, t.x, t.y, (unsigned)png.len,
 +                      (unsigned)(nowMs() - t0));
-+            backoffMs = 0;
++            backoff[cur.topo] = {};
 +            setProblem(MapStatus::NONE);
 +            bool ok = drawPng(png.data, png.len, t, cur, g);
 +            if (ok || gen.load() != g)
-+                save(cur.z, t.x, t.y, png, maxAge, etag); // a newer view interrupted the drawing, keep it anyway
++                save(cur.set(), t.x, t.y, png, maxAge, etag); // a newer view interrupted the drawing, keep it anyway
 +            if (ok) {
 +                t.shown = true;
 +                dirty = true;
@@ -5399,14 +5453,12 @@ index 0000000..b6b282f
 +            ILOG_WARN("Hoptics map: tile %u/%u/%u answered %d", cur.z, t.x, t.y, code);
 +            if (notFound.size() >= 64)
 +                notFound.erase(notFound.begin());
-+            notFound.push_back(tileKey(cur.z, t.x, t.y));
++            notFound.push_back(tileKey(cur.set(), t.x, t.y));
 +            t.gone = true;
 +        } else {
-+            // 403/429/5xx: the server wants us to slow down; < 0: no connection or TLS failure
-+            backoffMs = backoffMs ? std::min<uint32_t>(backoffMs * 2, 30 * 60 * 1000) : (code > 0 ? 60000 : 20000);
-+            backoffUntil = nowMs() + backoffMs;
-+            setProblem(code > 0 ? MapStatus::BUSY : MapStatus::NO_LINK);
-+            ILOG_WARN("Hoptics map: tile server %d, waiting %u s", code, (unsigned)(backoffMs / 1000));
++            backoff[cur.topo].wait(code > 0);
++            setProblem(backoff[cur.topo].why);
++            ILOG_WARN("Hoptics map: tile server %d, waiting %u s", code, (unsigned)(backoff[cur.topo].ms / 1000));
 +            return;
 +        }
 +    }
@@ -5418,27 +5470,26 @@ index 0000000..b6b282f
 +    for (Tile &t : tiles) {
 +        if (!t.stale)
 +            continue;
-+        if (gen.load() != g || !online() || (int32_t)(nowMs() - backoffUntil) < 0)
++        if (gen.load() != g || !online() || backoff[cur.topo].waiting())
 +            return;
 +        char etag[48];
 +        uint32_t maxAge = 0;
 +        png.reset();
-+        int code = fetch(cur.z, t.x, t.y, t.etag[0] ? t.etag : nullptr, png, etag, maxAge);
++        int code = fetch(cur.set(), t.x, t.y, t.etag[0] ? t.etag : nullptr, png, etag, maxAge);
 +        if (code == 304) {
-+            touchSaved(cur.z, t.x, t.y, maxAge, etag[0] ? etag : t.etag);
++            touchSaved(cur.set(), t.x, t.y, maxAge, etag[0] ? etag : t.etag);
 +            t.stale = false;
 +        } else if (code == 200) {
 +            ILOG_INFO("Hoptics map: tile %u/%u/%u changed, updated", cur.z, t.x, t.y);
 +            if (drawPng(png.data, png.len, t, cur, g)) {
-+                save(cur.z, t.x, t.y, png, maxAge, etag);
++                save(cur.set(), t.x, t.y, png, maxAge, etag);
 +                dirty = true;
 +            }
 +            t.stale = false;
 +        } else if (code >= 400 && code < 500 && code != 403 && code != 429) {
 +            t.stale = false; // keep showing the saved one
 +        } else {
-+            backoffMs = backoffMs ? std::min<uint32_t>(backoffMs * 2, 30 * 60 * 1000) : (code > 0 ? 60000 : 20000);
-+            backoffUntil = nowMs() + backoffMs;
++            backoff[cur.topo].wait(code > 0);
 +            return;
 +        }
 +    }
@@ -5458,7 +5509,7 @@ index 0000000..b6b282f
 +        png = new (m) PNG();
 +    }
 +    // decode the whole tile into a kept slot when there is one, then copy it into the view
-+    const uint64_t key = decodedKey(v.z, t.x, t.y, v.style);
++    const uint64_t key = decodedKey(v.set(), t.x, t.y, v.style);
 +    Decoded *keep = slotFor(key);
 +    if (keep)
 +        keep->key = 0; // not valid until fully decoded
@@ -5491,7 +5542,7 @@ index 0000000..b6b282f
 +        return 0; // can't happen for a checked 256 px tile; never write outside the slot
 +    uint16_t *row = c->slot + (size_t)d->y * 256;
 +    c->self->png->getLineAsRGB565(d, row, PNG_RGB565_LITTLE_ENDIAN, 0xffffffff);
-+    recolor(row, 256, c->v->style);
++    recolor(row, 256, *c->v);
 +    if (d->y == 255)
 +        c->complete = true;
 +    return 1;
@@ -5565,7 +5616,7 @@ index 0000000..b6b282f
 +    if (x0 >= x1)
 +        return 1;
 +    self->png->getLineAsRGB565(d, self->row, PNG_RGB565_LITTLE_ENDIAN, 0xffffffff);
-+    recolor(self->row + x0, x1 - x0, v.style);
++    recolor(self->row + x0, x1 - x0, v);
 +    std::lock_guard<std::mutex> lk(self->bufLock);
 +    if (self->gen.load() != c->gen || !self->buf || self->bufW != v.w || self->bufH != v.h) {
 +        c->aborted = true;
@@ -5731,9 +5782,9 @@ index 0000000..b6b282f
 +        if (!d.isDirectory())
 +            continue;
 +        int z = atoi(d.name());
-+        if (z < 0 || z > 31)
++        if (z < 0 || z > 63)
 +            continue;
-+        dirMade |= 1u << z;
++        dirMade |= 1ull << z;
 +        for (;;) {
 +            Bus bus;
 +            File f = d.openNextFile();
@@ -5788,14 +5839,14 @@ index 0000000..b6b282f
 +        return;
 +    }
 +    Bus bus;
-+    if (!(dirMade & (1u << z))) {
++    if (!(dirMade & (1ull << z))) {
 +        char dir[32];
 +        snprintf(dir, sizeof(dir), "%s/%u", kRoot, (unsigned)z);
 +        if (tilesOnSd)
 +            tfs->mkdir("/hoptics");
 +        tfs->mkdir(kRoot);
 +        tfs->mkdir(dir);
-+        dirMade |= 1u << z;
++        dirMade |= 1ull << z;
 +    }
 +    SavedHeader h{};
 +    memcpy(h.magic, kMagic, 4);
@@ -5867,8 +5918,8 @@ index 0000000..b6b282f
 +        tfs->remove(path);
 +    }
 +    Bus bus;
-+    for (int z = 0; z < 32; z++)
-+        if (dirMade & (1u << z)) {
++    for (int z = 0; z < 64; z++)
++        if (dirMade & (1ull << z)) {
 +            char dir[32];
 +            snprintf(dir, sizeof(dir), "%s/%u", kRoot, (unsigned)z);
 +            tfs->rmdir(dir);
@@ -5906,7 +5957,7 @@ index 0000000..b6b282f
 +        DIR *zd = opendir(dir.c_str());
 +        if (!zd)
 +            continue;
-+        dirMade |= 1u << z;
++        dirMade |= 1ull << z;
 +        while (dirent *f = readdir(zd)) {
 +            unsigned x, y;
 +            if (sscanf(f->d_name, "%u_%u.hmt", &x, &y) != 2)
@@ -5969,7 +6020,7 @@ index 0000000..b6b282f
 +    std::string dir = hostRoot + "/" + std::to_string(z);
 +    mkdir(hostRoot.c_str(), 0755);
 +    mkdir(dir.c_str(), 0755);
-+    dirMade |= 1u << z;
++    dirMade |= 1ull << z;
 +    SavedHeader h{};
 +    memcpy(h.magic, kMagic, 4);
 +    h.fetched = wallClock();
@@ -6034,8 +6085,8 @@ index 0000000..b6b282f
 +        tilePath(path, sizeof(path), s.z, s.x, s.y);
 +        remove(path);
 +    }
-+    for (int z = 0; z < 32; z++)
-+        if (dirMade & (1u << z))
++    for (int z = 0; z < 64; z++)
++        if (dirMade & (1ull << z))
 +            rmdir((hostRoot + "/" + std::to_string(z)).c_str());
 +    rmdir(hostRoot.c_str());
 +    ILOG_INFO("Hoptics map: cleared %u saved tiles", (unsigned)saved.size());
@@ -6073,7 +6124,7 @@ index 0000000..b6b282f
 +        double worstD = -1;
 +        for (size_t i = 0; i < saved.size(); i++) {
 +            const Saved &s = saved[i];
-+            const double n = (double)(1u << s.z);
++            const double n = (double)(1u << (s.z & 31));
 +            const double dx = (s.x + 0.5) / n - cx, dy = (s.y + 0.5) / n - cy;
 +            // far away first; at the same spot, the most zoomed-in tiles go first (they cover least)
 +            const double d = dx * dx + dy * dy + s.z * 1e-12;
@@ -6118,7 +6169,7 @@ index 0000000..b6b282f
 +        http->setUserAgent(kUserAgent);
 +    }
 +    char url[96];
-+    snprintf(url, sizeof(url), HOPTICS_MAP_URL, (unsigned)z, (unsigned)x, (unsigned)y);
++    tileUrl(url, sizeof(url), z, x, y);
 +    if (!http->begin(*tls, url))
 +        return -100;
 +    http->addHeader("Accept", "image/png");
@@ -6165,7 +6216,7 @@ index 0000000..b6b282f
 +    if (!hostOnline.load())
 +        return -1;
 +    char path[512];
-+    snprintf(path, sizeof(path), "%s/%u/%u/%u.png", hostSource.c_str(), (unsigned)z, (unsigned)x, (unsigned)y);
++    snprintf(path, sizeof(path), "%s/%s%u/%u/%u.png", hostSource.c_str(), z & 32 ? "topo/" : "", (unsigned)(z & 31), (unsigned)x, (unsigned)y);
 +    FILE *f = fopen(path, "rb");
 +    if (!f)
 +        return 404;
@@ -6212,10 +6263,10 @@ index 0000000..b6b282f
 +} // namespace hoptics
 diff --git a/source/graphics/TFT/HopticsUI.cpp b/source/graphics/TFT/HopticsUI.cpp
 new file mode 100644
-index 0000000..2366819
+index 0000000..308403a
 --- /dev/null
 +++ b/source/graphics/TFT/HopticsUI.cpp
-@@ -0,0 +1,9890 @@
+@@ -0,0 +1,9926 @@
 +/**
 + * Hoptics MT - UI for Meshtastic on 240x320 (portrait, touch) and 320x240 (landscape, keyboard) TFT boards.
 + * See HopticsUI.h. GPL-3.0.
@@ -11735,12 +11786,12 @@ index 0000000..2366819
 +    lv_label_set_long_mode(mqh, LV_LABEL_LONG_MODE_WRAP);
 +    stop(mqh); // keys scroll down to the setup steps
 +
-+    // street map
++    // the map: its background (street or topo) and the distance rings
 +    lv_obj_t *cm = card(body, "MAP");
 +    lv_obj_t *mr = plain(cm);
 +    lv_obj_set_size(mr, LV_PCT(100), 30);
 +    row(mr, 6);
-+    lv_obj_t *ml = label(mr, &F14, C_TEXT, LV_SYMBOL_GPS " Street map");
++    lv_obj_t *ml = label(mr, &F14, C_TEXT, LV_SYMBOL_GPS " Map background");
 +    lv_obj_set_flex_grow(ml, 1);
 +    oneLine(ml);
 +    setMapSw = lv_switch_create(mr);
@@ -11754,7 +11805,7 @@ index 0000000..2366819
 +                return;
 +            bool on = lv_obj_has_state(ui->setMapSw, LV_STATE_CHECKED);
 +            ui->setMapTiles(on);
-+            ui->showToast(on ? LV_SYMBOL_GPS " Street map on" : LV_SYMBOL_GPS " Street map off - plain map");
++            ui->showToast(on ? LV_SYMBOL_GPS " Map background on" : LV_SYMBOL_GPS " Map background off - plain map");
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_t *rr = plain(cm);
@@ -11772,6 +11823,20 @@ index 0000000..2366819
 +            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
 +            if (!ui->settingsLoading)
 +                ui->setMapRings(lv_obj_has_state(ui->setRingsSw, LV_STATE_CHECKED));
++        },
++        LV_EVENT_VALUE_CHANGED, this);
++    lv_obj_t *mt = settingsRow(cm, "Map type");
++    setMapDd = lv_dropdown_create(mt);
++    ctlWidth(setMapDd);
++    lv_dropdown_set_options_static(setMapDd, "Street\nTopo (hills and trails)");
++    styleDropdown(setMapDd);
++    stop(setMapDd);
++    lv_obj_add_event_cb(
++        setMapDd,
++        [](lv_event_t *e) {
++            HopticsUI *ui = (HopticsUI *)lv_event_get_user_data(e);
++            if (!ui->settingsLoading)
++                ui->setMapTopo(lv_dropdown_get_selected(ui->setMapDd) == 1);
 +        },
 +        LV_EVENT_VALUE_CHANGED, this);
 +    lv_obj_t *mr2 = plain(cm);
@@ -11808,9 +11873,10 @@ index 0000000..2366819
 +        },
 +        LV_EVENT_CLICKED, this);
 +    lv_obj_t *mh = label(cm, FSMALL, C_DIM,
-+                         "OpenStreetMap tiles download over Wi-Fi while you look at the map, and stay on this radio "
-+                         "so places you have viewed still show without Wi-Fi. Map data: OpenStreetMap contributors, "
-+                         "ODbL - openstreetmap.org/copyright");
++                         "The map downloads over Wi-Fi while you look at it, and stays on this radio so places you have "
++                         "viewed still show without Wi-Fi. Street: map data OpenStreetMap contributors, ODbL - "
++                         "openstreetmap.org/copyright. Topo: map data OpenStreetMap contributors, SRTM; map style "
++                         "OpenTopoMap (CC-BY-SA) - opentopomap.org");
 +    lv_obj_set_width(mh, LV_PCT(100));
 +    lv_label_set_long_mode(mh, LV_LABEL_LONG_MODE_WRAP);
 +
@@ -12144,6 +12210,7 @@ index 0000000..2366819
 +    else
 +        lv_obj_remove_state(setMapSw, LV_STATE_CHECKED);
 +    lv_obj_set_state(setRingsSw, LV_STATE_CHECKED, ringsOn);
++    lv_dropdown_set_selected(setMapDd, mapTopo ? 1 : 0);
 +    lv_dropdown_set_selected(setEnvTempDd, tempF() ? 0 : 1);
 +    refreshEnvCorr();
 +    lv_dropdown_set_selected(setEnvPressDd, pressInHg() ? 0 : 1);
@@ -13426,11 +13493,11 @@ index 0000000..2366819
 +    return kEarthKm * cos(lat * M_PI / 180.0) / (256.0 * (double)(1u << z));
 +}
 +
-+// the map's switches survive reboots (NVS, next to the boot-art counter); on until turned off
-+bool loadMapPref(const char *key)
++// the map's switches survive reboots (NVS, next to the boot-art counter)
++bool loadMapPref(const char *key, bool def)
 +{
 +#if defined(ARDUINO_ARCH_ESP32)
-+    uint8_t v = 1;
++    uint8_t v = def;
 +    nvs_handle_t h;
 +    if (nvs_open("hoptics", NVS_READONLY, &h) == ESP_OK) {
 +        nvs_get_u8(h, key, &v);
@@ -13439,7 +13506,7 @@ index 0000000..2366819
 +    return v != 0;
 +#else
 +    (void)key;
-+    return true;
++    return def;
 +#endif
 +}
 +
@@ -13472,8 +13539,9 @@ index 0000000..2366819
 +    static bool prefLoaded = false;
 +    if (!prefLoaded) {
 +        prefLoaded = true;
-+        mapTiles = loadMapPref("maptiles");
-+        ringsOn = loadMapPref("maprings");
++        mapTiles = loadMapPref("maptiles", true);
++        ringsOn = loadMapPref("maprings", true);
++        mapTopo = loadMapPref("maptopo", false); // OpenTopoMap's server is only asked once it is picked
 +        hoptics::TileMap::get().setAllocator(lv_malloc, lv_free); // view buffer + decoder live in the LVGL pool
 +        hoptics::TileMap::get().setEnabled(mapTiles);
 +    }
@@ -13611,7 +13679,7 @@ index 0000000..2366819
 +    lv_obj_set_style_text_align(mapEmpty, LV_TEXT_ALIGN_CENTER, 0);
 +    lv_obj_center(mapEmpty);
 +
-+    // fixed overlays: tile credit (required by OpenStreetMap) and what the map is waiting for
++    // fixed overlays: tile credit (required by OpenStreetMap and OpenTopoMap) and what the map is waiting for
 +    auto pill = [this](lv_obj_t *l) {
 +        lv_obj_set_style_bg_color(l, C_BG, 0);
 +        lv_obj_set_style_bg_opa(l, LV_OPA_70, 0);
@@ -13620,7 +13688,8 @@ index 0000000..2366819
 +        lv_obj_set_style_radius(l, corner(4), 0);
 +        lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
 +    };
-+    mapAttr = label(mapArea, &F12, C_MUTED, "\xC2\xA9 OpenStreetMap");
++    mapAttr = label(mapArea, &F12, C_MUTED, "");
++    lv_obj_set_style_text_align(mapAttr, LV_TEXT_ALIGN_RIGHT, 0);
 +    pill(mapAttr);
 +    lv_obj_align(mapAttr, LV_ALIGN_BOTTOM_RIGHT, -3, -3);
 +    lv_obj_add_flag(mapAttr, LV_OBJ_FLAG_HIDDEN);
@@ -13639,7 +13708,7 @@ index 0000000..2366819
 +        mapFit();
 +    } else {
 +        // whole zoom steps keep the tiles pixel-sharp; zoom about the middle of the view
-+        int nz = std::max(HOPTICS_MAP_MIN_ZOOM, std::min(HOPTICS_MAP_MAX_ZOOM, mapZ + dir));
++        int nz = std::max(HOPTICS_MAP_MIN_ZOOM, std::min(mapTopo ? HOPTICS_TOPO_MAX_ZOOM : HOPTICS_MAP_MAX_ZOOM, mapZ + dir));
 +        if (nz > mapZ) {
 +            mapCX *= 2;
 +            mapCY *= 2;
@@ -13708,6 +13777,7 @@ index 0000000..2366819
 +        v.h = (int16_t)mapH;
 +        v.style = mapStyle();
 +        v.bg = lv_color_to_u16(C_CARD);
++    v.topo = mapTopo;
 +        hoptics::TileMap::get().shiftAndRequest(dx, dy, v);
 +    }
 +    refreshMap();
@@ -13804,6 +13874,7 @@ index 0000000..2366819
 +    }
 +    lv_obj_remove_flag(mapImg, LV_OBJ_FLAG_HIDDEN);
 +    lv_obj_remove_flag(mapAttr, LV_OBJ_FLAG_HIDDEN);
++    hxSetText(mapAttr, mapTopo ? "\xC2\xA9 OpenStreetMap, SRTM\n\xC2\xA9 OpenTopoMap (CC-BY-SA)" : "\xC2\xA9 OpenStreetMap");
 +    hoptics::MapView v;
 +    v.z = (uint8_t)mapZ;
 +    v.ox = mapOx;
@@ -13812,6 +13883,7 @@ index 0000000..2366819
 +    v.h = (int16_t)mapH;
 +    v.style = mapStyle();
 +    v.bg = lv_color_to_u16(C_CARD);
++    v.topo = mapTopo;
 +    hoptics::TileMap::get().request(v);
 +}
 +
@@ -13858,6 +13930,19 @@ index 0000000..2366819
 +        return;
 +    ringsOn = on;
 +    saveMapPref("maprings", on);
++    dirtyMap = true;
++    if (activeTab == T_MAP)
++        refreshMap();
++}
++
++void HopticsUI::setMapTopo(bool on)
++{
++    if (on == mapTopo)
++        return;
++    mapTopo = on;
++    saveMapPref("maptopo", on);
++    if (on && mapZ > HOPTICS_TOPO_MAX_ZOOM)
++        mapZoom(-1); // it has nothing closer
 +    dirtyMap = true;
 +    if (activeTab == T_MAP)
 +        refreshMap();
@@ -13954,6 +14039,8 @@ index 0000000..2366819
 +            snprintf(b, sizeof(b), "%g km", km);
 +        hxSetText(mapRingLbl[i], b);
 +        hxTextColor(mapRingLbl[i], tilesOn ? C_MUTED : C_DIM, 0);
++        lv_obj_set_style_bg_color(mapRingLbl[i], C_BG, 0);
++        lv_obj_set_style_bg_opa(mapRingLbl[i], tilesOn && mapTopo ? LV_OPA_60 : LV_OPA_TRANSP, 0); // the topo map is busy everywhere
 +        lv_obj_set_pos(mapRingLbl[i], w / 2 + 3, h / 2 - r + 1);
 +        bool vis = ringsOn && r > 8 && r < std::max(w, h);
 +        if (vis) {

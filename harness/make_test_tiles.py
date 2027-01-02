@@ -123,6 +123,19 @@ def draw_tile(lat0, lon0, z, tx, ty):
     return img.quantize(colors=128, method=Image.MEDIANCUT, dither=Image.NONE)
 
 
+def draw_topo(tx, ty):
+    """the topo map's stand-in: white ground with grey hill shading, brown contours and a black trail"""
+    img = Image.new("RGB", (256, 256), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    for k in range(0, 256, 4):
+        s = 255 - int(70 * (0.5 + 0.5 * math.sin((tx * 256 + k) * math.pi / 128)))
+        d.rectangle([k, 0, k + 3, 255], fill=(s, s, s))
+    for k in range(0, 256, 32):
+        d.line([(x, k + 16 + 12 * math.sin((tx * 256 + x) * math.pi / 64)) for x in range(0, 257, 4)], fill=(190, 130, 80))
+    d.line([(128, 0), (128, 255)], fill=(0, 0, 0), width=2)
+    return img.quantize(colors=128, method=Image.MEDIANCUT, dither=Image.NONE)
+
+
 def main():
     out, lat, lon, zmin, zmax = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), int(sys.argv[4]), int(sys.argv[5])
     radius = int(sys.argv[6]) if len(sys.argv) > 6 else 2
@@ -135,7 +148,10 @@ def main():
                 p = os.path.join(out, str(z), str(tx))
                 os.makedirs(p, exist_ok=True)
                 draw_tile(lat, lon, z, tx, ty).save(os.path.join(p, f"{ty}.png"), optimize=True)
-                n += 1
+                p = os.path.join(out, "topo", str(z), str(tx))
+                os.makedirs(p, exist_ok=True)
+                draw_topo(tx, ty).save(os.path.join(p, f"{ty}.png"), optimize=True)
+                n += 2
     print(f"{n} tiles in {out}")
 
 
