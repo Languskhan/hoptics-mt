@@ -1,6 +1,6 @@
 // The Station G2's small screen (128x64, one colour) and its buttons, for the Try page. There is no screen in the G2's
 // demo module, so this draws the same pages with the same letters, places and rules as the firmware:
-//   mt: Hoptics MT Lite 0.4.1, patches/firmware.patch (HopticsOled.cpp) inside Meshtastic 2.8.3's screen code
+//   mt: Hoptics MT Lite 0.4.2, patches/firmware.patch (HopticsOled.cpp) inside Meshtastic 2.8.3's screen code
 //   mc: the Hoptics dashboard roles, MeshCore's ObserverUITask.cpp as hoptics-mc builds it (m7/OBSERVER_PIN)
 // The names and numbers are the web page demos'. GPL-3.0, as the screen code it follows.
 "use strict";
@@ -125,7 +125,7 @@
           right(k + 1, r);
         });
       },
-      () => { header("System"); row(1, "RAM 92k free (low 61k)"); row(2, "PSRAM 6.1M free / 7.9M"); row(3, "Flash 6.2M free  47C"); row(4, "Hoptics 0.4.1  MT 2.8.3"); },
+      () => { header("System"); row(1, "RAM 92k free (low 61k)"); row(2, "PSRAM 6.1M free / 7.9M"); row(3, "Flash 6.2M free  47C"); row(4, "Hoptics 0.4.2  MT 2.8.3"); },
     ];
     function splash() {
       if (woke) { font = F.a16; text(64 - (width("Resuming...") >> 1), 26, "Resuming..."); font = F.a10; return; }
@@ -134,7 +134,7 @@
       font = F.a24; text(42, 14, "Hoptics"); font = F.a10;
       text(44, 40, "MT  Station G2");
       text(2, 0, "US");
-      text(W - 2 - width("v0.4.1"), H - 13, "v0.4.1");
+      text(W - 2 - width("v0.4.2"), H - 13, "v0.4.2");
     }
     function navBar() { // the page icons, for 2 seconds after the page changed
       const x0 = 18, y = H - 9; // 8 icons of 8 dots, 4 apart
