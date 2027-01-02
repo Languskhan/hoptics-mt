@@ -414,6 +414,9 @@ footer a{color:var(--amber)}
     <div id="sFields" class="sfields"></div>
     <div class="compose"><button id="sSave" class="p">Save this section</button></div>
     <div class="sub" id="sMsg" aria-live="polite"></div>
+    <div class="gh" style="margin-top:16px">Command line</div>
+    <pre id="cliLog" role="log" tabindex="0" style="height:220px;overflow:auto;white-space:pre-wrap;word-break:break-word;margin:0 0 8px;font-size:12px">Type help for the commands.\n</pre>
+    <div class="compose"><input id="cliIn" aria-label="Command" placeholder="Type a command, or help" maxlength="200" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0"><button id="cliGo" class="p">Send</button></div>
     <div class="gh" style="margin-top:16px">Backup: keep your settings, or move to Hoptics-MC</div>
     <div class="sub">A backup file holds this radio's names, position, the primary channel's MQTT switches and every setting above. It never holds passwords (Wi-Fi, MQTT) or keys, and private channels aren't in it: share those from the Meshtastic app's channel QR code before you switch. Restoring puts it all back with one restart; the Wi-Fi, Bluetooth and display-mode settings this page needs stay as they are. On Hoptics-MC, Backup &gt; Restore with only Settings ticked takes the name and position from the same file.</div>
     <div class="compose"><button id="bkMake" class="p">Download backup</button></div>
@@ -1171,7 +1174,7 @@ $("chatSend").onclick=sendChat; $("chatIn").onkeydown=e=>{ if(e.key==="Enter") s
 // settings: the same table as the radio's Settings > All Meshtastic settings. Values come and go as text; the
 // radio checks every one before applying it. Passwords are never sent here: a blank password box keeps the saved one.
 let schema=null, sv=null;
-const KIND=["bool","num","float","str","secret","enum","ip"];
+const KIND=["bool","num","float","str","secret","enum","ip","key"]; // "key": remote admin keys, on the radio's screen only
 async function getJSON(u){ for(let i=0;i<8;i++){ const r=await fetch(u,{cache:"no-store"}); if(r.status===401){ showLogin(); throw new Error("signed out"); }
   if(r.status===503){ await new Promise(x=>setTimeout(x,1000)); continue; } if(!r.ok) throw new Error(r.status); return r.json(); } throw new Error("the radio is busy"); }
 async function loadVals(){ sv=await getJSON("/hoptics/settings?part=values"); }
@@ -1187,7 +1190,7 @@ async function openSettings(){
 function renderSection(){
   const sec=+$("sSec").value, box=$("sFields"); box.replaceChildren();
   if(!sv.loaded[sec]){ box.append(el("div","This section hasn't come from the radio yet. Press Reload.","sub")); return; }
-  schema.fields.forEach((f,i)=>{ if(f[0]!==sec) return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
+  schema.fields.forEach((f,i)=>{ if(f[0]!==sec||KIND[f[2]]==="key") return; const kind=KIND[f[2]], v=sv.v[i]; const lab=el("label",null,kind==="bool"?"ck":"fl"); lab.dataset.i=i; let inp;
     if(kind==="bool"){ inp=el("input"); inp.type="checkbox"; inp.checked=v==="1"; lab.append(inp, el("span",f[1])); }
     else{ lab.append(el("span",f[1]));
       if(kind==="enum"){ inp=el("select"); f[3].split("\n").forEach((o,k)=>{ const op=el("option",o); op.value=String(k); inp.append(op); }); inp.value=v; }
@@ -1242,6 +1245,48 @@ $("sUserGo").onclick=()=>{ const l=$("sLong").value.trim(), sh=$("sShort").value
   if(/\t/.test(l+sh)){ $("sMsg").textContent="Names can't have tabs."; return; } saveLines("U\t"+l+"\t"+sh, "the names"); };
 $("sChGo").onclick=()=>saveLines("C\t"+($("sUp").checked?"1":"0")+"\t"+($("sDown").checked?"1":"0"), "the MQTT switches");
 
+// the command line: every setting above by name, through the same table and the same checks on the radio (Meshtastic has
+// no text commands of its own). Runs in this page; passwords and the pairing PIN are never shown.
+const cliHist=[]; let cliAt=0, cliBusy=false;
+const cliSlug=t=>t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+function cliKeys(){ const seen={}; return schema.fields.map((f,i)=>{ let k=cliSlug(schema.sections[f[0]])+"."+cliSlug(f[1]); seen[k]=(seen[k]||0)+1; if(seen[k]>1) k+="_"+seen[k];
+  return {k,i,f,kind:KIND[f[2]],sec:f[0]}; }).filter(x=>x.kind!=="key"); }
+function cliSay(t){ const l=$("cliLog"); l.append(t+"\n"); while(l.childNodes.length>400) l.firstChild.remove(); l.scrollTop=l.scrollHeight; }
+function cliShow(x){ const v=sv.v[x.i]; if(!sv.loaded[x.sec]) return x.k+": not read from the radio yet (reload)";
+  if(x.kind==="secret"||BK_SECRET.test(schema.sections[x.sec]+"\t"+x.f[1])) return x.k+" = (not shown)";
+  return x.k+" = "+(x.kind==="bool"?(v==="1"?"on":"off"):x.kind==="enum"?(x.f[3].split("\n")[+v]||v):v===""?"(empty)":v); }
+function cliValue(x,t){ // what the radio takes for it, or an Error that says what it could be
+  if(x.kind==="bool"){ if(/^(on|1|true|yes)$/i.test(t)) return "1"; if(/^(off|0|false|no)$/i.test(t)) return "0"; throw new Error("on or off"); }
+  if(x.kind==="enum"){ const o=x.f[3].split("\n"), n=o.findIndex(q=>q.toLowerCase()===t.toLowerCase()||cliSlug(q)===cliSlug(t)); if(n>=0&&t) return String(n); if(/^\d+$/.test(t)&&+t<o.length) return String(+t); throw new Error("one of: "+o.join(", ")); }
+  if(x.kind==="num"&&!/^-?\d+$/.test(t)) throw new Error("a whole number"); if(x.kind==="float"&&!/^-?\d*\.?\d+$/.test(t)) throw new Error("a number");
+  if(x.f[4]&&bytes(t)>x.f[4]) throw new Error("at most "+x.f[4]+" characters"); return t; }
+async function cliRun(line){
+  const [,cmd,rest]=/^(\S+)\s*([\s\S]*)$/.exec(line), c=cmd.toLowerCase(), arg=rest.trim();
+  if(c==="clear"){ $("cliLog").replaceChildren(); return; }
+  if(c==="help"||c==="?"){ cliSay("sections               the groups of settings\nlist <section>         a group's settings and values\nfind <text>            settings with that in the name\nget <name>             one setting, e.g. get lora.hop_limit\nset <name> <value>     change it, e.g. set lora.hop_limit 4\nname <long name>       this node's long name\nshort <short name>     its short name\ninfo                   this radio\nnodes                  how many nodes it knows\nreload                 read the settings again\nclear                  empty this window\nA change may restart the radio: sign in again with the same PIN."); return; }
+  if(c==="info"){ const d=data||{}; cliSay([d.board,d.ui,sv&&sv.user?sv.user.long+" ("+sv.user.short+")":""].filter(Boolean).join("\n")||"Nothing from the radio yet"); return; }
+  if(c==="nodes"){ cliSay(data&&Array.isArray(data.nodes)?data.nodes.length+" nodes":"Nothing from the radio yet"); return; }
+  await bkLoad(); if(c==="reload"){ renderSection(); cliSay("Read."); return; }
+  const keys=cliKeys(), secs=schema.sections.map(cliSlug);
+  if(c==="sections"){ cliSay(secs.join("  ")); return; }
+  if(c==="list"){ const n=secs.indexOf(cliSlug(arg)); cliSay(n<0?"Which one? "+secs.join("  "):keys.filter(x=>x.sec===n).map(cliShow).join("\n")||"Nothing in it"); return; }
+  if(c==="find"){ const q=cliSlug(arg), m=q?keys.filter(x=>x.k.includes(q)):[]; cliSay(m.map(cliShow).join("\n")||"None"); return; }
+  if(c==="name"||c==="short"){ const l=c==="name"?arg:sv.user.long, sh=c==="short"?arg:sv.user.short;
+    if(!arg){ cliSay(c==="name"?l||sv.user.long:sv.user.short); return; } if(/\t/.test(arg)||bytes(l)>($("sLong").maxLength)||bytes(sh)>4){ cliSay("Error: "+(c==="name"?"24":"4")+" bytes at most"); return; }
+    await saveLines("U\t"+l+"\t"+sh,"the names"); cliSay($("sMsg").textContent); return; }
+  if(c==="get"||c==="set"){ const [,k,,v]=/^(\S*)(\s+([\s\S]*))?$/.exec(arg), x=keys.find(y=>y.k===k.toLowerCase());
+    if(!x){ const near=k?keys.filter(y=>y.k.includes(cliSlug(k))).slice(0,8).map(y=>y.k):[]; cliSay("Error: no setting called \""+k+"\""+(near.length?". Close: "+near.join("  "):". Try: find <text>")); return; }
+    if(c==="get"){ cliSay(cliShow(x)); return; }
+    if(v===undefined){ cliSay("Error: set "+x.k+" to what?"); return; } if(!sv.loaded[x.sec]){ cliSay(cliShow(x)); return; }
+    let out; try{ out=cliValue(x,v.trim()); }catch(e){ cliSay("Error: "+x.k+" takes "+e.message); return; }
+    if(BK_KEEP.test(schema.sections[x.sec]+"\t"+x.f[1])&&!confirm("Changing "+x.k+" can cut this page off from the radio. Change it?")){ cliSay("Not changed."); return; }
+    await saveLines("S\t"+x.sec+"\t"+(schema.stamp||0)+"\n"+x.i+"\t"+out,x.k); cliSay($("sMsg").textContent); return; }
+  cliSay("Error: unknown command. Type help."); }
+async function cliGo(){ const i=$("cliIn"), t=i.value.trim(); if(!t||cliBusy) return; i.value=""; if(cliHist[cliHist.length-1]!==t) cliHist.push(t); if(cliHist.length>50) cliHist.shift(); cliAt=cliHist.length;
+  cliSay("> "+t); cliBusy=true; try{ await cliRun(t); }catch(e){ cliSay("Error: "+e.message); } cliBusy=false; }
+$("cliGo").onclick=cliGo;
+$("cliIn").onkeydown=e=>{ if(e.key==="Enter") cliGo(); else if(e.key==="ArrowUp"||e.key==="ArrowDown"){ e.preventDefault(); cliAt=Math.max(0,Math.min(cliHist.length,cliAt+(e.key==="ArrowUp"?-1:1))); $("cliIn").value=cliHist[cliAt]||""; } };
+
 // backup and restore: a JSON file made here from the same table, with no passwords or keys in it (the page never gets
 // them). Restore sends only what differs as one "R" change, which the radio applies in one settings edit: one restart.
 // Hoptics-MC reads "hoptics_backup" and "settings" (name, position) from the same file; everything Meshtastic is in "mt".
@@ -1256,7 +1301,7 @@ $("bkMake").onclick=async()=>{
   const m=$("bkMsg"); m.textContent="Reading the settings...";
   try{ await bkLoad(); }catch(e){ m.textContent="Couldn't read the settings: "+e.message; return; }
   const cfg={}, miss=schema.sections.filter((n,i)=>!sv.loaded[i]); let n=0;
-  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret"||BK_SECRET.test(schema.sections[f[0]]+"\t"+f[1])) return; const v=sv.v[i]; let out;
+  schema.fields.forEach((f,i)=>{ const kind=KIND[f[2]]; if(!sv.loaded[f[0]]||kind==="secret"||kind==="key"||BK_SECRET.test(schema.sections[f[0]]+"\t"+f[1])) return; const v=sv.v[i]; let out;
     if(kind==="bool") out=v==="1"; else if(kind==="enum"){ out=f[3].split("\n")[+v]; if(out===undefined) return; } else out=v;
     const sec=schema.sections[f[0]]; (cfg[sec]=cfg[sec]||{})[f[1]]=out; n++; });
   const p=sv.pos, b={hoptics_backup:1, fw:(data&&data.ui)||"Hoptics MT", made:Math.floor(Date.now()/1000), board:(data&&data.board)||"",
@@ -1270,7 +1315,7 @@ $("bkMake").onclick=async()=>{
 function bkPlan(b){
   const cfg=b.mt.config, same=!!b.board&&!!data&&b.board===data.board, lines=[], risk=[], skip={kept:0,board:0,unknown:0,loading:[]}; let n=0;
   schema.sections.forEach((sec,si)=>{ if(!own(cfg,sec)||typeof cfg[sec]!=="object") return; const ch=[];
-    schema.fields.forEach((f,i)=>{ if(f[0]!==si||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
+    schema.fields.forEach((f,i)=>{ if(f[0]!==si||KIND[f[2]]==="key"||!own(cfg[sec],f[1])) return; const kind=KIND[f[2]], v=cfg[sec][f[1]]; let t=null;
       if(kind==="secret"||BK_SECRET.test(sec+"\t"+f[1])) return;
       if(BK_KEEP.test(sec+"\t"+f[1])){ skip.kept++; return; }
       if(!same&&BK_HW.test(f[1])){ skip.board++; return; }
