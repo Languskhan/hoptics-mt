@@ -654,7 +654,7 @@
 <p>Firmware for the Elecrow ThinkNode M7, a MeshCore observer and repeater that runs on PoE. It has no screen: everything lives on its web page at <code>http://&lt;node's address&gt;/hoptics</code>, open in any browser on your network. It's built on agessaman's MeshCore observer firmware, which brings the MQTT uploads, broker presets and Ethernet.</p>
 <h4>Getting it going</h4>
 <ol>
-<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable tab has 0.7.2 and the Beta tab 0.7.5, both with <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
+<li>On the Download page pick the ThinkNode M7 and install <b>Observer + repeater (Hoptics dashboard)</b>, or <b>Observer + room server</b>. The Stable tab has 0.7.2 and the Beta tab 0.7.7, both with <a href="#mc-reach">Reach</a>. The other M7 choices there are stock MeshCore, without this page.</li>
 <li>Plug in a PoE network cable. No cable? Hold the button 5 seconds for a setup hotspot (open Wi-Fi that switches off after 10 idle minutes).</li>
 <li>Open the page and sign in with the node's admin password. The page won't sign in while that password is a default or shorter than 6 characters, so change it first.</li>
 </ol>
@@ -709,7 +709,7 @@
 <div class="where"><span class="mc">MeshCore</span><span>Station G2</span><span>Heltec RC32</span><span>Wi-Fi</span></div>
 <h4>What it is</h4>
 <p>The same web dashboard as the <a href="#m7">ThinkNode M7</a>, on boards that join your Wi-Fi. On the Download page pick <b>Observer + repeater (Hoptics dashboard)</b> or <b>Observer + room server (Hoptics dashboard)</b>. The B&amp;Q Station G2 and the Heltec RadioCore RC32 are on the Beta tab. The same two roles for a bare Heltec V4 or V4-R8 are on the Testing tab and have not run on a real board yet.</p>
-<p>The G2 and RC32 run dashboard 0.7.5 beta, with the <a href="#mc-reach">Reach</a> tab. It uses the CoreScope server you set for the regional map; with none set it shows only what this node heard.</p>
+<p>The G2 and RC32 run dashboard 0.7.7 beta, with the <a href="#mc-reach">Reach</a> tab. It uses the CoreScope server you set for the regional map; with none set it shows only what this node heard.</p>
 <h4>Getting it going</h4>
 <ol>
 <li>Install it from the <a href="../download/">Download page</a> and leave the radio plugged in.</li>
@@ -740,7 +740,7 @@
 <li>Nothing else. Hoptics brings its own radio program, <b>Hoptics Radio</b>: MeshCore itself, driving the cap's LoRa chip directly from the Zero's Linux (the cap has no firmware of its own). The installer sets everything up, including SPI and I2C if they are off.</li>
 </ul>
 <h4>Install</h4>
-<p>Hoptics Zero is a normal Linux package (a <code>.deb</code>), from 0.15.8-beta. The current build is 0.16.15-beta.</p>
+<p>Hoptics Zero is a normal Linux package (a <code>.deb</code>), from 0.15.8-beta. The current build is 0.16.16-beta.</p>
 <ol>
 <li>On the <a href="../download/?radio=cardputer-zero#beta">Download page</a>, pick the Cardputer Zero and press <b>Copy the command</b>.</li>
 <li>Open the Zero's terminal, or log in from your computer: <code>ssh pi@&lt;the Zero's address&gt;</code>.</li>
@@ -801,7 +801,7 @@
 <ul>
 <li><b>Move and zoom</b>: F, X, Z, C (or the arrows) move the map. I zooms in, U zooms out. <b>A</b> fits everyone and every marker on the screen: the one to press when you're lost. TAB goes to the next teammate, Enter shows what you can do for them.</li>
 <li><b>Tell the team</b>: <b>S</b> your status, <b>R</b> a quick report, <b>P</b> your position.</li>
-<li><b>Markers</b>: <b>M</b> puts one at the cross, and you can give it a name. <b>K</b> lists them all.</li>
+<li><b>Markers</b>: <b>M</b> puts one at the cross, and you can give it a name. <b>K</b> lists them all. From 0.16.16-beta, the last line of that list clears them all: press Enter twice. Yours go from everyone's map, the others' are hidden on your Zero only.</li>
 <li><b>Clear a marker</b>: press K, pick it and press <b>Delete</b>, then Delete again (from 0.16.7-beta; before that, X). It works in the team log too. Your own marker goes from the whole team's map. A teammate's is hidden on your Zero only: just its owner can remove it for everyone.</li>
 <li><b>L</b> lists your teammates. <b>G</b> opens the team log: from 0.16.7-beta, the violet lines are markers still on the map.</li>
 <li><b>NEED HELP</b>: hold <b>H</b> for 1.5 seconds to send at once, or tap it to be asked first. When you're safe, set your status to OK. Chasqui isn't an emergency service: if you can call 911 or your local number, do that.</li>
@@ -868,10 +868,11 @@
 <li><b>NEED HELP</b>: tap it and confirm, or hold it for 1.5 seconds to send at once. The page shows who has your call and who is on the way. Until someone answers, the radio sends it again every 30 seconds, three times at most. Tap OK when you're safe.</li>
 <li><b>Roll call</b>: the radio wakes and asks; tap <b>Answer</b>. Auto-answer is there too, off until you turn it on.</li>
 <li><b>Position beacon</b>: off until you turn it on. Smart sends when you've moved 150 m, at most once a minute, and every 15 minutes when you stay put. Or pick every 5, 10 or 15 minutes.</li>
-<li><b>Markers, and teammates on the map</b>: T-Deck Plus and Cardputer Zero. The Zero has <a href="#zero-team">its own keys for this</a>.</li>
+<li><b>Markers, and teammates on the map</b>: T-Deck Plus, ThinkNode M9 and Cardputer Zero. <b>Drop a marker</b> puts one at your position or, from 0.3.16-beta, at the cross in the middle of the Map. Only the radio that placed a marker can remove it for the whole team. The Zero has <a href="#zero-team">its own keys for this</a>.</li>
+<li><b>Old positions</b> (from 0.3.18-beta): a position 15 minutes old or more is drawn hollow, with its age.</li>
 </ul>
 <h4>On the web page</h4>
-<p>From 0.3.6-beta, the <b>Team</b> tab has the same team page for a phone or laptop. Joining, leaving and the team code stay on the radio's screen.</p>
+<p>From 0.3.6-beta, the <b>Team</b> tab has the same team page for a phone or laptop. From 0.3.15-beta the <b>Map</b> tab shows your teammates and markers, and from 0.3.17-beta you can place a marker anywhere on it with the diamond button. Joining, leaving and the team code stay on the radio's screen.</p>
 <h4>Good to know</h4>
 <p><b>Chasqui isn't an emergency service.</b> A message only arrives if the mesh carries it. In an emergency, call 911 or your local number if you can.</p>
 <p>The command post can be the <a href="#p4-chasqui">P4 Console</a> (0.5.6-beta) or a <a href="#zero-team">Cardputer Zero</a> (0.16.9-beta). Hoptics Scope's command post is only in its v0.9.3 pre-release test build, not in the openHop catalogue or the released 0.8.11.</p>
@@ -1099,6 +1100,10 @@
 <div class="where"><span class="mt">Hoptics MT</span><span class="mc">Hoptics-MC</span></div>
 <p data-only="mt">A clear warning shows when the battery runs low. On battery, the T-Deck and M9 use Meshtastic's power saving (light sleep while the screen and Wi-Fi are off). On USB or a charger, radios stay awake with the screen off.</p>
 <p data-only="mc">The T-Deck Plus, the RC32 and the Heltec V4 and V4-R8 boards warn when the cell gets low and power themselves down near empty (3.4 V), rather than fading out mid-packet or wearing the cell. The ThinkNode M9 doesn't do this, and the Station G2 can't read a battery. Charge it and press reset to bring it back. It only acts on a cell it has seen healthy, so a board on USB with no battery is left alone. The processor eases to 80 MHz while the screen is dark.</p>
+<h4>A full battery that stays below 100%</h4>
+<p data-only="mt">From v0.4.2 you can correct the reading. Charge until the charge light says it's done, then press <b>The battery is full now</b> under <b>Settings → System</b>. <b>Undo the calibration</b> goes back to the board's own reading.</p>
+<p data-only="mc">From 0.3.21-beta you can correct the reading. Charge until the charge light says it's done, then press <b>The battery is full now</b> under <b>More → System</b>, or on the web page's <b>Device</b> tab. <b>Undo</b> goes back to the board's own reading.</p>
+<p>A reading too far from full is refused. The T-Deck Plus can't measure its battery while it's plugged in, so it shows USB power then: unplug it first, and press the button right away.</p>
 </article>
 
 <p class="part">Help</p>
