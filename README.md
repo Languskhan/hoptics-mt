@@ -15,7 +15,9 @@ with the Meshtastic project.
 It replaces both BaseUI and MUI. Everything else (radio, routing, encryption, MQTT, the phone apps)
 is upstream Meshtastic 2.8.3, unchanged.
 
-![preview](docs/screenshots/preview.png)
+![Hoptics](docs/screenshots/preview.png)
+
+![Screens](docs/screenshots/screens.png)
 
 ## What you get
 
