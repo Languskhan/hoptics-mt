@@ -81,6 +81,10 @@ header.top nav{display:flex;align-items:center;gap:14px 20px;min-height:68px;fle
 .links a[aria-current]{text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:6px}
 .navend{margin-left:auto;display:flex;align-items:center;gap:12px}
 
+/* the menu and the switch fill the row: Get Hoptics steps aside there (Download is in the menu), and on a narrower window the links take a row of their own */
+.fwswitch+.btn{display:none}
+@media (max-width:1120px){.links{order:3;flex-basis:100%;padding-bottom:12px}}
+
 /* the firmware switch: a two-position toggle that changes the page */
 .fwswitch{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
 .fwswitch button{position:relative;z-index:1;min-height:36px;padding:0 14px;border:0;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:999px;white-space:nowrap}
@@ -393,6 +397,9 @@ footer.site{margin-top:96px;border-top:1px solid var(--line)}
   .links{order:3;flex-basis:100%;gap:0 18px;padding-bottom:4px} /* wrap: every link stays visible */
   .links a{padding:9px 0} /* bigger tap targets */
   .navend .btn{display:none}
+  header.top nav{padding-top:12px;column-gap:10px}
+  .brand{letter-spacing:2px;gap:8px;font-size:17px}
+  .fwswitch button{padding:0 8px;font-size:13px} /* the logo and the switch share a row */
   .hero{min-height:auto}
   .hero-in{padding-top:min(96vw,440px);padding-bottom:48px}
   .hero::after{background:linear-gradient(0deg,var(--bg) 0,var(--bg) 40%,transparent 58%)}
