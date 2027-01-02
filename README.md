@@ -45,7 +45,8 @@ is upstream Meshtastic 2.8.3, unchanged.
   dark, light, red, amber), with range rings. Drag to look around, Fit to come back. Tiles
   download over Wi-Fi only for what you are looking at (OSM's tile policy forbids prefetching), are
   checked against pinned root CAs, and are saved on flash (up to 1.5 MB, always leaving 1 MB free) so
-  viewed areas still show without Wi-Fi. Settings > MAP turns it off or clears the saved tiles. Direct
+  viewed areas still show without Wi-Fi. Settings > MAP turns it off, hides the
+  distance rings or clears the saved tiles. Direct
   neighbours get a link line coloured by SNR, and **every packet makes its sender ping**, so you can
   watch where traffic comes from. RF pings are coloured by packet type, MQTT pings are violet, and a
   direct packet flashes a beam to you. Tap a dot for that node.
@@ -285,6 +286,8 @@ For a two-way Discord bot or MQTT-based logging there are mature projects alread
 
 The latest release is always on the [releases page](https://github.com/Languskhan/hoptics-mt/releases/latest), and every change is
 listed under What's new on the [website](https://languskhan.github.io/hoptics-mt/).
+
+v0.4.3: a **Distance rings** switch for the map (Settings > MAP).
 
 v0.4.2: the stock options that were missing: **save and restore the radio's key** on the SD card, **remote admin keys**, and a
 **Direct messages** switch. Battery stuck below 100%? **The battery is full now** (Settings > System) corrects the reading.
