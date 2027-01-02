@@ -4356,7 +4356,7 @@ index 0000000..1444715
 +    trail.loraTx = on ? 1 : 0;
 +}
 +static std::atomic<uint32_t> battNow{0};
-+uint32_t hoptics::batteryNow(void)
++uint32_t batteryNow(void)
 +{
 +    return battNow;
 +}
